@@ -447,21 +447,38 @@ enum LaTeXPageReferences {
     static let verticalTargets = """
         const sources = {};
         const range = document.createRange();
+        const probes = [...document.querySelectorAll('a[data-latex-probe]')];
+        // A probe is an absolute 1px box whose static place says little (macOS 15's WebKit puts it at the far end
+        // of the strip), and probes can sit side by side. Take them out of the reading while measuring.
+        for (const probe of probes) probe.style.setProperty('display', 'none', 'important');
+        const visible = r => r.width && r.height;
+        // The nearest laid-out text after (or before) a node, climbing out of an empty command span if need be.
+        function near(node, forward) {
+          for (let host = node.parentElement; host && host !== document.body; node = host, host = host.parentElement) {
+            range.selectNodeContents(host);
+            if (forward) range.setStartBefore(node); else range.setEndAfter(node);
+            const lines = [...range.getClientRects()].filter(visible);
+            if (lines.length) return forward ? lines[0] : lines.at(-1);
+          }
+          return null;
+        }
         for (const el of document.querySelectorAll('[data-latex-page-target],a[data-latex-probe]')) {
           const index = el.dataset.latexPageTarget ?? el.dataset.latexProbe;
-          // A probe stands at the start of the element it was put in, or at its end when appended to it. Only
-          // the text beside it counts: macOS 15's WebKit puts the absolute probe's own box elsewhere in the strip.
-          const probe = el.matches('a[data-latex-probe]');
-          const appended = probe && !el.nextSibling;
-          range.selectNodeContents(probe ? el.parentElement : el);
-          if (appended) range.setEndBefore(el);
-          else if (probe) range.setStartAfter(el);
-          const lines = [...range.getClientRects()].filter(r => r.width && r.height);
-          let box = (appended ? lines.at(-1) : lines[0]) ?? el.getBoundingClientRect();
-          if (!box.width && !box.height) box = el.parentElement.getBoundingClientRect();
-          if (!box.width && !box.height) continue;
+          let box;
+          if (el.matches('a[data-latex-probe]')) {
+            // A probe is put first in its element, or appended after its content (then only probes follow it).
+            let after = el.nextSibling;
+            while (after && (after.nodeType === Node.ELEMENT_NODE && after.matches('a[data-latex-probe]') ||
+                after.nodeType === Node.TEXT_NODE && !after.data.trim())) after = after.nextSibling;
+            box = near(el, after !== null);
+          } else {
+            range.selectNodeContents(el);
+            box = [...range.getClientRects()].find(visible) ?? el.getBoundingClientRect();
+          }
+          if (!box || !box.width && !box.height) continue;
           sources[index] = surimonoVerticalFragment(new DOMRect(box.right - 1, box.top, 1, box.height)).slice;
         }
+        for (const probe of probes) probe.style.removeProperty('display');
         return JSON.stringify(sources);
         """
 

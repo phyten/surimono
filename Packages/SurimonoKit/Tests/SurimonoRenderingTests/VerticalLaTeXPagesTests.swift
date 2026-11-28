@@ -263,4 +263,50 @@ struct VerticalLaTeXPagesTests {
         // The area runs along the line like the formula, not across it.
         #expect(entry.rect.height > entry.rect.width)
     }
+
+    @Test("同じ要素に続けて入れたページの命令は、それぞれ隣の文字の位置で効く", .timeLimit(.minutes(1)))
+    func adjacentPageCommands() async throws {
+        let leading = try await prepare(
+            #"""
+            \documentclass{tarticle}
+            \begin{document}
+            \pagenumbering{roman}\setcounter{page}{4}
+            前の本文。
+            \clearpage
+            後の本文。
+            \end{document}
+            """#)
+        try #require(leading.logicalDocument.pageCount == 2)
+        #expect(leading.viewFurniture[0]?.lines.bottom == ["", "iv", ""])
+        #expect(leading.viewFurniture[1]?.lines.bottom == ["", "v", ""])
+        let title = try await prepare(
+            #"""
+            \documentclass{tarticle}
+            \title{題}\author{著}
+            \begin{document}
+            \maketitle\thispagestyle{empty}\setcounter{page}{4}\clearpage
+            本文。
+            \end{document}
+            """#)
+        try #require(title.logicalDocument.pageCount == 2)
+        #expect(title.viewFurniture[0]?.lines.bottom.allSatisfy(\.isEmpty) != false)
+        #expect(title.viewFurniture[1]?.lines.bottom == ["", "5", ""])
+    }
+
+    @Test("段落の途中のページの命令は、その段落の文字の位置で効く", .timeLimit(.minutes(1)))
+    func inlinePageCommand() async throws {
+        let body = String(repeating: "本文を続けて書く。", count: 300)
+        let prepared = try await prepare(
+            #"""
+            \documentclass{tarticle}
+            \begin{document}
+            \#(body)\setcounter{page}{20}\#(body)
+            \end{document}
+            """#)
+        let count = prepared.logicalDocument.pageCount
+        try #require(count >= 2)
+        // The command sits after the first half, past the first page; the page that holds it becomes 20.
+        let numbers = (0..<count).map { prepared.viewFurniture[$0]?.lines.bottom[1] ?? "" }
+        #expect(numbers.contains("20") && numbers.first == "1")
+    }
 }
