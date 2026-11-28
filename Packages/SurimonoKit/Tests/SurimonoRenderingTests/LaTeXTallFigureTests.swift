@@ -66,14 +66,23 @@ struct LaTeXTallFigureTests {
             path: UUID().uuidString, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
-        let svg =
-            #"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="red"/></svg>"#
-        try Data(svg.utf8).write(to: folder.appending(path: "square.svg"))
+        // A raster square: how an SVG without a viewBox fills a stretched box differs between WebKit versions.
+        let bitmap = try #require(
+            NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: 100, pixelsHigh: 100, bitsPerSample: 8, samplesPerPixel: 4,
+                hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+        NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1).setFill()
+        NSRect(x: 0, y: 0, width: 100, height: 100).fill()
+        NSGraphicsContext.restoreGraphicsState()
+        try #require(bitmap.representation(using: .png, properties: [:])).write(
+            to: folder.appending(path: "square.png"))
         let text = #"""
             \documentclass{ujreport}
             \begin{document}
             本文。
-            \begin{figure}[h]\centering\includegraphics[width=3cm,height=2cm]{square.svg}\caption{正方形}\end{figure}
+            \begin{figure}[h]\centering\includegraphics[width=3cm,height=2cm]{square.png}\caption{正方形}\end{figure}
             本文。
             \end{document}
             """#
