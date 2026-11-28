@@ -21,6 +21,14 @@ for (const [i, p] of pieces.entries()) {
     owners.push(entries.get(key).index);
 }
 const range = document.createRange(), edits = [], splits = [];
+// The box of one character. Older WebKit (macOS 15) also reports a zero-width caret rect at
+// the end of the previous line for the first character after a soft wrap, and the bounding
+// box then spans both lines. Only the drawn rect locates the character.
+function charBox(node, i) {
+    range.setStart(node, i); range.setEnd(node, i+1);
+    const drawn = [...range.getClientRects()].filter(r => r.width && r.height);
+    return drawn.length === 1 ? drawn[0] : range.getBoundingClientRect();
+}
 // Measures one character in its paragraph's inherited font without taking part in the line.
 // Absolute positioning makes it a block, so the inherited paragraph indent must be reset.
 const probe = document.createElement('span');
@@ -200,10 +208,7 @@ for (const [id, unique] of byStrip) {
         const fragment = document.createDocumentFragment();
         const css = getComputedStyle(n.parentElement);
         const autoHyphens = (css.hyphens || css.webkitHyphens) === 'auto';
-        const box = i => {
-            range.setStart(n, i); range.setEnd(n, i+1);
-            return range.getBoundingClientRect();
-        };
+        const box = i => charBox(n, i);
         const indexAt = i => {
             const r = box(i);
             if (r.height) return at((r.top+r.bottom)/2);
@@ -260,8 +265,7 @@ for (const [n,f] of edits) n.replaceWith(f);
 // slice in plan units, or the single-column print is used.
 for (const {span, ends, piece, origin} of splits) {
     for (const {offset, x, y, drawn} of ends) {
-        range.setStart(span.firstChild, offset); range.setEnd(span.firstChild, offset+1);
-        const r = range.getBoundingClientRect(), mid = (r.top+r.bottom)/2, pos = (mid+scrollY)*unit - origin;
+        const r = charBox(span.firstChild, offset), mid = (r.top+r.bottom)/2, pos = (mid+scrollY)*unit - origin;
         if (r.height ? Math.abs(r.left-x) > .5 || Math.abs(mid-y) > .5 || pos < piece.start-.02 || pos > piece.end+.02 : drawn) {
             throw Error('Split text moved out of its slice');
         }
