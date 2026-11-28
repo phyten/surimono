@@ -71,6 +71,9 @@ struct PrintIssuesPopover: View {
         if issue.pageNumber != nil {
             Button("Check Location") { model.showPrintIssue(issue) }
         }
+        if issue.outsideFile != nil, model.fileNeedingFolderAccess != nil {
+            Button("Choose Folder…") { model.allowFolderAccess() }
+        }
         switch issue.kind {
         case .image:
             if issue.imageFailure == .missing, model.fileURL != nil {
@@ -103,6 +106,13 @@ enum PrintIssueText {
     }
 
     static func title(_ issue: PrintIssue, language: String) -> String {
+        if let file = issue.outsideFile {
+            let bibliography = (file as NSString).pathExtension.lowercased() == "bib"
+            return PrintModeText.format(
+                bibliography
+                    ? "Bibliography file %@ is outside the document’s folder."
+                    : "File %@ is outside the document’s folder.", language: language, file)
+        }
         let key: String
         switch issue.kind {
         case .verticalWriting:
@@ -158,6 +168,11 @@ enum PrintIssueText {
     }
 
     static func advice(_ issue: PrintIssue, language: String) -> String {
+        if issue.outsideFile != nil {
+            return PrintModeText.string(
+                "To read it, choose a folder that contains both the document and the file, and allow access.",
+                language: language)
+        }
         let key: String
         switch issue.kind {
         case .image:
@@ -171,7 +186,12 @@ enum PrintIssueText {
             return ""
         case .overflow: key = "Try landscape paper or smaller text, or adjust this element in the source document."
         case .math: key = "Check the formula's syntax and use supported commands in the source document."
-        case .mermaid: key = "Check the Mermaid syntax and simplify the diagram in the source document."
+        case .mermaid:
+            // A figure is a diagram that was read but needs HTML or images to draw: its syntax is not the problem.
+            key =
+                issue.element == .figure
+                ? "Surimono cannot display this diagram. Replace it with an image in the source document."
+                : "Check the Mermaid syntax and simplify the diagram in the source document."
         case .latex:
             if issue.unreadLaTeXCommands != nil {
                 key = "Check the command spelling and its definition in the source document."

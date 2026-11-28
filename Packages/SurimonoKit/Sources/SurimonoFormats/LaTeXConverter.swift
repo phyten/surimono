@@ -8,6 +8,9 @@ import Foundation
 public enum LaTeXConverter {
     package static let unreadCommandPrefix = "commands not read: "
     package static let japaneseUnreadCommandPrefix = "読み取れなかったコマンド："
+    /// Followed by the first 100 characters of the formula's source, as the paper prints it in place.
+    package static let formulaIssuePrefix = "Formula could not be typeset: "
+    package static let japaneseFormulaIssuePrefix = "数式を描けません: "
 
     /// Companion files are supplied by the caller so parsing never implicitly opens a path from the document.
     /// Reads on a stack of known size (`StackSpace.onLargeStack`), so a document reads the same on every thread.
@@ -105,7 +108,7 @@ public enum LaTeXConverter {
                 body: html, title: document.plainTitle, language: document.classInfo.mainLanguage,
                 readingIssues: document.readingIssues,
                 latexClass: document.typesettingInfo
-            ).recordingContents()
+            ).recordingContents().with(unreadFiles: document.readingUnreadFiles)
         }
         let fragment = read(composition)
         // A saved choice can outlive a change of class, conference package or body (including an input file).
@@ -129,6 +132,9 @@ final class LaTeXDocument {
     var includeOnly: Set<String>?
     var fileIssues: [String] = []
     var seenFileIssues: Set<String> = []
+    var unreadFiles: [UnreadFile] = []
+    /// The last local file the reader looked for and could not read, until a note about it takes it.
+    var lastFileAttempt: (reference: String, candidates: [URL])?
     var preambleFileNotes = ""
     var pictureCaptions: LaTeXPictureCaptions?
     var pictureHeadings: [Int: String] = [:]
@@ -145,6 +151,7 @@ final class LaTeXDocument {
         let number: String?
         let id: String
         let title: String
+        var appendix = false
     }
 
     struct Theorem {
@@ -390,6 +397,17 @@ final class LaTeXDocument {
     let nonce = String((0..<12).map { _ in "abcdefghijklmnopqrstuvwxyz".randomElement() ?? "x" })
 
     /// The print check panel can explain omissions here without putting diagnostic text on the paper.
+    /// The unread files, their notes spelled as `readingIssues` spells them.
+    var readingUnreadFiles: [UnreadFile] {
+        guard !pictureHeadings.isEmpty else { return unreadFiles }
+        return unreadFiles.map {
+            var file = $0
+            file.note = replacing("P", in: file.note, rawText: true)
+            return file
+        }
+    }
+
+    /// The file issues come first: `UnreadFile.issueIndex` counts on it.
     var readingIssues: [String] {
         var issues = pictureHeadings.isEmpty ? fileIssues : fileIssues.map { replacing("P", in: $0, rawText: true) }
         if !unknownNames.isEmpty {
@@ -740,7 +758,7 @@ final class LaTeXDocument {
     }
 
     enum ContentsList: Equatable {
-        case headings(depth: Int, chapterFormat: String?)
+        case headings(depth: Int, chapterFormat: String?, appendixFormat: String?)
         case figures
         case tables
     }
@@ -757,10 +775,12 @@ final class LaTeXDocument {
         guard contentsLists.indices.contains(index) else { return "" }
         let entries: [Heading]
         var chapterFormat: String?
+        var appendixFormat: String?
         switch contentsLists[index] {
-        case .headings(let depth, let format):
+        case .headings(let depth, let chapter, let appendix):
             entries = headings.filter { $0.number != nil && $0.level <= depth }
-            chapterFormat = format
+            chapterFormat = chapter
+            appendixFormat = appendix
         case .figures: entries = lists["figure"] ?? []
         case .tables: entries = lists["table"] ?? []
         }
@@ -787,7 +807,8 @@ final class LaTeXDocument {
                     guard !number.isEmpty else { return nil }
                     let formatted =
                         entry.level == 0
-                        ? chapterFormat?.replacingOccurrences(of: placeholder("N", 0), with: HTML.escape(number)) : nil
+                        ? (entry.appendix ? appendixFormat : chapterFormat)?.replacingOccurrences(
+                            of: placeholder("N", 0), with: HTML.escape(number)) : nil
                     return "<span class=\"secnum\">\(formatted ?? entry.chapterLabelHTML ?? HTML.escape(number))</span>"
                 } ?? ""
             let kind: String
