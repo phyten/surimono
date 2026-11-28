@@ -29,19 +29,20 @@ Surimono のアプリと Finder のプレビューは、同じ [MathRenderer](So
 
 ## 構文解析前の利用者マクロ
 
-### 通常表示
+### 通常表示と Finder（共通）
 
-パーサーに渡す文字列は従来の「定義＋原式」。LaTeX 文書では、この「定義」はリーダーが従来 SwaTex 向けに正規化した前文を指す。定義の索引で、使われた名前がグループ内の代入や未対応の別名なら、その式だけを原文で示す。証明に通った場合も、参照先だけに切り詰めた前文や、展開済みの数式をパーサー入力に使わない。Markdown の式先頭に連続するトップレベルの宣言も前文として検査する。式の途中の代入は認めない。[入力の選択](Sources/SurimonoFormats/AppMathInput.swift)・[文書の定義](Sources/SurimonoFormats/PreviewMathDefinitions.swift)
+アプリも Finder も、文書の定義を Surimono の側で展開し、SwaTex には展開後の式だけを渡す。SwaTex は文書の定義を一切受け取らない。定義は宣言ごとに一度だけ読み、読めない宣言はその名前を「読めない」と記録する（[文書の定義](Sources/SurimonoFormats/MathDefinitions.swift)）。式は自分が使う宣言だけを文書の順に持ち、読めない宣言に届く式だけを原文で示す。Markdown の式先頭に連続するトップレベルの宣言も前文として扱う。式の途中の代入は認めない。[入力の選択](Sources/SurimonoFormats/AppMathInput.swift)
 
-[計数器](Sources/SurimonoFormats/NativeMathBound.swift) は、合計 65,536 バイトまでの入力を固定版の Lexer で字句解析する。置換文字列や置換先のトークン配列を作らず、次の順で見積もる。
+[展開器](Sources/SurimonoFormats/MathExpansion.swift) はトークンを積む前にその書き込みを課金する。出力・展開中の置換量 8,192 バイト、前文・原式・引数の複写を含む累計 65,536 バイト（アプリは選んだ宣言の長さも最初に計上する。Finder は式と定義で 4 KiB）、展開 1,024 回、呼び出しの深さ 32。再帰（同じ呼び出し位置の再出現）は拒否する。完成した文字列は同じ Lexer で読み直し、トークンの綴りと個数が一致するときだけ渡す。展開後の式は、定義のない式と同じ検査を通る（`@` を含む内部名、条件分岐、定義系のプリミティブを拒否し、`\tmspace`・`\Braket`・`\Set`・`\set`・`\ce`・`\pu` は計 4 回まで、`\Braket` の縦棒は 64 本まで、`\ce`・`\pu` は短いリテラルだけ）。そのあと従来どおり構文木と実ボックスの上限を通る。したがって、定義を使った式が SwaTex に求める量は、定義のない同じ長さの式と同じ上界に入る。
 
-1. 各宣言について本文トークンとその UTF-8 長、グループの内側を含む引数番号ごとの使用回数を読み取る。式から到達する呼び出し先をメモ化し、出現ごとに本文・転送・展開回数の費用を加える。循環、深さ 32 超、未監査の命令、実行時に定義やトークンの意味を変える操作は拒否する。単純な `\let` は代入元の意味を展開しない。別名を呼ぶ式は拒否し、未使用の別名は後続の式を妨げない。
-2. 引数に渡り得る長さには式全体の上界を使う。引数は重ならないので、一つの呼び出しの複写倍率は引数別の使用回数の最大値。線形な転送をたどって次に現れ得る複写が一つなら、その倍率を掛けて本文の先へ進む。同時に複数の複写候補がある場合は、一方がもう一方を引数として取り込む可能性がある。全入力と到達する本文が、リテラル・引数番号・グループ・必須引数をすべて明示的なグループで与えた利用者呼び出しだけからなる場合に限り、兄弟へはみ出さないことを検査して各経路の最大倍率を使う。この場合もサイズには引数の切片を使わない。区切り付き引数、末尾の引数待ち命令、先読みを含み、この独立性を示せない複数複写は拒否する。
-3. 乗算・加算は 65,537 で飽和させる。本文と呼び出し先の費用に複写倍率を適用し、出力・展開中の置換量を 8,192 バイト、前文・原式および引数転送を含む累計を 65,536 バイト、宣言・許可した組み込みを含む展開を 999 回までとする。空の置換にも 1 回を課す。`\def` など、固定版で展開回数を消費しない代入自体は入力バイトに含める。文書の定義を使う SwaTex の配列挿入や `fetch()` はこの検査のあとでしか呼ばれない。[代入と置換](https://github.com/PhraseHQ/SwaTex/blob/153738a2bcdcb62450ead9ab292989e3de0a449f/Sources/SwaTex/Parser/MacroExpander.swift#L273)
+意味の保ち方:
 
-利用者定義と組み合わせる組み込みには、固定版で確認した記号、線形な引数読み取り、展開費用を定数で抑えられる補助命令だけを認める。`\TextOrMath` は二つの引数の片方だけを返す。固定本文 265 個の中で同一引数を繰り返すのは `\tmspace`。`\bra@ket` は縦棒が出るたびに区切り引数を挿入し、`\bra@set` は最初の区切りを置換する。これらと公開入口 `\Braket`・`\Set`・`\set` は利用者定義を含む入力で拒否する。生成した TeX を読み直す `\ce`・`\pu` にも上界を与えていない。`\expandafter`、条件分岐、catcode 変更、間接的な名前解決、本文内の再定義、組み込みが暗黙に使う名前の上書きも同様。マクロなしの通常表示では従来の組み込み用の検査を使う。[固定本文](https://github.com/PhraseHQ/SwaTex/blob/153738a2bcdcb62450ead9ab292989e3de0a449f/Sources/SwaTex/Parser/BuiltinMacros.swift)・[関数型マクロ](https://github.com/PhraseHQ/SwaTex/blob/153738a2bcdcb62450ead9ab292989e3de0a449f/Sources/SwaTex/Parser/MacroExpander.swift#L625)
+- 文書の定義は SwaTex の同名の命令（`\Z`・`\bm`・`\phi`・`\leq` など）より優先する（LaTeX では文書の定義が使われるため）。`\providecommand` は文書が既に持つ名前と LaTeX の命令を変えず、SwaTex だけの便宜の名前（`\R`・`\Z`・`\reals` など、`SwaTexCatalog.conveniences`）には文書の定義を入れる。`\let` はその時点の意味を写す。SwaTex の組み込みの本文を写したときは本文を写し、その中の名前は使うときの意味で読む。
+- SwaTex の組み込みの本文（テンプレート）が、文書が定義し直した名前に届く場合は、その組み込みも同じ展開器で展開する（`\R` と文書の `\mathbb` など）。コードで書かれた組み込みマクロ・関数の内部の名前は SwaTex 自身の意味のまま（例: 文書の `\arraystretch` は数式の配列に効かない）。
+- SwaTex は、関数・マクロの引数を展開せずに 1 トークンまたは 1 グループとして取り、引数を構文解析するときに展開する。[`MathArgumentTracker`](Sources/SurimonoFormats/MathArgumentTracker.swift) は出力トークンを順に追い、文書のマクロがそのような引数そのものの位置に来たら展開を `{…}` で括る。引数を取るマクロがその位置に来た場合（SwaTex では引数が足りず失敗する）、寸法の引数、`\char` の被演算子、本文を文字列として読む `\bra@ket`・`\bra@set`・`\ce`・`\pu` の中では拒否する。`^`・`_`・`\left`・`\big` などの primitive 引数は展開しながら読むので、その場で展開する。任意引数は展開せずに `[` を探すので、マクロがあればその任意引数はない。任意引数の終わりの `]` も展開前に決まるので、マクロが任意引数の中で `]` を作る式は原文表示にする。`\char` の数字の走査中のマクロも原文表示にする。`\@ifstar`・`\@ifnextchar`・`\dotsc` の先読みはマクロの名前で判定し、`\dotsc` は SwaTex が選ぶ綴り（`\ldots` か `\ldots\,`）に置き換える。
+- SwaTex にない `\mbox`・`\mathbbm`・`\mathds`（大文字 1 文字は `\mathbb`、数字 1 文字は Unicode の二重線の数字 U+1D7D8〜U+1D7E1。`\mathbb` の数字も同じ。同梱の書体にこの字はないので SVG で STIX Two Math を指定する。SwaTex は未知の文字として幅 0.5 em で組むので、続けて並べた数字はわずかに詰まる。ほかの引数は原文表示）・`\textsuperscript`・`\textsubscript`・`\Tilde` などの大文字アクセントは、同じ形の SwaTex の命令に書き換える（[`MathCompatibility`](Sources/SurimonoFormats/MathCompatibility.swift)。文書の定義が優先）。`\mbox` は `\hbox` にする（添字の中でも本文の大きさの文字）。空白とベースラインを実 TeX の `\mbox` と突き合わせてはいない。
 
-生の `\newcommand` 系に既定引数や星が付くと、0.6.0 は `[` を本文または `*` を定義先として読む。`boundedRawSignature` が許すのは、単独の宣言と、後続トークンが限定された場合だけ。ここは **SwaTex の更新ごとに** Lexer と `handleNewcommand` の実装に突き合わせる。関数表、組み込み本文、暗黙の呼び出し先・環境内の代入、展開回数の加算箇所も同時に再点検する。[固定版の読み取り](https://github.com/PhraseHQ/SwaTex/blob/153738a2bcdcb62450ead9ab292989e3de0a449f/Sources/SwaTex/Parser/MacroExpander.swift#L534)
+関数表・組み込み本文・関数型マクロ・記号表・環境は、固定版のソースから開発時に作った [`SwaTexCatalog.generated.swift`](Sources/SurimonoFormats/SwaTexCatalog.generated.swift) から読む（`make math-catalog`）。関数型マクロ 22 個の読み方は手で確かめて [`SwaTexCatalog.swift`](Sources/SurimonoFormats/SwaTexCatalog.swift) に書き、各マクロのコードの指紋と一緒に持つ。引数の読み方を決める共通の処理（`consumeArg`・`scanArgument`・`parseArguments` など）も指紋を持ち、追跡を確かめた時の値と比べる。生成器は固定コミットのツリーを `git archive` で写し、作業コピーの変更を入れない。**SwaTex の更新ごとに** カタログを作り直し、指紋が変わった・増えたマクロの読み方を確かめ直す（`SwaTexCatalogTests` が落ちる）。同じテストは、カタログの命令を 1 つずつ、文書のマクロを含む式の中で組み、マクロを書き下した式と同じ SVG になることを確かめる。
 
 ### LaTeX の前処理
 
@@ -49,7 +50,7 @@ xparse、カウンター、利用者環境は数式リーダーが先に扱う�
 
 ### Finder で展開前のトークンを保護する命令
 
-Finder は 4,096 バイト以内の式と選ばれた定義を自身で展開する。SwaTex に渡す利用者定義は空。引数をそのまま取る、文字列・寸法を読む、または次のトークンを先読みする位置に利用者マクロが来たら、その式を原文表示にする。展開本文から出た命令にも同じ判定を行う。固定個数で読み終わりを確認できる引数に限り、その後の展開を再開する。生の引数や任意引数、未分類の命令、読み取り命令を返し得る `\TextOrMath` の先まで判断できない場合は、その式の残りでも利用者マクロを展開しない。`^`・`_` の引数も検査する。[Finder の展開器](Sources/SurimonoFormats/PreviewMathExpansion.swift)
+Finder は 4,096 バイト以内の式と選ばれた定義を展開する（アプリは 8,192 バイト）。SwaTex に渡す利用者定義は空。引数位置の扱いは上の「通常表示と Finder」のとおりで、展開本文から出た命令にも同じ判定を行う。下の表の命令は、文書のマクロがその読み取りの中に来ると原文表示にするか、表の読み方どおりに括る。[展開器](Sources/SurimonoFormats/MathExpansion.swift)
 
 出力時には 8 KiB の予算に計上したトークンの綴りを記録し、完成した文字列を同じ Lexer で再度読む。各トークンの UTF-8 バイト列と個数が一致し、最後に EOF に達した場合だけ SwaTex に渡す。制御綴りの直後で消える空白、連続する空白、置換の境界を越えて直前の文字と一つのトークンになる結合文字を、この照合で検出する。再構成した式の端に空白や対のドル記号が現れるときは、予算内で両端にトークンを生まないコメントを置いてから照合する。これで SwaTex の構文解析入口がその空白や記号を取り除くのを防ぐ。[構文解析前の区切り処理](https://github.com/PhraseHQ/SwaTex/blob/153738a2bcdcb62450ead9ab292989e3de0a449f/Sources/SwaTex/Parser/Parser.swift#L1076)
 
@@ -121,10 +122,8 @@ Finder は 4,096 バイト以内の式と選ばれた定義を自身で展開す
 | Quick Look 比較と同じ一覧 | 333 | 183 | 3 | 0 | 3 | 1 | 0 |
 | 全サンプル・fixture・スナップショット原稿 | 350 | 190 | 3 | 0 | 3 | 2 | 0 |
 
-論文の生の定義を使う差分テストは 232 式。230 式が静的検査を通り、元の定義＋原式を SwaTex に渡す。そのうち 229 式が組まれ、インライン・別行の 458 SVG が旧経路とバイト一致する。残る 3 式は、既定を省いた `\expect{X}`、生の `\newcommand*` で定義した `\density{x}`、置換本文を波括弧で囲まない `\def` の `\unitdx`。最初の 1 式は上界の検査後に SwaTex が構文エラーを返し、後者 2 式は検査で拒否する。3 式とも旧パーサーで同じ入力の構文エラーを独立に確認する。別に、LaTeX リーダーで正規化される星・既定引数の 10 式も比較する。[差分テスト](Tests/SurimonoFormatsTests/AppMathDifferentialTests.swift)
+論文の生の定義を使う差分テストは 232 式。220 式は、定義を SwaTex に渡していた旧経路とインライン・別行の SVG がバイト一致する。6 式は SwaTex の宣言の読み方が LaTeX と違った物（`\providecommand` が常に定義し直す、既定引数や星を名前として読む）で、展開器は LaTeX の意味で組む。3 式（`\char` の逆引用符の直後のマクロ、置換で 2 つ続く空白）は原文表示。旧パーサーが構文エラーにした 3 式のうち、既定引数と星の 2 式は組めるようになり、置換本文を波括弧で囲まない `\def` は今も読めない。別に、LaTeX リーダーで正規化される星・既定引数の 10 式も比較する。[差分テスト](Tests/SurimonoFormatsTests/AppMathDifferentialTests.swift)
 
 [計数テスト](Tests/SurimonoFormatsTests/AppMathInputTests.swift) は通常式の実展開と上界、拒否直前の回数・バイト、名前解決後の式の独立性を調べる。[子プロセステスト](Tests/SurimonoCoreTests/MathWorkProcessTests.swift) は引数の入れ子複写と引数なしの倍増列を Markdown と LaTeX の両方で開く。該当式の原文、後続の `a+b` と利用者マクロの SVG、末尾の本文を検査する。上限は実時間 15 秒、CPU 8 秒、最大 RSS 512 MiB。
 
-通常表示の展開回数は、固定版 SwaTex で元の定義と式を解析し終えた `Parser` から、テスト内だけで `Mirror` を使って `gullet.expansionCount` を取得して照合する。組み込みとその内部呼び出し、末尾で引数を待つ本文、`\TextOrMath` の両モード、生の既定引数付き宣言、複数の複写候補を対象とする。`maxExpand` は 1,000 固定。置換トークン列の最大バイト数と累計コピー量について、SwaTex は履歴を保持しない。この 2 値の実測比較は Finder の展開器に限る。[SwaTex のカウンター](https://github.com/PhraseHQ/SwaTex/blob/153738a2bcdcb62450ead9ab292989e3de0a449f/Sources/SwaTex/Parser/MacroExpander.swift#L368)
-
-元の前文と原式の合計が 64 KiB を超える場合は、使わない定義があってもその入力を渡せない。未監査の組み込みと利用者マクロを組み合わせた場合も原文表示になり得る。上界の単位は、扱うトークンの UTF-8 長と展開回数。Swift のアロケーターの使用バイト数、配列挿入に伴う要素移動、SwaTex 全体の構文解析・描画時間、WebKit や Finder を含むプロセス全体の RSS・実時間までは証明しない。
+式が使う宣言と原式の合計が 64 KiB を超える場合は原文表示になる。上界の単位は、扱うトークンの UTF-8 長と展開回数。Swift のアロケーターの使用バイト数、配列挿入に伴う要素移動、SwaTex 全体の構文解析・描画時間、WebKit や Finder を含むプロセス全体の RSS・実時間までは証明しない。

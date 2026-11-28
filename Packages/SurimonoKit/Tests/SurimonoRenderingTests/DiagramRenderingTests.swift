@@ -99,3 +99,65 @@ struct DiagramRenderingTests {
         #expect(DiagramScript.plantUMLLoading(try #require(DiagramScript.plantuml)) != nil)
     }
 }
+
+extension DiagramRenderingTests {
+    @Test("半分より小さく縮めた図は印刷前の確認に出し、収まる図は出さない", .timeLimit(.minutes(1)))
+    func shrunkDiagram() async throws {
+        _ = NSApplication.shared
+        let theme = try #require(PrintThemeLibrary.load().first { $0.id == "standard" })
+        let settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: "None"))
+        func issues(_ dot: String) async throws -> [PrintIssue] {
+            try await DocumentRenderer().render(
+                DocumentSource(data: Data(dot.utf8), format: .graphviz), settings: settings
+            ).issues
+        }
+        let chain = (0..<60).map { "n\($0) -> n\($0 + 1);" }.joined(separator: " ")
+        let tall = try await issues("digraph { \(chain) }")
+        #expect(tall.map(\.kind) == [.shrunkDiagram])
+        #expect((Int(tall.first?.detail ?? "") ?? 100) < 50)
+        #expect(try await issues("digraph { a -> b }").isEmpty)
+    }
+}
+
+extension DiagramRenderingTests {
+    @Test("縮めた図の場所の鍵は、縮めていない図も原稿の順に数えて決める", .timeLimit(.minutes(1)))
+    func shrunkDiagramKeyCountsEveryDiagram() async throws {
+        _ = NSApplication.shared
+        let theme = try #require(PrintThemeLibrary.load().first { $0.id == "standard" })
+        let settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: "None"))
+        let chain = (0..<60).map { "n\($0) -> n\($0 + 1);" }.joined(separator: " ")
+        // The same labels twice: drawn tiny the first diagram fits the page, drawn as usual the second does not.
+        let small = "digraph { ranksep=0.02; node [fontsize=4, height=0.05, width=0.1, margin=0]; \(chain) }"
+        let source = "```dot\n\(small)\n```\n\n```dot\ndigraph { \(chain) }\n```\n"
+        let issues = try await DocumentRenderer().render(
+            DocumentSource(data: Data(source.utf8), format: .markdown), settings: settings
+        ).issues
+        let shrunk = issues.filter { $0.kind == .shrunkDiagram }
+        #expect(shrunk.count == 1)
+        #expect(shrunk.first?.locationKey?.hasSuffix(",1]") == true, "\(String(describing: shrunk.first?.locationKey))")
+    }
+}
+
+extension DiagramRenderingTests {
+    @Test("縮めた割合は、図の枠の余白を除いた実際の図の幅で測る", .timeLimit(.minutes(1)))
+    func shrinkMeasuredOnTheDrawing() async throws {
+        _ = NSApplication.shared
+        let chain = (0..<8).map { "n\($0) -> n\($0 + 1);" }.joined(separator: " ")
+        let html = HTMLDocumentBuilder.build(
+            fragment: MarkdownConverter.convert("```dot\ndigraph { rankdir=LR; \(chain) }\n```\n"), format: .markdown,
+            theme: PrintTheme(id: "test", name: "Test", css: ".graphviz-block { padding-inline: 150px; }"))
+        let result = try await WebPaginator().paginateWithResult(
+            .html(html, baseURL: nil), pageSize: CGSize(width: 595, height: 842),
+            margins: .uniform(millimeters: 15), allowsJavaScript: false,
+            preparationScript: """
+                const block = document.querySelector('.graphviz-block');
+                const svg = block.querySelector('svg');
+                return JSON.stringify([block.dataset.diagramScale ?? '', svg.clientWidth / svg.width.baseVal.value]);
+                """, rendersDiagrams: true)
+        let json = try #require(result.preparationResult)
+        let values = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [Any])
+        let drawn = try #require(values.last as? Double)
+        #expect(drawn < 0.5)
+        #expect(values.first as? String == String(Int((drawn * 100).rounded())), "\(values)")
+    }
+}

@@ -76,9 +76,10 @@ struct ThemeSamplerTests {
                     if theme.id == custom.id {
                         let fallback = Array(row.dropFirst(2))
                         switch row[0] {
-                        case "body", "pre": #expect(fallback == ["Georgia", "YuMincho", "serif"])
-                        case "h2": #expect(fallback == ["Hiragino Sans", "sans-serif"])
-                        case "code": #expect(fallback == ["Menlo", "Osaka", "monospace"])
+                        case "body", "pre":
+                            #expect(fallback == ["Georgia", "Surimono Western Serif", "YuMincho", "serif"])
+                        case "h2": #expect(fallback == ["Surimono Western Sans", "Hiragino Sans", "sans-serif"])
+                        case "code": #expect(fallback == ["Menlo", "Surimono Western Sans", "Osaka", "monospace"])
                         default: break
                         }
                     }
@@ -213,6 +214,80 @@ struct ThemeSamplerTests {
             #expect(firstLine(page).hasPrefix("見出し20番"))
             #expect(abs(page.bounds(for: .mediaBox).width - 595.3) < 1)
             #expect(abs(page.bounds(for: .mediaBox).height - 841.9) < 1)
+        }
+    }
+
+    @Test("見本の下端は行の途中で切らず、入りきらない行は描かない", .timeLimit(.minutes(1)))
+    func sampleEndsBetweenLines() async throws {
+        let sampler = try sampler(longDocument(), theme: theme("plain", css: ""))
+        defer { sampler.close() }
+        let place = try #require(try await sampler.places().first { $0.title == "見出し5番" })
+        // Line pitches that leave a fraction of a line at the bottom of the text area.
+        for (index, pitch) in [23, 29, 31, 37].enumerated() {
+            let theme = theme("pitch\(index)", css: "body { font-size: 17px; line-height: \(pitch)px; }")
+            let margins = sampler.margins(for: theme)
+            for page in [try await sampler.firstPage(for: theme), try await sampler.page(for: theme, at: place)] {
+                let lines = try #require(page.selection(for: page.bounds(for: .mediaBox))?.selectionsByLine())
+                #expect(!lines.isEmpty)
+                for line in lines where !(line.string ?? "").trimmingCharacters(in: .whitespaces).isEmpty {
+                    // PDF pages count upward, so the text area's bottom edge is the bottom margin.
+                    #expect(line.bounds(for: page).minY >= margins.bottom - 0.5, "\(pitch)px: \(line.string ?? "")")
+                }
+            }
+        }
+    }
+
+    @Test("ページより背の高い図は、上に少し空きがあっても見本から外さず、下端で切って描く", .timeLimit(.minutes(1)))
+    func tallFigureStaysInTheSample() async throws {
+        // A figure taller than the page cannot end between lines; leaving it out would leave only the gap above it.
+        for gap in [0, 8, 20] {
+            let markdown = """
+                <div style="height: \(gap)px"></div><svg xmlns="http://www.w3.org/2000/svg" width="300" height="1600">\
+                <rect width="300" height="1600" fill="#ddd"/><text x="10" y="40">FIGURETOP</text>\
+                <text x="10" y="900">FIGUREMIDDLE</text></svg>
+
+                ## After the figure
+
+                Closing words.
+                """
+            let sampler = try sampler(markdown, theme: theme("plain", css: "body { margin: 0; }"))
+            defer { sampler.close() }
+            let page = try await sampler.firstPage(for: theme("plain", css: "body { margin: 0; }"))
+            #expect(page.string?.contains("FIGURETOP") == true, "gap \(gap)px")
+        }
+        // A short heading before the figure stays, and the figure under it is cut at the bottom as before.
+        let headed = """
+            ## Before the figure
+
+            <svg xmlns="http://www.w3.org/2000/svg" width="300" height="1600"><rect width="300" height="1600" \
+            fill="#ddd"/><text x="10" y="40">FIGURETOP</text></svg>
+            """
+        let sampler = try sampler(headed, theme: theme("plain", css: ""))
+        defer { sampler.close() }
+        let page = try await sampler.firstPage(for: theme("plain", css: ""))
+        #expect(page.string?.contains("Before the figure") == true)
+        #expect(page.string?.contains("FIGURETOP") == true)
+    }
+
+    @Test("背の高い図の横の文章は、図を切っても行の途中で切らない", .timeLimit(.minutes(1)))
+    func textBesideATallFigureEndsBetweenLines() async throws {
+        let words = (1...80).map { "Line \($0) of the notes beside the figure." }.joined(separator: "<br>")
+        let markdown = """
+            <div style="display: flex; gap: 12px"><svg xmlns="http://www.w3.org/2000/svg" width="120" \
+            height="1600"><rect width="120" height="1600" fill="#ddd"/><text x="4" y="30">FIGURETOP</text></svg>\
+            <p style="margin: 0">\(words)</p></div>
+            """
+        let sampler = try sampler(markdown, theme: theme("plain", css: ""))
+        defer { sampler.close() }
+        for (index, pitch) in [23, 29, 31].enumerated() {
+            let theme = theme("beside\(index)", css: "body { font-size: 15px; line-height: \(pitch)px; }")
+            let margins = sampler.margins(for: theme)
+            let page = try await sampler.firstPage(for: theme)
+            #expect(page.string?.contains("FIGURETOP") == true)
+            let lines = try #require(page.selection(for: page.bounds(for: .mediaBox))?.selectionsByLine())
+            for line in lines where (line.string ?? "").hasPrefix("Line") {
+                #expect(line.bounds(for: page).minY >= margins.bottom - 0.5, "\(pitch)px: \(line.string ?? "")")
+            }
         }
     }
 

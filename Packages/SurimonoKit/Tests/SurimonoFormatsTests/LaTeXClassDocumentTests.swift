@@ -55,25 +55,26 @@ struct LaTeXClassDocumentTests {
         }
     }
 
-    @Test("数式用の定義を追加するたびに従来の試し組みと同じ定義だけが残る")
+    @Test("数式用の定義は 1 つずつ読み、読めない定義だけをその名前の式から外す")
     func mathDefinitionValidation() {
         StackSpace.onLargeStack {
             let document = LaTeXDocument(fontIndex: .init(faces: [:]))
             let reader = LaTeXReader("", document: document, isBlock: false)
-            var expected = #"\def\ensuremath#1{#1}"#
-            for definition in [
-                #"\def\a#1#2{{#1}\{#2\}}"#, #"\def\a#1{x}"#, #"\def\bad#2{x}"#, #"\let\copy=\a "#,
-                #"\def\pair#1,#2;{#2#1}"#,
-                #"\def\unknown{\notdefined}"#, "\\def\\b{a% ignore }\nb}",
-                #"\def\unclosed{x"#, #"\def\v{\verb|}"#, #"\def\w{|}"#,
-                #"\let\alias=\a"#, #"\def\def{x}"#, #"\def\z{x}"#,
+            for (definition, name, readable) in [
+                (#"\def\a#1#2{{#1}\{#2\}}"#, #"\a"#, true), (#"\def\a#1{x}"#, #"\a"#, true),
+                (#"\def\bad#2{x}"#, #"\bad"#, false), (#"\let\copy=\a "#, #"\copy"#, true),
+                (#"\def\pair#1,#2;{#2#1}"#, #"\pair"#, true), (#"\def\unknown{\notdefined}"#, #"\unknown"#, true),
+                ("\\def\\b{a% ignore }\nb}", #"\b"#, true), (#"\def\unclosed{x"#, #"\unclosed"#, false),
+                (#"\def\v{\verb|}"#, #"\v"#, false), (#"\def\w{|}"#, #"\w"#, true),
+                (#"\let\alias=\a"#, #"\alias"#, true), (#"\def\def{x}"#, #"\def"#, false),
+                (#"\def\z{x}"#, #"\z"#, true),
             ] {
-                if MathRenderer.html("x", display: false, macros: expected + definition) != nil {
-                    expected += definition
-                }
                 reader.addMathDefinition(definition)
-                #expect(document.mathDefinitions.source == expected)
+                #expect(document.mathDefinitions.app.isRejected(name) == !readable, "\(definition)")
+                #expect((document.mathDefinitions.preamble(for: "x+" + name) != nil) == readable, "\(definition)")
             }
+            // An unreadable definition leaves formulas that do not use it alone.
+            #expect(document.mathDefinitions.preamble(for: #"\z+\alpha"#) == #"\def\z{x}"#)
         }
     }
 

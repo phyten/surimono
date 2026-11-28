@@ -4,27 +4,30 @@ import Testing
 
 @testable import SurimonoFormats
 
-struct PreviewMathExpansionTests {
+struct MathExpansionTests {
     @Test("置換で消える空白・結合する文字を拒み、区切りだけを足した制御綴りは保つ")
     func serializedTokens() throws {
         for (definitions, formula) in [
-            (#"\def\joinword#1{\text{\TeX#1}}"#, #"\joinword{ code}"#),
             (#"\def\joinword#1{\text{a #1}}"#, #"\joinword{ b}"#),
             (#"\def\joinword#1{\ #1}"#, #"\joinword{ b}"#),
             (#"\def\letterword{x}"#, "\\letterword\u{0301}"),
         ] {
-            var expansion = PreviewMathExpansion()
-            #expect(throws: PreviewMathExpansion.Refusal.unsupported) {
+            var expansion = MathExpansion()
+            #expect(throws: MathExpansion.Refusal.unsupported) {
                 try expansion.expand(formula, definitions: definitions)
             }
         }
-        var expansion = PreviewMathExpansion()
+        var expansion = MathExpansion()
         #expect(try expansion.expand(#"\joinword{x}"#, definitions: #"\def\joinword#1{\alpha#1}"#) == #"\alpha x"#)
+        // A space a macro puts after a control word in text stays, after an empty group the lexer keeps.
+        #expect(
+            try expansion.expand(#"\joinword{ code}"#, definitions: #"\def\joinword#1{\text{\TeX#1}}"#)
+                == #"\text{\TeX{} code}"#)
         let spaced = try expansion.expand(#"\spacedword"#, definitions: #"\def\spacedword{x\ }"#)
-        #expect(try PreviewMathExpansion.tokens(spaced) == ["x", #"\ "#])
+        #expect(try MathExpansion.tokens(spaced) == ["x", #"\ "#])
         #expect(!spaced.hasSuffix(" ") && expansion.outputBytes == spaced.utf8.count)
         let dollars = try expansion.expand(#"\wrapped"#, definitions: #"\def\wrapped{$x$}"#)
-        #expect(try PreviewMathExpansion.tokens(dollars) == ["$", "x", "$"])
+        #expect(try MathExpansion.tokens(dollars) == ["$", "x", "$"])
         #expect(!dollars.hasPrefix("$") && !dollars.hasSuffix("$"))
     }
 
@@ -37,7 +40,7 @@ struct PreviewMathExpansionTests {
             let box = layout(nodes, options: LayoutOptions(style: .text))
             return renderToSVG(toDisplayList(box), SVGOptions())
         }
-        var expansion = PreviewMathExpansion()
+        var expansion = MathExpansion()
         let expanded = try expansion.expand(formula, definitions: definition)
         let reference = try svg(definition + formula)
         #expect(try svg(expanded).utf8.elementsEqual(reference.utf8))
@@ -47,7 +50,7 @@ struct PreviewMathExpansionTests {
     func expandedDollarDelimiters() throws {
         let definition = #"\def\wrapped{$x$}"#
         let formula = #"\wrapped"#
-        var expansion = PreviewMathExpansion()
+        var expansion = MathExpansion()
         let expanded = try expansion.expand(formula, definitions: definition)
         #expect(throws: ParseError.self) { try parseLaTeX(definition + formula) }
         #expect(throws: ParseError.self) { try parseLaTeX(expanded) }
@@ -56,8 +59,7 @@ struct PreviewMathExpansionTests {
     @Test("制御綴り直後と連続する空白は変更前の画像または式の原文で表示する")
     func spacesInDocuments() throws {
         for (definitions, formula) in [
-            (#"\def\joinword#1{\text{\TeX#1}}"#, #"\joinword{ code}"#),
-            (#"\def\joinword#1{\text{a #1}}"#, #"\joinword{ b}"#),
+            (#"\def\joinword#1{\text{a #1}}"#, #"\joinword{ b}"#)
         ] {
             let parsed = try parseLaTeX(definitions + formula)
             for display in [false, true] {
@@ -98,8 +100,8 @@ struct PreviewMathExpansionTests {
             (#"\outerword{"# + url + "}", #"\def\innerword{\href}\def\outerword{\innerword}"#),
             (#"\outerword"#, #"\def\outerword{\url{a}}"#), (#"\verb|%~|"#, ""), (#"\verb*|%~|"#, ""),
         ] {
-            var expansion = PreviewMathExpansion()
-            #expect(throws: PreviewMathExpansion.Refusal.unsupported) {
+            var expansion = MathExpansion()
+            #expect(throws: MathExpansion.Refusal.unsupported) {
                 try expansion.expand(source, definitions: preamble)
             }
             #expect(expansion.steps == 0 && expansion.scheduledBytes == 0 && expansion.outputBytes == 0)
@@ -124,9 +126,9 @@ struct PreviewMathExpansionTests {
 
     @Test("引数を二度使うマクロの入れ子は実際に積んだトークンと出力量で打ち切る")
     func doubledArguments() {
-        var expansion = PreviewMathExpansion()
+        var expansion = MathExpansion()
         let expression = String(repeating: #"\twice{"#, count: 18) + "x" + String(repeating: "}", count: 18)
-        #expect(throws: PreviewMathExpansion.Refusal.steps) {
+        #expect(throws: MathExpansion.Refusal.steps) {
             try expansion.expand(expression, definitions: #"\def\twice#1{#1#1}"#)
         }
         #expect(expansion.steps == 1_024)
@@ -139,18 +141,18 @@ struct PreviewMathExpansionTests {
         let names = Array("abcdefghijklmnopqrst").map { "\\op" + String($0) }
         var declarations = #"\def\opa{x}"#
         for (a, b) in zip(names, names.dropFirst()) { declarations += "\\def\(b){\(a)\(a)}" }
-        var expansion = PreviewMathExpansion()
-        #expect(throws: PreviewMathExpansion.Refusal.steps) {
+        var expansion = MathExpansion()
+        #expect(throws: MathExpansion.Refusal.steps) {
             try expansion.expand(#"\opt"#, definitions: declarations)
         }
         #expect(expansion.steps == 1_024)
         #expect(expansion.scheduledBytes <= 65_536 && expansion.peakPendingBytes <= 8_192)
-        var cycle = PreviewMathExpansion()
-        #expect(throws: PreviewMathExpansion.Refusal.recursion) {
+        var cycle = MathExpansion()
+        #expect(throws: MathExpansion.Refusal.recursion) {
             try cycle.expand(#"\firstop"#, definitions: #"\def\firstop{\secondop}\def\secondop{\firstop}"#)
         }
-        var depth = PreviewMathExpansion()
-        #expect(throws: PreviewMathExpansion.Refusal.depth) {
+        var depth = MathExpansion()
+        #expect(throws: MathExpansion.Refusal.depth) {
             try depth.expand(
                 "\\idop{" + String(repeating: "{", count: 33) + "x" + String(repeating: "}", count: 34),
                 definitions: #"\def\idop#1{#1}"#)
@@ -159,9 +161,9 @@ struct PreviewMathExpansionTests {
 
     @Test("置換引数を積む前にバイト予算を検査する")
     func stackBytes() {
-        var expansion = PreviewMathExpansion()
+        var expansion = MathExpansion()
         let input = "\\copyop{" + String(repeating: "x", count: 3_000) + "}"
-        #expect(throws: PreviewMathExpansion.Refusal.size) {
+        #expect(throws: MathExpansion.Refusal.size) {
             try expansion.expand(input, definitions: #"\def\copyop#1{#1#1#1}"#)
         }
         #expect(expansion.steps == 1 && expansion.peakPendingBytes == 8_192 && expansion.outputBytes == 0)
@@ -172,8 +174,8 @@ struct PreviewMathExpansionTests {
         let nested =
             String(repeating: #"\carry{"#, count: 24) + String(repeating: "x", count: 3_200)
             + String(repeating: "}", count: 24)
-        var expansion = PreviewMathExpansion()
-        #expect(throws: PreviewMathExpansion.Refusal.size) {
+        var expansion = MathExpansion()
+        #expect(throws: MathExpansion.Refusal.size) {
             try expansion.expand(nested, definitions: #"\def\carry#1{#1}"#)
         }
         #expect(expansion.peakPendingBytes < 4_096 && expansion.outputBytes == 0)
@@ -181,20 +183,25 @@ struct PreviewMathExpansionTests {
         #expect(expansion.steps < 24)
     }
 
-    @Test("グループ内の定義・間接指定・組み込みの書き換えはその式だけ原文になる")
-    func unsupported() {
+    @Test("グループ内の定義と間接指定はその式だけ原文になり、組み込みの名前の定義は文書の意味で展開する")
+    func unsupported() throws {
         for (source, declarations) in [
-            (#"{\def\word{x}\word}+y"#, ""), (#"\word"#, #"\let\word=\alpha"#),
-            (#"\word{x},"#, #"\def\word#1,{#1}"#), (#"\word"#, #"\def\word{\csname alpha\endcsname}"#),
-            (#"\expandafter x"#, ""), (#"\R"#, #"\def\R{z}"#), (#"\frac"#, #"\def\frac{x}"#),
-            (#"\argmax"#, #"\DeclareMathOperator{\argmax}{other}"#),
-            (#"\R"#, #"\DeclareMathOperator{\R}{\mathbb{R}}"#), (#"\alpha"#, #"\def\alpha{x}"#),
-            (#"\mathbin"#, #"\def\mathbin{x}"#),
+            (#"{\def\word{x}\word}+y"#, ""), (#"\word"#, #"\def\word{\csname alpha\endcsname}"#),
+            (#"\expandafter x"#, ""),
         ] {
-            var expansion = PreviewMathExpansion()
-            #expect(throws: PreviewMathExpansion.Refusal.unsupported) {
+            var expansion = MathExpansion()
+            #expect(throws: MathExpansion.Refusal.unsupported) {
                 try expansion.expand(source, definitions: declarations)
             }
+        }
+        for (source, declarations, expected) in [
+            (#"\word"#, #"\let\word=\alpha"#, #"\alpha"#), (#"\word{x},"#, #"\def\word#1,{#1}"#, "x"),
+            (#"\R"#, #"\def\R{z}"#, "z"), (#"\frac"#, #"\def\frac{x}"#, "x"),
+            (#"\argmax"#, #"\DeclareMathOperator{\argmax}{other}"#, #"\operatorname{other}"#),
+            (#"\alpha"#, #"\def\alpha{x}"#, "x"), (#"\mathbin"#, #"\def\mathbin{x}"#, "x"),
+        ] {
+            var expansion = MathExpansion()
+            #expect(try expansion.expand(source, definitions: declarations) == expected, "\(declarations)")
         }
         let source = #"\begin{document}Before $a$ and ${\def\word{x}\word}+y$ then $b$.\end{document}"#
         let body = PreviewConversion.$current.withValue(PreviewConversion(deadline: .now + .seconds(10))) {
@@ -221,32 +228,32 @@ struct PreviewMathExpansionTests {
     func signatures() throws {
         let defs =
             #"\newcommand{\wrap}[1]{#1}\providecommand{\wrap}{z}\renewcommand{\wrap}[1]{(#1)}\def\alias{\wrap}\def\nine#1#2#3#4#5#6#7#8#9{#9#1}"#
-        var expansion = PreviewMathExpansion()
+        var expansion = MathExpansion()
         #expect(try expansion.expand(#"\alias{x}+\nine123456789"#, definitions: defs) == "(x)+91")
     }
 
     @Test("組み込みの特殊な展開回数をユーザーマクロの展開後にも数える")
     func specialBuiltins() throws {
         for command in [#"\tmspace"#, #"\Braket"#, #"\set"#, #"\Set"#] {
-            var allowed = PreviewMathExpansion()
+            var allowed = MathExpansion()
             #expect(
                 try allowed.expand(String(repeating: command, count: 4), definitions: "")
                     == String(repeating: command, count: 4))
-            var expansion = PreviewMathExpansion()
-            #expect(throws: PreviewMathExpansion.Refusal.size) {
+            var expansion = MathExpansion()
+            #expect(throws: MathExpansion.Refusal.size) {
                 try expansion.expand(
                     #"\wrapped"#, definitions: "\\def\\wrapped{" + String(repeating: command, count: 5) + "}")
             }
         }
-        var chemistry = PreviewMathExpansion()
+        var chemistry = MathExpansion()
         #expect(try chemistry.expand(#"\ce{H2O}+\pu{3 kg}"#, definitions: "") == #"\ce{H2O}+\pu{3 kg}"#)
-        var bars = PreviewMathExpansion()
-        #expect(throws: PreviewMathExpansion.Refusal.size) {
+        var bars = MathExpansion()
+        #expect(throws: MathExpansion.Refusal.size) {
             try bars.expand("\\Braket{" + String(repeating: "|", count: 65) + "}", definitions: "")
         }
         for command in [#"\bra@ket"#, #"\bra@set"#, #"\ce{\alpha}"#, #"\pu"#] {
-            var expansion = PreviewMathExpansion()
-            #expect(throws: PreviewMathExpansion.Refusal.unsupported) { try expansion.expand(command, definitions: "") }
+            var expansion = MathExpansion()
+            #expect(throws: MathExpansion.Refusal.unsupported) { try expansion.expand(command, definitions: "") }
         }
     }
 

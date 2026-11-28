@@ -1,0 +1,144 @@
+{
+  "fonts" : [
+    "Helvetica",
+    "HiraKakuProN-W3",
+    "HiraKakuProN-W6",
+    "Menlo-Regular"
+  ],
+  "pageCount" : 1,
+  "pages" : [
+    {
+      "firstY" : 39.1,
+      "height" : 841.9,
+      "lastY" : 498.8,
+      "lineCount" : 17,
+      "lines" : [
+        {
+          "height" : 34.9,
+          "text" : "囲みの部品 Boxed parts",
+          "width" : 240.3,
+          "x" : 42.5,
+          "y" : 39.1
+        },
+        {
+          "height" : 18.4,
+          "text" : "Org では書けない「囲み」を並べた見本。キー ⌘ + P と Esc、 文の中の inline code と ハイライ",
+          "width" : 503.1,
+          "x" : 42.5,
+          "y" : 79.2
+        },
+        {
+          "height" : 18.4,
+          "text" : "ト。",
+          "width" : 23.5,
+          "x" : 42.5,
+          "y" : 98.8
+        },
+        {
+          "height" : 19.4,
+          "text" : "メモ",
+          "width" : 22.1,
+          "x" : 75,
+          "y" : 129.1
+        },
+        {
+          "height" : 18.4,
+          "text" : "ノートの札。Note title.",
+          "width" : 121,
+          "x" : 52,
+          "y" : 156.5
+        },
+        {
+          "height" : 19.4,
+          "text" : "注意",
+          "width" : 22.4,
+          "x" : 75,
+          "y" : 193.5
+        },
+        {
+          "height" : 18.4,
+          "text" : "注意の札に、題を付けたもの。",
+          "width" : 156.9,
+          "x" : 52,
+          "y" : 220.9
+        },
+        {
+          "height" : 19.4,
+          "text" : "ヒント",
+          "width" : 33.6,
+          "x" : 75,
+          "y" : 258
+        },
+        {
+          "height" : 18.4,
+          "text" : "ヒントの札。",
+          "width" : 67.3,
+          "x" : 52,
+          "y" : 285.4
+        },
+        {
+          "height" : 19.4,
+          "text" : "注意",
+          "width" : 22.4,
+          "x" : 75,
+          "y" : 322.4
+        },
+        {
+          "height" : 18.4,
+          "text" : "危険の札。",
+          "width" : 56,
+          "x" : 52,
+          "y" : 349.8
+        },
+        {
+          "height" : 19.4,
+          "text" : "自分で付けた名前 custom",
+          "width" : 130.9,
+          "x" : 57.9,
+          "y" : 386.9
+        },
+        {
+          "height" : 18.4,
+          "text" : "知らない名前の札（callout-name）。",
+          "width" : 196.2,
+          "x" : 52,
+          "y" : 414.3
+        },
+        {
+          "height" : 18.4,
+          "text" : "まだの項目",
+          "width" : 56,
+          "x" : 74.5,
+          "y" : 451.9
+        },
+        {
+          "height" : 18.4,
+          "text" : "済んだ項目",
+          "width" : 56,
+          "x" : 74.5,
+          "y" : 471.5
+        },
+        {
+          "height" : 18.4,
+          "text" : "数式の誤り $\\frac{1}{$ と、正しい式 a2 + b2",
+          "width" : 242.3,
+          "x" : 42.5,
+          "y" : 498.8
+        },
+        {
+          "height" : 18.4,
+          "text" : "。",
+          "width" : 11.2,
+          "x" : 285.4,
+          "y" : 498.8
+        }
+      ],
+      "textHeight" : 478,
+      "textLeft" : 42.5,
+      "textTop" : 39.1,
+      "textWidth" : 503.1,
+      "width" : 595.3
+    }
+  ],
+  "textSHA256" : "7f41e2dfa24976b447c1a206ab49611bd970f35b3f4ad17725126b4e46ef8d3f"
+}

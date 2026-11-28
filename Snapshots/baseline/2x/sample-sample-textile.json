@@ -12,13 +12,13 @@
     {
       "firstY" : 39.1,
       "height" : 841.9,
-      "lastY" : 767.7,
+      "lastY" : 774.6,
       "lineCount" : 25,
       "lines" : [
         {
           "height" : 34.9,
           "text" : "紙の実験 / Paper workshop",
-          "width" : 282.8,
+          "width" : 282.6,
           "x" : 42.5,
           "y" : 39.1
         },
@@ -27,224 +27,224 @@
           "text" : "準備 / Setup",
           "width" : 99.7,
           "x" : 42.5,
-          "y" : 75.3
+          "y" : 76.1
         },
         {
           "height" : 18.4,
           "text" : "Paper remembers the fold.",
           "width" : 149.4,
           "x" : 64.7,
-          "y" : 111.3
+          "y" : 112.4
         },
         {
           "height" : 20.4,
           "text" : "余白を確認1",
           "width" : 62.2,
           "x" : 42.5,
-          "y" : 139.7
+          "y" : 141.2
         },
         {
           "height" : 20.4,
           "text" : "次の行2",
           "width" : 39.8,
           "x" : 42.5,
-          "y" : 158.9
+          "y" : 160.8
         },
         {
           "height" : 18.4,
           "text" : "。",
           "width" : 11.2,
           "x" : 82.3,
-          "y" : 160.9
+          "y" : 162.9
         },
         {
           "height" : 18.4,
           "text" : "。",
           "width" : 11.2,
           "x" : 104.7,
-          "y" : 141.7
+          "y" : 143.3
         },
         {
           "height" : 18.4,
           "text" : "Sheet",
           "width" : 32,
-          "x" : 74.6,
-          "y" : 188.2
+          "x" : 74.5,
+          "y" : 190.5
         },
         {
           "height" : 18.4,
           "text" : "A4",
           "width" : 15.8,
           "x" : 106.6,
-          "y" : 207.4
+          "y" : 210.1
         },
         {
           "height" : 18.4,
           "text" : "Fold",
           "width" : 23.6,
           "x" : 74.5,
-          "y" : 226.6
+          "y" : 229.7
         },
         {
           "height" : 18.4,
           "text" : "1. Prepare",
-          "width" : 60.8,
-          "x" : 57.7,
-          "y" : 251.5
+          "width" : 57.6,
+          "x" : 60.9,
+          "y" : 255
         },
         {
           "height" : 18.4,
           "text" : "1. Print",
-          "width" : 43.1,
-          "x" : 89.8,
-          "y" : 270.7
+          "width" : 39.8,
+          "x" : 93,
+          "y" : 274.6
         },
         {
           "height" : 19.4,
           "text" : "紙 Sheets",
           "width" : 68.8,
           "x" : 48.5,
-          "y" : 300.5
+          "y" : 305.2
         },
         {
           "height" : 18.4,
           "text" : "A4 2",
           "width" : 68.8,
           "x" : 48.5,
-          "y" : 325.9
+          "y" : 331
         },
         {
           "height" : 18.4,
           "text" : "Total",
           "width" : 26.7,
           "x" : 48.5,
-          "y" : 351.2
+          "y" : 356.6
         },
         {
-          "height" : 13.1,
+          "height" : 13,
           "text" : "let sheets = 2",
           "width" : 94.5,
           "x" : 42.5,
-          "y" : 386.2
+          "y" : 390.9
         },
         {
           "height" : 21,
           "text" : "Paper",
           "width" : 37.2,
-          "x" : 202.5,
-          "y" : 423.6
+          "x" : 202.1,
+          "y" : 429.1
         },
         {
           "height" : 21,
           "text" : "Print",
           "width" : 30,
-          "x" : 359.9,
-          "y" : 423.6
+          "x" : 359.4,
+          "y" : 429.1
         },
         {
-          "height" : 15,
+          "height" : 14.9,
           "text" : "paper",
           "width" : 38.2,
-          "x" : 278.6,
-          "y" : 481.2
+          "x" : 278.5,
+          "y" : 486.6
         },
         {
-          "height" : 15,
+          "height" : 14.9,
           "text" : "print",
           "width" : 29.1,
-          "x" : 283.2,
-          "y" : 558.1
+          "x" : 283.1,
+          "y" : 563.4
         },
         {
           "height" : 18.5,
           "text" : "Paper Printer",
           "width" : 87.9,
-          "x" : 256.4,
-          "y" : 601.9
+          "x" : 256.3,
+          "y" : 607.2
         },
         {
           "height" : 18.5,
           "text" : "Paper Printer",
           "width" : 87.9,
-          "x" : 256.4,
-          "y" : 650.7
+          "x" : 256.3,
+          "y" : 656.1
         },
         {
-          "height" : 13.1,
+          "height" : 13,
           "text" : "fold & print",
           "width" : 81,
           "x" : 42.5,
-          "y" : 691
+          "y" : 695.9
         },
         {
           "height" : 18.4,
-          "text" : "準備 / PDF",
-          "width" : 57.9,
+          "text" : "準備 / PDF（Portable Document Format）",
+          "width" : 231.4,
           "x" : 42.5,
-          "y" : 713.2
+          "y" : 719.7
         },
         {
           "height" : 18.4,
           "text" : "*Paper* stays as written.",
-          "width" : 134.2,
+          "width" : 134.1,
           "x" : 42.5,
-          "y" : 767.7
+          "y" : 774.6
         }
       ],
-      "textHeight" : 746.9,
+      "textHeight" : 753.8,
       "textLeft" : 42.5,
       "textTop" : 39.1,
-      "textWidth" : 347.4,
+      "textWidth" : 346.9,
       "width" : 595.3
     },
     {
-      "firstY" : 42,
+      "firstY" : 42.8,
       "height" : 841.9,
-      "lastY" : 158.8,
+      "lastY" : 159.5,
       "lineCount" : 5,
       "lines" : [
         {
           "height" : 18.4,
           "text" : "*Fold* / 校正",
-          "width" : 68.8,
+          "width" : 68.7,
           "x" : 42.5,
-          "y" : 42
+          "y" : 42.8
         },
         {
           "height" : 19.4,
           "text" : "Sheet",
           "width" : 34.7,
           "x" : 42.5,
-          "y" : 69.1
+          "y" : 69.8
         },
         {
           "height" : 18.4,
           "text" : "One piece of paper.",
-          "width" : 109.1,
+          "width" : 109,
           "x" : 59.3,
-          "y" : 90
+          "y" : 91.6
         },
         {
           "height" : 16.5,
           "text" : "1. Leave room for notes.",
-          "width" : 125.8,
-          "x" : 43.7,
-          "y" : 140.3
+          "width" : 123.3,
+          "x" : 46.1,
+          "y" : 141.5
         },
         {
           "height" : 16.5,
           "text" : "2. Check alignment.",
-          "width" : 100.9,
-          "x" : 43.7,
-          "y" : 158.8
+          "width" : 98.5,
+          "x" : 46.1,
+          "y" : 159.5
         }
       ],
-      "textHeight" : 133.3,
+      "textHeight" : 133.2,
       "textLeft" : 42.5,
-      "textTop" : 42,
-      "textWidth" : 127,
+      "textTop" : 42.8,
+      "textWidth" : 126.9,
       "width" : 595.3
     }
   ],
-  "textSHA256" : "a8c17aaf78351e553a0ee9eff168f963e68785830792b9154bd015e3a4db919a"
+  "textSHA256" : "b513f634f75d0dede53d73717486a10cdb896e724bf9aaffc5a984802b1f909c"
 }

@@ -11,47 +11,12 @@ public enum MathRenderer {
 
     private static let viewBox = try? NSRegularExpression(pattern: #"viewBox="0 0 ([0-9.eE+-]+) ([0-9.eE+-]+)""#)
     private static let size = try? NSRegularExpression(pattern: #" width="[^"]*" height="[^"]*""#)
-
-    /// A primitive assignment only stores tokens. Read exactly one assignment with SwaTex's lexer.
-    /// Keep the full validation path if the meaning of either primitive could have changed.
-    static func isOrdinaryDefinition(_ source: String) -> Bool {
-        func isControlWord(_ text: String) -> Bool {
-            text.first == "\\" && text.count > 1 && text.dropFirst().allSatisfy { $0.isASCII && $0.isLetter }
-        }
-        var lexer = Lexer(source)
-        let command = lexer.lex().text
-        guard command == "\\def" || command == "\\let" else { return false }
-        let name = lexer.lex().text
-        guard isControlWord(name), !["\\def", "\\let", "\\verb"].contains(name) else { return false }
-        if command == "\\let" {
-            guard lexer.lex().text == "=" else { return false }
-            let original = lexer.lex().text
-            return isControlWord(original) && original != "\\verb" && lexer.pos == source.utf8.count
-                && source.last == " "
-        }
-        var token = lexer.lex()
-        var parameter = 0
-        while token.text != "{" {
-            if token.isEOF || token.text == "\\verb" { return false }
-            if token.text == "#" {
-                parameter += 1
-                guard parameter <= 9, lexer.lex().text == String(parameter) else { return false }
-            }
-            token = lexer.lex()
-        }
-        var depth = 1
-        while depth > 0 {
-            let token = lexer.lex()
-            if token.isEOF || token.text == "\\verb" { return false }
-            if token.text == "{" { depth += 1 }
-            if token.text == "}" { depth -= 1 }
-        }
-        return lexer.pos == source.utf8.count
-    }
+    private static let doubleStruck = try? NSRegularExpression(
+        pattern: #"font-family="KaTeX_Main"([^>]*)>([\x{1D7D8}-\x{1D7E1}])</text>"#)
 
     /// The formula as HTML, or nil when SwaTex cannot read it.
-    /// - Parameter macros: Definitions put in front of the formula, such as a document's `\newcommand`s; they are
-    ///   not part of its accessible label.
+    /// - Parameter macros: The document's definitions the formula may use, such as its `\newcommand`s. They are
+    ///   expanded before SwaTex reads the formula and are not part of its accessible label.
     public static func html(_ latex: String, display: Bool, macros: String = "") -> String? {
         html(latex, display: display, macros: macros, rowNumberHTML: [], reportTruncation: false)
     }
@@ -71,7 +36,7 @@ public enum MathRenderer {
         let source = latex.trimmingCharacters(in: .whitespacesAndNewlines)
         let input: String
         if preview != nil {
-            var expansion = PreviewMathExpansion()
+            var expansion = MathExpansion()
             guard let expanded = try? expansion.expand(source, definitions: macros) else { return nil }
             input = expanded
         } else {
@@ -86,6 +51,28 @@ public enum MathRenderer {
         return renderParsed(
             parsed, source: source, original: originalSource ?? latex, display: display, rowNumberHTML: rowNumberHTML,
             measureRows: measureRows, reportTruncation: reportTruncation, sansMathAlphabet: sansMathAlphabet)
+    }
+
+    /// For a conversion report only: the stage at which `html(_:display:macros:…)` gave up on a formula, found by
+    /// taking the same steps again without the options that only decorate the result.
+    static func failure(_ latex: String, display: Bool, macros: String) -> LaTeXFormulaFailure {
+        let source = latex.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch AppMathInput.refusal(source, definitions: macros) {
+        case .expansion(let command)?: return .expansionRefused(command: command)
+        case .standalone(let command)?: return .standaloneRefused(command: command)
+        case nil: break
+        }
+        guard let prepared = AppMathInput.prepare(source, definitions: macros) else { return .output }
+        let parsed: [ParseNode]
+        do {
+            parsed = try parseLaTeX(prepared.input)
+        } catch {
+            return .parse(message: String(describing: error))
+        }
+        guard let box = checkedLayout(parsed, options: LayoutOptions(style: display ? .display : .text)),
+            !toDisplayList(box).truncated
+        else { return .layout }
+        return .output
     }
 
     static func renderParsed(
@@ -137,6 +124,13 @@ public enum MathRenderer {
         // Only the root element's size: the rules of fractions and radicals are rects with sizes of their own.
         guard let root = size.firstMatch(in: svg, range: NSRange(location: 0, length: nsSVG.length)) else { return nil }
         var html = nsSVG.replacingCharacters(in: root.range, with: attributes)
+        // The bundled fonts have no double-struck digits. Name a font macOS has that draws them, so WebKit does
+        // not fall back to whatever font it picks first.
+        if html.unicodeScalars.contains(where: MathCompatibility.doubleStruckDigits.contains), let doubleStruck {
+            html = doubleStruck.stringByReplacingMatches(
+                in: html, range: NSRange(location: 0, length: (html as NSString).length),
+                withTemplate: #"font-family="KaTeX_Main, STIX Two Math"$1>$2</text>"#)
+        }
         // Formulas take the theme's text color unless they set a color of their own.
         html = html.replacingOccurrences(of: "\"rgba(0,0,0,1)\"", with: "\"currentColor\"")
         let result = "<span class=\"math math-\(display ? "display" : "inline")\"\(metrics)>\(html)\(labels)</span>"
