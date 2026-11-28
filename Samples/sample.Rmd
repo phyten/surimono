@@ -14,7 +14,7 @@ bibliography: references.bib
 knitr::opts_chunk$set(echo = FALSE)
 ```
 
-The plot in \@ref(fig:widths) compares the widths. The inline estimate is `r mean(widths)`.
+Figure \@ref(fig:widths) compares the widths. The inline estimate is `r mean(widths)`.
 
 ```{r widths, fig.cap="Measured widths"}
 plot(c(2, 4, 6))
@@ -34,9 +34,9 @@ summary(widths)
 |------:|:-----|
 |     2 | mm   |
 
-: Paper width {#tbl-width}
+Table: (\#tab:width) Paper width
 
-See @tbl-width. The source citation is [@workshop].
+See Table \@ref(tab:width). The source citation is [@workshop].
 
 ::: {.aside}
 An [underlined note]{.underline} remains visible in print.[^unit]
