@@ -1221,21 +1221,26 @@ function lines(box, endsPage) {
     // An exam solution frame that fits an empty column moves whole, as break-inside: avoid does in
     // WebKit's own pagination. Its chained lines carry the notes cited inside, which the layout
     // reserves with them, so those count towards the fit. A taller frame still breaks between lines.
+    // Headings directly above are chained to the frame's first line as well, so they count too.
     const keptFrames = new Map();
+    for (const [i, r] of rows.entries()) {
+        const frame = r.element.closest('.latex-exam-solution');
+        if (!frame || keptFrames.has(frame)) continue;
+        const rect = frame.getBoundingClientRect();
+        let lead = i;
+        while (lead > 0 && rows[lead-1].heading) lead--;
+        let need = (rect.bottom + scrollY)*unit - origin - Math.min(rows[lead].start, (rect.top + scrollY)*unit - origin);
+        const ids = new Set([...frame.querySelectorAll('[data-flow-note]')].map(a => a.dataset.flowNote));
+        if (ids.size) need += noteSkip;
+        for (const id of ids) {
+            const note = pendingMeasurements.find(([key]) => key === id)?.[1];
+            need += note ? note.getBoundingClientRect().height * unit : Infinity;
+        }
+        keptFrames.set(frame, need <= bodyHeight);
+    }
     function keptFrame(el) {
         const frame = el.closest('.latex-exam-solution');
-        if (!frame) return null;
-        if (!keptFrames.has(frame)) {
-            const ids = new Set([...frame.querySelectorAll('[data-flow-note]')].map(a => a.dataset.flowNote));
-            let need = frame.getBoundingClientRect().height * unit;
-            if (ids.size) need += noteSkip;
-            for (const id of ids) {
-                const note = pendingMeasurements.find(([key]) => key === id)?.[1];
-                need += note ? note.getBoundingClientRect().height * unit : Infinity;
-            }
-            keptFrames.set(frame, need <= bodyHeight);
-        }
-        return keptFrames.get(frame) ? frame : null;
+        return frame && keptFrames.get(frame) ? frame : null;
     }
     // The kept frame travels with its border and padding: widen its first and last rows to its edges.
     for (const [i, r] of rows.entries()) {

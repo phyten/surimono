@@ -140,13 +140,20 @@ struct LaTeXExamPrintingTests {
             if open != (try place(of: "Filler line \(count) ", in: document, columns: route == .twoColumns)) {
                 moved += 1
             }
+            let close = try place(of: "QA2", in: document, columns: route == .twoColumns)
+            if open != close { missing.append("\(count) lines: QA1 \(open), QA2 \(close)") }
             let first = try #require(document.findString("QA1", withOptions: []).first)
             let last = try #require(document.findString("QA2", withOptions: []).first)
             let page = try #require(first.pages.first)
             let image = try bitmap(page)
+            // Search only the frame's own column, so a rule in the neighbouring column cannot stand in.
+            let width = page.bounds(for: .mediaBox).width
+            let columns: ClosedRange<CGFloat> =
+                route != .twoColumns
+                ? 0...width : first.bounds(for: page).midX < width / 2 ? 0...width / 2 : width / 2...width
             // PDF y grows upwards; the frame's rules lie beyond the 0.5em padding around the text.
-            let top = image.rule(from: first.bounds(for: page).maxY, upwards: true)
-            let bottom = image.rule(from: last.bounds(for: page).minY, upwards: false)
+            let top = image.rule(from: first.bounds(for: page).maxY, upwards: true, across: columns)
+            let bottom = image.rule(from: last.bounds(for: page).minY, upwards: false, across: columns)
             if !(top.map { $0 > 2 } ?? false) || !(bottom.map { $0 > 2 } ?? false) {
                 missing.append(
                     "\(count) lines: top \(top.map { "\($0)" } ?? "none"), bottom \(bottom.map { "\($0)" } ?? "none")")
@@ -156,25 +163,26 @@ struct LaTeXExamPrintingTests {
         #expect(missing == [])
     }
 
-    @Test("枠の中の脚注まで含めると段に入らない exam の解答は、行の境目で分けて組み上げる", .timeLimit(.minutes(1)))
-    func solutionWithFootnoteFallsBackToLines() async throws {
+    @Test(
+        "枠の中の脚注まで含めると段に入らない exam の解答は、直前の見出しも数えて、行の境目で分けて組み上げる",
+        .timeLimit(.minutes(1)), arguments: [false, true])
+    func solutionWithFootnoteFallsBackToLines(afterHeading: Bool) async throws {
         let note = Array(repeating: "The bench note explains how each label was matched to its shelf.", count: 12)
             .joined(separator: " ")
         var fallbacks: [Int] = []
-        // Around a page of solution text, some length fits the column alone but not with its note.
-        for count in stride(from: 50, through: 68, by: 3) {
+        // Around a page of solution text, some lengths fit the column with the note but not with the headings too.
+        for count in stride(from: 50, through: 62, by: 1) {
             let body = (1...count).map { "QS\($0) The workshop records an unmatched label separately." }
                 .joined(separator: " ")
             let tex = #"""
                 \documentclass[a4paper,11pt]{exam}
                 \printanswers
                 \begin{document}
-                \begin{questions}
-                \question Explain the bench record.
+                \#(afterHeading ? #"\section{Bench record}\subsection{Shelf labels}\subsubsection{Matching}"# : #"\begin{questions}\question Explain the bench record."#)
                 \begin{solution}
                 \#(body) Closing mark\footnote{\#(note)}.
                 \end{solution}
-                \end{questions}
+                \#(afterHeading ? "" : #"\end{questions}"#)
                 \end{document}
                 """#
             let info = LaTeXConverter.documentClassInfo(tex)
@@ -201,18 +209,19 @@ struct LaTeXExamPrintingTests {
         let scale: CGFloat
         let bytes: [UInt8]
 
-        /// Distance in points from `y` (PDF coordinates) to the first row at least 30% dark across the page.
-        func rule(from y: CGFloat, upwards: Bool) -> CGFloat? {
+        /// Distance in points from `y` (PDF coordinates) to the first row at least 30% dark across `columns`.
+        func rule(from y: CGFloat, upwards: Bool, across columns: ClosedRange<CGFloat>) -> CGFloat? {
             let start = Int((CGFloat(height) / scale - y) * scale)
+            let xs = max(0, Int(columns.lowerBound * scale))..<min(width, Int(columns.upperBound * scale))
             for step in 1...Int(25 * scale) {
                 let row = upwards ? start - step : start + step
                 guard row >= 0, row < height else { return nil }
                 var dark = 0
-                for x in 0..<width {
+                for x in xs {
                     let offset = (row * width + x) * 4
                     if Int(bytes[offset]) + Int(bytes[offset + 1]) + Int(bytes[offset + 2]) < 3 * 180 { dark += 1 }
                 }
-                if dark * 10 > width * 3 { return CGFloat(step) / scale }
+                if dark * 10 > xs.count * 3 { return CGFloat(step) / scale }
             }
             return nil
         }
