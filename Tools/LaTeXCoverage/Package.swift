@@ -8,8 +8,8 @@ let package = Package(
     products: [.executable(name: "latex-coverage", targets: ["LaTeXCoverage"])],
     dependencies: [.package(path: "../../Packages/SurimonoKit")],
     targets: [
-        // Finding manuscripts, counting and comparing: no dependency on the reader, so its tests build quickly.
-        .target(name: "LaTeXCoverageCore"),
+        // Finding manuscripts, counting and comparing. It reads candidates through the reader's `ConfinedFile`.
+        .target(name: "LaTeXCoverageCore", dependencies: [.product(name: "SurimonoFormats", package: "SurimonoKit")]),
         .executableTarget(
             name: "LaTeXCoverage",
             dependencies: ["LaTeXCoverageCore", .product(name: "SurimonoFormats", package: "SurimonoKit")]),

@@ -5,15 +5,22 @@ import SurimonoFormats
 /// Reads one paper as the app reads a document, with companion files confined to the paper's folder.
 enum Worker {
     static func read(_ manuscript: Manuscript, corpus: URL) -> (DocumentRecord, String) {
-        let folder = corpus.appending(path: manuscript.folder).standardizedFileURL
-        let main = folder.appending(path: manuscript.main).standardizedFileURL
         var record = DocumentRecord(id: manuscript.id, main: manuscript.main, outcome: .ok)
         record.group = manuscript.group
         record.year = manuscript.year
-        guard let root = try? ConfinedFile.canonicalPath(folder), let data = try? ConfinedFile.read(main, within: root)
+        // The worker can be run on its own, so it checks the folder against the corpus again.
+        guard let root = try? Manuscripts.root(of: manuscript, corpus: corpus) else {
+            record.outcome = .crashed
+            record.failure = "the paper's folder is outside the corpus"
+            return (record, "")
+        }
+        let folder = URL(fileURLWithPath: root, isDirectory: true)
+        let main = folder.appending(path: manuscript.main).standardizedFileURL
+        guard manuscript.problem == nil,
+            let data = try? ConfinedFile.read(main, within: root, maximumSize: Manuscripts.maximumBytes)
         else {
             record.outcome = .crashed
-            record.failure = "main file could not be read"
+            record.failure = manuscript.problem ?? "main file could not be read"
             return (record, "")
         }
         let text = TextDecoding.decode(data).text

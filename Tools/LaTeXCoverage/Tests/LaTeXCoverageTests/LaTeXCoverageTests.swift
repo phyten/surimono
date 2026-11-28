@@ -24,7 +24,7 @@ struct LaTeXCoverageTests {
             "latex/figure.tex": #"\documentclass{standalone}"#,
             "notes.tex": "% \\documentclass{article}\n\\begin{document}",
         ]) { folder in
-            #expect(Manuscripts.mainFile(in: folder) == "latex/paper.tex")
+            #expect(Manuscripts.mainFile(in: folder) == .found("latex/paper.tex"))
         }
     }
 
@@ -34,7 +34,7 @@ struct LaTeXCoverageTests {
             "a.tex": #"\documentclass{article}\begin{document}A\end{document}"#,
             "b.tex": #"\documentclass{article}\begin{document}A longer body\end{document}"#,
         ]) { folder in
-            #expect(Manuscripts.mainFile(in: folder) == "b.tex")
+            #expect(Manuscripts.mainFile(in: folder) == .found("b.tex"))
         }
     }
 
@@ -154,6 +154,127 @@ struct LaTeXCoverageTests {
             #expect(try CoverageFiles.read(folder) == records.sorted { $0.id < $1.id })
             let table = try String(contentsOf: folder.appending(path: "notes.csv"), encoding: .utf8)
             #expect(table.split(separator: "\n").map { $0.split(separator: ",")[2] } == ["notes", "0", "1"])
+        }
+    }
+
+    @Test("manifest のフォルダーがコーパスの外を指せば、読む前に断る")
+    func outsideFolder() throws {
+        try withFolder([
+            "corpus/manifest.json": #"[{"id":"escape","folder":"../outside","main":"main.tex"}]"#,
+            "outside/main.tex": #"\documentclass{article}"#,
+        ]) { folder in
+            #expect(throws: ManuscriptError.outsideCorpus("escape")) {
+                try Manuscripts.list(corpus: folder.appending(path: "corpus"), manifest: nil)
+            }
+        }
+    }
+
+    @Test("外を指すシンボリックリンクのフォルダーも断る")
+    func outsideLink() throws {
+        try withFolder(["corpus/inside/main.tex": "", "outside/main.tex": ""]) { folder in
+            let corpus = folder.appending(path: "corpus")
+            try FileManager.default.createSymbolicLink(
+                at: corpus.appending(path: "link"), withDestinationURL: folder.appending(path: "outside"))
+            let paper = Manuscript(id: "link", folder: "link", main: "main.tex")
+            #expect(throws: ManuscriptError.outsideCorpus("link")) { try Manuscripts.root(of: paper, corpus: corpus) }
+        }
+    }
+
+    @Test("コーパスそのものと、その中のフォルダーは読む範囲にできる")
+    func insideFolders() throws {
+        try withFolder(["corpus/sub/main.tex": "", "corpus-other/main.tex": ""]) { folder in
+            let corpus = folder.appending(path: "corpus")
+            let real = try #require(try? corpus.resourceValues(forKeys: [.canonicalPathKey]).canonicalPath)
+            #expect(try Manuscripts.root(of: Manuscript(id: "a", folder: ".", main: "x"), corpus: corpus) == real)
+            #expect(
+                try Manuscripts.root(of: Manuscript(id: "b", folder: "sub", main: "x"), corpus: corpus) == real + "/sub"
+            )
+            // A sibling whose name starts with the corpus's own name is still outside.
+            #expect(throws: ManuscriptError.outsideCorpus("c")) {
+                try Manuscripts.root(of: Manuscript(id: "c", folder: "../corpus-other", main: "x"), corpus: corpus)
+            }
+        }
+    }
+
+    @Test("候補が大きさの上限を超えれば、主ファイルの探索失敗として残す")
+    func oversizedCandidate() throws {
+        try withFolder([
+            "paper/main.tex": #"\documentclass{article}\begin{document}"# + String(repeating: "x", count: 200)
+        ]) { folder in
+            let search = Manuscripts.mainFile(in: folder.appending(path: "paper"), maximumBytes: 64)
+            #expect(search == .failed("main.tex is larger than 64 bytes"))
+            let papers = try Manuscripts.list(corpus: folder, manifest: nil, maximumBytes: 64)
+            #expect(papers.map(\.problem) == ["main.tex is larger than 64 bytes"])
+        }
+    }
+
+    @Test("直下に本体があれば、サブフォルダーの単独の図より本体を 1 本の論文として選ぶ")
+    func paperWithFigures() throws {
+        try withFolder([
+            "main.tex": #"\documentclass{article}\begin{document}Body\end{document}"#,
+            "figures/plot.tex": #"\documentclass{standalone}\begin{document}"# + String(repeating: "x", count: 400)
+                + #"\end{document}"#,
+        ]) { folder in
+            let papers = try Manuscripts.list(corpus: folder, manifest: nil)
+            #expect(papers.map(\.folder) == ["."])
+            #expect(papers.map(\.main) == ["main.tex"])
+        }
+    }
+
+    @Test("指定した manifest がなければ、探して進まずに失敗する")
+    func missingManifest() throws {
+        try withFolder(["one/main.tex": #"\documentclass{article}"#]) { folder in
+            let manifest = folder.appending(path: "absent.json")
+            #expect(throws: ManuscriptError.missingManifest(manifest.path)) {
+                try Manuscripts.list(corpus: folder, manifest: manifest)
+            }
+        }
+    }
+
+    @Test("比較は、主ファイルが違う論文と片方にしかない論文を、増減と分けて挙げる")
+    func mismatchedPapers() {
+        let note = DocumentRecord.Diagnostic(kind: "unknownCommand", name: #"\x"#)
+        var changed = record("a", notes: [])
+        changed.main = "sample.tex"
+        let before = [record("a", notes: [note, note]), record("b", notes: [])]
+        let after = [changed, record("c", notes: [])]
+        let comparison = CoverageComparison(before: before, after: after)
+        #expect(comparison.better.isEmpty)
+        #expect(comparison.mismatched == ["a: main.tex → sample.tex"])
+        #expect(comparison.onlyBefore == ["b"])
+        #expect(comparison.onlyAfter == ["c"])
+    }
+
+    @Test("文字どおりの % を含む画像の名前を二重に復号しない")
+    func percentInImageName() throws {
+        try withFolder(["paper/file%20name.png": ""]) { folder in
+            let paper = folder.appending(path: "paper")
+            let counts = PageCounts(html: #"<img src="file%2520name.png">"#, mainFolder: paper, paperFolder: paper)
+            #expect(counts.imagesMissing == 0)
+        }
+    }
+
+    @Test("並列数と時間の上限に使えない値を断る")
+    func invalidSettings() throws {
+        for (jobs, timeout) in [(0, 60.0), (-1, 60), (2, 0), (2, -5), (2, .infinity), (2, .nan)] {
+            #expect(throws: RunSettings.Invalid.self) { try RunSettings(jobs: jobs, timeout: timeout) }
+        }
+        #expect(try RunSettings(jobs: 1, timeout: 0.5).jobs == 1)
+    }
+
+    @Test("読み取りの方針が違う実行どうしは、比べられないと示す")
+    func differentPolicies() throws {
+        try withFolder([:]) { folder in
+            let one = folder.appending(path: "one")
+            let two = folder.appending(path: "two")
+            try CoverageFiles.write([record("a", notes: [])], to: one, run: RunInfo(readPolicy: "paper-folder"))
+            try CoverageFiles.write([record("a", notes: [])], to: two, run: RunInfo(readPolicy: "main-folder"))
+            #expect(try CoverageFiles.readInfo(one)?.readPolicy == "paper-folder")
+            let comparison = CoverageComparison(
+                before: try CoverageFiles.read(one), after: try CoverageFiles.read(two),
+                beforeRun: try CoverageFiles.readInfo(one), afterRun: try CoverageFiles.readInfo(two))
+            #expect(comparison.policiesDiffer)
+            #expect(comparison.markdown.contains("read with different policies"))
         }
     }
 }

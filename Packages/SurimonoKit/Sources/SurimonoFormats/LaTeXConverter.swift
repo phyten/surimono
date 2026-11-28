@@ -129,9 +129,11 @@ public enum LaTeXConverter {
                 && (html.contains("class=\"latex-item-mark\"") || html.contains("class=\"beamer-bib-arrow\""))
             let fonts = MathRenderer.fontFaces(for: html, includesAMSMarkers: usesAMSMarkers)
             if !fonts.isEmpty { html += "<style>\n\(fonts)\n</style>\n" }
+            // The title typesets formulas of its own when no \maketitle did; their issues belong in the list.
+            let title = document.plainTitle
             let issues = document.readingIssues
             let fragment = HTMLFragment(
-                body: html, title: document.plainTitle, language: document.classInfo.mainLanguage,
+                body: html, title: title, language: document.classInfo.mainLanguage,
                 readingIssues: issues,
                 latexClass: document.typesettingInfo
             ).recordingContents().with(unreadFiles: document.readingUnreadFiles)

@@ -13,7 +13,9 @@ let usage = """
     usage: latex-coverage run <corpus> <out> [--manifest <file>] [--baseline <run>] [--jobs <n>] [--timeout <s>] [--html]
            latex-coverage compare <before run> <after run>
     The corpus holds the manuscripts (one folder each, or a manifest.json); out receives documents.jsonl,
-    summary.json, summary.md and the manifest used. A run is an out folder or its documents.jsonl.
+    summary.json, summary.md, notes.csv, run.json and the manifest used. A run is an out folder or its
+    documents.jsonl. With --baseline and no --manifest, the baseline's manifest fixes the papers. Every file under
+    a paper's folder may be read, as if that folder were allowed in the app (run.json says so).
 
     """
 
@@ -64,12 +66,33 @@ case "worker":
     }
 
 case "run":
-    let manifest = option("--manifest").map(absolute)
     let baseline = option("--baseline").map(absolute)
-    let jobs = option("--jobs").flatMap(Int.init) ?? max(1, min(6, ProcessInfo.processInfo.activeProcessorCount / 2))
-    let timeout = option("--timeout").flatMap(Double.init) ?? 60
+    // Compared with a baseline, the papers and their main files are the baseline's, unless a manifest is named.
+    let manifest =
+        option("--manifest").map(absolute)
+        ?? baseline.map { folder in
+            var isDirectory: ObjCBool = false
+            FileManager.default.fileExists(atPath: folder.path, isDirectory: &isDirectory)
+            return (isDirectory.boolValue ? folder : folder.deletingLastPathComponent()).appending(
+                path: "manifest.json")
+        }
+    let jobsText = option("--jobs")
+    let timeoutText = option("--timeout")
     let keepsHTML = flag("--html")
     guard arguments.count == 2 else { fail(usage) }
+    let settings: RunSettings
+    do {
+        guard jobsText.map({ Int($0) != nil }) ?? true, timeoutText.map({ Double($0) != nil }) ?? true else {
+            fail("run: --jobs and --timeout take numbers")
+        }
+        settings = try RunSettings(
+            jobs: jobsText.flatMap(Int.init) ?? max(1, min(6, ProcessInfo.processInfo.activeProcessorCount / 2)),
+            timeout: timeoutText.flatMap(Double.init) ?? 60)
+    } catch let invalid as RunSettings.Invalid {
+        fail("run: \(invalid.message)")
+    } catch {
+        fail("run: \(error)")
+    }
     let corpus = absolute(arguments[0])
     let out = absolute(arguments[1])
     do {
@@ -80,11 +103,17 @@ case "run":
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
         try encoder.encode(papers).write(to: out.appending(path: "manifest.json"), options: .atomic)
-        let records = Runner(corpus: corpus, out: out, jobs: jobs, timeout: timeout, keepsHTML: keepsHTML).run(papers)
-        try CoverageFiles.write(records, to: out)
+        let records = Runner(
+            corpus: corpus, out: out, jobs: settings.jobs, timeout: settings.timeout, keepsHTML: keepsHTML
+        ).run(papers)
+        let info = RunInfo(
+            maximumFileSize: Manuscripts.maximumBytes, timeout: settings.timeout, jobs: settings.jobs)
+        try CoverageFiles.write(records, to: out, run: info)
         print(try String(contentsOf: out.appending(path: "summary.md"), encoding: .utf8))
         if let baseline {
-            let comparison = CoverageComparison(before: try CoverageFiles.read(baseline), after: records)
+            let comparison = CoverageComparison(
+                before: try CoverageFiles.read(baseline), after: records,
+                beforeRun: try CoverageFiles.readInfo(baseline), afterRun: info)
             try Data(comparison.markdown.utf8).write(to: out.appending(path: "comparison.md"), options: .atomic)
             print(comparison.markdown)
         }
@@ -98,7 +127,9 @@ case "compare":
     do {
         let comparison = CoverageComparison(
             before: try CoverageFiles.read(absolute(arguments[0])),
-            after: try CoverageFiles.read(absolute(arguments[1])))
+            after: try CoverageFiles.read(absolute(arguments[1])),
+            beforeRun: try CoverageFiles.readInfo(absolute(arguments[0])),
+            afterRun: try CoverageFiles.readInfo(absolute(arguments[1])))
         print(comparison.markdown)
     } catch {
         fail("compare: \(error)")
