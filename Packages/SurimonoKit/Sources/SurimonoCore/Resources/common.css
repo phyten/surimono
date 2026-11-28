@@ -317,8 +317,9 @@ table.latex-tabular .latex-bottom-double { border-block-end: 2pt double currentC
 /* Outside LaTeX the number sits in room kept on both sides, so a formula as wide as the text shrinks before it
    reaches the number. */
 :is(.format-quarto, .format-rmarkdown, .format-org) .math-block.latex-equation { padding-inline: 3.5em; }
-span.wiki-note { display: inline-block; }
+span.wiki-note, .surimono-missing-image { display: inline-block; }
 .wiki-note,
+.surimono-missing-image,
 .reader-note,
 .latex-unsupported {
     margin: 1em 0;
