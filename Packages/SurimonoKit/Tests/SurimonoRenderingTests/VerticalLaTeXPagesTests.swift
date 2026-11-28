@@ -309,4 +309,23 @@ struct VerticalLaTeXPagesTests {
         let numbers = (0..<count).map { prepared.viewFurniture[$0]?.lines.bottom[1] ?? "" }
         #expect(numbers.contains("20") && numbers.first == "1")
     }
+
+    @Test("太字の中のページの命令は、太字が何ページ続いても命令の隣の文字があるページに効く", .timeLimit(.minutes(1)))
+    func pageCommandInBold() async throws {
+        let before = String(repeating: "前の本文を書く。", count: 300)
+        let bold = String(repeating: "太字の本文を書く。", count: 300)
+        let prepared = try await prepare(
+            #"""
+            \documentclass{tarticle}
+            \begin{document}
+            \#(before)\textbf{\setcounter{page}{20}鶴\#(bold)}
+            \end{document}
+            """#)
+        let pdf = prepared.logicalDocument
+        // The glyph right after the command identifies its page; that page takes the new number.
+        let page = try #require((0..<pdf.pageCount).first { pdf.page(at: $0)?.string?.contains("鶴") == true })
+        try #require(page > 0 && page < pdf.pageCount - 1)
+        #expect(prepared.viewFurniture[page]?.lines.bottom == ["", "20", ""])
+        #expect(prepared.viewFurniture[page - 1]?.lines.bottom == ["", "\(page)", ""])
+    }
 }

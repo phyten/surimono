@@ -460,25 +460,28 @@ enum LaTeXPageReferences {
         // of the strip), and probes can sit side by side. Take them out of the reading while measuring.
         for (const probe of probes) probe.style.setProperty('display', 'none', 'important');
         const visible = r => r.width && r.height;
-        // The nearest laid-out text after (or before) a node, climbing out of an empty command span if need be.
-        function near(node, forward) {
-          for (let host = node.parentElement; host && host !== document.body; node = host, host = host.parentElement) {
+        // The nearest laid-out text after (or before) the probe, climbing out of an empty command span if need be.
+        // Only the far side widens; the near side stays at the probe, so no text across it can count.
+        function near(probe, forward) {
+          for (let host = probe.parentElement; host && host !== document.body; host = host.parentElement) {
             range.selectNodeContents(host);
-            if (forward) range.setStartBefore(node); else range.setEndAfter(node);
+            if (forward) range.setStartBefore(probe); else range.setEndAfter(probe);
             const lines = [...range.getClientRects()].filter(visible);
             if (lines.length) return forward ? lines[0] : lines.at(-1);
           }
           return null;
         }
+        const isProbe = n => n.nodeType === Node.ELEMENT_NODE && n.matches('a[data-latex-probe]');
+        const isBlank = n => n.nodeType === Node.TEXT_NODE && !n.data.trim();
         for (const el of document.querySelectorAll('[data-latex-page-target],a[data-latex-probe]')) {
           const index = el.dataset.latexPageTarget ?? el.dataset.latexProbe;
           let box;
           if (el.matches('a[data-latex-probe]')) {
-            // A probe is put first in its element, or appended after its content (then only probes follow it).
-            let after = el.nextSibling;
-            while (after && (after.nodeType === Node.ELEMENT_NODE && after.matches('a[data-latex-probe]') ||
-                after.nodeType === Node.TEXT_NODE && !after.data.trim())) after = after.nextSibling;
-            box = near(el, after !== null);
+            // A probe is put first in its element, or appended after its content: then content comes before it
+            // and only probes follow. Alone in an empty command span, it stands where the text goes on.
+            const nodes = [...el.parentElement.childNodes], at = nodes.indexOf(el);
+            const content = n => !isProbe(n) && !isBlank(n);
+            box = near(el, nodes.slice(at + 1).some(content) || !nodes.slice(0, at).some(content));
           } else {
             range.selectNodeContents(el);
             box = [...range.getClientRects()].find(visible) ?? el.getBoundingClientRect();
