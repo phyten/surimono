@@ -314,6 +314,9 @@ table.latex-tabular .latex-bottom-double { border-block-end: 2pt double currentC
 :is(.format-latex, .format-org) .math-display:has(> .latex-row-number) > svg { display: block; margin-inline: auto; }
 :is(.format-latex, .format-org) .latex-row-number { position: absolute; inset-inline-end: 0; line-height: 1; transform: translateY(-0.8em); }
 .latex-equation > .eqno { position: absolute; inset-inline-end: 0; top: 50%; transform: translateY(-50%); }
+/* Outside LaTeX the number sits in room kept on both sides, so a formula as wide as the text shrinks before it
+   reaches the number. */
+:is(.format-quarto, .format-rmarkdown, .format-org) .math-block.latex-equation { padding-inline: 3.5em; }
 span.wiki-note { display: inline-block; }
 .wiki-note,
 .reader-note,

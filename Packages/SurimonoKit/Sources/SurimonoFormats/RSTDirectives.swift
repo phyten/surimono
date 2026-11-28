@@ -274,9 +274,11 @@ extension RSTDocument {
         return (file, selected)
     }
 
-    /// Whether the file a directive names reads, so a failure can tell a missing file from a construct not read.
+    /// Whether the file a directive names is there to read: missing, outside the folder or not permitted is a
+    /// file problem. It reads nothing, so telling the two apart spends none of the reading budget, and a file that
+    /// is there but did not read (too large, over the budget) keeps its former printing as the directive.
     private func rstCanRead(_ path: String) -> Bool {
-        rstFile(path).flatMap { rstRead($0) } != nil
+        rstFile(path) != nil
     }
 
     /// Says on paper that the file is not there to print, rather than printing the directive as code.

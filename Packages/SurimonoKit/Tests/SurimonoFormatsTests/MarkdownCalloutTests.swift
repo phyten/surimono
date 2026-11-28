@@ -608,8 +608,17 @@ struct MarkdownWideLineBreakTests {
         #expect(MarkdownConverter.convert("`商品名\n価格`").body.contains("<code>商品名 価格</code>"))
         #expect(MarkdownConverter.convert("```\n商品名\n価格\n```").body.contains("商品名\n価格"))
         #expect(MarkdownConverter.convert("<code>商品</code>と\n<code>価格</code>").body.contains("と\n<code>"))
-        // A closed code element no longer protects the prose after it.
-        #expect(MarkdownConverter.convert("<code>x</code>和文の\n改行").body.contains("和文の改行"))
+        // A paragraph with raw code keeps all its breaks, outside the code too.
+        #expect(MarkdownConverter.convert("<code>x</code>和文の\n改行").body.contains("和文の\n改行"))
+    }
+
+    @Test("生の HTML のコードの中の強調や、コメントのある段落では、和文の間の改行を残す")
+    func rawCodeAcrossEmphasisAndComments() {
+        #expect(MarkdownConverter.convert("<code>*商品名\n価格*</code>").body.contains("商品名\n価格"))
+        #expect(
+            MarkdownConverter.convert("<code><!-- </code> -->商品名\n価格</code>").body.contains("商品名\n価格"))
+        // A paragraph without raw code still joins.
+        #expect(MarkdownConverter.convert("*強調の、\n中*も").body == "<p><em>強調の、中</em>も</p>\n")
     }
 
     @Test("原稿の改行を保つ設定では、和文の間の改行も改行のまま")

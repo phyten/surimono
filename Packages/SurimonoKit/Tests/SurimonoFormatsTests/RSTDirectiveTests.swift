@@ -271,3 +271,29 @@ extension RSTDirectiveTests {
                 "File could not be read: gone.csv"))
     }
 }
+
+extension RSTDirectiveTests {
+    @Test("読めない理由を調べるために、ファイルを読み直して後の取り込みの予算を使わない")
+    func unreadableCheckKeepsBudget() throws {
+        let fm = FileManager.default
+        let folder = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: folder) }
+        // Read, but not a table: more header rows than rows.
+        try Data(("a,b\n" + String(repeating: "x", count: 2_000_000)).utf8).write(
+            to: folder.appendingPathComponent("wide.csv"))
+        try Data((String(repeating: "y", count: 1_500_000) + "\nLAST LINE").utf8).write(
+            to: folder.appendingPathComponent("notes.txt"))
+        let source = """
+            .. csv-table::
+               :file: wide.csv
+               :header-rows: 9
+
+            .. include:: notes.txt
+               :literal:
+            """
+        let body = RSTConverter.convert(source, directory: folder).body
+        #expect(body.contains("LAST LINE"))
+        #expect(!body.contains("reader-note"))
+    }
+}

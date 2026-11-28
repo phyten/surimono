@@ -222,3 +222,13 @@ extension MarkdownCitationTests {
         #expect(english.contains("糸葉 and 璃舟 ["))
     }
 }
+
+extension MarkdownCitationTests {
+    @Test("原稿のコメントに脚注の欄と同じ文字があっても、参考文献をコメントの中に入れない")
+    func referencesStayOutOfComments() throws {
+        let body = convert("[@knuth] を読む。\n\n<!-- <section class=\"footnotes\"> -->\n").body
+        let comment = try #require(body.range(of: "<!-- <section class=\"footnotes\"> -->"))
+        let references = try #require(body.range(of: "latex-bibliography-heading"))
+        #expect(references.lowerBound > comment.upperBound)
+    }
+}

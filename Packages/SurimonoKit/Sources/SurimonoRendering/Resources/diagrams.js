@@ -99,7 +99,8 @@ for (const [index, source] of Array.from(sources).entries()) {
     const rendered = document.importNode(svg, true);
     block.replaceChildren(rendered);
     // A diagram reduced below half its size prints text too small to read; the print check says so.
-    const reduced = Math.min(scale, (block.clientWidth || width) / width);
+    // Measured on the drawing itself, in the units of its own width: the block's padding is not the diagram's.
+    const reduced = Math.min(scale, (rendered.clientWidth || width) / width);
     if (reduced < 0.5) block.dataset.diagramScale = String(Math.max(1, Math.round(reduced * 100)));
     else delete block.dataset.diagramScale;
     globalThis.surimonoRenderedDiagrams?.add(rendered);

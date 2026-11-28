@@ -131,6 +131,7 @@ public enum MarkdownConverter {
         let leadingHeading = document.child(at: 0) as? Heading
         var html =
             (leadingHeading?.level != 1 && notebookTOC == nil ? metadata.titleBlock() : "") + body
+            + (citations?.textEndMarker ?? "")
             + footnoteSection(
                 footnotes, formulas: formulas, definitions: extracted.definitions, mapping: mapping, proof: proof,
                 preservesBreaks: options.preservesBreaks)
@@ -237,6 +238,8 @@ public enum MarkdownConverter {
         let formulas: MarkdownExtensions.Formulas
         var nextAnchor = 0
         var preservesBreaks = false
+        /// The block being rendered holds raw code, math or a comment; its line breaks are left as they are.
+        var keepsWideBreaks = false
         var contentsTitle: String?
         var contentsMarker: String?
         var notebookTOC: String?
@@ -619,8 +622,13 @@ public enum MarkdownConverter {
         let children = Array(node.children)
         var output = ""
         var insideRawAnchor = false
-        // Raw HTML elements whose text is code or math; a line break in them is part of what they show.
-        var protectedDepth = 0
+        // Telling which breaks lie inside raw code would need the raw HTML parsed across emphasis and comments.
+        // A block with any raw code, math or comment keeps all its breaks instead: a space too many, never a
+        // character run together.
+        let ownsInlines = node is Paragraph || node is Heading || node is Table.Cell
+        let keptBefore = context.keepsWideBreaks
+        if ownsInlines { context.keepsWideBreaks = Self.holdsRawCodeOrComment(node) }
+        defer { if ownsInlines { context.keepsWideBreaks = keptBefore } }
         var index = 0
         while index < children.count {
             if PreviewConversion.expired { return "" }
@@ -635,10 +643,7 @@ public enum MarkdownConverter {
             let child = children[index]
             // A line break inside a sentence is no space between two ideographs or kana, as CSS Text's segment break
             // rule says; WebKit draws a space there. Dropping it keeps the line ends of a source that wraps.
-            if let html = child as? InlineHTML {
-                protectedDepth = Self.protectedDepth(protectedDepth, after: html.rawHTML)
-            }
-            if child is SoftBreak, !context.preservesBreaks, protectedDepth == 0,
+            if child is SoftBreak, !context.preservesBreaks, !context.keepsWideBreaks,
                 Self.joinsWideCharacters(children, at: index)
             {
                 index += 1
@@ -904,25 +909,25 @@ extension MarkdownConverter {
         return true
     }
 
-    // A Regex is not Sendable, so each call builds its own; only raw HTML fragments are read with it.
-    private static func protectedTags(in html: String) -> [(closing: Bool, name: String, selfClosing: Bool)] {
-        html.matches(of: /<(\/?)(code|pre|kbd|samp|math|textarea)(?=[\s>\/])[^>]*?(\/?)>/.ignoresCase()).map {
-            (!$0.1.isEmpty, String($0.2).lowercased(), !$0.3.isEmpty)
-        }
-    }
-
-    /// The protected element a raw HTML fragment opens or closes, if any.
+    /// The code or math element a raw HTML fragment opens or closes, if any. A Regex is not Sendable, so each call
+    /// builds its own; only raw HTML fragments are read with it.
     static func protectedTag(in html: String) -> String? {
-        protectedTags(in: html).first?.name
+        html.firstMatch(of: /<\/?(code|pre|kbd|samp|math|textarea)(?=[\s>\/])/.ignoresCase()).map {
+            String($0.1).lowercased()
+        }
     }
 
-    /// How many protected elements are open after a raw HTML fragment.
-    static func protectedDepth(_ depth: Int, after html: String) -> Int {
-        var depth = depth
-        for tag in protectedTags(in: html) where !tag.selfClosing {
-            depth = tag.closing ? max(0, depth - 1) : depth + 1
+    /// Whether any raw HTML among a block's inlines opens or closes code or math, or is a comment.
+    static func holdsRawCodeOrComment(_ node: any Markup) -> Bool {
+        var pending = Array(node.children)
+        while let next = pending.popLast() {
+            if let html = next as? InlineHTML {
+                if html.rawHTML.contains("<!--") || protectedTag(in: html.rawHTML) != nil { return true }
+            } else {
+                pending.append(contentsOf: next.children)
+            }
         }
-        return depth
+        return false
     }
 
     /// East Asian wide characters other than Hangul, whose words are separated by spaces.

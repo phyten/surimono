@@ -137,3 +137,27 @@ extension DiagramRenderingTests {
         #expect(shrunk.first?.locationKey?.hasSuffix(",1]") == true, "\(String(describing: shrunk.first?.locationKey))")
     }
 }
+
+extension DiagramRenderingTests {
+    @Test("縮めた割合は、図の枠の余白を除いた実際の図の幅で測る", .timeLimit(.minutes(1)))
+    func shrinkMeasuredOnTheDrawing() async throws {
+        _ = NSApplication.shared
+        let chain = (0..<8).map { "n\($0) -> n\($0 + 1);" }.joined(separator: " ")
+        let html = HTMLDocumentBuilder.build(
+            fragment: MarkdownConverter.convert("```dot\ndigraph { rankdir=LR; \(chain) }\n```\n"), format: .markdown,
+            theme: PrintTheme(id: "test", name: "Test", css: ".graphviz-block { padding-inline: 150px; }"))
+        let result = try await WebPaginator().paginateWithResult(
+            .html(html, baseURL: nil), pageSize: CGSize(width: 595, height: 842),
+            margins: .uniform(millimeters: 15), allowsJavaScript: false,
+            preparationScript: """
+                const block = document.querySelector('.graphviz-block');
+                const svg = block.querySelector('svg');
+                return JSON.stringify([block.dataset.diagramScale ?? '', svg.clientWidth / svg.width.baseVal.value]);
+                """, rendersDiagrams: true)
+        let json = try #require(result.preparationResult)
+        let values = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [Any])
+        let drawn = try #require(values.last as? Double)
+        #expect(drawn < 0.5)
+        #expect(values.first as? String == String(Int((drawn * 100).rounded())), "\(values)")
+    }
+}
