@@ -441,11 +441,13 @@ public final class ThemeSampler {
         if (cut === top + height) { return height; }
         // Moving the edge up must keep something whole above it, not only the space before what it left out.
         const kept = spans.some((span) => span.bottom > top + 0.5 && span.bottom <= cut + 0.5 && span.top < cut);
-        const keptFigure = tall.some((figure) => {
+        // A tall figure that would start below the new edge would drop out of the sample whole; one that starts above
+        // it is cut either way, so the text beside it may still end between lines.
+        const dropsFigure = tall.some((figure) => {
             const span = toPoints(figure.getBoundingClientRect());
-            return span.top < cut && span.bottom > top;
+            return span.top >= cut - 0.5 && span.top < top + height;
         });
-        return kept && !keptFigure ? cut - top : height;
+        return kept && !dropsFigure ? cut - top : height;
         """
 
     /// Releases the web view, its window and temporary file. Later requests fail with `SamplingError.closed`.

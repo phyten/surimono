@@ -225,6 +225,23 @@ struct ViewPageLayoutTests {
         #expect(large.cropInsets(at: 1, pageHeight: 842, margin: 30) == ViewPageLayout.CropInsets(top: 0, bottom: 0))
     }
 
+    @Test("見出しの上に残す空きが文字の大きさで変わると、表示用の写しの鍵も変わる")
+    func headingRoomIsPartOfTheKey() {
+        let options = ViewOptions(layout: .single, scrollAxis: .vertical, transition: .scroll, showsCoverAlone: false)
+        func plan(_ scale: Double) -> ViewPageLayout {
+            ViewPageLayout(
+                pageCount: 2, options: options, hasLogicalMargins: true, showsNumbers: false, headingStarts: [1],
+                textScale: scale)
+        }
+        #expect(plan(1).documentKey(margin: 42) != plan(2).documentKey(margin: 42))
+        // Without a heading at a seam, the text size changes nothing in the copy.
+        let plain = { (scale: Double) in
+            ViewPageLayout(
+                pageCount: 2, options: options, hasLogicalMargins: true, showsNumbers: false, textScale: scale)
+        }
+        #expect(plain(1).documentKey(margin: 42) == plain(2).documentKey(margin: 42))
+    }
+
     @Test("フッターがあるページは下端の未使用領域を詰めない")
     func footerPreventsBottomTrimming() {
         let options = ViewOptions(layout: .single, scrollAxis: .vertical, transition: .scroll, showsCoverAlone: false)

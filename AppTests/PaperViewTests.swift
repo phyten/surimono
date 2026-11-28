@@ -497,6 +497,60 @@ struct PaperViewTests {
         withExtendedLifetime(window) {}
     }
 
+    @Test("窓の大きさが変わって紙のページが替わったら、PDFKit が知らせ直さなくても帯のページを合わせる", .timeLimit(.minutes(1)))
+    func pageChangedWhileScalingIsReported() throws {
+        let source = try #require(PDFDocument(data: TestFixtures.pdf("rescale", pages: 8)))
+        let (view, window) = try makeSinglePagePaper(document: source)
+        let reports = Reports()
+        view.onPageChange = { reports.values.append($0) }
+        view.configure(
+            source, at: 3,
+            options: ViewOptions(layout: .single, scrollAxis: .vertical, transition: .scroll, showsCoverAlone: false),
+            logicalMargin: 0, showsPageNumbers: false)
+        view.layoutSubtreeIfNeeded()
+        view.goToPage(index: 3)
+        view.layoutSubtreeIfNeeded()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        #expect(view.currentPageIndex == 3)
+        // Half of the fourth page and half of the fifth are in view.
+        try scroll(view, byHalfOf: 3)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        for size in [NSSize(width: 300, height: 420), NSSize(width: 520, height: 740), NSSize(width: 260, height: 900)]
+        {
+            window.setContentSize(size)
+            view.setFrameSize(size)
+            view.layoutSubtreeIfNeeded()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+            #expect(reports.values.last == view.currentPageIndex, "\(size)")
+        }
+        withExtendedLifetime(window) {}
+    }
+
+    @Test("拡大から戻る途中の「次へ」は、戻ったあとに 1 ページ目の上端が見えても、押したときのページから送る", .timeLimit(.minutes(1)))
+    func turnDuringZoomReturnStartsFromThePageBeforeTheReturn() throws {
+        // The document scrolls so little that, back at fit, the first page's top shows whatever page is gone to.
+        let (view, window, _) = try shortFirstPaper(heights: [175, 552, 107, 60])
+        view.shouldReduceMotion = { false }
+        let center = NSPoint(x: view.bounds.midX, y: view.bounds.midY)
+        view.setZoom(1.6, anchor: center)
+        view.layoutSubtreeIfNeeded()
+        view.magnify(by: 0, at: center, phase: .began, time: 1)
+        view.magnify(by: -0.2, at: center, phase: .changed, time: 1.04)
+        #expect(view.isReturningToFit)
+        let pressed = view.currentPageIndex
+        view.turnPage(forward: true)
+        view.layoutSubtreeIfNeeded()
+        #expect(view.currentPage.flatMap { view.document?.index(for: $0) } == pressed + 1)
+        view.magnify(by: 0, at: center, phase: .began, time: 2)
+        view.setZoom(1.6, anchor: center)
+        view.magnify(by: -0.2, at: center, phase: .changed, time: 2.04)
+        let back = view.currentPageIndex
+        view.turnPage(forward: false)
+        view.layoutSubtreeIfNeeded()
+        #expect(view.currentPageIndex == max(back - 1, 0))
+        withExtendedLifetime(window) {}
+    }
+
     @Test("拡大から戻る途中の「次へ」は、帯が示す 1 ページ目から 2 ページ目へ送る", .timeLimit(.minutes(1)))
     func turnDuringZoomReturnStartsFromTheShownPage() throws {
         let (view, window, _) = try shortFirstPaper()
@@ -523,9 +577,10 @@ struct PaperViewTests {
 
     /// A continuous vertical paper at the top of diagram-like pages: a short first page, a tall second one and short
     /// ones after it, shown the way SwiftUI does, before the paper has a size.
-    private func shortFirstPaper() throws -> (PaperPDFView, NSWindow, Reports) {
-        let source = try #require(PDFDocument(data: TestFixtures.pdf("short-first", pages: 4)))
-        for (index, height) in [175.0, 552, 107, 300].enumerated() {
+    private func shortFirstPaper(heights: [CGFloat] = [175, 552, 107, 300]) throws -> (PaperPDFView, NSWindow, Reports)
+    {
+        let source = try #require(PDFDocument(data: TestFixtures.pdf("short-first", pages: heights.count)))
+        for (index, height) in heights.enumerated() {
             let box = CGRect(x: 0, y: 0, width: 595, height: height)
             source.page(at: index)?.setBounds(box, for: .mediaBox)
             source.page(at: index)?.setBounds(box, for: .cropBox)

@@ -480,7 +480,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
             go(to: PDFDestination(page: page, at: point))
         }
         isUpdatingDocument = false
-        onPageChange?(currentPageIndex)
+        reportPage()
         scheduleReadingCheck()
     }
 
@@ -638,8 +638,9 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     }
 
     private weak var observedClip: NSClipView?
-    /// Whether the last report named the first page over PDFKit's choice; PDFKit posts nothing when that ends.
-    private var readsFirstPageByEdge = false
+    /// The page last reported and the document it was of: a check reports only when they change.
+    private var reportedIndex: Int?
+    private weak var reportedDocument: PDFDocument?
     private var readingCheck = 0
     private weak var readingCheckDocument: PDFDocument?
 
@@ -678,13 +679,18 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     }
 
     private func checkReadingPage(_ check: Int) {
-        guard check == readingCheck, document === readingCheckDocument, !holdsPageReports,
-            options?.isContinuous == true
-        else { return }
-        let byEdge = readingPage !== currentPage
-        guard byEdge != readsFirstPageByEdge else { return }
-        readsFirstPageByEdge = byEdge
-        onPageChange?(currentPageIndex)
+        guard check == readingCheck, document === readingCheckDocument, !holdsPageReports else { return }
+        // PDFKit's own notice may have come, and been held back, while the paper was measured or scaled; it does not
+        // come again, so the page is read anew rather than trusting that a notice will follow.
+        guard currentPageIndex != reportedIndex || document !== reportedDocument else { return }
+        reportPage()
+    }
+
+    private func reportPage() {
+        let index = currentPageIndex
+        reportedIndex = index
+        reportedDocument = document
+        onPageChange?(index)
     }
 
     func show(_ source: PDFDocument, at index: Int, since revision: UInt? = nil) {
@@ -694,7 +700,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         defer {
             isUpdatingDocument = wasUpdating
             if !wasUpdating {
-                onPageChange?(currentPageIndex)
+                reportPage()
                 scheduleReadingCheck()
             }
         }
@@ -1119,13 +1125,12 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
             if narrow != (displayMode == .singlePage) || (narrow && index == 0) {
                 goToPage(index: pagePlan?.readingIndex(at: index) ?? 0)
                 // Going to the page PDFKit already shows may post no notification of its own.
-                onPageChange?(currentPageIndex)
+                reportPage()
                 return
             }
         }
         if options?.isContinuous != true { refit() }
-        readsFirstPageByEdge = readingPage !== currentPage
-        onPageChange?(currentPageIndex)
+        reportPage()
     }
 
     // MARK: - Zoom
@@ -1333,10 +1338,13 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
 
     func turnPage(forward: Bool) {
         guard let options else { return }
+        // The turn starts from the page shown when it was asked for: ending a zoom return changes the view, and with
+        // it which page reads as current.
+        let next = readingPage.flatMap { page in
+            document.flatMap { pagePlan?.adjacentReadingIndex(at: $0.index(for: page), forward: forward) }
+        }
         finishZoomReturnForNavigation()
-        guard let document, let page = readingPage,
-            let next = pagePlan?.adjacentReadingIndex(at: document.index(for: page), forward: forward)
-        else { return }
+        guard let next else { return }
         addTransition(forward: forward, options: options)
         goToPage(index: next)
         onTurn?()

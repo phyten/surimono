@@ -51,6 +51,8 @@ public struct ViewPageLayout: Equatable, Sendable {
         let edges: [CropEdges]
         let trimmedBottoms: [Int: Double]
         let headingTops: [Int]
+        /// The room kept above those headings, which scales with the text.
+        let headingRoom: Double
         let showsNumbers: Bool
         let margin: Double
         let pageScales: [CGFloat]
@@ -80,7 +82,8 @@ public struct ViewPageLayout: Equatable, Sendable {
         let usesMargin = showsNumbers || edges.contains { $0 != CropEdges() }
         return DocumentKey(
             logicalIndices: logicalIndices, edges: edges, trimmedBottoms: trimmedBottoms, headingTops: headingTops,
-            showsNumbers: showsNumbers, margin: usesMargin ? margin : 0, pageScales: pageScales)
+            headingRoom: headingTops.isEmpty ? 0 : Double(headingRoom), showsNumbers: showsNumbers,
+            margin: usesMargin ? margin : 0, pageScales: pageScales)
     }
 
     /// - Parameters:
@@ -196,7 +199,7 @@ public struct ViewPageLayout: Equatable, Sendable {
         let edges = crops(at: viewIndex)
         var top: CGFloat = edges.top ? margin : 0
         if edges.top, let index = logicalIndex(at: viewIndex), headingStarts.contains(index) {
-            top = max(0, margin - seamPadding * 2)
+            top = max(0, margin - headingRoom)
         }
         var bottom: CGFloat = edges.bottom ? margin : 0
         if edges.bottom, let index = logicalIndex(at: viewIndex), let contentBottom = contentBottoms[index],
@@ -211,6 +214,8 @@ public struct ViewPageLayout: Equatable, Sendable {
         guard top + bottom < pageHeight else { return CropInsets() }
         return CropInsets(top: top, bottom: bottom)
     }
+
+    private var headingRoom: CGFloat { seamPadding * 2 }
 
     public func number(at viewIndex: Int) -> Int? {
         guard showsNumbers, let index = logicalIndex(at: viewIndex) else { return nil }

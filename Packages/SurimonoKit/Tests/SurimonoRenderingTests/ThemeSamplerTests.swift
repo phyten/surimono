@@ -268,6 +268,28 @@ struct ThemeSamplerTests {
         #expect(page.string?.contains("FIGURETOP") == true)
     }
 
+    @Test("背の高い図の横の文章は、図を切っても行の途中で切らない", .timeLimit(.minutes(1)))
+    func textBesideATallFigureEndsBetweenLines() async throws {
+        let words = (1...80).map { "Line \($0) of the notes beside the figure." }.joined(separator: "<br>")
+        let markdown = """
+            <div style="display: flex; gap: 12px"><svg xmlns="http://www.w3.org/2000/svg" width="120" \
+            height="1600"><rect width="120" height="1600" fill="#ddd"/><text x="4" y="30">FIGURETOP</text></svg>\
+            <p style="margin: 0">\(words)</p></div>
+            """
+        let sampler = try sampler(markdown, theme: theme("plain", css: ""))
+        defer { sampler.close() }
+        for (index, pitch) in [23, 29, 31].enumerated() {
+            let theme = theme("beside\(index)", css: "body { font-size: 15px; line-height: \(pitch)px; }")
+            let margins = sampler.margins(for: theme)
+            let page = try await sampler.firstPage(for: theme)
+            #expect(page.string?.contains("FIGURETOP") == true)
+            let lines = try #require(page.selection(for: page.bounds(for: .mediaBox))?.selectionsByLine())
+            for line in lines where (line.string ?? "").hasPrefix("Line") {
+                #expect(line.bounds(for: page).minY >= margins.bottom - 0.5, "\(pitch)px: \(line.string ?? "")")
+            }
+        }
+    }
+
     @Test("文書の終わりの見出しでは、見本は同じ大きさのまま下が空く", .timeLimit(.minutes(1)))
     func lastHeadingLeavesThePageOpen() async throws {
         let standard = try #require(PrintThemeLibrary.load().first { $0.id == "standard" })
