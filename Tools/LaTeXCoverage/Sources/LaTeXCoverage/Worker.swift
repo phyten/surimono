@@ -8,6 +8,7 @@ enum Worker {
         var record = DocumentRecord(id: manuscript.id, main: manuscript.main, outcome: .ok)
         record.group = manuscript.group
         record.year = manuscript.year
+        record.folder = manuscript.folder
         // The worker can be run on its own, so it checks the folder against the corpus again.
         guard let root = try? Manuscripts.root(of: manuscript, corpus: corpus) else {
             record.outcome = .crashed

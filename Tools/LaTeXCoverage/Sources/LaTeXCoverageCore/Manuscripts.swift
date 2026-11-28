@@ -44,6 +44,7 @@ public enum MainFileSearch: Equatable, Sendable {
 public enum Manuscripts {
     /// The largest candidate read while looking for a main file, as the app reads companion files.
     public static let maximumBytes = 8_000_004
+    public static let maximumManifest = 16_000_000
     /// Files looked at in one paper's folder.
     public static let maximumEntries = 20_000
 
@@ -57,10 +58,16 @@ public enum Manuscripts {
             throw ManuscriptError.missingManifest(manifest.path)
         }
         let papers: [Manuscript]
-        if let url = manifest ?? Optional(corpus.appending(path: "manifest.json")),
-            FileManager.default.fileExists(atPath: url.path)
-        {
-            papers = try read(manifest: url, corpus: corpus)
+        let found = corpus.appending(path: "manifest.json")
+        if let manifest {
+            // Named by the developer, so it may live anywhere; it must still be a regular file of a sane size.
+            papers = try read(
+                manifest: try ConfinedFile.read(manifest, within: "/", maximumSize: maximumManifest), corpus: corpus)
+        } else if FileManager.default.fileExists(atPath: found.path) {
+            // Found in the corpus: read only if what opens lies inside it.
+            let root = try ConfinedFile.canonicalPath(corpus)
+            papers = try read(
+                manifest: try ConfinedFile.read(found, within: root, maximumSize: maximumManifest), corpus: corpus)
         } else {
             papers = discover(corpus: corpus, maximumBytes: maximumBytes)
         }
@@ -82,8 +89,7 @@ public enum Manuscripts {
         return folder
     }
 
-    static func read(manifest url: URL, corpus: URL) throws -> [Manuscript] {
-        let data = try Data(contentsOf: url)
+    static func read(manifest data: Data, corpus: URL) throws -> [Manuscript] {
         if let list = try? JSONDecoder().decode([Manuscript].self, from: data) { return list }
         struct Entry: Decodable {
             var main: String?
@@ -110,9 +116,11 @@ public enum Manuscripts {
             case .failed(let reason): Manuscript(id: id, folder: folder, main: "", problem: reason)
             }
         }
-        // A folder that has a main file of its own is a paper whose subfolders hold its figures and chapters.
-        if hasOwnMainFile(corpus, maximumBytes: maximumBytes) {
-            return [paper(".", id: corpus.lastPathComponent, at: corpus)].compactMap { $0 }
+        // A folder that has a main file of its own is a paper whose subfolders hold its figures and chapters. One
+        // whose own candidate cannot be read within the limits is still that paper, not a corpus of its figures.
+        switch mainFile(in: corpus, maximumBytes: maximumBytes, topLevelOnly: true) {
+        case .found, .failed: return [paper(".", id: corpus.lastPathComponent, at: corpus)].compactMap { $0 }
+        case .none: break
         }
         let folders =
             ((try? FileManager.default.contentsOfDirectory(
@@ -122,17 +130,6 @@ public enum Manuscripts {
         return folders.compactMap { paper($0.lastPathComponent, id: $0.lastPathComponent, at: $0) }
     }
 
-    private static func hasOwnMainFile(_ folder: URL, maximumBytes: Int) -> Bool {
-        guard let root = try? ConfinedFile.canonicalPath(folder),
-            let names = try? FileManager.default.contentsOfDirectory(atPath: root)
-        else { return false }
-        return names.contains { name in
-            guard isSource(name), let text = text(URL(fileURLWithPath: root).appending(path: name), root, maximumBytes)
-            else { return false }
-            return hasUncommented(#"\documentclass"#, in: text)
-        }
-    }
-
     private static func isSource(_ name: String) -> Bool {
         ["tex", "ltx", "latex"].contains((name as NSString).pathExtension.lowercased())
     }
@@ -140,7 +137,8 @@ public enum Manuscripts {
     /// A regular file under the root, read through the descriptor that was checked; nil past `maximumBytes`.
     private static func text(_ url: URL, _ root: String, _ maximumBytes: Int) -> String? {
         (try? ConfinedFile.read(url, within: root, maximumSize: maximumBytes)).map {
-            String(decoding: $0, as: UTF8.self)
+            // As the worker decodes the main file, so that CRLF lines and other encodings split the same way.
+            TextDecoding.decode($0).text
         }
     }
 
@@ -150,11 +148,14 @@ public enum Manuscripts {
     /// so the file it inputs is chosen, as the reader opens it. Every candidate is read under the folder's real path
     /// and up to `maximumBytes`; a larger candidate, or a folder with more than `maximumEntries` entries, fails the
     /// search rather than being passed over.
-    public static func mainFile(in folder: URL, maximumBytes: Int = maximumBytes) -> MainFileSearch {
+    public static func mainFile(in folder: URL, maximumBytes: Int = maximumBytes, topLevelOnly: Bool = false)
+        -> MainFileSearch
+    {
         guard let root = try? ConfinedFile.canonicalPath(folder),
             let walker = FileManager.default.enumerator(
                 at: URL(fileURLWithPath: root, isDirectory: true),
-                includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey], options: [.skipsHiddenFiles])
+                includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey],
+                options: topLevelOnly ? [.skipsHiddenFiles, .skipsSubdirectoryDescendants] : [.skipsHiddenFiles])
         else { return .none }
         typealias Rank = (full: Bool, begins: Bool, depth: Int, size: Int, path: String)
         var best: Rank?

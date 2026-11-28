@@ -13,18 +13,18 @@ struct Runner {
 
     func run(_ papers: [Manuscript]) -> [DocumentRecord] {
         let executable = URL(fileURLWithPath: Bundle.main.executablePath ?? CommandLine.arguments[0])
-        let scratch = out.appending(path: "records")
+        // A folder of this run's own, which nothing else uses and which is the only thing removed afterwards.
+        let scratch = FileManager.default.temporaryDirectory.appending(path: "latex-coverage-" + UUID().uuidString)
         let pages = out.appending(path: "html")
-        try? FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: false)
         if keepsHTML { try? FileManager.default.createDirectory(at: pages, withIntermediateDirectories: true) }
         let results = Results(count: papers.count)
         let queue = OperationQueue()
         queue.maxConcurrentOperationCount = jobs
         for (index, paper) in papers.enumerated() {
             queue.addOperation {
-                let name = paper.id.replacingOccurrences(of: "/", with: "_")
-                let recordURL = scratch.appending(path: name + ".json")
-                let htmlURL = pages.appending(path: name + ".html")
+                let recordURL = scratch.appending(path: "\(index).json")
+                let htmlURL = pages.appending(path: RunPaths.pageName(paper.id) + ".html")
                 results.set(
                     index, run(paper, executable: executable, record: recordURL, html: keepsHTML ? htmlURL : nil))
                 let done = results.finished()
@@ -51,6 +51,7 @@ struct Runner {
         var failed = DocumentRecord(id: paper.id, main: paper.main, outcome: .crashed)
         failed.group = paper.group
         failed.year = paper.year
+        failed.folder = paper.folder
         // A paper whose main file could not be found stays in the run, as not read.
         if let problem = paper.problem {
             failed.failure = "main file search failed: " + problem
@@ -86,7 +87,7 @@ struct Runner {
         }
         _ = drained.wait(timeout: .now() + Self.grace)
         guard process.terminationStatus == 0, let data = try? Data(contentsOf: record),
-            let decoded = try? JSONDecoder().decode(DocumentRecord.self, from: data)
+            let decoded = try? JSONDecoder().decode(DocumentRecord.self, from: data), decoded.id == paper.id
         else {
             failed.failure = "status \(process.terminationStatus): " + String(errorText.value.suffix(400))
             failed.seconds = Date().timeIntervalSince(start)
