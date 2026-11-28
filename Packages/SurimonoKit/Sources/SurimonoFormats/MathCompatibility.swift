@@ -44,8 +44,20 @@ enum MathCompatibility {
 
     static var names: Set<String> { Set(rewrites.keys) }
 
-    /// SwaTex's double-struck font has capital letters only; `MathExpansion` rewrites just those.
+    /// SwaTex's double-struck font has capital letters only; `MathExpansion` rewrites just those, and digits as
+    /// Unicode's double-struck digits.
     static func needsCapital(_ name: String) -> Bool { name == #"\mathbbm"# || name == #"\mathds"# }
+
+    /// Unicode's double-struck digit, U+1D7D8 to U+1D7E1. SwaTex sets it as an ordinary character; the bundled
+    /// fonts lack it, and `MathRenderer` names a macOS font that has it.
+    static func doubleStruck(_ digit: String) -> String? {
+        guard digit.utf8.count == 1, let byte = digit.utf8.first, (48...57).contains(byte),
+            let scalar = Unicode.Scalar(0x1D7D8 + UInt32(byte - 48))
+        else { return nil }
+        return String(scalar)
+    }
+
+    static let doubleStruckDigits: ClosedRange<Unicode.Scalar> = "\u{1D7D8}"..."\u{1D7E1}"
 
     static func macro(for name: String, mode: MathArgumentTracker.Mode) -> MathMacro? {
         guard let rewrite = rewrites[name], let body = mode == .math ? rewrite.math : rewrite.text else { return nil }
@@ -54,7 +66,7 @@ enum MathCompatibility {
             delimiters: Array(repeating: [], count: rewrite.parameters), body: body)
     }
 
-    /// Whether the formula spells one of these commands, found without lexing it.
+    /// Whether the formula spells one of these commands, or `\mathbb` of a digit, found without lexing it.
     static func mentioned(in source: String) -> Bool {
         let bytes = source.utf8
         var cursor = bytes.startIndex
@@ -64,6 +76,11 @@ enum MathCompatibility {
             let word = bytes[slash..<cursor]
             if word.count > 3, word.count <= 17, rewrites[String(decoding: word, as: UTF8.self)] != nil {
                 return true
+            }
+            if word.elementsEqual(#"\mathbb"#.utf8) {
+                // A digit may follow after spaces and an opening brace.
+                let next = bytes[cursor...].drop { $0 == 32 || $0 == 123 }.first
+                if let next, (48...57).contains(next) { return true }
             }
         }
         return false

@@ -181,13 +181,22 @@ struct MathDefinitionTests {
         #expect(AppMathInput.prepare(call, definitions: filler + copy) == nil)
     }
 
-    @Test("\\mathbbm と \\mathds は二重線の字形がある大文字だけを書き換え、ほかは原文で示す")
+    @Test("\\mathbbm・\\mathds・\\mathbb の数字は Unicode の二重線の数字で描き、大文字は二重線の書体、ほかは原文で示す")
     func doubleStruckOnlyWhereDrawn() throws {
         let html = try #require(MathRenderer.html(#"\mathbbm{R}"#, display: false))
         #expect(html.contains("KaTeX_AMS"))
-        #expect(MathRenderer.html(#"\mathbbm{1}"#, display: false) == nil)
+        for (formula, digit) in [
+            (#"\mathbbm{1}"#, "\u{1D7D9}"), (#"\mathds 0"#, "\u{1D7D8}"), (#"\mathbb{2}"#, "\u{1D7DA}"),
+            (#"x\mathbb { 9 }"#, "\u{1D7E1}"),
+        ] {
+            let html = try #require(MathRenderer.html(formula, display: false), "\(formula)")
+            // The bundled math fonts have no double-struck digits; STIX Two Math, which macOS has, draws them.
+            #expect(html.contains(">" + digit + "</text>") && html.contains("STIX Two Math"), "\(formula)")
+        }
         #expect(MathRenderer.html(#"\mathds{x}"#, display: false) == nil)
-        #expect(MathRenderer.html(#"\mathds 1"#, display: false) == nil)
+        // A document's own meaning comes first, and \mathbb of a letter is SwaTex's own.
+        #expect(AppMathInput.prepare(#"\mathbb{1}"#, definitions: #"\def\mathbb#1{#1}"#)?.input == "1")
+        #expect(AppMathInput.prepare(#"\mathbb{R}"#, definitions: "")?.input == #"\mathbb{R}"#)
     }
 
     @Test("引数の位置に置いたマクロも、区切り・分数・区切り付きの定義でマクロを書き下した式と同じ画像になる")

@@ -84,6 +84,11 @@ struct MathExpansion {
         let affected = Self.affectedTemplates(macros)
         while let item = pop() {
             guard !item.native, let macro = macro(for: item.text, in: macros, affected: affected) else {
+                if item.text == #"\mathbb"#, tracker.mode == .math, let digit = takeDigitArgument() {
+                    // SwaTex's double-struck font has no digits; it would draw a plain one.
+                    try emit(digit, generated: true)
+                    continue
+                }
                 try emit(item.text, generated: item.call != nil)
                 continue
             }
@@ -123,12 +128,17 @@ struct MathExpansion {
                     }
                 }
                 if macros[item.text] == nil, MathCompatibility.needsCapital(item.text),
-                    case .supplied(let letter) = arguments.first,
-                    !(letter.count == 1 && letter[0].text.utf8.count == 1
-                        && (65...90).contains(letter[0].text.utf8.first ?? 0))
+                    case .supplied(let letter) = arguments.first
                 {
+                    let single = letter.filter { $0.text != " " }
+                    if single.count == 1, let digit = MathCompatibility.doubleStruck(single[0].text) {
+                        try emit(digit, generated: true)
+                        continue
+                    }
                     // SwaTex's double-struck font has capitals only; any other argument would be drawn plain.
-                    throw Refusal.unsupported
+                    guard single.count == 1, single[0].text.utf8.count == 1,
+                        (65...90).contains(single[0].text.utf8.first ?? 0)
+                    else { throw Refusal.unsupported }
                 }
                 if placement == .braced { try push(Item(text: "}", call: call)) }
                 for part in macro.body.reversed() {
@@ -222,6 +232,26 @@ struct MathExpansion {
 
     private mutating func skipSpaces() {
         while stack.last?.text == " " { _ = pop() }
+    }
+
+    /// A single digit as the next argument, `1` or `{1}`, taken from the stack; nil leaves the stack as it was.
+    private mutating func takeDigitArgument() -> String? {
+        var index = stack.count - 1
+        while index >= 0, stack[index].text == " " { index -= 1 }
+        guard index >= 0 else { return nil }
+        if let digit = MathCompatibility.doubleStruck(stack[index].text) {
+            while stack.count > index { _ = pop() }
+            return digit
+        }
+        guard stack[index].text == "{" else { return nil }
+        var inner = index - 1
+        while inner >= 0, stack[inner].text == " " { inner -= 1 }
+        guard inner >= 0, let digit = MathCompatibility.doubleStruck(stack[inner].text) else { return nil }
+        var close = inner - 1
+        while close >= 0, stack[close].text == " " { close -= 1 }
+        guard close >= 0, stack[close].text == "}" else { return nil }
+        while stack.count > close { _ = pop() }
+        return digit
     }
 
     /// The tokens a `\def` requires before its first argument.

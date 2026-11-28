@@ -11,6 +11,8 @@ public enum MathRenderer {
 
     private static let viewBox = try? NSRegularExpression(pattern: #"viewBox="0 0 ([0-9.eE+-]+) ([0-9.eE+-]+)""#)
     private static let size = try? NSRegularExpression(pattern: #" width="[^"]*" height="[^"]*""#)
+    private static let doubleStruck = try? NSRegularExpression(
+        pattern: #"font-family="KaTeX_Main"([^>]*)>([\x{1D7D8}-\x{1D7E1}])</text>"#)
 
     /// The formula as HTML, or nil when SwaTex cannot read it.
     /// - Parameter macros: The document's definitions the formula may use, such as its `\newcommand`s. They are
@@ -122,6 +124,13 @@ public enum MathRenderer {
         // Only the root element's size: the rules of fractions and radicals are rects with sizes of their own.
         guard let root = size.firstMatch(in: svg, range: NSRange(location: 0, length: nsSVG.length)) else { return nil }
         var html = nsSVG.replacingCharacters(in: root.range, with: attributes)
+        // The bundled fonts have no double-struck digits. Name a font macOS has that draws them, so WebKit does
+        // not fall back to whatever font it picks first.
+        if html.unicodeScalars.contains(where: MathCompatibility.doubleStruckDigits.contains), let doubleStruck {
+            html = doubleStruck.stringByReplacingMatches(
+                in: html, range: NSRange(location: 0, length: (html as NSString).length),
+                withTemplate: #"font-family="KaTeX_Main, STIX Two Math"$1>$2</text>"#)
+        }
         // Formulas take the theme's text color unless they set a color of their own.
         html = html.replacingOccurrences(of: "\"rgba(0,0,0,1)\"", with: "\"currentColor\"")
         let result = "<span class=\"math math-\(display ? "display" : "inline")\"\(metrics)>\(html)\(labels)</span>"
