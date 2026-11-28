@@ -328,4 +328,43 @@ struct VerticalLaTeXPagesTests {
         #expect(prepared.viewFurniture[page]?.lines.bottom == ["", "20", ""])
         #expect(prepared.viewFurniture[page - 1]?.lines.bottom == ["", "\(page)", ""])
     }
+
+    struct CommandPlace: Sendable, CustomTestStringConvertible {
+        let name: String
+        let body: String
+        /// A glyph next to the command; the page that shows it takes the command.
+        let marker: Character
+        let foot: [String]
+        var testDescription: String { name }
+    }
+
+    nonisolated static let filler = String(repeating: "本文を書く。", count: 300)
+    nonisolated static let commandPlaces: [CommandPlace] = [
+        .init(name: "段落の先頭", body: "\(filler)\n\n\\setcounter{page}{20}鶴\(filler)", marker: "鶴", foot: ["", "20", ""]),
+        .init(name: "段落の中ほど", body: "\(filler)\\setcounter{page}{20}鶴\(filler)", marker: "鶴", foot: ["", "20", ""]),
+        .init(name: "段落の末尾", body: "\(filler)亀\\setcounter{page}{20}\n\n\(filler)", marker: "亀", foot: ["", "20", ""]),
+        .init(
+            name: "太字の先頭", body: "\(filler)\\textbf{\\setcounter{page}{20}鶴\(filler)}", marker: "鶴",
+            foot: ["", "20", ""]),
+        .init(
+            name: "隣り合う二つの命令", body: "\(filler)\\pagenumbering{roman}\\setcounter{page}{20}鶴\(filler)",
+            marker: "鶴", foot: ["", "xx", ""]),
+        .init(name: "文書の末尾", body: "\(filler)亀\\setcounter{page}{20}", marker: "亀", foot: ["", "20", ""]),
+        .init(
+            name: "段落の末尾の thispagestyle と clearpage",
+            body: "\(filler)亀\\thispagestyle{empty}\\clearpage\n\(filler)", marker: "亀", foot: ["", "", ""]),
+    ]
+
+    @Test("縦組みのページの命令は、命令を含む段落の隣の文字があるページに効く", .timeLimit(.minutes(1)), arguments: commandPlaces)
+    func commandPlace(_ place: CommandPlace) async throws {
+        let prepared = try await prepare(
+            "\\documentclass{tarticle}\\begin{document}\(place.body)\\end{document}")
+        let pdf = prepared.logicalDocument
+        let page = try #require(
+            (0..<pdf.pageCount).first { pdf.page(at: $0)?.string?.contains(place.marker) == true })
+        try #require(page > 0)
+        #expect(prepared.viewFurniture[page]?.lines.bottom ?? ["", "", ""] == place.foot)
+        // The page before keeps the running number.
+        #expect(prepared.viewFurniture[page - 1]?.lines.bottom == ["", "\(page)", ""])
+    }
 }
