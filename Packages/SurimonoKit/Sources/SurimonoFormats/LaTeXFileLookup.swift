@@ -19,7 +19,7 @@ enum LaTeXFileLookup {
     }
 
     /// Suffixes Kpathsea's tex format searches as written.
-    private static let texSuffixes: Set<String> = ["tex", "sty", "cls", "fd", "aux", "bbl", "def", "clo", "ldf", "ltx"]
+    private static let texSuffixes: Set<String> = ["tex", "sty", "cls", "fd", "aux", "bbl", "def", "clo", "ldf"]
     /// The ones tried, in order, for a name without one of `graphicSuffixes`.
     static let graphicExtensions = ["pdf", "png", "jpg", "jpeg", "svg", "gif"]
     /// Image suffixes graphicx takes as written, including those Surimono cannot draw.

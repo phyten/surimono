@@ -13,6 +13,18 @@ struct LaTeXConversionReportTests {
         return result
     }
 
+    @Test("表題にだけある描けない数式も、maketitle がなくても読み取りの問題に出す")
+    func titleOnlyFormula() {
+        let source = #"""
+            \documentclass{article}\title{$\ref{sec:x}+\surimonoNoSuchCommand$}
+            \begin{document}\section{Body}\label{sec:x}Text.\end{document}
+            """#
+        let fragment = LaTeXConverter.convert(source)
+        #expect(fragment.readingIssues == [#"Formula could not be typeset: $\ref{sec:x}+\surimonoNoSuchCommand$"#])
+        let result = report(source)
+        #expect(result.report.diagnostics.map(\.kind) == [.formula])
+    }
+
     @Test("未知の命令と環境を、文の解釈なしに種類と名前で報告する")
     func unknownNames() {
         let result = report(

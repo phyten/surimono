@@ -3,6 +3,8 @@ import LaTeXCoverageCore
 
 /// Runs one worker process per paper, a few at a time, and stops one that runs past the time limit.
 struct Runner {
+    /// How long to wait for a worker to stop, and for its error output, before going on.
+    static let grace: TimeInterval = 5
     let corpus: URL
     let out: URL
     let jobs: Int
@@ -49,6 +51,11 @@ struct Runner {
         var failed = DocumentRecord(id: paper.id, main: paper.main, outcome: .crashed)
         failed.group = paper.group
         failed.year = paper.year
+        // A paper whose main file could not be found stays in the run, as not read.
+        if let problem = paper.problem {
+            failed.failure = "main file search failed: " + problem
+            return failed
+        }
         let finished = DispatchSemaphore(value: 0)
         process.terminationHandler = { _ in finished.signal() }
         do {
@@ -67,13 +74,17 @@ struct Runner {
         let start = Date()
         if finished.wait(timeout: .now() + timeout) == .timedOut {
             process.terminate()
-            finished.wait()
-            drained.wait()
+            // A worker that ignores the request is killed; this process started it, so its id is still its own.
+            if finished.wait(timeout: .now() + Self.grace) == .timedOut {
+                kill(process.processIdentifier, SIGKILL)
+                _ = finished.wait(timeout: .now() + Self.grace)
+            }
+            _ = drained.wait(timeout: .now() + Self.grace)
             failed.outcome = .timeout
             failed.seconds = Date().timeIntervalSince(start)
             return failed
         }
-        drained.wait()
+        _ = drained.wait(timeout: .now() + Self.grace)
         guard process.terminationStatus == 0, let data = try? Data(contentsOf: record),
             let decoded = try? JSONDecoder().decode(DocumentRecord.self, from: data)
         else {

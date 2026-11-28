@@ -147,14 +147,39 @@ public struct CoverageComparison: Equatable, Sendable {
     public var outcomes: [String] = []
     /// Counted with a different `DocumentRecord.format`: the numbers do not compare.
     public var formatsDiffer: Bool
+    /// Read under different read policies (`RunInfo.readPolicy`): the numbers do not compare either.
+    public var policiesDiffer: Bool
+    /// Papers of the same id read from different main files, which are not compared.
+    public var mismatched: [String] = []
+    public var onlyBefore: [String] = []
+    public var onlyAfter: [String] = []
+    /// Ids a run lists twice; only the first is compared.
+    public var duplicated: [String] = []
 
-    public init(before: [DocumentRecord], after: [DocumentRecord]) {
+    public init(
+        before: [DocumentRecord], after: [DocumentRecord], beforeRun: RunInfo? = nil, afterRun: RunInfo? = nil
+    ) {
         self.before = CoverageSummary(before)
         self.after = CoverageSummary(after)
         formatsDiffer = Set((before + after).map(\.format)).count > 1
-        let earlier = Dictionary(before.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        for record in after.sorted(by: { $0.id < $1.id }) {
+        policiesDiffer = (beforeRun?.readPolicy ?? RunInfo.paperFolder) != (afterRun?.readPolicy ?? RunInfo.paperFolder)
+        func index(_ records: [DocumentRecord]) -> [String: DocumentRecord] {
+            var result: [String: DocumentRecord] = [:]
+            for record in records where result[record.id] != nil { duplicated.append(record.id) }
+            for record in records where result[record.id] == nil { result[record.id] = record }
+            return result
+        }
+        let earlier = index(before)
+        let later = index(after)
+        onlyBefore = earlier.keys.filter { later[$0] == nil }.sorted()
+        onlyAfter = later.keys.filter { earlier[$0] == nil }.sorted()
+        duplicated = Array(Set(duplicated)).sorted()
+        for record in later.values.sorted(by: { $0.id < $1.id }) {
             guard let old = earlier[record.id] else { continue }
+            guard old.main == record.main else {
+                mismatched.append("\(record.id): \(old.main) → \(record.main)")
+                continue
+            }
             if old.outcome != record.outcome {
                 outcomes.append("\(record.id): \(old.outcome.rawValue) → \(record.outcome.rawValue)")
             }
@@ -168,6 +193,9 @@ public struct CoverageComparison: Equatable, Sendable {
     public var markdown: String {
         var lines =
             formatsDiffer ? ["> The runs were counted in different formats; the numbers do not compare.", ""] : []
+        if policiesDiffer {
+            lines += ["> The runs were read with different policies; the numbers do not compare.", ""]
+        }
         lines += ["| | before | after | change |", "|---|---:|---:|---:|"]
         func row(_ name: String, _ a: Double, _ b: Double) {
             let change = b - a
@@ -191,15 +219,61 @@ public struct CoverageComparison: Equatable, Sendable {
             lines += ["", "## \(title)", "", "| paper | before | after |", "|---|---:|---:|"]
             lines += changes.map { "| \($0.id) | \($0.before) | \($0.after) |" }
         }
+        for (title, ids) in [
+            ("Different main files (not compared)", mismatched), ("Only in the earlier run", onlyBefore),
+            ("Only in the later run", onlyAfter), ("Listed twice", duplicated),
+        ] where !ids.isEmpty {
+            lines += ["", "## \(title)", ""] + ids.map { "- \($0)" }
+        }
         if !outcomes.isEmpty { lines += ["", "## Outcomes changed", ""] + outcomes.map { "- \($0)" } }
         return lines.joined(separator: "\n") + "\n"
     }
 }
 
+/// How a run read its papers, kept beside its documents so that runs read differently are not compared as equals.
+public struct RunInfo: Codable, Equatable, Sendable {
+    /// Every file under the paper's folder may be read, as if its folder had been allowed in the app. The app,
+    /// with no folder allowed, reads only beside the main file.
+    public static let paperFolder = "paper-folder"
+
+    public var format = DocumentRecord.format
+    public var readPolicy: String
+    public var maximumFileSize: Int
+    public var timeout: Double?
+    public var jobs: Int?
+
+    public init(
+        readPolicy: String = paperFolder, maximumFileSize: Int = 8_000_004, timeout: Double? = nil, jobs: Int? = nil
+    ) {
+        self.readPolicy = readPolicy
+        self.maximumFileSize = maximumFileSize
+        self.timeout = timeout
+        self.jobs = jobs
+    }
+}
+
+/// The run's limits, checked before any worker starts.
+public struct RunSettings: Equatable, Sendable {
+    public struct Invalid: Error, Equatable {
+        public var message: String
+    }
+
+    public var jobs: Int
+    public var timeout: Double
+
+    public init(jobs: Int, timeout: Double) throws {
+        guard jobs >= 1 else { throw Invalid(message: "--jobs must be at least 1") }
+        guard timeout.isFinite, timeout > 0 else { throw Invalid(message: "--timeout must be a positive number") }
+        self.jobs = jobs
+        self.timeout = timeout
+    }
+}
+
 public enum CoverageFiles {
     public static let documents = "documents.jsonl"
+    public static let run = "run.json"
 
-    public static func write(_ records: [DocumentRecord], to folder: URL) throws {
+    public static func write(_ records: [DocumentRecord], to folder: URL, run info: RunInfo = RunInfo()) throws {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         var lines = Data()
@@ -209,6 +283,7 @@ public enum CoverageFiles {
         }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try lines.write(to: folder.appending(path: documents), options: .atomic)
+        try encoder.encode(info).write(to: folder.appending(path: run), options: .atomic)
         // One line per paper, for a spreadsheet or a quick diff between runs.
         let table =
             ["id,outcome,notes,seconds"]
@@ -221,6 +296,15 @@ public enum CoverageFiles {
         encoder.outputFormatting.insert(.prettyPrinted)
         try encoder.encode(summary).write(to: folder.appending(path: "summary.json"), options: .atomic)
         try Data(summary.markdown.utf8).write(to: folder.appending(path: "summary.md"), options: .atomic)
+    }
+
+    /// The run's `run.json`, for a run folder or its `documents.jsonl`; nil for a run written before it existed.
+    public static func readInfo(_ url: URL) throws -> RunInfo? {
+        var isDirectory: ObjCBool = false
+        FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
+        let file = (isDirectory.boolValue ? url : url.deletingLastPathComponent()).appending(path: run)
+        guard FileManager.default.fileExists(atPath: file.path) else { return nil }
+        return try JSONDecoder().decode(RunInfo.self, from: Data(contentsOf: file))
     }
 
     /// A run folder, or its `documents.jsonl`.

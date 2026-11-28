@@ -32,7 +32,8 @@ public struct PageCounts: Codable, Equatable, Sendable {
                 imagesMissing += 1
                 continue
             }
-            let path = URLComponents(string: source)?.path.removingPercentEncoding ?? source
+            // `path` is already decoded; decoding again would turn a literal `%20` in a name into a space.
+            let path = URLComponents(string: source)?.path ?? source
             let url = (path.hasPrefix("/") ? URL(fileURLWithPath: path) : mainFolder.appending(path: path))
                 .standardizedFileURL.resolvingSymlinksInPath()
             var isDirectory: ObjCBool = false

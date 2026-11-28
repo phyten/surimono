@@ -136,6 +136,17 @@ struct LaTeXFileLookupTests {
             ])
     }
 
+    @Test(".ltx は kpsewhich と同じく知らない拡張子として扱い、.tex を足した名前を先に読む")
+    func ltxInput() throws {
+        #expect(LaTeXFileLookup.names("x.ltx", kind: .input) == ["x.ltx.tex", "x.ltx"])
+        let result = try read([
+            "main.tex": #"\documentclass{article}\begin{document}\input{x.ltx}\end{document}"#,
+            "x.ltx.tex": "With tex", "x.ltx": "As written",
+        ])
+        #expect(result.fragment.body.contains("With tex"))
+        #expect(!result.fragment.body.contains("As written"))
+    }
+
     @Test("ファイルでない名前は探さない")
     func notLocal() {
         for name in ["", "/etc/passwd", "~/secret", "https://example.com/a", "a\0b"] {
