@@ -7,7 +7,7 @@ import Testing
 struct WesternScriptPrintingTests {
     @Test(
         "和文の文書のキリル文字とギリシャ文字は欧文書体で刷り、和文は和文書体のまま", .timeLimit(.minutes(1)),
-        arguments: [("standard", "HelveticaNeue"), ("mincho", "Times-Roman")])
+        arguments: [("standard", "Helvetica"), ("mincho", "Times-Roman")])
     func westernFaces(themeID: String, expected: String) async throws {
         let source = "# 見出し\n\n日本語の本文に Кириллица と Ελληνικά を混ぜる。\n"
         let theme = try #require(PrintThemeLibrary.load().first { $0.id == themeID })
@@ -53,6 +53,44 @@ extension WesternScriptPrintingTests {
             let found = pdf.findString(token, withOptions: [.literal])
             #expect(found.count == 1, "\(themeID) \(token)")
             #expect(found.first?.string == token, "\(themeID) \(token)")
+        }
+    }
+}
+
+extension WesternScriptPrintingTests {
+    @Test("足した欧文書体は、和文書体にない細い空白などの代わりの書体を変えない", .timeLimit(.minutes(1)))
+    func fallbackUnchanged() async throws {
+        let stacks = [
+            "'Hiragino Kaku Gothic ProN', sans-serif", "'Hiragino Mincho ProN', serif",
+        ]
+        var css = ""
+        for (index, stack) in stacks.enumerated() {
+            css += ".plain\(index) { font-family: \(stack); } .added\(index) { font-family: \(stack); }\n"
+        }
+        // Only the second rule of each pair gets the Western faces, as a theme's list does.
+        let added = LanguageFonts.separatingWesternScripts(
+            stacks.enumerated().map { ".added\($0.offset) { font-family: \($0.element); }" }.joined(separator: "\n"))
+        var body = ""
+        for index in stacks.indices {
+            for weight in ["400", "700"] {
+                for kind in ["plain", "added"] {
+                    body +=
+                        "<p class=\"\(kind)\(index)\" style=\"font-weight:\(weight)\"><span>\u{2713}\u{2009}DONE</span></p>"
+                }
+            }
+        }
+        let html = "<html lang=\"ja\"><head><style>\(css)\n\(added)</style></head><body>\(body)</body></html>"
+        let result = try await WebPaginator().paginateWithResult(
+            .html(html, baseURL: nil), pageSize: CGSize(width: 595, height: 842),
+            margins: .uniform(millimeters: 15), allowsJavaScript: false,
+            preparationScript: """
+                return JSON.stringify(Array.from(document.querySelectorAll('span'), s => s.getBoundingClientRect().width));
+                """)
+        let json = try #require(result.preparationResult)
+        let widths = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [Double])
+        #expect(widths.count == 8)
+        for pair in stride(from: 0, to: widths.count - 1, by: 2) {
+            #expect(abs(widths[pair] - widths[pair + 1]) < 0.01, "\(widths)")
         }
     }
 }

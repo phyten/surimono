@@ -250,9 +250,9 @@ nav.toc { margin-block: 1em; }
 nav.toc ul { list-style: none; margin-block: 0.15em; padding-inline-start: 1.2em; }
 nav.toc > ul { padding-inline-start: 0; }
 nav.toc a { text-decoration: none; }
-nav.toc > .toc-title { margin-block: 0 0.3em; font-weight: bold; }
-/* MediaWiki prints its contents as a framed box sized to its entries. */
+/* MediaWiki prints its contents as a framed box sized to its entries, under a bold title. */
 .format-mediawiki nav.toc { display: table; padding: 0.5em 1em; border: 0.5pt solid #999; }
+.format-mediawiki nav.toc > .toc-title { margin-block: 0 0.3em; font-weight: bold; }
 /* Formulas are SwaTex's SVG. A display formula wider than the page shrinks to fit instead of running into the margin. */
 .math svg { overflow: visible; }
 .math-display { display: block; margin-block: 0.6em; text-align: center; }

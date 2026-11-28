@@ -643,3 +643,15 @@ struct MarkdownWideLineBreakTests {
         #expect(MarkdownConverter.convert("和文の`code`\n改行").body.contains("</code>\n改行"))
     }
 }
+
+extension MarkdownCalloutTests {
+    @Test("GitHub の 5 つの囲みの札は、日本語の文書でも互いに別の語になる")
+    func githubAlertLabelsStayDistinct() {
+        let labels = ["NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION"].map { name in
+            let body = MarkdownConverter.convert("> [!\(name)]\n> 本文").body
+            let localized = MarkdownCallouts.localizingDefaultTitles(in: body, language: "ja")
+            return localized.firstMatch(of: /data-callout-title="[a-z]+">([^<]*)</).map { String($0.1) } ?? ""
+        }
+        #expect(labels == ["メモ", "ヒント", "重要", "警告", "注意"])
+    }
+}

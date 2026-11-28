@@ -88,10 +88,14 @@ public enum LanguageFonts {
             }
         }
         guard !used.isEmpty else { return css }
+        // WebKit looks for a character no face in the list has (the thin space U+2009 of Org's done mark, which the
+        // Hiragino faces lack) from the first face of the list, so that face is now one of these. Helvetica and Times
+        // lead to the same fallback faces Hiragino's sans and mincho did; Helvetica Neue drew the thin space a third as
+        // wide. Times New Roman's PDF also copies μ as µ.
         let sources: [(String, [String])] = [
             (
                 "Surimono Western Sans",
-                ["HelveticaNeue", "HelveticaNeue-Bold", "HelveticaNeue-Italic", "HelveticaNeue-BoldItalic"]
+                ["Helvetica", "Helvetica-Bold", "Helvetica-Oblique", "Helvetica-BoldOblique"]
             ),
             (
                 "Surimono Western Serif",
