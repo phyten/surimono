@@ -100,6 +100,14 @@ struct MathArgumentTracker {
         return .math
     }
 
+    /// Whether the innermost open group is a bracketed optional argument, whose end SwaTex finds before expanding.
+    var readsOptionalArgument: Bool {
+        for frame in frames.reversed() {
+            if case .expression(_, let closer, let level, _) = frame { return closer == "]" && level != nil }
+        }
+        return false
+    }
+
     /// Where a document macro taking `parameters` arguments would land as the next token. `dotsc` is set when the
     /// previous token was `\dotsc`, which decides on its thin space from this macro's unexpanded name: the caller
     /// writes what SwaTex would have chosen in its place.
@@ -131,7 +139,8 @@ struct MathArgumentTracker {
             default: return (parameters == 0 ? .braced : .refused, dotsc)
             }
         case .size?: return (.refused, dotsc)
-        case .charCode(let state)?: return (state == .digits ? .inPlace : .refused, dotsc)
+        // While \\char reads digits, SwaTex sees the macro's name and stops; its expansion could add digits.
+        case .charCode?: return (.refused, dotsc)
         default: return (.inPlace, dotsc)
         }
     }

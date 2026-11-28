@@ -76,11 +76,30 @@ enum SwaTexCatalog {
         #"\DeclareMathOperator"#: (.forbidden, "ba9f4332579fe94b"),
     ]
 
+    /// The argument-reading code (`consumeArg`, `scanArgument`, `parseArguments`…) `MathArgumentTracker` was
+    /// checked against. A SwaTex whose code differs fails SwaTexCatalogTests until the tracker is checked again.
+    static let auditedArgumentReading = "f8358159596e5d0b"
+
     /// The tokens after which `\dotsc` adds a thin space, copied from the pinned `dotscSpaceAfter`.
     static let dotscSpaceBefore: Set<String> = [
         ")", "]", #"\rbrack"#, #"\}"#, #"\rbrace"#, #"\rangle"#, #"\rceil"#, #"\rfloor"#, #"\rgroup"#,
         #"\rmoustache"#, #"\right"#, #"\bigr"#, #"\biggr"#, #"\Bigr"#, #"\Biggr"#, "$", ";", ".",
     ]
+
+    /// SwaTex templates that are KaTeX's conveniences (HTML entity names and colour shortcuts), not LaTeX
+    /// commands. LaTeX's `\providecommand` defines these; it keeps the others.
+    static let conveniences: Set<String> = [
+        #"\N"#, #"\R"#, #"\Z"#, #"\alef"#, #"\alefsym"#, #"\Alpha"#, #"\Beta"#, #"\bull"#, #"\Chi"#, #"\clubs"#,
+        #"\cnums"#, #"\Complex"#, #"\Dagger"#, #"\diamonds"#, #"\empty"#, #"\Epsilon"#, #"\Eta"#, #"\exist"#,
+        #"\harr"#, #"\hArr"#, #"\Harr"#, #"\hearts"#, #"\image"#, #"\infin"#, #"\Iota"#, #"\isin"#, #"\Kappa"#,
+        #"\larr"#, #"\lArr"#, #"\Larr"#, #"\lrarr"#, #"\lrArr"#, #"\Lrarr"#, #"\Mu"#, #"\natnums"#, #"\Nu"#,
+        #"\Omicron"#, #"\plusmn"#, #"\rarr"#, #"\rArr"#, #"\Rarr"#, #"\real"#, #"\reals"#, #"\Reals"#, #"\Rho"#,
+        #"\sdot"#, #"\sect"#, #"\spades"#, #"\sub"#, #"\sube"#, #"\supe"#, #"\Tau"#, #"\thetasym"#, #"\weierp"#,
+        #"\Zeta"#, #"\blue"#, #"\orange"#, #"\pink"#, #"\red"#, #"\green"#, #"\gray"#, #"\purple"#,
+    ]
+
+    /// A name LaTeX or its usual math packages already define, as far as SwaTex has it.
+    static func isLaTeXCommand(_ name: String) -> Bool { knows(name) && !conveniences.contains(name) }
 
     /// Whether SwaTex gives the name any meaning in math or text.
     static func knows(_ name: String) -> Bool {

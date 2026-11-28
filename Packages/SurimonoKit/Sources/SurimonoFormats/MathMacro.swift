@@ -85,7 +85,9 @@ struct MathMacro {
             }
             input.skipSpaces()
             var replacement = try input.group()
-            if kind == "\\providecommand", macros[name] != nil || SwaTexCatalog.knows(name) { continue }
+            // LaTeX keeps a command that exists. SwaTex's own conveniences (\\R, \\Z…) are not LaTeX's, so a
+            // document's \\providecommand defines them.
+            if kind == "\\providecommand", macros[name] != nil || SwaTexCatalog.isLaTeXCommand(name) { continue }
             if checksRenewal, kind == "\\renewcommand", macros[name] == nil, !SwaTexCatalog.knows(name) {
                 throw Refusal.unsupported
             }
@@ -126,7 +128,34 @@ struct MathMacro {
         guard let source = input.popFirst(), source != "{", source != "}", source != "#", source != " ",
             MathExpansion.permitted(source)
         else { throw Refusal.unsupported }
-        macros[name] = macros[source] ?? Self(parameters: 0, defaultArgument: nil, body: [.native(source)])
+        // A SwaTex template is copied as its body, whose names are then read with the document's meanings.
+        macros[name] =
+            macros[source] ?? SwaTexCatalog.templates[source].flatMap(template)
+            ?? Self(parameters: 0, defaultArgument: nil, body: [.native(source)])
+    }
+
+    /// A SwaTex template as a macro, for a template that must read a document's meaning of a name it uses.
+    static func template(_ template: String) -> Self? {
+        guard let tokens = try? MathExpansion.tokens(template, limit: MathExpansion.maximumBytes) else { return nil }
+        let count = SwaTexCatalog.parameterCount(template)
+        var body: [Part] = []
+        var index = 0
+        while index < tokens.count {
+            if tokens[index] == "#", index + 1 < tokens.count {
+                if tokens[index + 1] == "#" {
+                    body.append(.literal("#"))
+                } else if let n = Int(tokens[index + 1]), (1...max(1, count)).contains(n), n <= count {
+                    body.append(.argument(n - 1))
+                } else {
+                    return nil
+                }
+                index += 2
+                continue
+            }
+            body.append(.literal(tokens[index]))
+            index += 1
+        }
+        return Self(parameters: count, defaultArgument: nil, delimiters: Array(repeating: [], count: count), body: body)
     }
 
     /// A name a document may give a math meaning to. SwaTex's own names are allowed: the document's meaning

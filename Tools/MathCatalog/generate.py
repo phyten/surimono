@@ -19,7 +19,6 @@ import argparse
 import hashlib
 import json
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -136,6 +135,31 @@ def function_macro_sources(expander):
     return result
 
 
+ARGUMENT_READING = {
+    'Parser/MacroExpander.swift': ['consumeSpaces', 'consumeArg', 'consumeArgs', 'scanArgument'],
+    'Parser/Parser.swift': ['parseGroup', 'parseArguments', 'parseGroupOfType', 'parseArgumentGroup'],
+}
+
+
+def argument_reading_fingerprint(sources):
+    """The code that decides how arguments are read. MathArgumentTracker follows it, so a change must be
+    audited before the catalog is accepted."""
+    digest = hashlib.sha256()
+    for file, names in ARGUMENT_READING.items():
+        text = (sources / file).read_text()
+        for name in names:
+            match = re.search(r'func ' + name + r'\(', text)
+            if not match:
+                sys.exit(f'{file}: func {name} not found')
+            start = text.index('{', match.end())
+            depth, index = 1, start + 1
+            while depth and index < len(text):
+                depth += {'{': 1, '}': -1}.get(text[index], 0)
+                index += 1
+            digest.update(text[match.start():index].encode())
+    return digest.hexdigest()[:16]
+
+
 def swift_string(value):
     # A raw string whose delimiter cannot occur in the value: `\#` would begin an escape in #"..."#.
     hashes = 1
@@ -154,14 +178,20 @@ def main():
     actual = git(options.checkout, 'rev-parse', 'HEAD')
     if actual != revision:
         sys.exit(f'{options.checkout} is at {actual}, Package.resolved pins {revision}')
-    sources = options.checkout / 'Sources/SwaTex'
-    fingerprint = source_hash(sources)
-    closures = function_macro_sources(sources / 'Parser/MacroExpander.swift')
-    closures.update(function_macro_sources(sources / 'Parser/MhChem.swift'))
+    if git(options.checkout, 'status', '--porcelain', '--untracked-files=no'):
+        sys.exit(f'{options.checkout} has local changes; the catalog describes the pinned commit only')
 
     with tempfile.TemporaryDirectory() as work:
         work = Path(work)
-        shutil.copytree(sources, work / 'Sources/SwaTex')
+        # The pinned commit's tree, not the working copy, so a local edit cannot enter the catalog.
+        archive = subprocess.run(['git', '-C', str(options.checkout), 'archive', revision, 'Sources/SwaTex'],
+                                 check=True, capture_output=True).stdout
+        subprocess.run(['tar', '-x', '-C', str(work)], input=archive, check=True)
+        sources = work / 'Sources/SwaTex'
+        fingerprint = source_hash(sources)
+        reading = argument_reading_fingerprint(sources)
+        closures = function_macro_sources(sources / 'Parser/MacroExpander.swift')
+        closures.update(function_macro_sources(sources / 'Parser/MhChem.swift'))
         (work / 'Sources/SwaTex/SurimonoCatalogDump.swift').write_text(DUMP)
         (work / 'Sources/Dump').mkdir(parents=True)
         (work / 'Sources/Dump/main.swift').write_text('import SwaTex\nprint(SurimonoCatalogDump.json())\n')
@@ -179,6 +209,8 @@ def main():
         f'    static let version = "{version}"',
         f'    static let revision = "{revision}"',
         f'    static let sourceHash = "{fingerprint}"',
+        '    /// The code that reads arguments, which `MathArgumentTracker` follows.',
+        f'    static let argumentReading = "{reading}"',
         '',
         '    /// The parser\'s function registry.',
         '    static let functions: [String: Function] = [',

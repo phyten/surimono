@@ -74,6 +74,8 @@ struct MathExpansion {
             throw Refusal.size
         }
         let macros = try MathMacro.read(definitions)
+        // In the app the selected declarations share the formula's whole work allowance with the copies.
+        if !preview { scheduledBytes = definitions.utf8.count }
         let tokens = try Self.tokens(formula, limit: formulaLimit, forPreview: true)
         for (index, token) in tokens.enumerated().reversed() {
             guard Self.permitted(token) else { throw Refusal.unsupported }
@@ -82,7 +84,7 @@ struct MathExpansion {
         let affected = Self.affectedTemplates(macros)
         while let item = pop() {
             guard !item.native, let macro = macro(for: item.text, in: macros, affected: affected) else {
-                try emit(item.text)
+                try emit(item.text, generated: item.call != nil)
                 continue
             }
             let parameters = macro.parameters
@@ -119,6 +121,14 @@ struct MathExpansion {
                     } else {
                         arguments.append(.supplied(try argument(optional: false)))
                     }
+                }
+                if macros[item.text] == nil, MathCompatibility.needsCapital(item.text),
+                    case .supplied(let letter) = arguments.first,
+                    !(letter.count == 1 && letter[0].text.utf8.count == 1
+                        && (65...90).contains(letter[0].text.utf8.first ?? 0))
+                {
+                    // SwaTex's double-struck font has capitals only; any other argument would be drawn plain.
+                    throw Refusal.unsupported
                 }
                 if placement == .braced { try push(Item(text: "}", call: call)) }
                 for part in macro.body.reversed() {
@@ -178,7 +188,7 @@ struct MathExpansion {
         if let macro = macros[name] { return macro }
         guard name.hasPrefix("\\") else { return nil }
         if affected.contains(name), let template = SwaTexCatalog.templates[name] {
-            return Self.templateMacro(template)
+            return MathMacro.template(template)
         }
         return MathCompatibility.macro(for: name, mode: tracker.mode)
     }
@@ -190,30 +200,6 @@ struct MathExpansion {
             if !SwaTexCatalog.reachedNames(name).isDisjoint(with: macros.keys) { result.insert(name) }
         }
         return result
-    }
-
-    private static func templateMacro(_ template: String) -> MathMacro? {
-        guard let tokens = try? tokens(template, limit: maximumBytes) else { return nil }
-        let count = SwaTexCatalog.parameterCount(template)
-        var body: [MathMacro.Part] = []
-        var index = 0
-        while index < tokens.count {
-            if tokens[index] == "#", index + 1 < tokens.count {
-                if tokens[index + 1] == "#" {
-                    body.append(.literal("#"))
-                } else if let n = Int(tokens[index + 1]), (1...count).contains(n) {
-                    body.append(.argument(n - 1))
-                } else {
-                    return nil
-                }
-                index += 2
-                continue
-            }
-            body.append(.literal(tokens[index]))
-            index += 1
-        }
-        return MathMacro(
-            parameters: count, defaultArgument: nil, delimiters: Array(repeating: [], count: count), body: body)
     }
 
     /// Charge each individual stack write, including every copy of every substituted argument, before appending it.
@@ -268,6 +254,10 @@ struct MathExpansion {
         var argument: [Item] = []
         var depth = 0
         while true {
+            // Each position compares up to the whole delimiter; charge it to the same work allowance.
+            guard delimiter.count <= Self.maximumWork - scheduledBytes else { throw Refusal.size }
+            scheduledBytes += delimiter.count
+            if argument.count % 4_096 == 4_095, PreviewConversion.expired { throw CancellationError() }
             if depth == 0, stack.count >= delimiter.count,
                 zip(stack.suffix(delimiter.count).reversed(), delimiter).allSatisfy({ $0.text == $1 })
             {
@@ -297,7 +287,11 @@ struct MathExpansion {
         return depth == 0
     }
 
-    private mutating func emit(_ text: String) throws {
+    /// - Parameter generated: The token came from a document macro, not from the formula as written.
+    private mutating func emit(_ text: String, generated: Bool = false) throws {
+        // SwaTex finds the end of an optional argument in the unexpanded tokens. A bracket a macro produces would
+        // end it somewhere else, which expansion cannot write back.
+        if generated, text == "]", tracker.readsOptionalArgument { throw Refusal.unsupported }
         if text == " ", let last = emitted.last, Self.controlWord(last) {
             // The lexer would drop a space written after a control word, but a macro's body can put one there.
             // Math ignores it; in text an empty group keeps it, as the parser reads that group as nothing.

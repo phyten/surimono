@@ -6,6 +6,8 @@ extension SwaTexCatalog {
     static let version = "0.6.0"
     static let revision = "153738a2bcdcb62450ead9ab292989e3de0a449f"
     static let sourceHash = "2a62cf462dc4be9c476795029fd553b2f03678f85d5b44506444df0f597c166c"
+    /// The code that reads arguments, which `MathArgumentTracker` follows.
+    static let argumentReading = "f8358159596e5d0b"
 
     /// The parser's function registry.
     static let functions: [String: Function] = [

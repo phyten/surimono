@@ -27,6 +27,16 @@ struct SwaTexCatalogTests {
         }
     }
 
+    @Test("引数の読み方を決める SwaTex のコードは、引数の位置の追跡を確かめた時と変わっていない")
+    func argumentReadingIsAudited() {
+        #expect(SwaTexCatalog.argumentReading == SwaTexCatalog.auditedArgumentReading)
+    }
+
+    @Test("SwaTex だけの便宜の名前は、どれも SwaTex の組み込みの本文")
+    func conveniencesAreTemplates() {
+        for name in SwaTexCatalog.conveniences { #expect(SwaTexCatalog.templates[name] != nil, "\(name)") }
+    }
+
     @Test("カタログの名前は、固定した SwaTex がどれも知っている")
     func namesAreKnown() {
         var names = Set(SwaTexCatalog.functions.keys).union(SwaTexCatalog.templates.keys)

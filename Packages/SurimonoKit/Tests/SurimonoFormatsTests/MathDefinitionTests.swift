@@ -81,11 +81,11 @@ struct MathDefinitionTests {
     func compatibilityRewrites() throws {
         let fragment = convert(
             "",
-            #"$x\mbox{ if } y$ $\mathbbm{1}$ $\mathds{R}$ $\Tilde{x}$ $\Vec{v}$ $x\textsuperscript{th}$ $x\textsubscript{i}$"#
+            #"$x\mbox{ if } y$ $\mathbbm{E}$ $\mathds{R}$ $\Tilde{x}$ $\Vec{v}$ $x\textsuperscript{th}$ $x\textsubscript{i}$"#
         )
         #expect(!fragment.body.contains("math-error"))
         #expect(formulas(fragment.body) == 7)
-        #expect(AppMathInput.prepare(#"\mathbbm{1}"#, definitions: "")?.input == #"\mathbb{1}"#)
+        #expect(AppMathInput.prepare(#"\mathbbm{R}"#, definitions: "")?.input == #"\mathbb{R}"#)
         #expect(AppMathInput.prepare(#"\Tilde{x}"#, definitions: "")?.input == #"\tilde{x}"#)
         // A document's own definition of the name comes first.
         #expect(
@@ -132,5 +132,77 @@ struct MathDefinitionTests {
         }
         #expect(AppMathInput.prepare(#"\mi"#, definitions: chain(32)) != nil)
         #expect(AppMathInput.prepare(#"\mi"#, definitions: chain(33)) == nil)
+    }
+
+    @Test("マクロが任意引数の閉じ括弧を作る式は、引数の境界が変わるので原文で示す")
+    func generatedOptionalCloser() {
+        #expect(AppMathInput.prepare(#"\sqrt[\idx]{x}"#, definitions: #"\def\idx{2]}"#) == nil)
+        // A bracket inside braces, or one the formula itself writes, keeps the boundary.
+        #expect(AppMathInput.prepare(#"\sqrt[\idx]{x}"#, definitions: #"\def\idx{{2]}}"#) != nil)
+        #expect(AppMathInput.prepare(#"\sqrt[\idx]{x}"#, definitions: #"\def\idx{3}"#)?.input == #"\sqrt[3]{x}"#)
+    }
+
+    @Test("\\char の数字に続くマクロは、文字コードに取り込まれうるので原文で示す")
+    func charOperand() {
+        let digit = #"\def\digit{1}"#
+        for formula in [#"\char"41\digit"#, #"\char65\digit"#, #"\char'101\digit"#, #"\char`\digit"#] {
+            #expect(AppMathInput.prepare(formula, definitions: digit) == nil, "\(formula)")
+        }
+        #expect(AppMathInput.prepare(#"\char65 x\digit"#, definitions: digit) != nil)
+    }
+
+    @Test("\\providecommand は LaTeX の命令を保ち、SwaTex だけの便宜の名前には文書の定義を入れる")
+    func provideKeepsOnlyLaTeXNames() {
+        #expect(
+            AppMathInput.prepare(#"\epsilon"#, definitions: #"\providecommand{\epsilon}{\varepsilon}"#)?.input
+                == #"\epsilon"#)
+        #expect(
+            AppMathInput.prepare(#"\R"#, definitions: #"\providecommand{\R}{\mathcal{R}}"#)?.input == #"\mathcal{R}"#)
+        let markdown = MarkdownConverter.convert(#"$\providecommand{\R}{\mathcal{R}}\R$"#).body
+        #expect(markdown.contains("KaTeX_Caligraphic"))
+    }
+
+    @Test("\\let で写した組み込みの本文には、あとで文書が定義し直した名前も届く")
+    func letCopiesTemplateBody() {
+        let definitions = #"\let\oldR\R\def\mathbb#1{\mathbf{#1}}\def\R{X}"#
+        #expect(AppMathInput.prepare(#"\oldR+\R"#, definitions: definitions)?.input == #"\mathbf{R}+X"#)
+        var index = MathDefinitions()
+        index.app.append(#"\let\oldR=\R "#)
+        index.app.append(#"\def\mathbb#1{\mathbf{#1}}"#)
+        #expect(index.preamble(for: #"\oldR"#)?.contains(#"\mathbf"#) == true)
+    }
+
+    @Test("アプリの展開は、選んだ定義も複写と同じ 64 KiB の累計予算に数える")
+    func preambleCountsTowardWork() {
+        let filler = #"\def\pad{"# + String(repeating: "y", count: 58_000) + "}"
+        let copy = #"\def\copy#1{#1#1#1#1#1#1#1#1}"#
+        let call = #"\copy{"# + String(repeating: "x", count: 900) + "}"
+        #expect(AppMathInput.prepare(call, definitions: copy) != nil)
+        #expect(AppMathInput.prepare(call, definitions: filler + copy) == nil)
+    }
+
+    @Test("\\mathbbm と \\mathds は二重線の字形がある大文字だけを書き換え、ほかは原文で示す")
+    func doubleStruckOnlyWhereDrawn() throws {
+        let html = try #require(MathRenderer.html(#"\mathbbm{R}"#, display: false))
+        #expect(html.contains("KaTeX_AMS"))
+        #expect(MathRenderer.html(#"\mathbbm{1}"#, display: false) == nil)
+        #expect(MathRenderer.html(#"\mathds{x}"#, display: false) == nil)
+        #expect(MathRenderer.html(#"\mathds 1"#, display: false) == nil)
+    }
+
+    @Test("引数の位置に置いたマクロも、区切り・分数・区切り付きの定義でマクロを書き下した式と同じ画像になる")
+    func macrosAtArgumentPositions() throws {
+        func svg(_ input: String) -> String? {
+            guard let parsed = try? parseLaTeX(input) else { return nil }
+            return MathRenderer.renderParsed(parsed, source: "f", original: "f", display: true)
+        }
+        let definitions = #"\def\lb{(}\def\rb{)}\def\half{\frac12}\def\pick#1;{[#1]}"#
+        for (formula, written) in [
+            (#"\left\lb x\right\rb"#, #"\left( x\right)"#), (#"{\half\over b}"#, #"{\frac12\over b}"#),
+            (#"{a\above 1pt\half}"#, #"{a\above 1pt\frac12}"#), (#"\pick y;+1"#, "[y]+1"),
+        ] {
+            let input = try #require(AppMathInput.prepare(formula, definitions: definitions)?.input, "\(formula)")
+            #expect(svg(input) != nil && svg(input) == svg(written), "\(formula)")
+        }
     }
 }

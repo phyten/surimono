@@ -18,8 +18,8 @@ enum MathCompatibility {
 
     private static let rewrites: [String: Rewrite] = {
         var table: [String: Rewrite] = [
-            // LaTeX's \mbox is a text box in either mode.
-            #"\mbox"#: Rewrite(parameters: 1, math: wrap(#"\text"#), text: wrap(#"\text"#)),
+            // LaTeX's \mbox is \hbox: text at the size of the surrounding text, even in a subscript.
+            #"\mbox"#: Rewrite(parameters: 1, math: wrap(#"\hbox"#), text: wrap(#"\hbox"#)),
             // bbm and dsfont draw double-struck letters, as amssymb's \mathbb does.
             #"\mathbbm"#: Rewrite(parameters: 1, math: wrap(#"\mathbb"#), text: nil),
             #"\mathds"#: Rewrite(parameters: 1, math: wrap(#"\mathbb"#), text: nil),
@@ -43,6 +43,9 @@ enum MathCompatibility {
     }()
 
     static var names: Set<String> { Set(rewrites.keys) }
+
+    /// SwaTex's double-struck font has capital letters only; `MathExpansion` rewrites just those.
+    static func needsCapital(_ name: String) -> Bool { name == #"\mathbbm"# || name == #"\mathds"# }
 
     static func macro(for name: String, mode: MathArgumentTracker.Mode) -> MathMacro? {
         guard let rewrite = rewrites[name], let body = mode == .math ? rewrite.math : rewrite.text else { return nil }

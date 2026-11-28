@@ -157,6 +157,10 @@ struct PreviewMathDefinitions {
             var token = lexer.lex()
             while [" ", "="].contains(token.text) { token = lexer.lex() }
             copies = latest[token.text]
+            // A copied SwaTex template reads the names in its body when it is used.
+            if copies == nil, SwaTexCatalog.templates[token.text] != nil {
+                dependencies = SwaTexCatalog.reachedNames(token.text)
+            }
         } else {
             while true {
                 let token = lexer.lex()
