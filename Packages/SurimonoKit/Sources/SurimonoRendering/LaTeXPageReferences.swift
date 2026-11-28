@@ -449,11 +449,15 @@ enum LaTeXPageReferences {
         const range = document.createRange();
         for (const el of document.querySelectorAll('[data-latex-page-target],a[data-latex-probe]')) {
           const index = el.dataset.latexPageTarget ?? el.dataset.latexProbe;
-          // A probe stands at the start of the element it was put in, or at its end when appended to it.
+          // A probe stands at the start of the element it was put in, or at its end when appended to it. Only
+          // the text beside it counts: macOS 15's WebKit puts the absolute probe's own box elsewhere in the strip.
           const probe = el.matches('a[data-latex-probe]');
+          const appended = probe && !el.nextSibling;
           range.selectNodeContents(probe ? el.parentElement : el);
+          if (appended) range.setEndBefore(el);
+          else if (probe) range.setStartAfter(el);
           const lines = [...range.getClientRects()].filter(r => r.width && r.height);
-          let box = (probe && !el.nextSibling ? lines.at(-1) : lines[0]) ?? el.getBoundingClientRect();
+          let box = (appended ? lines.at(-1) : lines[0]) ?? el.getBoundingClientRect();
           if (!box.width && !box.height) box = el.parentElement.getBoundingClientRect();
           if (!box.width && !box.height) continue;
           sources[index] = surimonoVerticalFragment(new DOMRect(box.right - 1, box.top, 1, box.height)).slice;
