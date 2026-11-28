@@ -1238,7 +1238,9 @@ function lines(box, endsPage) {
             const note = pendingMeasurements.find(([key]) => key === id)?.[1];
             need += note ? note.getBoundingClientRect().height * unit : Infinity;
         }
-        keptFrames.set(frame, need <= bodyHeight);
+        // The layout can add a little to this estimate: a column-top skip adjustment or an orphan line
+        // chained from the question above. Leave one baseline spare; a frame that close splits by lines.
+        keptFrames.set(frame, need + baseline <= bodyHeight);
     }
     function keptFrame(el) {
         const frame = el.closest('.latex-exam-solution');
