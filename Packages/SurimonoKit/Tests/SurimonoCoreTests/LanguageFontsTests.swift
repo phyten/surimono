@@ -162,10 +162,12 @@ extension LanguageFontsTests {
             result.hasPrefix(
                 "p{font-family:'Helvetica Neue',\"Surimono Western Serif\", 'Hiragino Mincho ProN',serif} "
                     + "code{font-family:\"Surimono Western Mono\", Osaka-Mono}"))
-        #expect(result.contains("src: local(\"TimesNewRomanPSMT\")"))
+        #expect(result.contains("src: local(\"Times-Roman\")"))
         #expect(result.contains("src: local(\"Menlo-Bold\"); font-weight: 600 900; font-style: normal"))
         #expect(!result.contains("HelveticaNeue"))
         #expect(result.contains("unicode-range: U+0370-03FF, U+0400-052F"))
+        // μ (U+03BC) is Greek; the micro sign µ (U+00B5) and the degree sign stay with the theme's faces.
+        #expect(!LanguageFonts.westernScriptRange.contains("U+00"))
         #expect(LanguageFonts.separatingWesternScripts(result) == result)
     }
 

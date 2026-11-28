@@ -306,6 +306,15 @@ struct SourceLanguageTests {
 }
 
 extension SourceLanguageTests {
+    @Test("切らない印の 40 字は、引用符を含めて紙に出る文字で数える", arguments: [(38, true), (39, false)])
+    func unbrokenLength(letters: Int, unbroken: Bool) {
+        // 38 letters and two quotes are 40 characters on paper, however the quotes are escaped in the HTML.
+        let value = String(repeating: "a", count: letters - 2) + "&<"
+        let body = PlainTextConverter.convert("{\"v\": \"\(value)\"}", fileName: "a.json").body
+        #expect(body.contains("hl-unbroken") == unbroken, "\(body)")
+        #expect(body.contains("&amp;&lt;&quot;</span>"))
+    }
+
     @Test("空白のない短い文字列は折り返しで切らない印を付け、長い文字列や空白のある文字列には付けない")
     func shortStringsStayWhole() {
         let long = String(repeating: "x", count: 60)

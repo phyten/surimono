@@ -118,3 +118,22 @@ extension DiagramRenderingTests {
         #expect(try await issues("digraph { a -> b }").isEmpty)
     }
 }
+
+extension DiagramRenderingTests {
+    @Test("縮めた図の場所の鍵は、縮めていない図も原稿の順に数えて決める", .timeLimit(.minutes(1)))
+    func shrunkDiagramKeyCountsEveryDiagram() async throws {
+        _ = NSApplication.shared
+        let theme = try #require(PrintThemeLibrary.load().first { $0.id == "standard" })
+        let settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: "None"))
+        let chain = (0..<60).map { "n\($0) -> n\($0 + 1);" }.joined(separator: " ")
+        // The same labels twice: drawn tiny the first diagram fits the page, drawn as usual the second does not.
+        let small = "digraph { ranksep=0.02; node [fontsize=4, height=0.05, width=0.1, margin=0]; \(chain) }"
+        let source = "```dot\n\(small)\n```\n\n```dot\ndigraph { \(chain) }\n```\n"
+        let issues = try await DocumentRenderer().render(
+            DocumentSource(data: Data(source.utf8), format: .markdown), settings: settings
+        ).issues
+        let shrunk = issues.filter { $0.kind == .shrunkDiagram }
+        #expect(shrunk.count == 1)
+        #expect(shrunk.first?.locationKey?.hasSuffix(",1]") == true, "\(String(describing: shrunk.first?.locationKey))")
+    }
+}

@@ -96,8 +96,7 @@ public enum LanguageFonts {
             (
                 "Surimono Western Serif",
                 [
-                    "TimesNewRomanPSMT", "TimesNewRomanPS-BoldMT", "TimesNewRomanPS-ItalicMT",
-                    "TimesNewRomanPS-BoldItalicMT",
+                    "Times-Roman", "Times-Bold", "Times-Italic", "Times-BoldItalic",
                 ]
             ),
             ("Surimono Western Mono", ["Menlo-Regular", "Menlo-Bold", "Menlo-Italic", "Menlo-BoldItalic"]),

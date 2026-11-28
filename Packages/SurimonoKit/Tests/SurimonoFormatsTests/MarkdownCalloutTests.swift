@@ -596,6 +596,29 @@ extension MarkdownCalloutTests {
 }
 
 struct MarkdownWideLineBreakTests {
+    @Test("生の HTML のコード・数式・キー入力の中と、その境目の改行は残す")
+    func protectedRawHTML() {
+        for tag in ["code", "kbd", "samp", "math", "pre"] {
+            #expect(
+                MarkdownConverter.convert("前<\(tag)>商品名\n価格</\(tag)>後").body.contains("商品名\n価格"),
+                "\(tag)")
+        }
+        #expect(MarkdownConverter.convert("和文<code>コード</code>\n続き").body.contains("</code>\n続き"))
+        #expect(MarkdownConverter.convert("和文\n<code>コード</code>").body.contains("和文\n<code>"))
+        #expect(MarkdownConverter.convert("`商品名\n価格`").body.contains("<code>商品名 価格</code>"))
+        #expect(MarkdownConverter.convert("```\n商品名\n価格\n```").body.contains("商品名\n価格"))
+        #expect(MarkdownConverter.convert("<code>商品</code>と\n<code>価格</code>").body.contains("と\n<code>"))
+        // A closed code element no longer protects the prose after it.
+        #expect(MarkdownConverter.convert("<code>x</code>和文の\n改行").body.contains("和文の改行"))
+    }
+
+    @Test("原稿の改行を保つ設定では、和文の間の改行も改行のまま")
+    func preservedBreaks() {
+        var reading = FormatReadingSettings()
+        reading.document.set(.toggle(true), for: .preserveBreaks, format: .markdown)
+        #expect(MarkdownConverter.convert("和文の\n改行。", reading: reading).body == "<p>和文の<br>\n改行。</p>\n")
+    }
+
     @Test("和文と和文の間の改行は空白にせず、欧文や韓国語の間の改行は残す")
     func softBreaks() {
         #expect(MarkdownConverter.convert("和文の\n改行。").body == "<p>和文の改行。</p>\n")

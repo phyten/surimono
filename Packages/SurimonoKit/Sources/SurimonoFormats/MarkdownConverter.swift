@@ -617,6 +617,8 @@ public enum MarkdownConverter {
         let children = Array(node.children)
         var output = ""
         var insideRawAnchor = false
+        // Raw HTML elements whose text is code or math; a line break in them is part of what they show.
+        var protectedDepth = 0
         var index = 0
         while index < children.count {
             if PreviewConversion.expired { return "" }
@@ -631,7 +633,12 @@ public enum MarkdownConverter {
             let child = children[index]
             // A line break inside a sentence is no space between two ideographs or kana, as CSS Text's segment break
             // rule says; WebKit draws a space there. Dropping it keeps the line ends of a source that wraps.
-            if child is SoftBreak, !context.preservesBreaks, Self.joinsWideCharacters(children, at: index) {
+            if let html = child as? InlineHTML {
+                protectedDepth = Self.protectedDepth(protectedDepth, after: html.rawHTML)
+            }
+            if child is SoftBreak, !context.preservesBreaks, protectedDepth == 0,
+                Self.joinsWideCharacters(children, at: index)
+            {
                 index += 1
                 continue
             }
@@ -872,7 +879,8 @@ extension MarkdownConverter {
         func edge(of node: any Markup, last: Bool) -> Character?? {
             switch node {
             case let text as Text: return .some(last ? text.string.last : text.string.first)
-            case is InlineHTML: return nil
+            // The marks Surimono writes (CriticMarkup, highlights) are seen through; code and math are not prose.
+            case let html as InlineHTML: return protectedTag(in: html.rawHTML) == nil ? nil : .some(nil)
             case is Emphasis, is Strong, is Strikethrough:
                 let children = Array(node.children)
                 for child in last ? children.reversed() : children {
@@ -892,6 +900,27 @@ extension MarkdownConverter {
             let after = neighbour((index + 1)..<siblings.count, last: false), isWide(after)
         else { return false }
         return true
+    }
+
+    // A Regex is not Sendable, so each call builds its own; only raw HTML fragments are read with it.
+    private static func protectedTags(in html: String) -> [(closing: Bool, name: String, selfClosing: Bool)] {
+        html.matches(of: /<(\/?)(code|pre|kbd|samp|math|textarea)(?=[\s>\/])[^>]*?(\/?)>/.ignoresCase()).map {
+            (!$0.1.isEmpty, String($0.2).lowercased(), !$0.3.isEmpty)
+        }
+    }
+
+    /// The protected element a raw HTML fragment opens or closes, if any.
+    static func protectedTag(in html: String) -> String? {
+        protectedTags(in: html).first?.name
+    }
+
+    /// How many protected elements are open after a raw HTML fragment.
+    static func protectedDepth(_ depth: Int, after html: String) -> Int {
+        var depth = depth
+        for tag in protectedTags(in: html) where !tag.selfClosing {
+            depth = tag.closing ? max(0, depth - 1) : depth + 1
+        }
+        return depth
     }
 
     /// East Asian wide characters other than Hangul, whose words are separated by spaces.
