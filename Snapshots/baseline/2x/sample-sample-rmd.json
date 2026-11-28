@@ -42,8 +42,8 @@
         },
         {
           "height" : 18.4,
-          "text" : "The plot in Figure 1 compares the widths. The inline estimate is mean(widths).",
-          "width" : 431.2,
+          "text" : "Figure 1 compares the widths. The inline estimate is mean(widths).",
+          "width" : 368.4,
           "x" : 42.5,
           "y" : 182.1
         },
@@ -86,7 +86,7 @@
       "textHeight" : 305.9,
       "textLeft" : 42.5,
       "textTop" : 39.1,
-      "textWidth" : 431.2,
+      "textWidth" : 371.4,
       "width" : 595.3
     },
     {
@@ -166,5 +166,5 @@
       "width" : 595.3
     }
   ],
-  "textSHA256" : "6a4cf32483f0f5eb779b8eb6f603ad77bd9e6a4f157bddb6f19ab93c281495b8"
+  "textSHA256" : "98f0d816e110f15fa58a714015a68425662c9e41877d997415302eedce4f704b"
 }

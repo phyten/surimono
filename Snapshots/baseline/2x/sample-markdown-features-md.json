@@ -14,8 +14,8 @@
     {
       "firstY" : 39.1,
       "height" : 841.9,
-      "lastY" : 778.3,
-      "lineCount" : 34,
+      "lastY" : 745.8,
+      "lineCount" : 33,
       "lines" : [
         {
           "height" : 34.9,
@@ -247,227 +247,227 @@
           "width" : 125,
           "x" : 42.5,
           "y" : 745.8
-        },
-        {
-          "height" : 22.3,
-          "text" : "JSON",
-          "width" : 38.2,
-          "x" : 42.5,
-          "y" : 778.3
         }
       ],
-      "textHeight" : 761.4,
+      "textHeight" : 725,
       "textLeft" : 42.5,
       "textTop" : 39.1,
       "textWidth" : 492.1,
       "width" : 595.3
     },
     {
-      "firstY" : 42.8,
+      "firstY" : 40.5,
       "height" : 841.9,
-      "lastY" : 680.9,
-      "lineCount" : 28,
+      "lastY" : 706.9,
+      "lineCount" : 29,
       "lines" : [
+        {
+          "height" : 22.3,
+          "text" : "JSON",
+          "width" : 38.2,
+          "x" : 42.5,
+          "y" : 40.5
+        },
         {
           "height" : 18.4,
           "text" : "{\"room\": \"星見図書室\"",
           "width" : 130.3,
           "x" : 42.5,
-          "y" : 42.8
+          "y" : 68.8
         },
         {
           "height" : 13,
           "text" : ", \"open\": true, \"shelves\": 12}",
           "width" : 202.5,
           "x" : 172.8,
-          "y" : 46.6
+          "y" : 72.6
         },
         {
           "height" : 22.3,
           "text" : "YAML",
           "width" : 39.8,
           "x" : 42.5,
-          "y" : 75.3
+          "y" : 101.3
         },
         {
           "height" : 13,
           "text" : "---",
           "width" : 20.2,
           "x" : 42.5,
-          "y" : 107.4
+          "y" : 133.4
         },
         {
           "height" : 18.4,
           "text" : "room: 星見図書室",
           "width" : 96.5,
           "x" : 42.5,
-          "y" : 123.3
+          "y" : 149.3
         },
         {
           "height" : 13,
           "text" : "hours: &hours \"10:00–17:00\"",
           "width" : 182.2,
           "x" : 42.5,
-          "y" : 146.7
+          "y" : 172.7
         },
         {
           "height" : 13,
           "text" : "weekend: *hours",
           "width" : 101.2,
           "x" : 42.5,
-          "y" : 166.3
+          "y" : 192.3
         },
         {
           "height" : 18.4,
           "text" : "open: yes # 架空の開室情報",
           "width" : 159.4,
           "x" : 42.5,
-          "y" : 182.1
+          "y" : 208.1
         },
         {
           "height" : 22.3,
           "text" : "HTML",
           "width" : 40.8,
           "x" : 42.5,
-          "y" : 215
+          "y" : 240.6
         },
         {
           "height" : 18.4,
           "text" : "<!-- 案内カード -->",
           "width" : 116.8,
           "x" : 42.5,
-          "y" : 243.4
+          "y" : 269
         },
         {
           "height" : 13,
           "text" : "<article class=\"card\">",
           "width" : 148.5,
           "x" : 42.5,
-          "y" : 266.8
+          "y" : 292.4
         },
         {
           "height" : 18.4,
           "text" : "<h2>星 &amp; 月</h2>",
           "width" : 130.4,
           "x" : 56,
-          "y" : 282.6
+          "y" : 308.2
         },
         {
           "height" : 18.4,
           "text" : "<p>架空の読書会です。</p>",
           "width" : 147,
           "x" : 56,
-          "y" : 302.2
+          "y" : 327.8
         },
         {
           "height" : 13,
           "text" : "</article>",
           "width" : 67.5,
           "x" : 42.5,
-          "y" : 325.6
+          "y" : 351.2
         },
         {
           "height" : 22.3,
           "text" : "差分",
           "width" : 25.8,
           "x" : 42.5,
-          "y" : 354.3
+          "y" : 380.3
         },
         {
           "height" : 13,
           "text" : "diff --git a/card.md b/card.md",
           "width" : 202.5,
           "x" : 42.5,
-          "y" : 386.5
+          "y" : 412.5
         },
         {
           "height" : 13,
           "text" : "--- a/card.md",
           "width" : 87.7,
           "x" : 42.5,
-          "y" : 406.1
+          "y" : 432.1
         },
         {
           "height" : 13,
           "text" : "+++ b/card.md",
           "width" : 87.7,
           "x" : 42.5,
-          "y" : 425.7
+          "y" : 451.7
         },
         {
           "height" : 13,
           "text" : "@@ -1,2 +1,2 @@",
           "width" : 101.2,
           "x" : 42.5,
-          "y" : 445.3
+          "y" : 471.3
         },
         {
           "height" : 18.4,
           "text" : "-開室は午後です。",
           "width" : 95.3,
           "x" : 42.5,
-          "y" : 461.1
+          "y" : 487.1
         },
         {
           "height" : 19.4,
           "text" : "+開室は午前十時です。",
           "width" : 117.8,
           "x" : 42.5,
-          "y" : 480.6
+          "y" : 506.6
         },
         {
           "height" : 18.4,
           "text" : "架空の予定です。",
           "width" : 88.6,
           "x" : 56,
-          "y" : 500.4
+          "y" : 526.4
         },
         {
           "height" : 27.1,
           "text" : "コロンで囲む",
           "width" : 94.2,
           "x" : 42.5,
-          "y" : 536.1
+          "y" : 561.7
         },
         {
           "height" : 19.4,
           "text" : "メモ",
           "width" : 22.1,
           "x" : 75,
-          "y" : 571.8
+          "y" : 597.9
         },
         {
           "height" : 19.4,
           "text" : "既定の表題が付くメモです。強調も使えます。",
           "width" : 233.1,
           "x" : 52,
-          "y" : 599.1
+          "y" : 624.7
         },
         {
           "height" : 19.4,
           "text" : "印刷前のヒント",
           "width" : 78.5,
           "x" : 75,
-          "y" : 636.3
+          "y" : 662.3
         },
         {
           "height" : 18.4,
           "text" : "用紙の向きを確認します。",
           "width" : 133.4,
           "x" : 84.1,
-          "y" : 661.3
+          "y" : 687.3
         },
         {
           "height" : 18.4,
           "text" : "ページ数を確認します。",
           "width" : 121.8,
           "x" : 84.1,
-          "y" : 680.9
+          "y" : 706.9
         }
       ],
-      "textHeight" : 656.5,
+      "textHeight" : 684.8,
       "textLeft" : 42.5,
-      "textTop" : 42.8,
+      "textTop" : 40.5,
       "textWidth" : 332.7,
       "width" : 595.3
     },

@@ -93,7 +93,7 @@ struct PrintIssuesPopover: View {
             }
         // A tall diagram gets smaller still on landscape paper, and smaller text leaves it as it is.
         case .math, .latex, .rst, .bibliography, .mermaid, .mermaidTimeout, .verticalWriting, .nestingLimit,
-            .nestingOmission, .contentsLimit, .shrunkDiagram:
+            .nestingOmission, .contentsLimit, .shrunkDiagram, .reference:
             EmptyView()
         }
     }
@@ -145,6 +145,8 @@ enum PrintIssueText {
                 return PrintModeText.format("Could not read file: %@", language: language, file)
             }
             return PrintModeText.format("Unrecognized RST constructs: %@", language: language, issue.detail)
+        case .reference:
+            return PrintModeText.format("Cross-references not found: %@", language: language, issue.detail)
         case .bibliography:
             if issue.detail.hasSuffix(" could not be read") {
                 let file = String(issue.detail.dropLast(" could not be read".count))
@@ -190,12 +192,18 @@ enum PrintIssueText {
                 key = "Showing images needs permission to read the folder"
             case .other, nil: key = "Check that the image is readable and in a supported format."
             }
-        case .rst, .verticalWriting, .bibliography, .mermaidTimeout, .nestingLimit, .nestingOmission, .contentsLimit:
+        case .rst, .verticalWriting, .bibliography, .mermaidTimeout, .nestingLimit, .nestingOmission, .contentsLimit,
+            .reference:
             return ""
         case .overflow: key = "Try landscape paper or smaller text, or adjust this element in the source document."
         case .shrunkDiagram: key = "Split the diagram into smaller ones in the source document, or choose larger paper."
         case .math: key = "Check the formula's syntax and use supported commands in the source document."
-        case .mermaid: key = "Check the Mermaid syntax and simplify the diagram in the source document."
+        case .mermaid:
+            // A figure is a diagram that was read but needs HTML or images to draw: its syntax is not the problem.
+            key =
+                issue.element == .figure
+                ? "Surimono cannot display this diagram. Replace it with an image in the source document."
+                : "Check the Mermaid syntax and simplify the diagram in the source document."
         case .latex:
             if issue.unreadLaTeXCommands != nil {
                 key = "Check the command spelling and its definition in the source document."

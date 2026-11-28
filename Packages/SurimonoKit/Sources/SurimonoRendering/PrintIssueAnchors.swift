@@ -103,7 +103,7 @@ enum PrintIssueAnchors {
           for (const el of document.querySelectorAll('.mermaid-error:not(.mermaid-timeout)')) {
             const detail = el.textContent || '';
             const key = locationKey('mermaid', detail);
-            if (visible(el)) add(el, 'mermaid', detail, key);
+            if (visible(el)) add(el, 'mermaid', detail, key, el.matches('.mermaid-unsupported') ? 'figure' : null);
           }
           // Every diagram takes its place in the count, reduced or not, so a key keeps naming the same diagram
           // when another one crosses the threshold on different paper.

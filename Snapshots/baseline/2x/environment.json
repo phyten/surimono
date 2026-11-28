@@ -780,15 +780,6 @@
       "HiraginoSans-W3",
       "Menlo-Regular"
     ],
-    "macOS" : "Version 26.6.2 (Build 25G83)"
-  },
-  "sample-boxed-parts-md" : {
-    "fonts" : [
-      "Helvetica",
-      "HiraKakuProN-W3",
-      "HiraKakuProN-W6",
-      "Menlo-Regular"
-    ],
     "macOS" : "Version 27.2.1 (Build 26B131)"
   },
   "sample-callouts-md" : {
@@ -797,7 +788,7 @@
       "HiraKakuProN-W6",
       "Menlo-Regular"
     ],
-    "macOS" : "Version 27.2.1 (Build 26B131)"
+    "macOS" : "Version 26.6.2 (Build 25G83)"
   },
   "sample-markdown-features-md" : {
     "fonts" : [
@@ -821,23 +812,13 @@
     ],
     "macOS" : "Version 26.6.2 (Build 25G83)"
   },
-  "sample-org-badges-org" : {
-    "fonts" : [
-      "Helvetica-Bold",
-      "HiraKakuProN-W3",
-      "HiraKakuProN-W6",
-      "Menlo-Bold",
-      "Menlo-Regular"
-    ],
-    "macOS" : "Version 27.2.1 (Build 26B131)"
-  },
   "sample-preflight-md" : {
     "fonts" : [
       "HiraKakuProN-W3",
       "HiraKakuProN-W6",
       "Menlo-Regular"
     ],
-    "macOS" : "Version 26.6.2 (Build 25G83)"
+    "macOS" : "Version 27.2.1 (Build 26B131)"
   },
   "sample-sample-adoc" : {
     "fonts" : [
@@ -850,7 +831,7 @@
       "Menlo-Italic",
       "Menlo-Regular"
     ],
-    "macOS" : "Version 27.2.1 (Build 26B131)"
+    "macOS" : "Version 26.6.2 (Build 25G83)"
   },
   "sample-sample-csv" : {
     "fonts" : [
@@ -868,7 +849,7 @@
       "Menlo-Bold",
       "Menlo-Regular"
     ],
-    "macOS" : "Version 27.2.1 (Build 26B131)"
+    "macOS" : "Version 26.6.2 (Build 25G83)"
   },
   "sample-sample-docx" : {
     "fonts" : [
@@ -903,7 +884,7 @@
       "Menlo-Bold",
       "Menlo-Regular"
     ],
-    "macOS" : "Version 26.6.2 (Build 25G83)"
+    "macOS" : "Version 27.2.1 (Build 26B131)"
   },
   "sample-sample-json" : {
     "fonts" : [
@@ -931,7 +912,7 @@
       "Menlo-Bold",
       "Menlo-Regular"
     ],
-    "macOS" : "Version 27.2.1 (Build 26B131)"
+    "macOS" : "Version 26.6.2 (Build 25G83)"
   },
   "sample-sample-org" : {
     "fonts" : [
@@ -944,7 +925,7 @@
       "Menlo-Italic",
       "Menlo-Regular"
     ],
-    "macOS" : "Version 27.2.1 (Build 26B131)"
+    "macOS" : "Version 26.6.2 (Build 25G83)"
   },
   "sample-sample-puml" : {
     "fonts" : [
@@ -960,17 +941,9 @@
       "HiraKakuProN-W6",
       "Menlo-Regular"
     ],
-    "macOS" : "Version 27.2.1 (Build 26B131)"
+    "macOS" : "Version 26.6.2 (Build 25G83)"
   },
   "sample-sample-rmd" : {
-    "fonts" : [
-      "HiraKakuProN-W3",
-      "HiraKakuProN-W6",
-      "Menlo-Regular"
-    ],
-    "macOS" : "Version 27.2.1 (Build 26B131)"
-  },
-  "sample-sample-rst" : {
     "fonts" : [
       "HiraKakuProN-W3",
       "HiraKakuProN-W6",
@@ -1006,7 +979,7 @@
       "Menlo-Bold",
       "Menlo-Regular"
     ],
-    "macOS" : "Version 27.2.1 (Build 26B131)"
+    "macOS" : "Version 26.6.2 (Build 25G83)"
   },
   "sample-sample-txt" : {
     "fonts" : [
