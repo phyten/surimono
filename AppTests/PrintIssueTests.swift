@@ -25,6 +25,21 @@ struct PrintIssueTests {
         }
     }
 
+    @Test("見つからない相互参照は名前を並べて選択言語で知らせる")
+    func unresolvedReferences() {
+        let issue = PrintIssue(id: "0", kind: .reference, detail: "fig:plan, tab:sizes")
+        let english = PrintIssueText.title(issue, language: "en")
+        #expect(english == "Cross-references not found: fig:plan, tab:sizes")
+        #expect(PrintIssueText.title(issue, language: "ja") == "見つからない相互参照：fig:plan, tab:sizes")
+        for language in ["de", "es", "fr", "ko", "zh-Hans", "zh-Hant"] {
+            let title = PrintIssueText.title(issue, language: language)
+            #expect(title != english)
+            #expect(title.hasSuffix("fig:plan, tab:sizes"))
+            #expect(!title.contains("%@"))
+        }
+        #expect(issue.group == .content)
+    }
+
     @Test("問題がなければ札もメニューも出さず、問題があれば件数を示す", .timeLimit(.minutes(1)))
     func count() async throws {
         let suite = TestDefaultsSuite()
@@ -421,6 +436,15 @@ struct PrintIssueTests {
         #expect(PrintIssueText.title(issue, language: "ja") == "図を描けませんでした：flowchart LR")
         for language in ["ja", "de", "es", "fr", "ko", "zh-Hans", "zh-Hant"] {
             #expect(PrintIssueText.title(issue, language: language) != PrintIssueText.title(issue, language: "en"))
+            #expect(PrintIssueText.advice(issue, language: language) != PrintIssueText.advice(issue, language: "en"))
+        }
+    }
+
+    @Test("HTMLがないと描けない図には構文の確認ではなく画像への置き換えを勧める")
+    func unsupportedMermaidAdvice() {
+        let issue = PrintIssue(id: "0", kind: .mermaid, detail: "eventmodeling", element: .figure)
+        #expect(PrintIssueText.advice(issue, language: "ja") == "Surimono ではこの図を表示できません。元の文書で画像に置き換えてください。")
+        for language in ["de", "es", "fr", "ko", "zh-Hans", "zh-Hant"] {
             #expect(PrintIssueText.advice(issue, language: language) != PrintIssueText.advice(issue, language: "en"))
         }
     }
