@@ -277,4 +277,83 @@ struct LaTeXCoverageTests {
             #expect(comparison.markdown.contains("read with different policies"))
         }
     }
+
+    @Test("自動で読む manifest がコーパスの外を指すシンボリックリンクなら、読まずに断る")
+    func autoManifestLink() throws {
+        try withFolder([
+            "corpus/one/main.tex": #"\documentclass{article}"#,
+            "outside.json": #"[{"id":"x","folder":"one","main":"main.tex"}]"#,
+        ]) { folder in
+            let corpus = folder.appending(path: "corpus")
+            try FileManager.default.createSymbolicLink(
+                at: corpus.appending(path: "manifest.json"), withDestinationURL: folder.appending(path: "outside.json"))
+            #expect(throws: (any Error).self) { try Manuscripts.list(corpus: corpus, manifest: nil) }
+        }
+    }
+
+    @Test("直下の本体が上限を超えれば、サブフォルダーの図を別の論文にせず、探索失敗の 1 本として残す")
+    func oversizedOwnMain() throws {
+        try withFolder([
+            "main.tex": #"\documentclass{article}\begin{document}"# + String(repeating: "x", count: 200),
+            "figures/plot.tex": #"\documentclass{standalone}\begin{document}\end{document}"#,
+        ]) { folder in
+            let papers = try Manuscripts.list(corpus: folder, manifest: nil, maximumBytes: 120)
+            #expect(papers.map(\.folder) == ["."])
+            #expect(papers.map(\.problem) == ["main.tex is larger than 120 bytes"])
+        }
+    }
+
+    @Test("CRLF の原稿でも、先頭のコメントの後の文書クラスを見つける")
+    func crlfMain() throws {
+        try withFolder(["main.tex": "% A comment\r\n\\documentclass{article}\r\n\\begin{document}\r\n"]) { folder in
+            #expect(Manuscripts.mainFile(in: folder) == .found("main.tex"))
+        }
+    }
+
+    @Test("同じ ID が 2 度ある実行では、その論文を増減に数えず、重ねて挙げる")
+    func duplicateIDs() {
+        let note = DocumentRecord.Diagnostic(kind: "unknownCommand", name: #"\x"#)
+        let before = [record("a", notes: [note, note]), record("a", notes: [])]
+        let after = [record("a", notes: [])]
+        let comparison = CoverageComparison(before: before, after: after)
+        #expect(comparison.duplicated == ["a"])
+        #expect(comparison.better.isEmpty)
+    }
+
+    @Test("方針の違う実行どうしは、増減も差の表も出さない")
+    func noDifferenceAcrossPolicies() {
+        let note = DocumentRecord.Diagnostic(kind: "unknownCommand", name: #"\x"#)
+        let comparison = CoverageComparison(
+            before: [record("a", notes: [note])], after: [record("a", notes: [])],
+            beforeRun: RunInfo(readPolicy: "paper-folder"), afterRun: RunInfo(readPolicy: "main-folder"))
+        #expect(comparison.better.isEmpty)
+        #expect(!comparison.markdown.contains("| change |"))
+    }
+
+    @Test("同じ ID でも論文のフォルダーが違えば、別の原稿として比べない")
+    func differentFolders() {
+        var old = record("a", notes: [])
+        old.folder = "src/a"
+        var new = record("a", notes: [])
+        new.folder = "src/b"
+        let comparison = CoverageComparison(before: [old], after: [new])
+        #expect(comparison.mismatched == ["a: src/a/main.tex → src/b/main.tex"])
+    }
+
+    @Test("出力先はコーパスの中と基準の実行を指せず、ID の違う論文は記録の名前も違う")
+    func outputPlaces() throws {
+        try withFolder(["corpus/p/main.tex": "", "runs/base/documents.jsonl": ""]) { folder in
+            let corpus = folder.appending(path: "corpus")
+            let base = folder.appending(path: "runs/base")
+            #expect(throws: RunPaths.Refused.self) {
+                try RunPaths.check(out: corpus.appending(path: "out"), corpus: corpus, baseline: nil)
+            }
+            #expect(throws: RunPaths.Refused.self) { try RunPaths.check(out: base, corpus: corpus, baseline: base) }
+            #expect(throws: RunPaths.Refused.self) {
+                try RunPaths.check(out: base, corpus: corpus, baseline: base.appending(path: "documents.jsonl"))
+            }
+            try RunPaths.check(out: folder.appending(path: "runs/new"), corpus: corpus, baseline: base)
+        }
+        #expect(RunPaths.pageName("a/b") != RunPaths.pageName("a_b"))
+    }
 }

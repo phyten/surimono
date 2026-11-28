@@ -103,6 +103,8 @@ public struct DocumentRecord: Codable, Equatable, Sendable {
     public var group: String?
     public var year: Int?
     public var main: String
+    /// The paper's folder relative to the corpus; with `main`, which manuscript was read. Nil in older runs.
+    public var folder: String?
     public var outcome: Outcome
     public var seconds: Double = 0
     public var documentClass: String?

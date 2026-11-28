@@ -96,6 +96,9 @@ case "run":
     let corpus = absolute(arguments[0])
     let out = absolute(arguments[1])
     do {
+        try RunPaths.check(out: out, corpus: corpus, baseline: baseline)
+        // Read before anything is written, so that the comparison is with the earlier run as it was.
+        let earlier = try baseline.map { (try CoverageFiles.read($0), try CoverageFiles.readInfo($0)) }
         let papers = try Manuscripts.list(corpus: corpus, manifest: manifest)
         guard !papers.isEmpty else { fail("No manuscripts in \(corpus.path)") }
         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
@@ -110,14 +113,14 @@ case "run":
             maximumFileSize: Manuscripts.maximumBytes, timeout: settings.timeout, jobs: settings.jobs)
         try CoverageFiles.write(records, to: out, run: info)
         print(try String(contentsOf: out.appending(path: "summary.md"), encoding: .utf8))
-        if let baseline {
-            let comparison = CoverageComparison(
-                before: try CoverageFiles.read(baseline), after: records,
-                beforeRun: try CoverageFiles.readInfo(baseline), afterRun: info)
+        if let (before, beforeRun) = earlier {
+            let comparison = CoverageComparison(before: before, after: records, beforeRun: beforeRun, afterRun: info)
             try Data(comparison.markdown.utf8).write(to: out.appending(path: "comparison.md"), options: .atomic)
             print(comparison.markdown)
         }
         print("Wrote \(out.path)")
+    } catch let refused as RunPaths.Refused {
+        fail("run: \(refused.message)")
     } catch {
         fail("run: \(error)")
     }

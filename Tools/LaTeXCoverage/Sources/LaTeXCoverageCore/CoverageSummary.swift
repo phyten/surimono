@@ -1,4 +1,5 @@
 import Foundation
+import SurimonoFormats
 
 /// A run's numbers, from its documents.
 public struct CoverageSummary: Codable, Equatable, Sendable {
@@ -163,21 +164,29 @@ public struct CoverageComparison: Equatable, Sendable {
         self.after = CoverageSummary(after)
         formatsDiffer = Set((before + after).map(\.format)).count > 1
         policiesDiffer = (beforeRun?.readPolicy ?? RunInfo.paperFolder) != (afterRun?.readPolicy ?? RunInfo.paperFolder)
+        var twice = Set<String>()
         func index(_ records: [DocumentRecord]) -> [String: DocumentRecord] {
             var result: [String: DocumentRecord] = [:]
-            for record in records where result[record.id] != nil { duplicated.append(record.id) }
-            for record in records where result[record.id] == nil { result[record.id] = record }
+            for record in records {
+                if result[record.id] != nil { twice.insert(record.id) } else { result[record.id] = record }
+            }
             return result
         }
         let earlier = index(before)
         let later = index(after)
         onlyBefore = earlier.keys.filter { later[$0] == nil }.sorted()
         onlyAfter = later.keys.filter { earlier[$0] == nil }.sorted()
-        duplicated = Array(Set(duplicated)).sorted()
-        for record in later.values.sorted(by: { $0.id < $1.id }) {
+        duplicated = twice.sorted()
+        // Runs read or counted differently are shown side by side only.
+        guard !formatsDiffer, !policiesDiffer else { return }
+        func manuscript(_ record: DocumentRecord) -> String {
+            record.folder.map { $0 == "." ? record.main : $0 + "/" + record.main } ?? record.main
+        }
+        for record in later.values.sorted(by: { $0.id < $1.id }) where !twice.contains(record.id) {
             guard let old = earlier[record.id] else { continue }
-            guard old.main == record.main else {
-                mismatched.append("\(record.id): \(old.main) → \(record.main)")
+            guard old.main == record.main, old.folder == nil || record.folder == nil || old.folder == record.folder
+            else {
+                mismatched.append("\(record.id): \(manuscript(old)) → \(manuscript(record))")
                 continue
             }
             if old.outcome != record.outcome {
@@ -195,6 +204,19 @@ public struct CoverageComparison: Equatable, Sendable {
             formatsDiffer ? ["> The runs were counted in different formats; the numbers do not compare.", ""] : []
         if policiesDiffer {
             lines += ["> The runs were read with different policies; the numbers do not compare.", ""]
+        }
+        if formatsDiffer || policiesDiffer {
+            lines += ["| | before | after |", "|---|---:|---:|"]
+            for (name, a, b) in [
+                ("papers", Double(before.papers), Double(after.papers)),
+                ("zero notes", Double(before.zeroNotes), Double(after.zeroNotes)),
+                ("at most 3 notes", Double(before.atMostThree), Double(after.atMostThree)),
+                ("at most 10 notes", Double(before.atMostTen), Double(after.atMostTen)),
+                ("median notes", before.medianNotes, after.medianNotes),
+            ] {
+                lines.append("| \(name) | \(CoverageSummary.number(a)) | \(CoverageSummary.number(b)) |")
+            }
+            return lines.joined(separator: "\n") + "\n"
         }
         lines += ["| | before | after | change |", "|---|---:|---:|---:|"]
         func row(_ name: String, _ a: Double, _ b: Double) {
@@ -249,6 +271,46 @@ public struct RunInfo: Codable, Equatable, Sendable {
         self.maximumFileSize = maximumFileSize
         self.timeout = timeout
         self.jobs = jobs
+    }
+}
+
+/// Where a run writes, checked before it reads anything: never into the corpus, never over the baseline.
+public enum RunPaths {
+    public struct Refused: Error, Equatable {
+        public var message: String
+    }
+
+    public static func check(out: URL, corpus: URL, baseline: URL?) throws {
+        func real(_ url: URL) -> String {
+            // The output may not exist yet: resolve the deepest folder that does.
+            var existing = url.standardizedFileURL
+            var rest: [String] = []
+            while (try? ConfinedFile.canonicalPath(existing)) == nil, existing.pathComponents.count > 1 {
+                rest.insert(existing.lastPathComponent, at: 0)
+                existing.deleteLastPathComponent()
+            }
+            let base = (try? ConfinedFile.canonicalPath(existing)) ?? existing.path
+            return ([base] + rest).joined(separator: "/")
+        }
+        func within(_ path: String, _ folder: String) -> Bool { path == folder || path.hasPrefix(folder + "/") }
+        let output = real(out)
+        guard !within(output, real(corpus)) else { throw Refused(message: "the output is inside the corpus") }
+        if let baseline {
+            var isDirectory: ObjCBool = false
+            FileManager.default.fileExists(atPath: baseline.path, isDirectory: &isDirectory)
+            let folder = real(isDirectory.boolValue ? baseline : baseline.deletingLastPathComponent())
+            guard !within(folder, output), !within(output, folder) else {
+                throw Refused(message: "the output would write over the baseline")
+            }
+        }
+    }
+
+    /// A page's file name, distinct for distinct ids (`a/b` and `a_b` included) and safe as one path component.
+    public static func pageName(_ id: String) -> String {
+        var allowed = CharacterSet.alphanumerics
+        // Dots are encoded too, so that no id becomes `.` or `..`.
+        allowed.insert(charactersIn: "_-")
+        return id.addingPercentEncoding(withAllowedCharacters: allowed) ?? String(id.hashValue)
     }
 }
 
