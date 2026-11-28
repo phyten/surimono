@@ -14,7 +14,8 @@ public enum SVGIntrinsicSize {
         case tooLarge
         /// Not an SVG root within `prologLimit`, or a size that is not a finite, positive number in range.
         case unreadable
-        /// Draws more than `SVGComplexity.maximumDrawnElements` once references are followed, or refers to itself.
+        /// Draws more than `SVGComplexity.maximumDrawnElements` once references are followed, refers to itself, or
+        /// could not be counted before the deadline.
         case tooComplex
     }
 
@@ -35,7 +36,7 @@ public enum SVGIntrinsicSize {
 
     /// Nil for bytes that are not markup, which ImageIO may still decode. Markup is never an image ImageIO reads, so
     /// anything else that is not a usable SVG is unusable rather than passed on.
-    public static func read(_ data: Data) -> Reading? {
+    public static func read(_ data: Data, until deadline: ContinuousClock.Instant? = nil) -> Reading? {
         guard let start = markupStart(data) else { return nil }
         guard data.count <= maximumBytes else { return .unusable(.tooLarge) }
         let reader = RootReader()
@@ -47,7 +48,11 @@ public enum SVGIntrinsicSize {
         guard let attributes = reader.attributes, let size = size(attributes), usable(size) else {
             return .unusable(.unreadable)
         }
-        guard SVGComplexity.withinLimit(data) else { return .unusable(.tooComplex) }
+        switch SVGComplexity.verdict(data, until: deadline) {
+        case .withinLimit: break
+        case .tooComplex: return .unusable(.tooComplex)
+        case .unreadable: return .unusable(.unreadable)
+        }
         return .size(size)
     }
 

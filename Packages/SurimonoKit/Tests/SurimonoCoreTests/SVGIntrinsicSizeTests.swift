@@ -184,3 +184,57 @@ struct SVGComplexityTests {
         #expect(read(svg) == .unusable(.tooComplex))
     }
 }
+
+struct SVGComplexityReviewTests {
+    private func read(_ svg: String) -> SVGIntrinsicSize.Reading? { SVGIntrinsicSize.read(Data(svg.utf8)) }
+    private let open = #"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">"#
+
+    /// Patterns that fill ten tiles each with the pattern below, eleven levels down, written as `attribute`.
+    private func patterns(fill: (Int) -> String, style: String = "") -> String {
+        var svg = open + style + #"<defs><pattern id="p0" width="1" height="1"><rect width="1" height="1"/></pattern>"#
+        for level in 1...11 {
+            svg += "<pattern id=\"p\(level)\" width=\"1\" height=\"1\">"
+            svg += String(repeating: "<rect width=\"1\" height=\"1\" \(fill(level))/>", count: 10) + "</pattern>"
+        }
+        return svg + #"</defs><rect width="100" height="100" class="top" fill="url(#p11)"/></svg>"#
+    }
+
+    @Test("スタイルシートの url で模様を重ねて爆発する SVG も断る")
+    func styleSheet() {
+        let rules = (1...11).map { ".l\($0) { fill: url(#p\($0 - 1)) }" }.joined(separator: "\n")
+        let svg = patterns(fill: { "class=\"l\($0)\"" }, style: "<style>/* tiles */\n\(rules)</style>")
+        #expect(read(svg) == .unusable(.tooComplex))
+    }
+
+    @Test("大文字の URL( の参照も数える")
+    func upperCaseURL() {
+        #expect(read(patterns(fill: { "fill=\"URL(#p\($0 - 1))\"" })) == .unusable(.tooComplex))
+    }
+
+    @Test("図を含むグループへのふつうのリンクは、描く量にも輪にも数えない")
+    func links() {
+        let svg = open + ##"<g id="chart"><rect width="9" height="9"/><a href="#chart"><text>top</text></a></g></svg>"##
+        #expect(read(svg) == .size(CGSize(width: 100, height: 100)))
+    }
+
+    @Test("url( が続く長い属性値も時間内に数え終える", .timeLimit(.minutes(1)))
+    func longAttribute() {
+        let value = String(repeating: "url(#", count: 40_000)
+        let svg = open + "<rect width=\"1\" height=\"1\" fill=\"\(value)\"/></svg>"
+        let start = ContinuousClock.now
+        _ = read(svg)
+        #expect(ContinuousClock.now - start < .seconds(2))
+    }
+
+    @Test("期限を過ぎた読み取りは、数え終えずに断る")
+    func deadline() {
+        let svg = open + String(repeating: "<rect width=\"1\" height=\"1\"/>", count: 5_000) + "</svg>"
+        let reading = SVGIntrinsicSize.read(Data(svg.utf8), until: .now - .seconds(1))
+        #expect(reading == .unusable(.tooComplex))
+    }
+
+    @Test("最後まで読めない XML は、途中までの数で通さない")
+    func malformed() {
+        #expect(read(open + "<g><rect width=\"1\" height=\"1\"/></svg>") == .unusable(.unreadable))
+    }
+}

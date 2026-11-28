@@ -33,7 +33,8 @@ public struct ImagePageRenderer {
         let deadline = ContinuousClock.now + SVGImageDrawing.timeout(forBytes: data.count)
         // Reading the SVG root and decoding pixels both stay off the main actor.
         let decoding = Task.detached(priority: Task.currentPriority) {
-            try Self.decode(data, pageSize: pageSize, margins: margins, autoRotatesPage: autoRotatesPage)
+            try Self.decode(
+                data, pageSize: pageSize, margins: margins, autoRotatesPage: autoRotatesPage, until: deadline)
         }
         let decoded = try await withTaskCancellationHandler {
             do {
@@ -136,7 +137,8 @@ public struct ImagePageRenderer {
     }
 
     nonisolated static func contentSize(_ data: Data) throws -> CGSize {
-        if let reading = SVGIntrinsicSize.read(data) {
+        let deadline = ContinuousClock.now + SVGImageDrawing.timeout(forBytes: data.count)
+        if let reading = SVGIntrinsicSize.read(data, until: deadline) {
             guard case .size(let shape) = reading else { throw RenderingError.invalidImage }
             return shape
         }
@@ -160,10 +162,12 @@ public struct ImagePageRenderer {
     }
 
     private nonisolated static func decode(
-        _ data: Data, pageSize: CGSize, margins: WebPaginator.Margins, autoRotatesPage: Bool
+        _ data: Data, pageSize: CGSize, margins: WebPaginator.Margins, autoRotatesPage: Bool,
+        until deadline: ContinuousClock.Instant
     ) throws -> Decoded {
         try Task.checkCancellation()
-        if let reading = SVGIntrinsicSize.read(data) {
+        if let reading = SVGIntrinsicSize.read(data, until: deadline) {
+            try Task.checkCancellation()
             guard case .size(let shape) = reading else { throw RenderingError.invalidImage }
             return .svg(shape, paper: paperSize(pageSize, image: shape, autoRotatesPage: autoRotatesPage))
         }

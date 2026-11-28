@@ -10,7 +10,7 @@ enum SVGImageDrawing {
     /// The whole of one SVG image, from reading its root to taking the PDF: 4 seconds and 4 more for each megabyte,
     /// at most 15. An ordinary drawing takes well under a second; a file that runs on is refused sooner when small,
     /// so a damaged image does not hold its document (or a bundle) for the full 15 seconds.
-    static func timeout(forBytes count: Int) -> Duration {
+    nonisolated static func timeout(forBytes count: Int) -> Duration {
         .milliseconds(min(15_000, 4_000 + 4 * count / 1_000))
     }
 

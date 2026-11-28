@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import PDFKit
 import SurimonoCore
@@ -46,6 +47,33 @@ struct SVGImagePageTests {
         let data = try #require(document.dataRepresentation())
         // A page drawn from pixels carries an image XObject; this one carries only paths.
         #expect(!String(decoding: data, as: UTF8.self).contains("/Subtype /Image"))
+    }
+
+    @Test("SVG の中から外のスタイルシートと画像を読み込まない", .timeLimit(.minutes(1)))
+    func noExternalLoads() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "surimono-svg-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let css = folder.appending(path: "red.css")
+        let image = folder.appending(path: "red.tiff")
+        try Data("rect { fill: #f00 !important; }".utf8).write(to: css)
+        try RenderingFixtures.image().write(to: image)
+        var svg = #"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">"#
+        svg += "<style>@import url(\"\(css.absoluteString)\");</style>"
+        svg += ##"<rect width="200" height="100" fill="#fff"/>"##
+        svg += "<image href=\"\(image.absoluteString)\" width=\"200\" height=\"100\"/></svg>"
+        let document = try await ImagePageRenderer().render(Data(svg.utf8), pageSize: PaperSize.a4.size)
+        let page = try #require(document.page(at: 0))
+        let tiff = try #require(page.thumbnail(of: CGSize(width: 298, height: 421), for: .mediaBox).tiffRepresentation)
+        let bitmap = try #require(NSBitmapImageRep(data: tiff))
+        var red = 0
+        for x in 0..<bitmap.pixelsWide {
+            for y in 0..<bitmap.pixelsHigh {
+                guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                if color.redComponent > 0.8 && color.greenComponent < 0.3 && color.blueComponent < 0.3 { red += 1 }
+            }
+        }
+        #expect(red == 0)
     }
 
     @Test("UTF-16 で書いた SVG も描く", .timeLimit(.minutes(1)))
