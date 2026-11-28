@@ -141,7 +141,7 @@ final class LaTeXReader {
         // Nested environments and arguments create readers. Beyond the shared nesting
         // limit, or when the thread's stack runs short first, their text still prints, including the unexpanded braces.
         guard document.depth <= LaTeXDocument.maximumDepth, StackSpace.hasRoom else {
-            document.stopsExpanding = true
+            document.stopExpanding(.depth)
             let text = HTML.escape(String(characters))
             return isBlock ? "<p>\(text)</p>\n" : text
         }
@@ -209,7 +209,7 @@ final class LaTeXReader {
                 groups.append(groupRestorer())
                 document.depth += 1
             } else {
-                document.stopsExpanding = true
+                document.stopExpanding(.depth)
                 appendHTML(HTML.escape(balanced()), last: lastCharacter)
             }
         case "}":
@@ -821,6 +821,7 @@ final class LaTeXReader {
     }
 
     func dispatch(_ name: String) {
+        document.budget.dispatching = name
         if handleMacro(name) { return }
         dispatchBuiltin(name)
     }
@@ -1565,7 +1566,7 @@ final class LaTeXReader {
                         ? number.replacingOccurrences(of: " ", with: "\u{2005}") + "　"
                         : number + headings.runningNumberSeparator
                 } ?? ""
-            let text = prefix + DocumentOutline.plainText(ofHTML: shortTitle)
+            let text = prefix + DocumentOutline.title(ofHeading: shortTitle)
             bookMark = " data-latex-book-mark=\"\(HTML.escape(text))\""
         } else {
             bookMark = ""
@@ -1811,7 +1812,11 @@ final class LaTeXReader {
         -> String
     {
         // amsthm's `\qedhere` only moves the end-of-proof box, which SwaTex does not know.
+        let budget = budget ?? ReaderMathBudget()
         guard let resolved = expanded ? latex : expandMathCommands(latex, budget: budget) else {
+            if let name = budget.unreadableDefinition {
+                document.recordFailedFormula(source, failure: .definitionRefused(command: name))
+            }
             return MathRenderer.fallback(source, display: display)
         }
         let (clean, labels) = Self.removingLabels(resolved)
@@ -2011,8 +2016,8 @@ final class LaTeXReader {
                     anchors += mathAnchor(generatedLabels, tag: Self.explicitTag(frozen))
                 }
                 totalBytes += frozen.utf8.count
-                if budget.steps > 0, totalBytes > PreviewMathExpansion.maximumBytes {
-                    document.mathExpansionLimitReached = true
+                if budget.steps > 0, totalBytes > MathExpansion.maximumBytes {
+                    document.stopMathExpansion(detail: "resolved size")
                     fallback()
                     return
                 }
@@ -2938,6 +2943,14 @@ final class LaTeXReader {
         let options = optional()
         let file = argument()?.trimmingCharacters(in: .whitespaces) ?? ""
         let (source, url) = document.imageSource(file)
+        if url == nil, document.directory != nil {
+            // An image that is not there would draw nothing, and an empty alt leaves no trace on the paper: name it
+            // in a frame, as a missing \input is, and list it among the reading issues.
+            let message =
+                document.isJapanese ? "画像 \(file) を読み込めません" : "Image \(file) could not be read"
+            document.reportFileIssue(message)
+            return "<span class=\"latex-unsupported\">\(HTML.escape(message))</span>"
+        }
         let keys = LaTeXPageSettings.options(options ?? "")
         if clipped || keys.contains(where: { $0.key == "clip" && $0.value != "false" }),
             let trim = keys.last(where: { $0.key == "trim" })?.value,

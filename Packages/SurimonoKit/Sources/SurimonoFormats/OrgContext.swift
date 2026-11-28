@@ -72,13 +72,13 @@ final class OrgContext {
     var anchorsHeadings: Bool { reading.tableOfContents.limit > 0 || hasContentsKeyword }
 
     /// A formula as HTML, or its source marked as unreadable. The discovery pass draws nothing.
-    func formula(_ latex: String, display: Bool, source: String) -> String {
+    func formula(_ latex: String, display: Bool, source: String, numbers: [String?] = []) -> String {
         guard !discovering else { return "" }
         guard let macros = mathDefinitions.preamble(for: latex) else {
             return MathRenderer.fallback(source, display: display)
         }
         return MathRenderer.html(
-            latex, display: display, macros: macros, rowNumberHTML: [], reportTruncation: false,
+            latex, display: display, macros: macros, rowNumberHTML: numbers, reportTruncation: false,
             originalSource: MathRenderer.withoutDelimiters(source))
             ?? MathRenderer.fallback(source, display: display)
     }
@@ -108,24 +108,8 @@ final class OrgContext {
             if mathDefinitions.preview != nil {
                 if discovering { mathDefinitions.preview?.appendHeader(value) }
             } else if discovering, let definition = OrgMath.definition(value) {
-                // As in the original header reader, ignore a declaration rejected by SwaTex
-                // (e.g. newcommand on a builtin). The admission probe itself goes through the proof.
-                if !mathDefinitions.preambleTooLarge,
-                    mathDefinitions.source.utf8.count + definition.utf8.count <= PreviewMathExpansion.maximumWork
-                {
-                    let next = mathDefinitions.source + definition
-                    if MathRenderer.html("x", display: false, macros: next) != nil {
-                        mathDefinitions.app.appendHeader(definition)
-                        mathDefinitions.source = next
-                        if !definition.hasPrefix("\\def") { mathDefinitions.rawHeaderMayProduceOutput = true }
-                    } else if !NativeMathBound.accepts("x", definitions: next) {
-                        mathDefinitions.app.appendHeader(definition, unsupported: true)
-                    }
-                } else {
-                    mathDefinitions.app.appendHeader(definition)
-                    mathDefinitions.preambleTooLarge = true
-                    if !definition.hasPrefix("\\def") { mathDefinitions.rawHeaderMayProduceOutput = true }
-                }
+                // Each declaration is read once; a formula later carries only the ones it uses.
+                mathDefinitions.app.appendHeader(definition)
             } else if discovering {
                 // Keep a refusal for grouped assignments and aliases even when the Org reader
                 // does not install them. Using an older meaning here could draw a different SVG.

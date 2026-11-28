@@ -388,53 +388,59 @@ struct AppMathDifferentialTests {
             ]),
     ]
 
-    @Test("論文の定義を使った各数式は旧経路と同じバイト列の数式画像になる")
+    @Test("論文の定義を使った各数式は、定義を SwaTex に渡していた旧経路と同じバイト列の数式画像になる")
     func comparesNativeAndApp() {
-        var native = 0
-        var fallback: Set<String> = []
+        var same = 0
         var seen: Set<String> = []
-        let oldParserFailures: Set<String> = [
-            // 0.6.0 takes "[" as the body and expects a second mandatory argument.
-            #"default subscript: \expect{X}"#,
-            // The raw parser reads "*" as the new command's name, which is already defined.
-            #"starred command: \density{x}"#,
-            // A primitive definition only starts its replacement at an opening brace.
-            #"unbraced primitive: \unitdx"#,
+        // The old parser misread these definitions. Expansion reads them as LaTeX does, or not at all.
+        let oldParserFailures: [String: Bool] = [
+            // 0.6.0 took "[" as the body; the default argument now applies.
+            #"default subscript: \expect{X}"#: true,
+            // The raw parser read "*" as the new command's name; the star now only marks a short command.
+            #"starred command: \density{x}"#: true,
+            // A primitive definition only starts its replacement at an opening brace, as TeX's does.
+            #"unbraced primitive: \unitdx"#: false,
+        ]
+        // SwaTex's own reading of these declarations differs from LaTeX's: its \providecommand always
+        // redefines, and it read a default argument or a star as part of the name. Expansion reads them as
+        // LaTeX does (\law stays Q, \epsilon stays SwaTex's, the default and the star apply).
+        let latexMeaning: Set<String> = [
+            #"subsequent provide: \law(X)"#, #"subsequent provide: X\sim\law"#,
+            #"provided standard notation: \epsilon\to0"#, #"provided standard notation: a_\epsilon(t)"#,
+            #"default subscript: \expect[Q]{X^2}"#, #"starred renewal: \vec{v}"#,
+        ]
+        // \char takes its operand unexpanded; the macro after the backtick keeps the formula's source. Two
+        // space tokens in a row cannot be spelled for the lexer to read again.
+        let refused: Set<String> = [
+            #"token capture: \char`\wordpair"#, #"space tokens after substitution: \text{\glueword{first }{ stage}}"#,
+            #"space tokens after substitution: \text{\glueword{a }{ b}}"#,
         ]
         for paper in Self.papers + Self.tokenReaders {
             for formula in paper.formulas {
                 let id = "\(paper.name): \(formula)"
                 #expect(seen.insert(id).inserted)
                 let prepared = AppMathInput.prepare(formula, definitions: paper.definitions)
-                // The raw default has a bounded expansion but still lacks a mandatory argument
-                // in SwaTex. The other two parser errors have no accepted declaration signature.
-                if !oldParserFailures.contains(id) || id == #"default subscript: \expect{X}"# {
-                    #expect(prepared?.route == .boundedNative, "\(id)")
-                    #expect(prepared?.input.utf8.elementsEqual((paper.definitions + formula).utf8) == true, "\(id)")
-                    if prepared?.route == .boundedNative { native += 1 }
-                } else {
-                    #expect(prepared == nil, "\(id)")
-                }
-                if oldParserFailures.contains(id) {
-                    #expect(throws: ParseError.self) { try parseLaTeX(paper.definitions + formula) }
-                }
                 // Inline and display share one route but have independent SVGs (spacing and limits).
                 for display in [false, true] {
                     let actual = MathRenderer.html(formula, display: display, macros: paper.definitions)
                     let expected = legacyHTML(formula, definitions: paper.definitions, display: display)
-                    if oldParserFailures.contains(id) {
-                        #expect(expected == nil && actual == nil, "\(id), display=\(display)")
-                        fallback.insert(id)
+                    if let renders = oldParserFailures[id] {
+                        #expect(expected == nil && (actual != nil) == renders, "\(id), display=\(display)")
+                    } else if latexMeaning.contains(id) {
+                        #expect(expected != nil && actual != nil && actual != expected, "\(id), display=\(display)")
+                    } else if refused.contains(id) {
+                        #expect(expected != nil && actual == nil, "\(id), display=\(display)")
                     } else if let expected, let actual {
                         #expect(expected.utf8.elementsEqual(actual.utf8), "\(id), display=\(display)")
+                        #expect(prepared?.route == .expanded, "\(id)")
+                        if display { same += 1 }
                     } else {
                         Issue.record("\(id), display=\(display), native=\(expected != nil), app=\(actual != nil)")
                     }
                 }
             }
         }
-        #expect(fallback == oldParserFailures)
-        #expect(native == 230 && seen.count == 232)
+        #expect(same == 220 && seen.count == 232)
     }
 
     @Test("先読みや生の引数を持つ数式は Finder で同じ画像または原文になる")
@@ -461,19 +467,17 @@ struct AppMathDifferentialTests {
         }
     }
 
-    @Test("生の既定引数や星付き定義は複写量と後続の命令を検査できる場合だけ元のまま組む")
-    func rawSignatureBound() {
+    @Test("式の中の既定引数と星付きの定義は LaTeX と同じく展開し、複写量の上限を守る")
+    func rawSignatureBound() throws {
         let defaults = #"\newcommand{\aver}[2][P]{#1+#2}"#
         let call = #"\aver[Q]{x}"#
-        #expect(NativeMathBound.accepts(call, definitions: defaults))
-        let atLimit =
-            call
-            + String(repeating: "x", count: PreviewMathExpansion.maximumBytes - defaults.utf8.count - call.utf8.count)
-        #expect(!NativeMathBound.accepts(atLimit, definitions: defaults))
-        #expect(!NativeMathBound.accepts(call, definitions: defaults + #"\def\other{x}"#))
+        let expected = try #require(
+            MathRenderer.renderParsed(try parseLaTeX("Q+x"), source: call, original: call, display: false))
+        #expect(MathRenderer.html(call, display: false, macros: defaults) == expected)
+        let atLimit = call + String(repeating: "x", count: MathExpansion.maximumBytes - call.utf8.count + 1)
+        #expect(AppMathInput.prepare(atLimit, definitions: defaults) == nil)
         let starred = #"\renewcommand*{\vec}[1]{\mathbf{#1}}"#
-        #expect(NativeMathBound.accepts(#"\vec{x}"#, definitions: starred))
-        #expect(!NativeMathBound.accepts(#"\vec{x}*v"#, definitions: starred))
+        #expect(AppMathInput.prepare(#"\vec{x}*v"#, definitions: starred)?.input == #"\mathbf{x}*v"#)
     }
 
     // Same parsed-node renderer, independent parser input. Only fixed, hand-written test strings
@@ -513,7 +517,7 @@ struct AppMathDifferentialTests {
             let html = LaTeXConverter.convert(paper + "\n" + #"\begin{document}$"# + original + #"$\end{document}"#)
                 .body
             #expect(html.utf8.firstRange(of: expected.utf8) != nil, "\(original)")
-            #expect(AppMathInput.prepare(normalized, definitions: legacyDefinitions)?.route == .boundedNative)
+            #expect(AppMathInput.prepare(normalized, definitions: legacyDefinitions)?.route == .expanded)
         }
     }
 }

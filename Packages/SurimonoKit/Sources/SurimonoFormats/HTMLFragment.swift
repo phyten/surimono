@@ -127,12 +127,26 @@ public enum PlainTextConverter {
 
     package static func convert(_ text: String, language: SourceLanguage?, highlights: Bool) -> HTMLFragment {
         // Code too long to color is shown whole without colors rather than cut.
-        let colored = highlights ? language.flatMap { SyntaxHighlighter.highlight(text, language: $0.id) } : nil
+        let colored =
+            highlights
+            ? language.flatMap { SyntaxHighlighter.highlight(text, language: $0.id) }.map(keepingShortStringsWhole)
+            : nil
         let opening = language == nil ? "<pre class=\"surimono-plain\">" : sourceOpen
         var fragment = HTMLFragment(body: "\(opening)\(colored ?? HTML.escape(text))</pre>")
         if language != nil { fragment.sourceText = text }
         fragment.sourceLanguage = language
         return fragment
+    }
+
+    /// A short string with no space (an ID such as "KH-00163", a time) reads as one value; a wrapped line does not
+    /// break it at its hyphen. A long or spaced string still wraps where the line ends. The 40 characters are those
+    /// printed, quotes included, not the escaped HTML.
+    static func keepingShortStringsWhole(_ html: String) -> String {
+        html.replacing(/<span class="hl-string">([^<\s]+)<\/span>/) { match in
+            let printed = HTMLScanner.decodingEntities(String(match.1))
+            guard printed.count <= 40, !printed.contains(where: \.isWhitespace) else { return String(match.0) }
+            return "<span class=\"hl-string hl-unbroken\">\(match.1)</span>"
+        }
     }
 
     public static func convert(_ text: String, fileExtension: String? = nil) -> HTMLFragment {
