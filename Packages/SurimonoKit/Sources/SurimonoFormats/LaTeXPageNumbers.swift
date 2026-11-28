@@ -56,8 +56,9 @@ public struct LaTeXPageNumbers: Equatable, Sendable {
     }
 
     private var definitions: [String: Definition] = [:]
-    /// The style a chapter opening its page uses while headings run, when the class names one other than plain.
-    private var chapterOpeningStyle: String?
+    /// The style a chapter opening its page uses under each running style, where the class sets one (tbook's
+    /// \ps@jpl@in); other styles open a chapter with plain.
+    private var chapterOpeningStyles: [String: String] = [:]
     private var leftMark = ""
     private var rightMark = ""
     private var firstRightMark: String?
@@ -117,7 +118,8 @@ public struct LaTeXPageNumbers: Equatable, Sendable {
             let number = #"\thepage"#
             // pLaTeX's tbook mirrors jbook's head number, since recto pages are on the left. jlreq's tate plain
             // is its head number; tbook keeps plain's centred foot and opens a chapter under headings with
-            // headnombre (\ps@jpl@in), so an explicit plain stays at the foot.
+            // headnombre (\ps@jpl@in), so an explicit plain stays at the foot. headnombre and footnombre keep
+            // themselves for a chapter opening.
             let head = outer ? ["OLH": number, "ERH": number] : ["OCH": number, "ECH": number]
             var styles: [(String, [String: String])]
             if marks {
@@ -128,7 +130,9 @@ public struct LaTeXPageNumbers: Equatable, Sendable {
                     ("headings", running), ("headnombre", head), ("footnombre", ["OLF": number, "ERF": number]),
                     ("plain", ["OCF": number, "ECF": number]),
                 ]
-                chapterOpeningStyle = "headnombre"
+                chapterOpeningStyles = [
+                    "headings": "headnombre", "headnombre": "headnombre", "footnombre": "footnombre",
+                ]
                 style = "headings"
             } else {
                 styles = [("plain", head)]
@@ -340,8 +344,10 @@ public struct LaTeXPageNumbers: Equatable, Sendable {
                 style = value
             }
         case "classPlain":
-            if style == "headings", definitions["headings"] != nil {
-                thisPageStyle = chapterOpeningStyle ?? "plain"
+            if let opening = chapterOpeningStyles[style], definitions[style] != nil {
+                thisPageStyle = opening
+            } else if style == "headings", definitions["headings"] != nil {
+                thisPageStyle = "plain"
             } else if japanesePlain {
                 // plainifnotempty preserves empty front matter and uses the outer header
                 // for a page number when the running style has installed a header.

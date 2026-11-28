@@ -132,7 +132,7 @@ enum VerticalPaginator {
         samplePosition: (@MainActor (ContinuousClock.Instant) async throws -> CGFloat?)? = nil,
         recordSlice: (@MainActor (Int, PrintedFragmentLinks.VerticalLayout.Slice) -> Void)? = nil,
         beforeCapture: (
-            @MainActor (_ pageOfSource: [Int: Int], _ pageCount: Int, _ isLastPass: Bool, ContinuousClock.Instant)
+            @MainActor (_ pageOfSource: [Int: Int], _ pageCount: Int, _ pass: ReferencePass, ContinuousClock.Instant)
                 async throws -> Bool
         )? = nil
     ) async throws -> Data {
@@ -174,17 +174,18 @@ enum VerticalPaginator {
             if let beforeCapture {
                 // Filling page references can rewrap lines. Measure, cut and index the strip again until the
                 // pages it assigns stop changing, within a fixed number of passes.
-                for pass in 0..<Self.referencePasses {
+                for pass in 0...Self.referencePasses {
                     // The first page that shows any part of a source band owns the elements that start in it.
                     var pageOfSource: [Int: Int] = [:]
                     for (page, slices) in plan.pages.enumerated() {
                         for slice in slices where pageOfSource[slice.index] == nil { pageOfSource[slice.index] = page }
                     }
+                    // Once the passes run out, the last cuts are only read: the numbers already printed stay.
                     let remeasures = try await beforeCapture(
-                        pageOfSource, max(1, plan.pages.count), pass == Self.referencePasses - 1, deadline)
+                        pageOfSource, max(1, plan.pages.count), pass == Self.referencePasses ? .settle : .fill,
+                        deadline)
                     try Task.checkCancellation()
                     guard remeasures else { break }
-                    // After the last pass only the cuts are made again; the numbers it filled in stay.
                     (plan, originY) = try await measure(
                         in: webView, script: "return surimonoRemeasureVertical(trace)", width: width, height: height,
                         font: frame.font, booklet: booklet, rows: frame.rows, until: deadline,
@@ -288,8 +289,10 @@ enum VerticalPaginator {
         return try result.get()
     }
 
-    /// Page references settle in at most this many measurements; the last one keeps the numbers it filled in.
-    static let referencePasses = 3
+    /// Page references are filled in at most this many times; a final read of the cuts follows the last one.
+    static var referencePasses = 3
+
+    enum ReferencePass { case fill, settle }
 
     private static func measure(
         in webView: WKWebView, script: String, width: CGFloat, height: CGFloat, font: CGFloat,

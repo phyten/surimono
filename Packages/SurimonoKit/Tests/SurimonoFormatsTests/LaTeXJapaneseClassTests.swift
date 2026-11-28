@@ -35,6 +35,23 @@ struct LaTeXJapaneseClassTests {
         #expect(empty.header == ["", "", ""] && empty.footer == ["", "", ""])
     }
 
+    @Test("tbook の headnombre と footnombre は章の始まりのページでも同じ位置にノンブルを置く")
+    func nombreStyles() {
+        var head = LaTeXPageNumbers(name: "tbook", options: [])
+        head.apply("pagestyle", value: "headnombre")
+        head.apply("classPlain", value: "")
+        #expect(head.header == ["1", "", ""] && head.footer == ["", "", ""])
+        head.advance()
+        #expect(head.header == ["", "", "2"] && head.footer == ["", "", ""])
+        var foot = LaTeXPageNumbers(name: "tbook", options: [])
+        foot.apply("pagestyle", value: "footnombre")
+        foot.apply("classPlain", value: "")
+        #expect(foot.header == ["", "", ""] && foot.footer == ["1", "", ""])
+        foot.advance()
+        foot.apply("classPlain", value: "")
+        #expect(foot.header == ["", "", ""] && foot.footer == ["", "", "2"])
+    }
+
     @Test("fancyhdr で plain を定義し直した tbook は、その定義を章の始まりにも使わず明示の plain にだけ使う")
     func redefinedPlain() throws {
         var state = LaTeXPageNumbers(name: "tbook", options: [])

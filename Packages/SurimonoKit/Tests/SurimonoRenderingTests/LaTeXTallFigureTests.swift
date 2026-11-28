@@ -58,4 +58,37 @@ struct LaTeXTallFigureTests {
         #expect(abs(image.midX - media.midX) < 8)
         #expect(image.height > image.width * 5)
     }
+
+    @Test("縮める必要のない図は、幅と高さを指定した画像を指定した枠いっぱいに描く", .timeLimit(.minutes(1)))
+    func statedBox() async throws {
+        _ = NSApplication.shared
+        let folder = FileManager.default.temporaryDirectory.appending(
+            path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let svg =
+            #"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="red"/></svg>"#
+        try Data(svg.utf8).write(to: folder.appending(path: "square.svg"))
+        let text = #"""
+            \documentclass{ujreport}
+            \begin{document}
+            本文。
+            \begin{figure}[h]\centering\includegraphics[width=3cm,height=2cm]{square.svg}\caption{正方形}\end{figure}
+            本文。
+            \end{document}
+            """#
+        let file = folder.appending(path: "main.tex")
+        try Data(text.utf8).write(to: file)
+        let themeID = PrintThemeLibrary.defaultLaTeXStyle(for: LaTeXConverter.documentClassInfo(text))
+        let theme = try #require(PrintThemeLibrary.load().first { $0.id == themeID })
+        let prepared = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(text.utf8), fileURL: file, format: .latex),
+            settings: .init(
+                layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""),
+                options: PrintOptions().defaults(for: .latex)))
+        let page = try #require(prepared.logicalDocument.page(at: 0))
+        let image = try #require(try PagePixels(page).bounds { r, g, b in r > 200 && g < 80 && b < 80 })
+        // 3 cm by 2 cm, as stated, not a 2 cm square inside that box.
+        #expect(abs(image.width - 3 * 72 / 2.54) < 3 && abs(image.height - 2 * 72 / 2.54) < 3)
+    }
 }

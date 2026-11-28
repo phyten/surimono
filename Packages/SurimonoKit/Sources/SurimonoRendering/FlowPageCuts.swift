@@ -80,8 +80,9 @@ enum FlowPageCuts {
                 keepsTwoLines && i > lines.startIndex && lines[i - 1].keepNext
                 && i + 1 < lines.endIndex && !lines[i + 1].keepNext
                 && lines[i + 1].end - lines[i - 1].start <= capacity
+            // An explicit column break outranks keeping a heading with its text: the heading stays behind.
             if line.keepNext || followsHeading, let next = groups.indices.last,
-                line.continuation == nil, groups[next].continuation == nil,
+                line.continuation == nil, groups[next].continuation == nil, groups[next].columnBreak != true,
                 groups[next].end - line.start <= capacity
             {
                 groups[next].includeInk(of: line)

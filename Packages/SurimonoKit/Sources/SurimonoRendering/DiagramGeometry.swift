@@ -69,6 +69,9 @@ enum DiagramGeometry {
           const style = document.createElement('style');
           style.textContent = '.surimono-diagram-anchor::before,.surimono-diagram-anchor::after{content:none!important}';
           document.head.append(style);
+          // A vertical display formula is turned inside its wrapper. The probe's screen box is placed in the
+          // unturned wrapper, where left and top still mean across and down the paper.
+          for (const p of probes) p.host = p.host.closest('.vertical-display-formula') ?? p.host;
           // Probe every host before reading positions. Interleaving writes and reads forces a layout per formula.
           for (const p of probes) p.position = getComputedStyle(p.host).position;
           for (const p of probes) {

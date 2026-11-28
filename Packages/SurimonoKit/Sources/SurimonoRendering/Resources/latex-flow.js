@@ -275,6 +275,8 @@ for (const figure of body.querySelectorAll('[data-flow-strip] figure[data-latex-
     const height = images[0].getBoundingClientRect().height * unit;
     if (excess > 0 && height > excess) {
         images[0].style.setProperty('max-height', (height - excess) / zoom + 'px', 'important');
+        // Only a shortened image keeps its aspect ratio inside a box whose width the source may also have fixed.
+        images[0].style.setProperty('object-fit', 'contain', 'important');
     }
 }
 const hasColumnTitleNotes = segments.some(seg => seg.titleNoteWidth);

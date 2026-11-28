@@ -171,6 +171,21 @@ struct VerticalLaTeXPagesTests {
         #expect(lower.page(at: 1)?.string?.contains("三") == true && lower.page(at: 1)?.string?.contains("二") == false)
     }
 
+    @Test("上下二段の縦組みで見出しの直後の \\newpage は見出しを上段に残し、本文を下段へ送る", .timeLimit(.minutes(1)))
+    func headingBeforeColumnBreak() async throws {
+        let prepared = try await prepare(
+            #"\documentclass[twocolumn]{tarticle}\begin{document}\section{見出し}\newpage 下段の本文。\end{document}"#,
+            css: ".surimono-vertical :is(h2,h3) { color: #ff0000; } .surimono-vertical p { color: #0000ff; }")
+        let pdf = prepared.logicalDocument
+        try #require(pdf.pageCount == 1)
+        let page = try #require(pdf.page(at: 0))
+        let pixels = try PagePixels(page)
+        let heading = try #require(pixels.bounds { r, g, b in r > 200 && g < 80 && b < 80 })
+        let body = try #require(pixels.bounds { r, g, b in b > 200 && r < 80 && g < 80 })
+        let middle = page.bounds(for: .mediaBox).height / 2
+        #expect(heading.maxY < middle && body.minY > middle)
+    }
+
     @Test("縦組みでページ参照を書き込んで行が送られたら組み直し、番号を書いた原稿と同じページに段落を置く", .timeLimit(.minutes(1)))
     func referencesReflow() async throws {
         // Each reference grows from "?" to "1000" when filled, pushing the following lines across page cuts.
@@ -198,7 +213,54 @@ struct VerticalLaTeXPagesTests {
         try #require(written.pageCount > 1)
         #expect(referenced.pageCount == written.pageCount)
         #expect(markers(referenced) == markers(written))
+        // Neither layout loses or repeats a paragraph.
+        for pdf in [referenced, written] {
+            let all = (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" }.joined().filter { !$0.isWhitespace }
+            for index in 1...60 { #expect(all.components(separatedBy: "M\(index)X").count == 2, "M\(index)X") }
+        }
         let text = (0..<referenced.pageCount).map { referenced.page(at: $0)?.string ?? "" }.joined()
         #expect(!text.contains("?"))
+    }
+
+    @Test("ページ参照の測り直しが上限に達したら、最後に切り直したページで番号を確かめ、合わなければ知らせる", .timeLimit(.minutes(1)))
+    func referencePassLimit() async throws {
+        let passes = VerticalPaginator.referencePasses
+        VerticalPaginator.referencePasses = 1
+        defer { VerticalPaginator.referencePasses = passes }
+        // The one pass fills "?" with the end's page before its references push the end several pages later.
+        let body = String(repeating: "本文", count: 20)
+        let paragraphs = (1...60).map { _ in "\(body)\(String(repeating: #"\pageref{end}"#, count: 10))。" }
+        let prepared = try await prepare(
+            #"""
+            \documentclass{tarticle}
+            \begin{document}
+            \setcounter{page}{1000}
+            \#(paragraphs.joined(separator: "\n\n"))
+            \section{終}\label{end}末尾。
+            \end{document}
+            """#)
+        let pdf = prepared.logicalDocument
+        #expect(prepared.issues.contains { $0.kind == PrintIssue.unresolvedLaTeXPages.kind })
+        // The furniture follows the final cuts: one number for each printed page, from the declared start.
+        for index in 0..<pdf.pageCount {
+            #expect(prepared.viewFurniture[index]?.lines.bottom == ["", "\(1000 + index)", ""])
+        }
+    }
+
+    @Test("回して置いた別行数式の右クリックの範囲は、紙の上の式の位置に重なる", .timeLimit(.minutes(1)))
+    func turnedFormulaIndex() async throws {
+        let prepared = try await prepare(
+            #"\documentclass{tarticle}\begin{document}前の文。\[ a + b + c + d + e + f = 7 \]後の文。\end{document}"#,
+            css: ".surimono-vertical .math-display svg { color: #db009f; }")
+        let index = try #require(prepared.formulaIndex)
+        let entries = try await index.resolve()
+        let entry = try #require(entries.first { $0.formulaSource?.contains("= 7") == true })
+        let page = try #require(prepared.viewDocument.page(at: entry.pageIndex))
+        let ink = try #require(try PagePixels(page).bounds { r, g, b in r > g + 100 && b > g + 75 })
+        let height = page.bounds(for: .mediaBox).height
+        let center = CGPoint(x: ink.midX, y: height - ink.midY)
+        #expect(entry.rect.contains(center))
+        // The area runs along the line like the formula, not across it.
+        #expect(entry.rect.height > entry.rect.width)
     }
 }
