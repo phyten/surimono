@@ -33,16 +33,13 @@ struct LaTeXClassRegressionTests {
         }
     }
 
-    @Test("数式用の定義は2498個目まで使え、予算を超えた定義は組まずに知らせる")
+    @Test("数式用の定義は数千個あっても 1 つずつ一度だけ読み、どの定義も式に使える")
     func definitionBudget() {
-        let within = LaTeXConverter.convert(LaTeXClassInputs.macroDocument(2498))
-        #expect(within.readingIssues.isEmpty)
-        #expect(within.body.contains(">7</text>"))
-        for count in [2499, 4000] {
+        // Each definition costs its own bytes once. The preamble is no longer checked again as it grows.
+        for count in [2498, 4000] {
             let fragment = LaTeXConverter.convert(LaTeXClassInputs.macroDocument(count))
-            let formula = "$" + LaTeXClassInputs.macroName(count - 1) + "$"
-            #expect(fragment.readingIssues.contains("LaTeX expansion limit reached"))
-            #expect(fragment.body.contains("<code class=\"math-error\">" + formula + "</code>"))
+            #expect(fragment.readingIssues.isEmpty, "\(count)")
+            #expect(fragment.body.contains(">7</text>"), "\(count)")
         }
     }
 
@@ -59,11 +56,10 @@ struct LaTeXClassRegressionTests {
             let document = LaTeXDocument(fontIndex: .init(faces: [:]))
             let reader = LaTeXReader("", document: document, isBlock: false)
             reader.addMathDefinition(#"\def\!{7}"#)
-            #expect(!document.mathDefinitions.containsOnlyPrimitiveDefinitions)
-            let accepted = document.mathDefinitions.source
+            #expect(document.mathDefinitions.preamble(for: #"\!"#) == #"\def\!{7}"#)
             document.expansionWork = 50_000_000 - 1
             reader.addMathDefinition(#"\def\!{9}"#)
-            #expect(document.mathDefinitions.source == accepted)
+            #expect(document.mathDefinitions.preamble(for: #"\!"#) == #"\def\!{7}"#)
             #expect(document.readingIssues.contains("LaTeX expansion limit reached"))
         }
     }

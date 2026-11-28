@@ -243,7 +243,8 @@ extension LaTeXReader {
         document.mathDefinitions.preview?.append(source[...], expectedName: target)
     }
 
-    /// A definition every formula starts with; one SwaTex cannot read is left out, so it cannot break the others.
+    /// A definition the formulas after it may use; one math expansion cannot read is left out, so it cannot break
+    /// the others.
     func addMathDefinition(_ definition: String) {
         guard !document.stopsExpanding else { return }
         if document.mathDefinitions.preview != nil {
@@ -256,45 +257,14 @@ extension LaTeXReader {
             document.mathDefinitions.app.append(definition[...], unsupported: true)
             return
         }
-        guard !document.mathDefinitions.source.hasSuffix(definition) else {
-            document.mathDefinitions.app.append(definition[...])
-            return
-        }
-        let cost = document.mathDefinitions.source.utf8.count + definition.utf8.count
-        guard cost <= 50_000_000 - document.expansionWork else {
+        // Each definition is read once, here. A formula later carries only the ones it reaches, so one this
+        // cannot read affects only the formulas that use it.
+        guard definition.utf8.count <= 50_000_000 - document.expansionWork else {
             document.stopExpanding(.work)
             return
         }
-        document.spendWork(cost)
-        if definition.utf8.count > PreviewMathExpansion.maximumBytes {
-            // Remember that this name is unavailable, including when it shadows a native symbol.
-            document.mathDefinitions.app.append(definition[...], unsupported: true)
-            return
-        }
-        // Neither storing replacement tokens nor copying a control word expands its meaning.
-        // A prefix made only of these assignments leaves the validation formula "x" unchanged.
-        if definition.hasPrefix("\\def") {
-            var lexer = Lexer(definition)
-            _ = lexer.lex()
-            let target = lexer.lex().text
-            guard NativeMathBound.mayDeclare(target) else {
-                document.mathDefinitions.app.reject(target)
-                return
-            }
-        }
-        if !document.mathDefinitions.containsOnlyPrimitiveDefinitions || !StackSpace.hasRoom
-            || !MathRenderer.isOrdinaryDefinition(definition)
-        {
-            guard AppMathInput.afterLeadingDeclarations(definition) == "",
-                NativeMathBound.accepts("x", definitions: definition)
-            else {
-                document.mathDefinitions.app.append(definition[...], unsupported: true)
-                return
-            }
-            document.mathDefinitions.containsOnlyPrimitiveDefinitions = false
-        }
+        document.spendWork(definition.utf8.count)
         document.mathDefinitions.app.append(definition[...])
-        document.mathDefinitions.source += definition
     }
 
     /// Reject the whole signature on an unsupported specifier, since subsequent arguments could otherwise shift.
@@ -404,7 +374,7 @@ extension LaTeXReader {
     func replacement(_ macro: LaTeXDocument.Macro) -> String? {
         if let mathBudget {
             let bytes = macro.body.utf8.count
-            guard bytes <= PreviewMathExpansion.maximumWork - mathBudget.inspected else {
+            guard bytes <= MathExpansion.maximumWork - mathBudget.inspected else {
                 mathBudget.refuse("definition work")
                 return nil
             }

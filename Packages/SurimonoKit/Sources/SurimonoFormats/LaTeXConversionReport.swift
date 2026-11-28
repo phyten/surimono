@@ -48,10 +48,12 @@ public struct LaTeXDiagnostic: Equatable, Sendable {
 
 /// The stage a formula failed at, as far as the converter can tell without changing how it typesets.
 public enum LaTeXFormulaFailure: Equatable, Sendable {
-    /// The document has definitions, and the bounded check refused the formula. `command` is the first token the
-    /// check has no cost for, or nil when every token was known but the bound was too large.
-    case boundRefused(command: String?)
-    /// Without document definitions, the standalone check refused a command or a helper.
+    /// Expanding the document's definitions stopped: a limit, a recursion, or a macro where SwaTex would have
+    /// read it unexpanded in a way expansion cannot keep. `command` is the macro being expanded, when known.
+    case expansionRefused(command: String?)
+    /// A definition the formula uses could not be read. `command` names it, when known.
+    case definitionRefused(command: String?)
+    /// The check every formula passes, with or without definitions, refused a command or a helper.
     case standaloneRefused(command: String?)
     /// SwaTex could not parse the prepared input.
     case parse(message: String)
@@ -65,7 +67,8 @@ public enum LaTeXFormulaFailure: Equatable, Sendable {
     /// A stable code for tables.
     public var code: String {
         switch self {
-        case .boundRefused: "bound-refused"
+        case .expansionRefused: "expansion-refused"
+        case .definitionRefused: "definition-refused"
         case .standaloneRefused: "standalone-refused"
         case .parse: "parse"
         case .layout: "layout"
@@ -74,10 +77,14 @@ public enum LaTeXFormulaFailure: Equatable, Sendable {
         }
     }
 
-    /// The command named by a refusal.
+    /// The command named by a refusal, or the one SwaTex did not know.
     public var command: String? {
         switch self {
-        case .boundRefused(let command), .standaloneRefused(let command): command
+        case .expansionRefused(let command), .definitionRefused(let command), .standaloneRefused(let command):
+            command
+        // The command SwaTex does not know, when that is why it could not parse the formula.
+        case .parse(let message):
+            message.firstMatch(of: /Undefined control sequence: (\\[^ ]+)/).map { String($0.output.1) }
         default: nil
         }
     }

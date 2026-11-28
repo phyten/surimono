@@ -1,7 +1,12 @@
 import SwaTex
 
-/// Finder's token stack contains only bounded replacements. SwaTex receives the finished expression, never a preamble.
-struct PreviewMathExpansion {
+/// Expands a document's math definitions before SwaTex reads the formula, in the app and in Finder alike. SwaTex
+/// receives the finished expression, never a preamble, so a definition only matters to the formulas that use it,
+/// and a document may give a name SwaTex already has (`\Z`, `\bm`, `\phi`) its own meaning.
+///
+/// The token stack holds only bounded replacements: every write is charged before it is made. Where SwaTex reads
+/// an argument without expanding it, `MathArgumentTracker` says how to keep that meaning.
+struct MathExpansion {
     enum Refusal: Error { case unsupported, recursion, depth, steps, size }
     static let maximumSteps = 1_024
     static let maximumDepth = 32
@@ -12,9 +17,12 @@ struct PreviewMathExpansion {
     private(set) var scheduledBytes = 0
     private(set) var outputBytes = 0
     private(set) var peakPendingBytes = 0
+    /// For a conversion report: the document macro being expanded when expansion gave up.
+    private(set) var failedMacro: String?
 
-    /// Every replacement token inherits the call chain. Distinct call sites in the original input
-    /// allow finite nesting in arguments; a generated self-reference or a revisited site is recursive.
+    /// A replacement's own tokens inherit the call chain; a body that reaches its own name again is recursive.
+    /// Arguments keep the chain of what produced them, so nesting in an argument is not, and the step, size and
+    /// depth limits bound it.
     private final class Call {
         let name: String
         let parent: Call?
@@ -39,6 +47,8 @@ struct PreviewMathExpansion {
         let text: String
         let call: Call?
         var sourceIndex: Int?
+        /// SwaTex's own meaning, not a document macro of the same name.
+        var native = false
     }
 
     private enum Argument {
@@ -48,36 +58,54 @@ struct PreviewMathExpansion {
 
     private var stack: [Item] = []
     private var pendingBytes = 0
-    private var output = ""
-    private var afterControlWord = false
+    private var emitted: [String] = []
     private var specialUses = 0
     private var hasChemistry = false
     private var hasBraket = false
     private var bars = 0
+    private var tracker = MathArgumentTracker()
 
-    mutating func expand(_ formula: String, definitions: String) throws -> String {
+    /// - Parameter preview: Finder's tighter input limit.
+    mutating func expand(_ formula: String, definitions: String, preview: Bool = true) throws -> String {
         self = Self()
-        let limit = PreviewConversion.maximumFormulaBytes
-        guard formula.utf8.count <= limit, definitions.utf8.count <= limit - formula.utf8.count else {
+        let formulaLimit = preview ? PreviewConversion.maximumFormulaBytes : Self.maximumBytes
+        let totalLimit = preview ? PreviewConversion.maximumFormulaBytes : Self.maximumWork
+        guard formula.utf8.count <= formulaLimit, definitions.utf8.count <= totalLimit - formula.utf8.count else {
             throw Refusal.size
         }
-        let macros = try PreviewMathMacro.read(definitions)
-        let tokens = try Self.tokens(formula, limit: limit, forPreview: true)
+        let macros = try MathMacro.read(definitions)
+        let tokens = try Self.tokens(formula, limit: formulaLimit, forPreview: true)
         for (index, token) in tokens.enumerated().reversed() {
             guard Self.permitted(token) else { throw Refusal.unsupported }
             try push(Item(text: token, call: nil, sourceIndex: index))
         }
-        var reader = NativeArgumentPosition()
-        var emitted: [String] = []
+        let affected = Self.affectedTemplates(macros)
         while let item = pop() {
-            if let macro = macros[item.text] {
-                guard !reader.mayInspect else { throw Refusal.unsupported }
+            guard !item.native, let macro = macro(for: item.text, in: macros, affected: affected) else {
+                try emit(item.text)
+                continue
+            }
+            let parameters = macro.parameters
+            let (placement, dotsc) = tracker.placement(ofMacro: item.text, parameters: parameters)
+            if let dotsc, emitted.last == "\\dotsc" {
+                // \dotsc decided on its space from this macro's name, before the macro was expanded.
+                emitted.removeLast()
+                outputBytes = Self.spelling(emitted).utf8.count
+                try emit("\\ldots")
+                if dotsc { try emit("\\,") }
+            }
+            guard placement != .refused else {
+                failedMacro = item.text
+                throw Refusal.unsupported
+            }
+            guard !PreviewConversion.expired else { throw CancellationError() }
+            do {
                 guard steps < Self.maximumSteps else { throw Refusal.steps }
-                guard !PreviewConversion.expired else { throw CancellationError() }
                 steps += 1
                 let call = try Call(item.text, sourceIndex: item.sourceIndex, parent: item.call)
+                try matchPrefix(macro.prefix)
                 var arguments: [Argument] = []
-                for index in 0..<macro.parameters {
+                for index in 0..<parameters {
                     if index == 0, let fallback = macro.defaultArgument {
                         skipSpaces()
                         if stack.last?.text == "[" {
@@ -86,31 +114,40 @@ struct PreviewMathExpansion {
                             // The default is part of the definition and inherits its recursion chain.
                             arguments.append(.preset(fallback))
                         }
+                    } else if index < macro.delimiters.count, !macro.delimiters[index].isEmpty {
+                        arguments.append(.supplied(try delimitedArgument(macro.delimiters[index])))
                     } else {
                         arguments.append(.supplied(try argument(optional: false)))
                     }
                 }
+                if placement == .braced { try push(Item(text: "}", call: call)) }
                 for part in macro.body.reversed() {
                     switch part {
                     case .literal(let text): try push(Item(text: text, call: call))
+                    case .native(let text): try push(Item(text: text, call: call, native: true))
                     case .argument(let index):
                         switch arguments[index] {
                         case .supplied(let items):
                             for token in items.reversed() {
-                                try push(Item(text: token.text, call: call, sourceIndex: token.sourceIndex))
+                                // An argument's tokens were produced by whatever produced them, not by this
+                                // call: a macro may take itself in an argument, as \ensuremath often does.
+                                try push(
+                                    Item(
+                                        text: token.text, call: token.call, sourceIndex: token.sourceIndex,
+                                        native: token.native))
                             }
                         case .preset(let tokens):
                             for token in tokens.reversed() { try push(Item(text: token, call: call)) }
                         }
                     }
                 }
-            } else {
-                reader.observe(item.text)
-                try emit(item.text)
-                // emit charged this nonempty token to the 8 KiB output budget.
-                emitted.append(item.text)
+                if placement == .braced { try push(Item(text: "{", call: call)) }
+            } catch {
+                failedMacro = failedMacro ?? item.text
+                throw error
             }
         }
+        var output = Self.spelling(emitted)
         // parseLaTeX trims its input and strips outer dollar delimiters before lexing. Keep
         // newly exposed edge tokens (including a trailing control space) inside two comments
         // that contribute no tokens. The same re-lex below checks these sentinels as well.
@@ -135,51 +172,48 @@ struct PreviewMathExpansion {
         return output
     }
 
-    /// Recover a known argument boundary only after all the raw, braced arguments were emitted.
-    /// If a native handler has optional arguments, reads a numeric/string tail, or peeks ahead,
-    /// there is no safe generic boundary. This also covers a native command emitted by a user body.
-    private struct NativeArgumentPosition {
-        var remaining = 0
-        var groupDepth = 0
-        var uncertain = false
-        var mayInspect: Bool { remaining > 0 || uncertain }
-
-        mutating func observe(_ token: String) {
-            if uncertain { return }
-            if groupDepth > 0 {
-                if token == "{" { groupDepth += 1 }
-                if token == "}" {
-                    groupDepth -= 1
-                    if groupDepth == 0 { remaining -= 1 }
-                }
-                return
-            }
-            if remaining > 0 {
-                if token == " " { return }
-                if token == "{" {
-                    groupDepth = 1
-                } else if token.utf8.count == 1, let c = token.first, c.isASCII && (c.isLetter || c.isNumber) {
-                    remaining -= 1
-                } else {
-                    uncertain = true
-                }
-                return
-            }
-            switch token {
-            case #"\boxed"#, #"\text"#, #"\mathrm"#, #"\mathbf"#, #"\mathbb"#, #"\mathcal"#, #"\mathsf"#,
-                #"\mathit"#, #"\mathtt"#, #"\textrm"#, #"\textbf"#, #"\textit"#, "^", "_":
-                remaining = 1
-            case #"\frac"#, #"\dfrac"#, #"\tfrac"#: remaining = 2
-            // A branch can return an argument reader that consumes tokens after both groups.
-            case #"\TextOrMath"#: uncertain = true
-            default:
-                if token.hasPrefix("\\") {
-                    uncertain = !NativeMathBound.ordinarySymbol(token)
-                } else {
-                    uncertain = token == "~" || !token.utf8.allSatisfy { $0 < 128 }
-                }
-            }
+    /// A document macro first; then a SwaTex template that reaches a name the document redefined, which LaTeX
+    /// would read with the document's meaning; then Surimono's spelling of a command SwaTex lacks.
+    private func macro(for name: String, in macros: [String: MathMacro], affected: Set<String>) -> MathMacro? {
+        if let macro = macros[name] { return macro }
+        guard name.hasPrefix("\\") else { return nil }
+        if affected.contains(name), let template = SwaTexCatalog.templates[name] {
+            return Self.templateMacro(template)
         }
+        return MathCompatibility.macro(for: name, mode: tracker.mode)
+    }
+
+    private static func affectedTemplates(_ macros: [String: MathMacro]) -> Set<String> {
+        guard !macros.isEmpty else { return [] }
+        var result: Set<String> = []
+        for name in SwaTexCatalog.templates.keys where macros[name] == nil {
+            if !SwaTexCatalog.reachedNames(name).isDisjoint(with: macros.keys) { result.insert(name) }
+        }
+        return result
+    }
+
+    private static func templateMacro(_ template: String) -> MathMacro? {
+        guard let tokens = try? tokens(template, limit: maximumBytes) else { return nil }
+        let count = SwaTexCatalog.parameterCount(template)
+        var body: [MathMacro.Part] = []
+        var index = 0
+        while index < tokens.count {
+            if tokens[index] == "#", index + 1 < tokens.count {
+                if tokens[index + 1] == "#" {
+                    body.append(.literal("#"))
+                } else if let n = Int(tokens[index + 1]), (1...count).contains(n) {
+                    body.append(.argument(n - 1))
+                } else {
+                    return nil
+                }
+                index += 2
+                continue
+            }
+            body.append(.literal(tokens[index]))
+            index += 1
+        }
+        return MathMacro(
+            parameters: count, defaultArgument: nil, delimiters: Array(repeating: [], count: count), body: body)
     }
 
     /// Charge each individual stack write, including every copy of every substituted argument, before appending it.
@@ -204,6 +238,13 @@ struct PreviewMathExpansion {
         while stack.last?.text == " " { _ = pop() }
     }
 
+    /// The tokens a `\def` requires before its first argument.
+    private mutating func matchPrefix(_ prefix: [String]) throws {
+        for expected in prefix {
+            guard let item = pop(), item.text == expected else { throw Refusal.unsupported }
+        }
+    }
+
     /// All argument storage is transferred from the already charged stack. At most nine arguments are live.
     private mutating func argument(optional: Bool) throws -> [Item] {
         skipSpaces()
@@ -221,7 +262,49 @@ struct PreviewMathExpansion {
         throw Refusal.unsupported
     }
 
+    /// TeX's delimited argument: the tokens up to the delimiter outside braces, without a pair of braces
+    /// around all of them.
+    private mutating func delimitedArgument(_ delimiter: [String]) throws -> [Item] {
+        var argument: [Item] = []
+        var depth = 0
+        while true {
+            if depth == 0, stack.count >= delimiter.count,
+                zip(stack.suffix(delimiter.count).reversed(), delimiter).allSatisfy({ $0.text == $1 })
+            {
+                for _ in delimiter { _ = pop() }
+                if argument.count >= 2, argument.first?.text == "{", argument.last?.text == "}",
+                    Self.balanced(argument.dropFirst().dropLast())
+                {
+                    return Array(argument.dropFirst().dropLast())
+                }
+                return argument
+            }
+            guard let item = pop() else { throw Refusal.unsupported }
+            if item.text == "{" { depth += 1 }
+            if item.text == "}" { depth -= 1 }
+            guard (0...Self.maximumDepth).contains(depth) else { throw Refusal.depth }
+            argument.append(item)
+        }
+    }
+
+    private static func balanced(_ items: ArraySlice<Item>) -> Bool {
+        var depth = 0
+        for item in items {
+            if item.text == "{" { depth += 1 }
+            if item.text == "}" { depth -= 1 }
+            if depth < 0 { return false }
+        }
+        return depth == 0
+    }
+
     private mutating func emit(_ text: String) throws {
+        if text == " ", let last = emitted.last, Self.controlWord(last) {
+            // The lexer would drop a space written after a control word, but a macro's body can put one there.
+            // Math ignores it; in text an empty group keeps it, as the parser reads that group as nothing.
+            if tracker.mode == .math { return }
+            try emit("{")
+            try emit("}")
+        }
         // These public braket/set commands use fixed delimiters. tmspace copies its sign into both mode branches.
         if text == "\\ce" || text == "\\pu" { hasChemistry = true }
         if text == "\\Braket" { hasBraket = true }
@@ -231,14 +314,24 @@ struct PreviewMathExpansion {
             specialUses += 1
             guard specialUses <= 4 else { throw Refusal.size }
         }
-        let separates = afterControlWord && text.utf8.first.map(Self.wordByte) == true
-        let separator = separates ? " " : ""
-        let bytes = text.utf8.count + separator.utf8.count
+        let separates = emitted.last.map(Self.controlWord) == true && text.utf8.first.map(Self.wordByte) == true
+        let bytes = text.utf8.count + (separates ? 1 : 0)
         guard bytes <= Self.maximumBytes - outputBytes else { throw Refusal.size }
-        output += separator
-        output += text
         outputBytes += bytes
-        afterControlWord = Self.controlWord(text)
+        emitted.append(text)
+        tracker.observe(text)
+    }
+
+    /// The tokens as one string, with a space where a letter would otherwise join the control word before it.
+    private static func spelling(_ tokens: [String]) -> String {
+        var output = ""
+        var afterControlWord = false
+        for text in tokens {
+            if afterControlWord && text.utf8.first.map(wordByte) == true { output += " " }
+            output += text
+            afterControlWord = controlWord(text)
+        }
+        return output
     }
 
     /// mhchem re-lexes generated TeX. Accept short literal chemical notation, with no TeX or nested input.

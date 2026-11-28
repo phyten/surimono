@@ -30,18 +30,22 @@ struct LaTeXConversionReportTests {
         #expect(files.first?.detail == result.fragment.readingIssues.first)
     }
 
-    @Test("描けない数式は、文書の定義の検査で断られたか、構文で失敗したかを分けて報告する")
+    @Test("描けない数式は、文書の定義の展開で止まったか、定義が読めなかったか、構文で失敗したかを分けて報告する")
     func formulaCauses() {
         let result = report(
             #"""
-            \documentclass{article}\newcommand{\R}{x}
-            \begin{document}$\R \surimonoNoSuchCommand$ and $\frac{1}$\end{document}
+            \documentclass{article}\newcommand{\loopy}{\loopy x}\def\odd{\verb|x|}\let\copied=\odd
+            \begin{document}$\loopy$ and $\copied$ and $\frac{1}$ and $\R \surimonoNoSuchCommand$\end{document}
             """#)
         let formulas = result.report.diagnostics.filter { $0.kind == .formula }
-        #expect(formulas.count == 2)
-        #expect(formulas.first?.formula == .boundRefused(command: #"\surimonoNoSuchCommand"#))
+        #expect(formulas.count == 4)
+        #expect(formulas.first?.formula == .expansionRefused(command: #"\loopy"#))
         #expect(formulas.first?.name.hasPrefix("$") == true)
+        #expect(formulas.dropFirst().first?.formula == .definitionRefused(command: #"\odd"#))
+        #expect(formulas.dropFirst(2).first?.formula?.code == "parse")
         #expect(formulas.last?.formula?.code == "parse")
+        #expect(formulas.last?.formula?.command == #"\surimonoNoSuchCommand"#)
+        #expect(!result.fragment.readingIssues.contains("LaTeX expansion limit reached"))
     }
 
     @Test("長い本文の前で短いマクロを何度も展開すると、本文を動かす作業量の上限で止まり、そのマクロに計上する")

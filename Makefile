@@ -28,7 +28,7 @@ RELEASE_APP = $(DERIVED_DATA)/Build/Products/Release/Surimono.app
 APP_STORE_DERIVED_DATA ?= build/DerivedData-AppStore
 APP_STORE_APP = $(APP_STORE_DERIVED_DATA)/Build/Products/Release/Surimono.app
 
-.PHONY: help build run test test-kit test-formats test-core rst-compare latex-dump latex-coverage latex-coverage-compare latex-line-dump latex-line-dump-webkit test-rendering test-app bench bench-compare lint format package build-appstore check-appstore clean
+.PHONY: help build run test test-kit test-formats test-core rst-compare math-catalog latex-dump latex-coverage latex-coverage-compare latex-line-dump latex-line-dump-webkit test-rendering test-app bench bench-compare lint format package build-appstore check-appstore clean
 
 help:
 	@echo "build      Build the app (Debug by default)"
@@ -42,6 +42,7 @@ help:
 	@echo "test-formats Run the SurimonoFormats tests"
 	@echo "test-core  Run the SurimonoCore tests"
 	@echo "rst-compare Compare the Swift RST reader with rst2html5 on the fixture corpus"
+	@echo "math-catalog  Regenerate SwaTexCatalog.generated.swift from the pinned SwaTex sources"
 	@echo "latex-coverage  Read real manuscripts and count what the reader flags: DIR=<manuscripts> [OUT=] [BASELINE=<run>] [HTML=1]"
 	@echo "latex-coverage-compare  Compare two coverage runs: BEFORE=<run> AFTER=<run>"
 	@echo "test-rendering  Run the SurimonoRendering tests, one at a time"
@@ -97,6 +98,10 @@ test-core:
 
 rst-compare:
 	SURIMONO_RST_LIVE=1 SURIMONO_RST_FIXTURES="$(abspath Packages/SurimonoKit/Tests/SurimonoFormatsTests/Fixtures/RST)" $(SWIFT_TEST) --filter 'RSTOracleTests|RSTClipboardTests'
+
+# Needs the pinned SwaTex checkout (swift package resolve in Packages/SurimonoKit); see the script's header.
+math-catalog:
+	python3 Tools/MathCatalog/generate.py
 
 latex-dump:
 	@test -n "$(DIR)" || { echo "Usage: make latex-dump DIR=<directory>" >&2; exit 2; }
