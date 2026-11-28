@@ -1230,7 +1230,9 @@ function lines(box, endsPage) {
         let lead = i;
         while (lead > 0 && rows[lead-1].heading) lead--;
         let need = (rect.bottom + scrollY)*unit - origin - Math.min(rows[lead].start, (rect.top + scrollY)*unit - origin);
+        // The chained heading lines bring their own notes into the same reservation.
         const ids = new Set([...frame.querySelectorAll('[data-flow-note]')].map(a => a.dataset.flowNote));
+        for (const row of rows.slice(lead, i)) for (const id of row.ids) ids.add(id);
         if (ids.size) need += noteSkip;
         for (const id of ids) {
             const note = pendingMeasurements.find(([key]) => key === id)?.[1];

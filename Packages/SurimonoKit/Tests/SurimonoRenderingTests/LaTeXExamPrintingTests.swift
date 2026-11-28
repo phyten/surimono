@@ -203,6 +203,39 @@ struct LaTeXExamPrintingTests {
         #expect(fallbacks == [])
     }
 
+    @Test("見出しに脚注があるとき、その脚注も数えて、入らない exam の解答は行の境目で分けて組み上げる", .timeLimit(.minutes(1)))
+    func solutionAfterNotedHeadingFallsBackToLines() async throws {
+        let note = Array(repeating: "The bench note explains how each label was matched to its shelf.", count: 12)
+            .joined(separator: " ")
+        var fallbacks: [Int] = []
+        // Some lengths fit the column with the heading but not with the heading's own note as well.
+        for count in stride(from: 58, through: 70, by: 1) {
+            let body = (1...count).map { "QS\($0) The workshop records an unmatched label separately." }
+                .joined(separator: " ")
+            let tex = #"""
+                \documentclass[a4paper,11pt]{exam}
+                \printanswers
+                \begin{document}
+                \section[Bench]{Bench record\footnote{\#(note)}}
+                \begin{solution}
+                \#(body) Closing mark.
+                \end{solution}
+                \end{document}
+                """#
+            let info = LaTeXConverter.documentClassInfo(tex)
+            let theme = try #require(
+                PrintThemeLibrary.load().first { $0.id == PrintThemeLibrary.defaultLaTeXStyle(for: info) })
+            var settings = RenderSettings(
+                layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""),
+                options: PrintOptions().defaults(for: .latex))
+            settings.applyLaTeXPage(info)
+            let result = try await DocumentRenderer().prepare(
+                DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings)
+            if result.issues.contains(where: { $0.id == "latex-flow-fallback" }) { fallbacks.append(count) }
+        }
+        #expect(fallbacks == [])
+    }
+
     private struct Bitmap {
         let width: Int
         let height: Int
