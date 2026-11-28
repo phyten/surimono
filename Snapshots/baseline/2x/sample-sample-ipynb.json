@@ -11,300 +11,300 @@
     {
       "firstY" : 39.1,
       "height" : 841.9,
-      "lastY" : 748.6,
-      "lineCount" : 30,
+      "lastY" : 718,
+      "lineCount" : 29,
       "lines" : [
         {
           "height" : 34.9,
           "text" : "保存した実験ノート",
-          "width" : 181.1,
+          "width" : 181,
           "x" : 42.5,
           "y" : 39.1
         },
         {
           "height" : 18.4,
           "text" : "日本語と English の見本です。コードは実行せず、保存済みの結果を刷ります。",
-          "width" : 402,
+          "width" : 401.9,
           "x" : 42.5,
-          "y" : 78
+          "y" : 78.8
         },
         {
           "height" : 18.4,
           "text" : "計算 / Calculation",
           "width" : 96.2,
           "x" : 42.5,
-          "y" : 108.5
+          "y" : 109.6
         },
         {
           "height" : 18.4,
           "text" : "図と表 / Results",
           "width" : 87.1,
           "x" : 42.5,
-          "y" : 127.7
+          "y" : 129.3
         },
         {
           "height" : 18.4,
           "text" : "エラーと対話型出力 / Diagnostics",
-          "width" : 177.7,
+          "width" : 177.6,
           "x" : 42.5,
-          "y" : 146.9
+          "y" : 148.9
         },
         {
           "height" : 27.1,
           "text" : "計算 / Calculation",
           "width" : 143.4,
           "x" : 42.5,
-          "y" : 182.3
+          "y" : 184.6
         },
         {
           "height" : 18.4,
           "text" : "Inline math: x2 + y2",
-          "width" : 104.3,
+          "width" : 104.7,
           "x" : 42.5,
-          "y" : 215
+          "y" : 217.7
         },
         {
           "height" : 18.4,
           "text" : ".",
           "width" : 2.7,
-          "x" : 147.9,
-          "y" : 215
+          "x" : 147.8,
+          "y" : 217.7
         },
         {
-          "height" : 34.8,
+          "height" : 34.7,
           "text" : "∑3",
           "width" : 12.3,
-          "x" : 273.2,
-          "y" : 243.4
+          "x" : 272.7,
+          "y" : 246.3
         },
         {
-          "height" : 10.1,
+          "height" : 10,
           "text" : "k=1",
           "width" : 15.8,
-          "x" : 274.2,
-          "y" : 275.6
+          "x" : 273.7,
+          "y" : 278.5
         },
         {
-          "height" : 14.5,
+          "height" : 14.3,
           "text" : "k= 6",
           "width" : 29.4,
-          "x" : 293.1,
-          "y" : 256.5
+          "x" : 292.6,
+          "y" : 259.4
         },
         {
           "height" : 10.4,
           "text" : "[1]",
           "width" : 16.2,
           "x" : 42.5,
-          "y" : 298.2
+          "y" : 300.9
         },
         {
-          "height" : 13.1,
+          "height" : 13,
           "text" : "for i in range(3):",
           "width" : 121.5,
           "x" : 42.5,
-          "y" : 322.1
+          "y" : 325.2
         },
         {
-          "height" : 13.1,
+          "height" : 13,
           "text" : "print(i)",
           "width" : 54,
           "x" : 69.5,
-          "y" : 341.3
+          "y" : 344.8
         },
         {
-          "height" : 13.1,
+          "height" : 13,
           "text" : "0",
-          "width" : 6.8,
+          "width" : 6.7,
           "x" : 48.1,
-          "y" : 374.2
+          "y" : 378
         },
         {
-          "height" : 13.1,
+          "height" : 13,
           "text" : "1",
-          "width" : 6.8,
+          "width" : 6.7,
           "x" : 48.1,
-          "y" : 393.4
+          "y" : 397.7
         },
         {
-          "height" : 13.1,
+          "height" : 13,
           "text" : "2",
-          "width" : 6.8,
+          "width" : 6.7,
           "x" : 48.1,
-          "y" : 412.6
+          "y" : 417.3
         },
         {
           "height" : 27.1,
           "text" : "図と表 / Results",
           "width" : 128.1,
           "x" : 42.5,
-          "y" : 449
+          "y" : 454.4
         },
         {
           "height" : 18.4,
           "text" : "保存済みの画像と表です。",
           "width" : 133.4,
           "x" : 42.5,
-          "y" : 481.3
+          "y" : 487.5
         },
         {
           "height" : 10.4,
           "text" : "[2]",
           "width" : 16.2,
           "x" : 42.5,
-          "y" : 515.2
+          "y" : 521.4
         },
         {
-          "height" : 13.1,
+          "height" : 13,
           "text" : "display(saved_image)",
           "width" : 135,
           "x" : 42.5,
-          "y" : 539.6
+          "y" : 545.8
         },
         {
           "height" : 10.4,
           "text" : "[3]",
           "width" : 16.2,
           "x" : 42.5,
-          "y" : 609
+          "y" : 615.5
         },
         {
-          "height" : 13.1,
+          "height" : 13,
           "text" : "display(table)",
           "width" : 94.5,
           "x" : 42.5,
-          "y" : 632.9
+          "y" : 639.5
         },
         {
           "height" : 17.4,
           "text" : "Item",
-          "width" : 24,
+          "width" : 23.9,
           "x" : 49.5,
-          "y" : 660
+          "y" : 667
         },
         {
           "height" : 17.4,
           "text" : "Value",
-          "width" : 29.8,
+          "width" : 29.7,
           "x" : 99.8,
-          "y" : 660
+          "y" : 667
         },
         {
           "height" : 16.5,
           "text" : "Apple",
           "width" : 28.9,
           "x" : 49.5,
-          "y" : 685.4
+          "y" : 692.3
         },
         {
           "height" : 16.5,
           "text" : "42",
           "width" : 13.3,
           "x" : 99.8,
-          "y" : 685.4
+          "y" : 692.3
         },
         {
           "height" : 16.5,
           "text" : "Orange",
           "width" : 36.8,
           "x" : 49.5,
-          "y" : 711
+          "y" : 718
         },
         {
           "height" : 16.5,
           "text" : "17",
           "width" : 13.3,
           "x" : 99.8,
-          "y" : 711
-        },
-        {
-          "height" : 27.1,
-          "text" : "エラーと対話型出力 / Diagnostics",
-          "width" : 258.2,
-          "x" : 42.5,
-          "y" : 748.6
+          "y" : 718
         }
       ],
-      "textHeight" : 736.6,
+      "textHeight" : 695.3,
       "textLeft" : 42.5,
       "textTop" : 39.1,
-      "textWidth" : 402,
+      "textWidth" : 401.9,
       "width" : 595.3
     },
     {
-      "firstY" : 45.5,
+      "firstY" : 40.1,
       "height" : 841.9,
-      "lastY" : 270.9,
-      "lineCount" : 9,
+      "lastY" : 307.6,
+      "lineCount" : 10,
       "lines" : [
+        {
+          "height" : 27.1,
+          "text" : "エラーと対話型出力 / Diagnostics",
+          "width" : 258.1,
+          "x" : 42.5,
+          "y" : 40.1
+        },
         {
           "height" : 10.4,
           "text" : "[4]",
           "width" : 16.2,
           "x" : 42.5,
-          "y" : 45.5
+          "y" : 79.5
         },
         {
-          "height" : 13.1,
+          "height" : 13,
           "text" : "1 / 0",
-          "width" : 33.8,
+          "width" : 33.7,
           "x" : 42.5,
-          "y" : 69.8
+          "y" : 103.8
         },
         {
-          "height" : 13.1,
+          "height" : 13,
           "text" : "ZeroDivisionError: division by zero",
-          "width" : 236.3,
+          "width" : 236.2,
           "x" : 49.7,
-          "y" : 102.2
+          "y" : 136.7
         },
         {
-          "height" : 13.1,
+          "height" : 13,
           "text" : "ZeroDivisionError: division by zero",
-          "width" : 236.3,
+          "width" : 236.2,
           "x" : 49.7,
-          "y" : 121.5
+          "y" : 156.3
         },
         {
-          "height" : 13.1,
+          "height" : 13,
           "text" : "Cell In[4], line 1: 1 / 0",
-          "width" : 168.8,
+          "width" : 168.7,
           "x" : 49.7,
-          "y" : 140.7
+          "y" : 175.9
         },
         {
           "height" : 10.4,
           "text" : "[5]",
           "width" : 16.2,
           "x" : 42.5,
-          "y" : 175.6
+          "y" : 212
         },
         {
-          "height" : 13.1,
+          "height" : 13,
           "text" : "display(widget)",
-          "width" : 101.3,
+          "width" : 101.2,
           "x" : 42.5,
-          "y" : 200
+          "y" : 235.9
         },
         {
           "height" : 16.5,
           "text" : "対話型の出力は紙に表示できません",
-          "width" : 161.5,
+          "width" : 161.4,
           "x" : 51.4,
-          "y" : 229.6
+          "y" : 266.4
         },
         {
-          "height" : 13.1,
+          "height" : 13,
           "text" : "Saved result with hidden input",
-          "width" : 202.6,
+          "width" : 202.5,
           "x" : 48.1,
-          "y" : 270.9
+          "y" : 307.6
         }
       ],
-      "textHeight" : 238.5,
+      "textHeight" : 280.6,
       "textLeft" : 42.5,
-      "textTop" : 45.5,
-      "textWidth" : 243.5,
+      "textTop" : 40.1,
+      "textWidth" : 258.1,
       "width" : 595.3
     }
   ],
