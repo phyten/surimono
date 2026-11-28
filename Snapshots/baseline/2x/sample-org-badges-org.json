@@ -1,0 +1,759 @@
+{
+  "fonts" : [
+    "Helvetica-Bold",
+    "HiraKakuProN-W3",
+    "HiraKakuProN-W6",
+    "Menlo-Bold",
+    "Menlo-Regular"
+  ],
+  "pageCount" : 3,
+  "pages" : [
+    {
+      "firstY" : 39.1,
+      "height" : 841.9,
+      "lastY" : 763.9,
+      "lineCount" : 44,
+      "lines" : [
+        {
+          "height" : 34.9,
+          "text" : "囲みの見本 Badge sampler",
+          "width" : 271.1,
+          "x" : 162,
+          "y" : 39.1
+        },
+        {
+          "height" : 20.6,
+          "text" : "TODO・タグ・優先度の余白を確かめる",
+          "width" : 225.9,
+          "x" : 184.6,
+          "y" : 79.9
+        },
+        {
+          "height" : 18.4,
+          "text" : "見本 太郎",
+          "width" : 48.6,
+          "x" : 273.2,
+          "y" : 104.4
+        },
+        {
+          "height" : 18.4,
+          "text" : "2026-11-26",
+          "width" : 66.9,
+          "x" : 264.1,
+          "y" : 126.5
+        },
+        {
+          "height" : 18.4,
+          "text" : "Table of Contents",
+          "width" : 98.9,
+          "x" : 42.5,
+          "y" : 166.1
+        },
+        {
+          "height" : 18.4,
+          "text" : "1. TODO 引っ越しの準備",
+          "width" : 131.9,
+          "x" : 42.5,
+          "y" : 193.7
+        },
+        {
+          "height" : 18.4,
+          "text" : "1.1. TODO 段ボールを集める",
+          "width" : 152.4,
+          "x" : 56,
+          "y" : 214.9
+        },
+        {
+          "height" : 18.4,
+          "text" : "1.2. NEXT 棚と机を仮に配置する",
+          "width" : 174.2,
+          "x" : 56,
+          "y" : 234.5
+        },
+        {
+          "height" : 18.4,
+          "text" : "1.3. WAITING 管理会社からの返事",
+          "width" : 177.1,
+          "x" : 56,
+          "y" : 254.2
+        },
+        {
+          "height" : 18.4,
+          "text" : "1.4. ✓ DONE 新しい部屋の採寸",
+          "width" : 157.1,
+          "x" : 56,
+          "y" : 273.8
+        },
+        {
+          "height" : 18.4,
+          "text" : "1.5. ✓ CANCELLED 大型家具の買い替え",
+          "width" : 199.9,
+          "x" : 56,
+          "y" : 293.4
+        },
+        {
+          "height" : 18.4,
+          "text" : "1.6. TODO #A 電気とガスの手続き",
+          "width" : 182.5,
+          "x" : 56,
+          "y" : 313
+        },
+        {
+          "height" : 18.4,
+          "text" : "1.7. NEXT #B Pack the kitchen [2/5]",
+          "width" : 198.5,
+          "x" : 56,
+          "y" : 332.6
+        },
+        {
+          "height" : 18.4,
+          "text" : "1.8. ✓ DONE #A 鍵の受け取り [40%]",
+          "width" : 182.4,
+          "x" : 56,
+          "y" : 352.2
+        },
+        {
+          "height" : 18.4,
+          "text" : "1.9. WAITING 買い物リストを作る",
+          "width" : 176.8,
+          "x" : 56,
+          "y" : 371.9
+        },
+        {
+          "height" : 15.1,
+          "text" : "work urgent",
+          "width" : 69.4,
+          "x" : 477.2,
+          "y" : 315.5
+        },
+        {
+          "height" : 15.1,
+          "text" : "home",
+          "width" : 26.1,
+          "x" : 520.5,
+          "y" : 335.1
+        },
+        {
+          "height" : 15.1,
+          "text" : "work",
+          "width" : 22.8,
+          "x" : 523.9,
+          "y" : 354.8
+        },
+        {
+          "height" : 15.1,
+          "text" : "japan pygmy",
+          "width" : 72.4,
+          "x" : 474.3,
+          "y" : 374.4
+        },
+        {
+          "height" : 18.4,
+          "text" : "1.10. TODO #B Ship the boxes",
+          "width" : 171,
+          "x" : 56,
+          "y" : 391.5
+        },
+        {
+          "height" : 15.1,
+          "text" : "WORK 仕事",
+          "width" : 64.4,
+          "x" : 482.3,
+          "y" : 394
+        },
+        {
+          "height" : 18.4,
+          "text" : "1.11. NEXT 粗大ごみの予約",
+          "width" : 148,
+          "x" : 56,
+          "y" : 411.1
+        },
+        {
+          "height" : 15.1,
+          "text" : "買い物 urgent",
+          "width" : 74.7,
+          "x" : 471.9,
+          "y" : 413.6
+        },
+        {
+          "height" : 18.4,
+          "text" : "1.12. NEXT #A 長い見出しの例: 区役所で転出届と転入届の書類をそろえ、平日の午前中に窓口",
+          "width" : 486.4,
+          "x" : 56,
+          "y" : 430.7
+        },
+        {
+          "height" : 18.4,
+          "text" : "へ持って行く [1/3]",
+          "width" : 93.4,
+          "x" : 56,
+          "y" : 450.3
+        },
+        {
+          "height" : 15.1,
+          "text" : "errand urgent",
+          "width" : 78.1,
+          "x" : 468.6,
+          "y" : 452.8
+        },
+        {
+          "height" : 18.4,
+          "text" : "1.13. TODO Book the moving truck for Saturday morning",
+          "width" : 321.4,
+          "x" : 56,
+          "y" : 469.9
+        },
+        {
+          "height" : 18.4,
+          "text" : "1.14. NEXT 図書館の本を返す",
+          "width" : 159.2,
+          "x" : 56,
+          "y" : 489.5
+        },
+        {
+          "height" : 18.4,
+          "text" : "2. NEXT #A 本文の部品 [3/6]",
+          "width" : 152.4,
+          "x" : 42.5,
+          "y" : 510.8
+        },
+        {
+          "height" : 15.1,
+          "text" : "parts",
+          "width" : 24.7,
+          "x" : 522,
+          "y" : 513.3
+        },
+        {
+          "height" : 18.4,
+          "text" : "2.1. ✓ DONE 片付けた見出し",
+          "width" : 145.8,
+          "x" : 56,
+          "y" : 532
+        },
+        {
+          "height" : 15.1,
+          "text" : "done",
+          "width" : 23.5,
+          "x" : 523.2,
+          "y" : 534.5
+        },
+        {
+          "height" : 27.1,
+          "text" : "1. TODO 引っ越しの準備",
+          "width" : 185.3,
+          "x" : 42.5,
+          "y" : 567.7
+        },
+        {
+          "height" : 22.3,
+          "text" : "1.1. TODO 段ボールを集める",
+          "width" : 177.7,
+          "x" : 42.5,
+          "y" : 596.9
+        },
+        {
+          "height" : 22.3,
+          "text" : "1.2. NEXT 棚と机を仮に配置する",
+          "width" : 202.3,
+          "x" : 42.5,
+          "y" : 620.1
+        },
+        {
+          "height" : 22.3,
+          "text" : "1.3. WAITING 管理会社からの返事",
+          "width" : 205.6,
+          "x" : 42.5,
+          "y" : 643
+        },
+        {
+          "height" : 22.3,
+          "text" : "1.4. ✓ DONE 新しい部屋の採寸",
+          "width" : 182.8,
+          "x" : 42.5,
+          "y" : 666.2
+        },
+        {
+          "height" : 22.3,
+          "text" : "1.5. ✓ CANCELLED 大型家具の買い替え",
+          "width" : 232.1,
+          "x" : 42.5,
+          "y" : 689.4
+        },
+        {
+          "height" : 22.3,
+          "text" : "1.6. TODO #A 電気とガスの手続き",
+          "width" : 211.8,
+          "x" : 42.5,
+          "y" : 712.6
+        },
+        {
+          "height" : 22.3,
+          "text" : "1.7. NEXT #B Pack the kitchen [2/5]",
+          "width" : 239.7,
+          "x" : 42.5,
+          "y" : 735.8
+        },
+        {
+          "height" : 22.3,
+          "text" : "1.8. ✓ DONE #A 鍵の受け取り [40%]",
+          "width" : 212,
+          "x" : 42.5,
+          "y" : 759
+        },
+        {
+          "height" : 15.1,
+          "text" : "work urgent",
+          "width" : 70.3,
+          "x" : 476.3,
+          "y" : 717.4
+        },
+        {
+          "height" : 15.1,
+          "text" : "home",
+          "width" : 26.2,
+          "x" : 520.4,
+          "y" : 740.7
+        },
+        {
+          "height" : 15.1,
+          "text" : "work",
+          "width" : 22.9,
+          "x" : 523.7,
+          "y" : 763.9
+        }
+      ],
+      "textHeight" : 742.2,
+      "textLeft" : 42.5,
+      "textTop" : 39.1,
+      "textWidth" : 504.2,
+      "width" : 595.3
+    },
+    {
+      "firstY" : 40.5,
+      "height" : 841.9,
+      "lastY" : 741.5,
+      "lineCount" : 45,
+      "lines" : [
+        {
+          "height" : 22.3,
+          "text" : "1.9. WAITING 買い物リストを作る",
+          "width" : 205.2,
+          "x" : 42.5,
+          "y" : 40.5
+        },
+        {
+          "height" : 15.1,
+          "text" : "japan pygmy",
+          "width" : 73.3,
+          "x" : 473.4,
+          "y" : 45.3
+        },
+        {
+          "height" : 22.3,
+          "text" : "1.10. TODO #B Ship the boxes",
+          "width" : 207.5,
+          "x" : 42.5,
+          "y" : 63.7
+        },
+        {
+          "height" : 15.1,
+          "text" : "WORK 仕事",
+          "width" : 65.1,
+          "x" : 481.5,
+          "y" : 68.5
+        },
+        {
+          "height" : 22.3,
+          "text" : "1.11. NEXT 粗大ごみの予約",
+          "width" : 172.8,
+          "x" : 42.5,
+          "y" : 86.9
+        },
+        {
+          "height" : 15.1,
+          "text" : "買い物 urgent",
+          "width" : 75.6,
+          "x" : 471,
+          "y" : 91.7
+        },
+        {
+          "height" : 22.3,
+          "text" : "1.12. NEXT #A 長い見出しの例: 区役所で転出届と転入届の書類をそろえ、平日の午",
+          "width" : 497.9,
+          "x" : 42.5,
+          "y" : 110.1
+        },
+        {
+          "height" : 22.3,
+          "text" : "前中に窓口へ持って行く [1/3]",
+          "width" : 171.8,
+          "x" : 42.5,
+          "y" : 128.1
+        },
+        {
+          "height" : 15.1,
+          "text" : "errand urgent",
+          "width" : 79,
+          "x" : 467.6,
+          "y" : 133
+        },
+        {
+          "height" : 22.3,
+          "text" : "1.13. TODO Book the moving truck for Saturday morning",
+          "width" : 397.8,
+          "x" : 42.5,
+          "y" : 151.4
+        },
+        {
+          "height" : 22.3,
+          "text" : "1.14. NEXT 図書館の本を返す",
+          "width" : 185.7,
+          "x" : 42.5,
+          "y" : 174.2
+        },
+        {
+          "height" : 19.4,
+          "text" : "1.14.1. TODO 予約の確認",
+          "width" : 140.4,
+          "x" : 42.5,
+          "y" : 197.9
+        },
+        {
+          "height" : 19.4,
+          "text" : "1.14.2. NEXT #B Return the library card [0/2]",
+          "width" : 265.5,
+          "x" : 42.5,
+          "y" : 218
+        },
+        {
+          "height" : 19.4,
+          "text" : "1.14.3. ✓ DONE 延滞なし",
+          "width" : 133.1,
+          "x" : 42.5,
+          "y" : 238
+        },
+        {
+          "height" : 15.1,
+          "text" : "errand",
+          "width" : 31.4,
+          "x" : 515.2,
+          "y" : 220.6
+        },
+        {
+          "height" : 19.4,
+          "text" : "1.14.4. WAITING #A 返却ポストの場所 [50%]",
+          "width" : 234.6,
+          "x" : 42.5,
+          "y" : 258.4
+        },
+        {
+          "height" : 15.1,
+          "text" : "info",
+          "width" : 18.2,
+          "x" : 528.5,
+          "y" : 261.1
+        },
+        {
+          "height" : 18.4,
+          "text" : "1. TODO 地図を印刷する",
+          "width" : 131.7,
+          "x" : 60.9,
+          "y" : 281.8
+        },
+        {
+          "height" : 18.4,
+          "text" : "2. NEXT #B Check opening hours",
+          "width" : 188.2,
+          "x" : 60.9,
+          "y" : 301.4
+        },
+        {
+          "height" : 18.4,
+          "text" : "3. ✓ DONE 住所の控え",
+          "width" : 113.2,
+          "x" : 60.9,
+          "y" : 321
+        },
+        {
+          "height" : 18.4,
+          "text" : "4. ✓ CANCELLED #A 予備の袋 [1/1]",
+          "width" : 178.3,
+          "x" : 60.5,
+          "y" : 340.6
+        },
+        {
+          "height" : 15.1,
+          "text" : "web",
+          "width" : 18.9,
+          "x" : 527.7,
+          "y" : 303.9
+        },
+        {
+          "height" : 15.1,
+          "text" : "misc",
+          "width" : 21.7,
+          "x" : 524.9,
+          "y" : 343.1
+        },
+        {
+          "height" : 27.1,
+          "text" : "2. NEXT #A 本文の部品 [3/6]",
+          "width" : 214,
+          "x" : 42.5,
+          "y" : 376.4
+        },
+        {
+          "height" : 15.1,
+          "text" : "parts",
+          "width" : 25.1,
+          "x" : 521.5,
+          "y" : 384.8
+        },
+        {
+          "height" : 15.7,
+          "text" : "DEADLINE 2026-12-01 Tue",
+          "width" : 129.4,
+          "x" : 42.5,
+          "y" : 407.6
+        },
+        {
+          "height" : 15.7,
+          "text" : "SCHEDULED 2026-11-28 Sat",
+          "width" : 138.6,
+          "x" : 188.4,
+          "y" : 407.6
+        },
+        {
+          "height" : 18.4,
+          "text" : "本文の段落。=verbatim= と code を文の中に置く。Inline git status and ~/notes.org. 注に飛ぶ",
+          "width" : 506.1,
+          "x" : 42.5,
+          "y" : 432.3
+        },
+        {
+          "height" : 20.8,
+          "text" : "参照1もある。",
+          "width" : 73.4,
+          "x" : 42.5,
+          "y" : 449.5
+        },
+        {
+          "height" : 18.4,
+          "text" : "荷造りのリストを作る",
+          "width" : 111.8,
+          "x" : 74.5,
+          "y" : 479.1
+        },
+        {
+          "height" : 18.4,
+          "text" : "不用品を出す",
+          "width" : 67.3,
+          "x" : 74.5,
+          "y" : 502.4
+        },
+        {
+          "height" : 18.4,
+          "text" : "住所変更（途中）",
+          "width" : 89.7,
+          "x" : 74.5,
+          "y" : 525.2
+        },
+        {
+          "height" : 18.4,
+          "text" : "銀行",
+          "width" : 22.4,
+          "x" : 106.6,
+          "y" : 548
+        },
+        {
+          "height" : 18.4,
+          "text" : "携帯電話",
+          "width" : 44.8,
+          "x" : 106.6,
+          "y" : 571.2
+        },
+        {
+          "height" : 19.4,
+          "text" : "項目",
+          "width" : 22.4,
+          "x" : 48.5,
+          "y" : 601.5
+        },
+        {
+          "height" : 19.4,
+          "text" : "予定日",
+          "width" : 33.6,
+          "x" : 105,
+          "y" : 601.5
+        },
+        {
+          "height" : 19.4,
+          "text" : "状態",
+          "width" : 22.4,
+          "x" : 183.5,
+          "y" : 601.5
+        },
+        {
+          "height" : 18.4,
+          "text" : "段ボール",
+          "width" : 44.1,
+          "x" : 48.5,
+          "y" : 627.3
+        },
+        {
+          "height" : 18.4,
+          "text" : "2026-11-28",
+          "width" : 66.9,
+          "x" : 105,
+          "y" : 627.3
+        },
+        {
+          "height" : 18.4,
+          "text" : "TODO",
+          "width" : 33.6,
+          "x" : 183.5,
+          "y" : 627.3
+        },
+        {
+          "height" : 18.4,
+          "text" : "鍵 2026-12-01",
+          "width" : 123.4,
+          "x" : 48.5,
+          "y" : 652.9
+        },
+        {
+          "height" : 18.4,
+          "text" : "DONE",
+          "width" : 33.3,
+          "x" : 183.5,
+          "y" : 652.9
+        },
+        {
+          "height" : 18.4,
+          "text" : "引用の段落。A quoted line in English.",
+          "width" : 200.6,
+          "x" : 64.7,
+          "y" : 686.9
+        },
+        {
+          "height" : 13,
+          "text" : "def pack(box):",
+          "width" : 94.5,
+          "x" : 42.5,
+          "y" : 721.9
+        },
+        {
+          "height" : 13,
+          "text" : "return [item for item in box if item]",
+          "width" : 249.7,
+          "x" : 69.5,
+          "y" : 741.5
+        }
+      ],
+      "textHeight" : 714.1,
+      "textLeft" : 42.5,
+      "textTop" : 40.5,
+      "textWidth" : 506.1,
+      "width" : 595.3
+    },
+    {
+      "firstY" : 42.2,
+      "height" : 841.9,
+      "lastY" : 307.1,
+      "lineCount" : 12,
+      "lines" : [
+        {
+          "height" : 19.4,
+          "text" : "メモ",
+          "width" : 22.1,
+          "x" : 75,
+          "y" : 42.2
+        },
+        {
+          "height" : 18.4,
+          "text" : "囲み（calout）の札。Note の中に code も置く。",
+          "width" : 255.5,
+          "x" : 52,
+          "y" : 69.6
+        },
+        {
+          "height" : 19.4,
+          "text" : "警告",
+          "width" : 22.4,
+          "x" : 75,
+          "y" : 106.7
+        },
+        {
+          "height" : 18.4,
+          "text" : "注意の囲み。Warning calout.",
+          "width" : 156.4,
+          "x" : 52,
+          "y" : 134.1
+        },
+        {
+          "height" : 19.4,
+          "text" : "ヒント",
+          "width" : 33.6,
+          "x" : 75,
+          "y" : 171.1
+        },
+        {
+          "height" : 18.4,
+          "text" : "ヒントの囲み。",
+          "width" : 78.5,
+          "x" : 52,
+          "y" : 198.5
+        },
+        {
+          "height" : 19.4,
+          "text" : "危険",
+          "width" : 22.4,
+          "x" : 75,
+          "y" : 235.6
+        },
+        {
+          "height" : 18.4,
+          "text" : "危険の囲み。",
+          "width" : 67.3,
+          "x" : 52,
+          "y" : 263
+        },
+        {
+          "height" : 22.3,
+          "text" : "2.1. ✓ DONE 片付けた見出し",
+          "width" : 169.9,
+          "x" : 42.5,
+          "y" : 302.3
+        },
+        {
+          "height" : 15.7,
+          "text" : "CLOSED 2026-11-20 Fri",
+          "width" : 115.2,
+          "x" : 42.5,
+          "y" : 327.9
+        },
+        {
+          "height" : 16.5,
+          "text" : "1. 脚注の本文。A footnote.",
+          "width" : 129.6,
+          "x" : 46.1,
+          "y" : 375.3
+        },
+        {
+          "height" : 15.1,
+          "text" : "done",
+          "width" : 23.6,
+          "x" : 523,
+          "y" : 307.1
+        }
+      ],
+      "textHeight" : 349.6,
+      "textLeft" : 42.5,
+      "textTop" : 42.2,
+      "textWidth" : 504.1,
+      "width" : 595.3
+    }
+  ],
+  "textSHA256" : "f5211173724ffcbf8e05f2135884e26e9908c638f7fddd6529806ab9b8a3c6b7"
+}

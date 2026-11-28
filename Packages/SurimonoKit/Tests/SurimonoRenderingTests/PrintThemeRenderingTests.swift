@@ -343,3 +343,27 @@ struct PrintThemeRenderingTests {
         }
     }
 }
+
+extension PrintThemeRenderingTests {
+    @Test("目次の題を太字にして詰めるのは MediaWiki だけで、Org の目次の題は変えない", .timeLimit(.minutes(1)))
+    func contentsTitleOnlyInMediaWiki() async throws {
+        let theme = try #require(PrintThemeLibrary.load().first { $0.id == "standard" })
+        var weights: [String] = []
+        for format in [DocumentFormat.org, .mediawiki] {
+            let html = HTMLDocumentBuilder.build(
+                fragment: HTMLFragment(
+                    body: "<nav class=\"toc\"><p class=\"toc-title\">目次</p><ul><li>一</li></ul></nav>"),
+                format: format, theme: theme)
+            let result = try await WebPaginator().paginateWithResult(
+                .html(html, baseURL: nil), pageSize: CGSize(width: 595, height: 842),
+                margins: .uniform(millimeters: 15), allowsJavaScript: false,
+                preparationScript: """
+                    const title = getComputedStyle(document.querySelector('.toc-title'));
+                    return title.fontWeight + ' ' + title.marginTop;
+                    """)
+            weights.append(result.preparationResult ?? "")
+        }
+        #expect(!weights[0].hasPrefix("700"), "\(weights)")
+        #expect(weights[1].hasPrefix("700 0px"), "\(weights)")
+    }
+}

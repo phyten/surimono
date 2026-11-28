@@ -306,6 +306,8 @@ public struct PaginationRequest: Sendable {
     public var flow = PrintFlow.horizontal
     var contentsHeadingIDs: [String] = []
     var footnotePass: WebPaginator.FootnotePass?
+    /// Whether a heading left at the foot of a page by WebKit's pagination is moved to the next (`HeadingKeep`).
+    var keepsHeadingsWithText = false
 }
 
 extension WebPaginator {
@@ -323,7 +325,8 @@ extension WebPaginator {
             latexFlow: request.latexFlow,
             latexMarginInk: request.latexMarginInk, checksVerticalLaTeXInk: request.checksVerticalLaTeXInk,
             verticalBooklet: request.verticalBooklet, verticalTextScale: request.verticalTextScale, flow: request.flow,
-            contentsHeadingIDs: request.contentsHeadingIDs, footnotePass: request.footnotePass)
+            contentsHeadingIDs: request.contentsHeadingIDs, footnotePass: request.footnotePass,
+            keepsHeadingsWithText: request.keepsHeadingsWithText)
     }
 }
 
@@ -1612,7 +1615,9 @@ public final class DocumentRenderer {
                             && (checksVerticalLaTeXInk || LaTeXFlowPaginator.hasMarginInk(in: fragment.body)),
                         checksVerticalLaTeXInk: checksVerticalLaTeXInk,
                         verticalBooklet: settings.layout.kind == .booklet,
-                        verticalTextScale: settings.textScale, flow: flow, contentsHeadingIDs: page.contentsHeadingIDs),
+                        verticalTextScale: settings.textScale, flow: flow, contentsHeadingIDs: page.contentsHeadingIDs,
+                        keepsHeadingsWithText: flow == .horizontal && !latexFlow
+                            && settings.finish.breaks.keepsHeadingsWithText),
                     source: source
                 )
             }
@@ -1635,9 +1640,13 @@ public final class DocumentRenderer {
                 text.issues.append(issue)
             }
             let fileNotes = Set(fragment.unreadFiles.map(\.issueIndex))
-            for (offset, detail) in fragment.readingIssues.enumerated() where !fileNotes.contains(offset) {
+            for (offset, reported) in fragment.readingIssues.enumerated() where !fileNotes.contains(offset) {
+                let referencePrefix = ComputationalMarkdown.unresolvedReferencePrefix
+                let references = reported.hasPrefix(referencePrefix)
+                let detail = references ? String(reported.dropFirst(referencePrefix.count)) : reported
                 let kind: PrintIssue.Kind =
                     switch source.format {
+                    case _ where references: .reference
                     case _ where detail == StackSpace.limitIssue: .nestingLimit
                     case _ where detail == StackSpace.omissionIssue: .nestingOmission
                     case .org where detail == OrgConverter.contentsLimitIssue: .contentsLimit
@@ -1834,9 +1843,9 @@ public final class DocumentRenderer {
         let html = try await builtHTML(paper, source: source, settings: settings, separatesPaper: separatesPaper)
         // Text and tables cannot emit diagram elements. Check markup before adding styles or duplicating it for notes.
         let markup = source.format != .plainText && source.format != .csv
-        let mermaid =
-            [.markdown, .org, .asciidoc, .quarto, .rMarkdown, .djot, .textile, .mediawiki].contains(source.format)
-            && fragment.body.contains("class=\"mermaid-block\"")
+        // Decided by the markup, not by a list of formats, so that a reader which starts emitting diagram blocks
+        // (notebook Markdown cells) cannot be left out. Authors' own HTML documents never reach this themed path.
+        let mermaid = markup && fragment.body.contains("class=\"mermaid-block\"")
         let diagrams =
             markup
             && (fragment.body.contains("graphviz-block") || fragment.body.contains("plantuml-block")
@@ -2312,7 +2321,8 @@ public final class DocumentRenderer {
                     latexPageNumbers: page.numbering, restartsAfterTitle: page.restartsAfterTitle,
                     collectsDiagrams: collectsDiagrams && page.collectsDiagrams && settings.markdownChanges.isEmpty,
                     indexesFormulas: collectsDiagrams && settings.indexesFormulas,
-                    contentsHeadingIDs: collectsDiagrams ? page.contentsHeadingIDs : [], footnotePass: pass)
+                    contentsHeadingIDs: collectsDiagrams ? page.contentsHeadingIDs : [], footnotePass: pass,
+                    keepsHeadingsWithText: settings.finish.breaks.keepsHeadingsWithText)
             }
             try Task.checkCancellation()
             let measured = try await paginateCheckingIssues(request(), source: source)
@@ -2371,7 +2381,8 @@ public final class DocumentRenderer {
             latexFlow: request.latexFlow,
             latexMarginInk: request.latexMarginInk, checksVerticalLaTeXInk: request.checksVerticalLaTeXInk,
             verticalBooklet: request.verticalBooklet, verticalTextScale: request.verticalTextScale, flow: request.flow,
-            contentsHeadingIDs: request.contentsHeadingIDs, footnotePass: request.footnotePass)
+            contentsHeadingIDs: request.contentsHeadingIDs, footnotePass: request.footnotePass,
+            keepsHeadingsWithText: request.keepsHeadingsWithText)
         let output = try await paginate(wrapped)
         let preparation = output.preparationResult.flatMap {
             try? JSONDecoder().decode(PrintIssueAnchors.Preparation.self, from: Data($0.utf8))

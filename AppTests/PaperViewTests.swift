@@ -458,6 +458,165 @@ struct PaperViewTests {
         withExtendedLifetime(window) {}
     }
 
+    @Test("縦の連続スクロールで開いた直後は、短い 1 ページ目より次のページが大きく見えても 1 ページ目と報告する")
+    func shortFirstPageIsCurrentAtTheStart() throws {
+        let (view, window, reports) = try shortFirstPaper()
+        #expect(view.currentPageIndex == 0)
+        #expect(reports.values.allSatisfy { $0 == 0 })
+        // Once the first page's top leaves the view, the reader is on the page PDFKit names, and the band hears it.
+        try scroll(view, byHalfOf: 0)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        #expect(view.currentPageIndex == 1)
+        #expect(reports.values.last == 1)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test("先頭ページの上端が出入りしたことは、スクロールの最中に同期で知らせず、次のメインループで 1 回知らせる")
+    func edgeReportWaitsForTheMainLoop() throws {
+        let (view, window, reports) = try shortFirstPaper()
+        let before = reports.values.count
+        try scroll(view, byHalfOf: 0)
+        // A scroll can come from SwiftUI's own update of the view; the model must not be written back from inside it.
+        #expect(reports.values.count == before)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        #expect(reports.values.count == before + 1)
+        #expect(reports.values.last == 1)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test("知らせを待つ間に文書が替わったら、前の文書のページは知らせない")
+    func pendingEdgeReportDropsAReplacedDocument() throws {
+        let (view, window, reports) = try shortFirstPaper()
+        try scroll(view, byHalfOf: 0)
+        let replacement = try #require(PDFDocument(data: TestFixtures.pdf("replacement", pages: 3)))
+        view.show(replacement, at: 0)
+        view.layoutSubtreeIfNeeded()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        #expect(view.currentPageIndex == 0)
+        #expect(reports.values.last == 0)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test("窓の大きさが変わって紙のページが替わったら、PDFKit が知らせ直さなくても帯のページを合わせる", .timeLimit(.minutes(1)))
+    func pageChangedWhileScalingIsReported() throws {
+        let source = try #require(PDFDocument(data: TestFixtures.pdf("rescale", pages: 8)))
+        let (view, window) = try makeSinglePagePaper(document: source)
+        let reports = Reports()
+        view.onPageChange = { reports.values.append($0) }
+        view.configure(
+            source, at: 3,
+            options: ViewOptions(layout: .single, scrollAxis: .vertical, transition: .scroll, showsCoverAlone: false),
+            logicalMargin: 0, showsPageNumbers: false)
+        view.layoutSubtreeIfNeeded()
+        view.goToPage(index: 3)
+        view.layoutSubtreeIfNeeded()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        #expect(view.currentPageIndex == 3)
+        // Half of the fourth page and half of the fifth are in view.
+        try scroll(view, byHalfOf: 3)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        for size in [NSSize(width: 300, height: 420), NSSize(width: 520, height: 740), NSSize(width: 260, height: 900)]
+        {
+            window.setContentSize(size)
+            view.setFrameSize(size)
+            view.layoutSubtreeIfNeeded()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+            #expect(reports.values.last == view.currentPageIndex, "\(size)")
+        }
+        withExtendedLifetime(window) {}
+    }
+
+    @Test("拡大から戻る途中の「次へ」は、戻ったあとに 1 ページ目の上端が見えても、押したときのページから送る", .timeLimit(.minutes(1)))
+    func turnDuringZoomReturnStartsFromThePageBeforeTheReturn() throws {
+        // The document scrolls so little that, back at fit, the first page's top shows whatever page is gone to.
+        let (view, window, _) = try shortFirstPaper(heights: [175, 552, 107, 60])
+        view.shouldReduceMotion = { false }
+        let center = NSPoint(x: view.bounds.midX, y: view.bounds.midY)
+        view.setZoom(1.6, anchor: center)
+        view.layoutSubtreeIfNeeded()
+        view.magnify(by: 0, at: center, phase: .began, time: 1)
+        view.magnify(by: -0.2, at: center, phase: .changed, time: 1.04)
+        #expect(view.isReturningToFit)
+        let pressed = view.currentPageIndex
+        view.turnPage(forward: true)
+        view.layoutSubtreeIfNeeded()
+        #expect(view.currentPage.flatMap { view.document?.index(for: $0) } == pressed + 1)
+        view.magnify(by: 0, at: center, phase: .began, time: 2)
+        view.setZoom(1.6, anchor: center)
+        view.magnify(by: -0.2, at: center, phase: .changed, time: 2.04)
+        let back = view.currentPageIndex
+        view.turnPage(forward: false)
+        view.layoutSubtreeIfNeeded()
+        #expect(view.currentPageIndex == max(back - 1, 0))
+        withExtendedLifetime(window) {}
+    }
+
+    @Test("拡大から戻る途中の「次へ」は、帯が示す 1 ページ目から 2 ページ目へ送る", .timeLimit(.minutes(1)))
+    func turnDuringZoomReturnStartsFromTheShownPage() throws {
+        let (view, window, _) = try shortFirstPaper()
+        view.shouldReduceMotion = { false }
+        #expect(view.currentPageIndex == 0)
+        // Zoomed a little at the top, the first page's top is still in view and the tall second page fills the rest.
+        let top = NSPoint(x: view.bounds.midX, y: view.bounds.maxY - 10)
+        view.setZoom(1.3, anchor: top)
+        view.layoutSubtreeIfNeeded()
+        view.magnify(by: 0, at: top, phase: .began, time: 1)
+        view.magnify(by: -0.2, at: top, phase: .changed, time: 1.04)
+        #expect(view.isReturningToFit)
+        #expect(view.currentPageIndex == 0)
+        view.turnPage(forward: true)
+        view.layoutSubtreeIfNeeded()
+        #expect(view.currentPageIndex == 1)
+        withExtendedLifetime(window) {}
+    }
+
+    /// Keeps the reports a closure appends to, so a test can read them after the view's callbacks ran.
+    private final class Reports {
+        var values: [Int] = []
+    }
+
+    /// A continuous vertical paper at the top of diagram-like pages: a short first page, a tall second one and short
+    /// ones after it, shown the way SwiftUI does, before the paper has a size.
+    private func shortFirstPaper(heights: [CGFloat] = [175, 552, 107, 300]) throws -> (PaperPDFView, NSWindow, Reports)
+    {
+        let source = try #require(PDFDocument(data: TestFixtures.pdf("short-first", pages: heights.count)))
+        for (index, height) in heights.enumerated() {
+            let box = CGRect(x: 0, y: 0, width: 595, height: height)
+            source.page(at: index)?.setBounds(box, for: .mediaBox)
+            source.page(at: index)?.setBounds(box, for: .cropBox)
+        }
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 659, height: 932), styleMask: [.titled], backing: .buffered,
+            defer: true)
+        window.isReleasedWhenClosed = false
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 659, height: 932))
+        window.contentView = container
+        let view = PaperPDFView(frame: .zero)
+        container.addSubview(view)
+        view.configure(
+            source, at: 0,
+            options: ViewOptions(layout: .single, scrollAxis: .vertical, transition: .scroll, showsCoverAlone: false),
+            logicalMargin: 0, showsPageNumbers: false)
+        let reports = Reports()
+        view.onPageChange = { reports.values.append($0) }
+        view.frame = container.bounds
+        view.layoutSubtreeIfNeeded()
+        view.goToPage(index: 0)
+        view.layoutSubtreeIfNeeded()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        return (view, window, reports)
+    }
+
+    /// Scrolls the paper down by half the height of the page at `index`.
+    private func scroll(_ view: PaperPDFView, byHalfOf index: Int) throws {
+        let clip = try #require(view.documentView?.enclosingScrollView?.contentView)
+        let page = try #require(view.document?.page(at: index))
+        let start = clip.bounds.origin
+        let down = view.convert(page.bounds(for: .cropBox), from: page).height / 2
+        clip.scroll(to: NSPoint(x: start.x, y: clip.isFlipped ? start.y + down : start.y - down))
+        view.documentView?.enclosingScrollView?.reflectScrolledClipView(clip)
+    }
+
     @Test("横スクロールでは 1 ページが窓の幅いっぱいで、隣のページがのぞかない")
     func horizontalPageFillsWindow() throws {
         let source = try #require(PDFDocument(data: TestFixtures.pdf("axis-fill", pages: 4)))

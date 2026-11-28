@@ -7,7 +7,7 @@ One piece of paper.
 用紙 / Paper sizes
 紙 Sheets
 A4 2
-Warning
+警告
 余白は x2 に合わせます。1
 A= w × h
 let sheets = 2
