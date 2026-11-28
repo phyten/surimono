@@ -13,6 +13,12 @@ struct PrintedTextAlignment {
     let document: PDFDocument
     private let pages: [Int32]
     private let offsets: [Int32]
+    /// Both texts as they were compared, and where each page's text starts in `paper`.
+    private let dom: [UInt16]
+    private let paper: [UInt16]
+    private let pageStarts: [Int]
+    /// The DOM character placed on each printed character, -1 where none is.
+    private let owners: [Int32]
     /// The printed character of each DOM character, -1 where it is not placed.
     private let matches: [Int32]
 
@@ -50,12 +56,79 @@ struct PrintedTextAlignment {
                 }
             }
         }
-        let dom = text.utf16.map { Self.fold($0).first ?? $0 }
-        let matches = try Self.placements(dom: dom, paper: paper)
+        try self.init(
+            document: document, dom: text.utf16.map { Self.fold($0).first ?? $0 }, paper: paper, pages: pages,
+            offsets: offsets)
+    }
+
+    /// - Parameters:
+    ///   - dom: The DOM's text, folded.
+    ///   - paper: The printed text without spaces, folded, with the page and the page-text offset of each unit.
+    init(document: PDFDocument, dom: [UInt16], paper: [UInt16], pages: [Int32], offsets: [Int32]) throws {
         self.document = document
         self.pages = pages
         self.offsets = offsets
+        self.dom = dom
+        self.paper = paper
+        var starts = [0]
+        for (index, page) in pages.enumerated() where index > 0 && page != pages[index - 1] {
+            for _ in 0..<(Int(page) - Int(pages[index - 1])) { starts.append(index) }
+        }
+        pageStarts = starts
+        let matches = try Self.placements(dom: dom, paper: paper)
+        var owners = [Int32](repeating: -1, count: paper.count)
+        for (index, match) in matches.enumerated() where match >= 0 { owners[Int(match)] = Int32(index) }
         self.matches = matches
+        self.owners = owners
+    }
+
+    /// The page of the DOM text in `range`, from its first placed character, when that text cannot be another
+    /// occurrence: no other copy of it on that page or the pages next to it is left unaccounted for.
+    ///
+    /// Both walks can agree on the wrong one of two identical headings when the page's reading order is swapped
+    /// (the text "heading" + "body" is then printed as is across a page break). Nothing in the text tells the two
+    /// apart, but the right copy is then left with no DOM character placed on it, right beside text from around the
+    /// heading. A copy that other DOM text is placed on (the same word in the body, an entry of a contents list) is
+    /// that text's, and a copy among printed text that is not in the DOM (a diagram's labels) is far from anything
+    /// around the heading; neither is a rival.
+    func certainPage(of range: Range<Int>) -> Int? {
+        let range = range.clamped(to: dom.indices)
+        guard let first = range.first(where: { matches[$0] >= 0 }) else { return nil }
+        let page = Int(pages[Int(matches[first])])
+        let key = range.lowerBound..<min(range.upperBound, range.lowerBound + 32)
+        return hasRival(of: key, near: page) ? nil : page
+    }
+
+    private func hasRival(of key: Range<Int>, near page: Int) -> Bool {
+        let text = dom[key]
+        let low = pageStarts[min(max(0, page - 1), pageStarts.count - 1)]
+        let high = page + 2 < pageStarts.count ? pageStarts[page + 2] : paper.count
+        guard let head = text.first, high - low >= text.count else { return false }
+        var p = low
+        while p + text.count <= high {
+            defer { p += 1 }
+            guard paper[p] == head, paper[p..<(p + text.count)].elementsEqual(text) else { continue }
+            // Its own copy, or one that belongs to other placed text.
+            guard !(p..<(p + text.count)).contains(where: { owners[$0] >= 0 }) else { continue }
+            let around = (key.lowerBound - 64)...(key.upperBound + 64)
+            if [neighbour(of: p - 1, step: -1), neighbour(of: p + text.count, step: 1)].contains(where: {
+                $0.map(around.contains) == true
+            }) {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// The DOM character placed nearest a printed character, within a few characters in one direction.
+    private func neighbour(of start: Int, step: Int) -> Int? {
+        var p = start
+        for _ in 0..<8 {
+            guard paper.indices.contains(p) else { return nil }
+            if owners[p] >= 0 { return Int(owners[p]) }
+            p += step
+        }
+        return nil
     }
 
     /// The printed character of each DOM character, -1 where it is not placed (both texts already folded).

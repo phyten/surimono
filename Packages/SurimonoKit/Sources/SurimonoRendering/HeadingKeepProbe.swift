@@ -140,12 +140,15 @@ enum HeadingKeepProbe {
                 }
             // Pages are read from the first and the last placed characters: a heading's tags, an Org planning line
             // or a drawer can be printed out of the source order, and their characters are then not placed.
+            // The group's first page, and the start of what follows, are taken only where their text cannot be another
+            // occurrence on the pages around (`PrintedTextAlignment.certainPage(of:)`); otherwise the group is left
+            // unmeasured and gets no break.
             var facts = HeadingKeep.Facts(
-                headingFirstPage: firstPage(in: start..<end), headingLastPage: lastPage(in: start..<end),
+                headingFirstPage: index.certainPage(of: start..<end), headingLastPage: lastPage(in: start..<end),
                 previousPage: start > 0 ? lastPage(in: max(0, start - 64)..<start) : nil, hasPreviousText: start > 0,
                 follow: follow)
             if let range = group.f, range.count == 2, range[0] < range[1] {
-                facts.followFirstPage = firstPage(in: range[0]..<min(range[1], range[0] + 64))
+                facts.followFirstPage = index.certainPage(of: range[0]..<min(range[1], range[0] + 64))
                 facts.followLastPage = lastPage(in: max(range[0], range[1] - 64)..<range[1])
             }
             guard let headingPage = facts.headingLastPage else { return (HeadingKeep.placement(of: facts), facts) }
@@ -171,10 +174,6 @@ enum HeadingKeepProbe {
             default: break
             }
             return (placement, facts)
-        }
-
-        func firstPage(in range: Range<Int>) -> Int? {
-            range.lazy.compactMap { index.page(of: $0) }.first
         }
 
         func lastPage(in range: Range<Int>) -> Int? {

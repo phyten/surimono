@@ -144,6 +144,9 @@ public final class WebPaginator: NSObject {
     /// Whether the heading passes correct the pages or only measure them (the corpus harness measures).
     var headingKeepMode = HeadingKeepPasses.Mode.correct
     var collectsHeadingKeepDetails = false
+    /// The limits the heading passes decide by, and a way for tests to make one of their steps fail.
+    var headingKeepLimits = HeadingKeep.Limits()
+    var headingKeepFault: (@MainActor (HeadingKeepPasses.Step) throws -> Void)?
     /// What the heading passes did, one entry for each pagination that ran them (observed by tests).
     private(set) var headingKeepReports: [HeadingKeepPasses.Report] = []
     /// The deadline handed to each native print, nil where the print took its own (observed by tests).
@@ -651,9 +654,11 @@ public final class WebPaginator: NSObject {
                     view: session.webView, mode: headingKeepMode,
                     textArea: CGRect(
                         x: margins.left, y: margins.bottom, width: pageSize.width - margins.left - margins.right,
-                        height: pageSize.height - margins.top - margins.bottom), deadline: layoutDeadline)
+                        height: pageSize.height - margins.top - margins.bottom), deadline: layoutDeadline,
+                    limits: headingKeepLimits)
                 : nil
             headings?.collectsDetails = collectsHeadingKeepDetails
+            headings?.fault = headingKeepFault
             defer { if let report = headings?.report { headingKeepReports.append(report) } }
             var headingsSettledWithReferences = false
             var texPages: [LaTeXPageReferences.Page] = []
@@ -694,10 +699,15 @@ public final class WebPaginator: NSObject {
                         // The references measured on each print, by the heading breaks it was made with, so that the
                         // headings can go back to an earlier print together with the references that belong to it.
                         var candidates: [Set<Int>: LaTeXPageReferences.Candidate] = [:]
+                        // Once the headings go back to an earlier print, its breaks stay; the references may still
+                        // be measured once more.
+                        var headingsFrozen = false
+                        var passTime = Duration.zero
                         measuring: while pass < passes {
                             defer { pass += 1 }
                             var headingMoved = false
                             var headingObservation: HeadingKeepProbe.Observation?
+                            let printStarted = ContinuousClock.now
                             let locations: [Int: Int]
                             let count: Int
                             var blankPages: Set<Int> = []
@@ -713,13 +723,14 @@ public final class WebPaginator: NSObject {
                                 blankPages = pass.blankPages
                             } else {
                                 let data = try await pageDataForPass()
+                                passTime = ContinuousClock.now - printStarted
                                 guard let measured = PDFDocument(data: data) else {
                                     throw PaginationError.emptyDocument
                                 }
                                 locations = LaTeXPageReferences.locations(
                                     in: measured, token: token, count: targets.count)
                                 count = measured.pageCount
-                                if var keeping = headings {
+                                if var keeping = headings, !headingsFrozen {
                                     headingObservation = try await keeping.observe(data, recollect: true)
                                     headings = keeping
                                 }
@@ -736,8 +747,11 @@ public final class WebPaginator: NSObject {
                                 candidates[keeping.planner.forced] = .init(
                                     references: map.references, scores: map.examScores, locations: locations,
                                     pages: map.pages)
+                                // Another heading print must leave time for it, one more measurement of the
+                                // references after going back, and the final print.
                                 let last = pass == passes - 1 && passes > 2
-                                let decision = try await keeping.decide(after: observation, mayPrint: !last)
+                                let decision = try await keeping.decide(
+                                    after: observation, mayPrint: !last && remaining() > passTime * 3)
                                 headings = keeping
                                 switch decision {
                                 case .print?:
@@ -756,8 +770,16 @@ public final class WebPaginator: NSObject {
                                             candidate.references, physicalPages: candidate.locations,
                                             examScores: candidate.scores), in: webView,
                                         timeout: min(timeout, remaining()))
-                                    guard layout != nil else { throw PaginationError.printFailed }
-                                    break measuring
+                                    guard let layout else { throw PaginationError.printFailed }
+                                    if layout == "stable" { break measuring }
+                                    // The values filled in can rewrap a line and move what they point to: measure the
+                                    // references once more with these breaks.
+                                    headingsFrozen = true
+                                    previous = candidate.references
+                                    previousScores = candidate.scores
+                                    previousLocations = candidate.locations
+                                    passes = max(passes, pass + 2)
+                                    continue measuring
                                 default: break
                                 }
                             }
@@ -833,7 +855,9 @@ public final class WebPaginator: NSObject {
             if incompleteReferences { result.issues.append(.unresolvedLaTeXPages) }
             if indexesFormulas {
                 result.diagramPass = try await formulaPass(document)
-            } else if collectsDiagrams {
+            } else if collectsDiagrams, headings?.domMatchesPrint != false {
+                // After a failed heading correction the DOM may hold other breaks than the pages returned, and its
+                // geometry would not be theirs.
                 // Keep the finished PDF untouched even if measurement fails or a theme styles the extra anchors.
                 do {
                     let token = UUID().uuidString

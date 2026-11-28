@@ -34,10 +34,12 @@ struct HeadingKeepPrintingTests {
     private let lines = 30...75
 
     private func render(
-        _ markdown: String, settings: RenderSettings, mode: HeadingKeepPasses.Mode = .correct
+        _ markdown: String, settings: RenderSettings, mode: HeadingKeepPasses.Mode = .correct,
+        configure: (WebPaginator) -> Void = { _ in }
     ) async throws -> (PDFDocument, WebPaginator) {
         let paginator = WebPaginator()
         paginator.headingKeepMode = mode
+        configure(paginator)
         let renderer = DocumentRenderer(paginateWithResult: { try await paginator.paginate($0) })
         let prepared = try await renderer.prepare(
             DocumentSource(data: Data(markdown.utf8), format: .markdown), settings: settings)
@@ -117,5 +119,109 @@ struct HeadingKeepPrintingTests {
         settings.finish.breaks.keepsHeadingsWithText = false
         let (_, paginator) = try await render(variants(30...31) { "## Heading HKH\($0)x" }, settings: settings)
         #expect(paginator.headingKeepReports.isEmpty)
+    }
+
+    @Test("補正の印刷が期限に達しても、組めた最初の版で返す", .timeLimit(.minutes(1)))
+    func failedCorrectionPrintKeepsTheFirstPrint() async throws {
+        let text = variants(lines) { "## Heading HKH\($0)x" }
+        let (detected, _) = try await render(text, settings: try settings(), mode: .detect)
+        let (document, paginator) = try await render(text, settings: try settings()) { paginator in
+            paginator.headingKeepFault = { step in
+                if step == .print { throw WebPaginator.PaginationError.timedOut }
+            }
+        }
+        let report = try #require(paginator.headingKeepReports.last)
+        try #require((report.initial?.separated ?? 0) > 0)
+        #expect(report.failed)
+        #expect(report.final == report.initial)
+        #expect(document.pageCount == detected.pageCount)
+        #expect(separated(in: document) == separated(in: detected))
+    }
+
+    @Test("前の版に戻すための改ページの書き換えが期限に達しても、組めた版で返す", .timeLimit(.minutes(1)))
+    func failedRestoreKeepsAPrintedVersion() async throws {
+        let text = variants(lines) { "## Heading HKH\($0)x" }
+        var applies = 0
+        let (document, paginator) = try await render(text, settings: try settings()) { paginator in
+            // Every added break looks as if it left most of a page empty, so the passes go back to the first print.
+            var limits = HeadingKeep.Limits()
+            limits.maximumPrecedingSpace = -1
+            paginator.headingKeepLimits = limits
+            paginator.headingKeepFault = { step in
+                guard step == .apply else { return }
+                applies += 1
+                if applies == 2 { throw WebPaginator.PaginationError.timedOut }
+            }
+        }
+        let report = try #require(paginator.headingKeepReports.last)
+        try #require((report.initial?.separated ?? 0) > 0)
+        #expect(report.failed)
+        #expect(report.breaks.isEmpty)
+        #expect(document.pageCount > 0)
+    }
+
+    @Test("設定で無視した改ページの印の後の本文も、見出しと一緒に置く本文として測る", .timeLimit(.minutes(1)))
+    func ignoredPageBreakMarkerIsNotABreak() async throws {
+        var settings = try settings()
+        settings.finish.breaks.ignoredSyntaxes = [.pagebreak]
+        let text = "## Heading\n\n<!-- pagebreak -->\n\nThe text that the heading introduces.\n"
+        let (_, paginator) = try await render(text, settings: settings, mode: .detect)
+        let initial = try #require(paginator.headingKeepReports.last?.initial)
+        #expect(initial.groups == 1)
+        #expect(initial.alone == 0)
+        #expect(initial.together == 1)
+    }
+
+    @Test("LaTeX で前の版に戻ったときも、本文中のページ参照と目次の番号は刷ったページと合う", .timeLimit(.minutes(1)))
+    func latexReturnKeepsReferencesTrue() async throws {
+        let themes = try PrintThemeLibrary.load()
+        // Plain sections of varied length (a page break would send the text to the LaTeX compositor); the first
+        // pattern that leaves a heading at the foot of a page is used.
+        for step in [7, 11, 13, 17] {
+            let body = (0..<36).map { n in
+                let sentence = "The measured value stays within the agreed band for this sample."
+                let text = Array(repeating: sentence, count: 1 + (n * step) % 9).joined(separator: " ")
+                return "\\section{Heading HKH\(n)x}\n\(text)\n"
+            }.joined(separator: "\n")
+            let tex = """
+                \\documentclass{article}
+                \\begin{document}
+                \\tableofcontents
+                See page \\pageref{sec:last} for the end.
+
+                \(body)
+                \\section{Last}\\label{sec:last}
+                Done.
+                \\end{document}
+                """
+            let source = DocumentSource(data: Data(tex.utf8), format: .latex)
+            let info = DocumentRenderer().latexClassInfo(for: source)
+            var settings = try settings()
+            settings.theme = try #require(themes.first { $0.id == PrintThemeLibrary.defaultLaTeXStyle(for: info) })
+            let paginator = WebPaginator()
+            // Every added break looks as if it left most of a page empty, so the passes go back to the first print.
+            var limits = HeadingKeep.Limits()
+            limits.maximumPrecedingSpace = -1
+            paginator.headingKeepLimits = limits
+            let renderer = DocumentRenderer(paginateWithResult: { try await paginator.paginate($0) })
+            let document = try await renderer.prepare(source, settings: settings.forReadingLaTeX(info))
+                .logicalDocument
+            let report = try #require(paginator.headingKeepReports.last)
+            guard (report.initial?.separated ?? 0) > 0 else { continue }
+            #expect(report.reused)
+            let texts = (0..<document.pageCount).map { document.page(at: $0)?.string ?? "" }
+            let last = try #require(texts.indices.last { $0 > 0 && texts[$0].contains("Last") })
+            let reference = try #require(texts.joined(separator: "\n").firstMatch(of: /See page (\d+)/))
+            #expect(Int(reference.1) == last + 1)
+            // The contents can run over more than one page, and only its lines end with a page number; a section's
+            // heading is its token's last occurrence.
+            for line in texts.joined(separator: "\n").split(separator: "\n") {
+                guard let entry = line.firstMatch(of: /Heading (HKH\d+x)\D*?(\d+)$/) else { continue }
+                let found = texts.indices.last { texts[$0].contains(String(entry.1)) }
+                #expect(found.map { $0 + 1 } == Int(entry.2))
+            }
+            return
+        }
+        Issue.record("No pattern left a heading at the foot of a page")
     }
 }

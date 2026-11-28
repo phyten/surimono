@@ -1,4 +1,5 @@
 import Foundation
+import PDFKit
 import Testing
 
 @testable import SurimonoRendering
@@ -44,5 +45,33 @@ struct PrintedTextAlignmentTests {
         let firstRepeat = landing(of: "repeatedterm", occurrence: 0, in: dom, result)
         // Placed at most on its own printed occurrence (index 9), never on the later one (index 43).
         #expect(firstRepeat == nil || firstRepeat == 9)
+    }
+
+    @Test("同じ語の見出しが隣のページにもあるときは、両方向が同じ出現に決めても見出しのページを決めない")
+    func repeatedHeadingHasNoCertainPage() throws {
+        let dom = Array(("opening" + "heading" + "uniquetext" + "heading" + "bodytwo" + "closing").utf16)
+        let first = Array(("opening" + "uniquetext" + "heading").utf16)
+        let second = Array(("bodytwo" + "heading" + "closing").utf16)
+        let alignment = try PrintedTextAlignment(
+            document: PDFDocument(), dom: dom, paper: first + second,
+            pages: first.map { _ in 0 } + second.map { _ in 1 }, offsets: (first + second).indices.map(Int32.init))
+        // The second heading's own page is the second; never the first page's occurrence.
+        let page = alignment.certainPage(of: 24..<31)
+        #expect(page == nil || page == 1)
+        // Text found once on the pages around it still has its page.
+        #expect(alignment.certainPage(of: 14..<24) == 0)
+    }
+
+    @Test("図の中の語のように本文から離れた所にある同じ語は、見出しのページを決める妨げにしない")
+    func distantCopyDoesNotBlock() throws {
+        let filler = String(repeating: "q", count: 12)
+        let dom = Array(("intro" + "term" + "definitiontext" + "outro" + "tail").utf16)
+        let first = Array(("intro" + "term" + "definitiontext").utf16)
+        // A diagram's label, printed but not in the DOM's text, far from any text near the term.
+        let second = Array((filler + "labelterm" + filler + "outro" + "tail").utf16)
+        let alignment = try PrintedTextAlignment(
+            document: PDFDocument(), dom: dom, paper: first + second,
+            pages: first.map { _ in 0 } + second.map { _ in 1 }, offsets: (first + second).indices.map(Int32.init))
+        #expect(alignment.certainPage(of: 5..<9) == 0)
     }
 }

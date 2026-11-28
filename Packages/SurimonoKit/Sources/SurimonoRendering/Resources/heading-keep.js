@@ -82,7 +82,11 @@ function follow(cursor, group, items) {
         if (over()) throw Error('budget');
         const style = getComputedStyle(cursor);
         if (style.display === 'none' || cursor.matches(skipped)) { cursor = afterSubtree(cursor); continue; }
-        if (forcedBreaks.has(style.breakBefore) || cursor.matches('.page-break,.latex-pagebreak')) return ['none'];
+        // A break counts as it is laid out: a page-break marker that the print settings switch off (break-after:
+        // auto) is no break, and the text after it still has to share the heading's page.
+        if (forcedBreaks.has(style.breakBefore) || (forcedBreaks.has(style.breakAfter) && !span(cursor, 1))) {
+            return ['none'];
+        }
         if (items.has(cursor) && !cursor.hasAttribute('data-surimono-keep')) {
             group.push(cursor);
             cursor = afterSubtree(cursor);

@@ -243,6 +243,15 @@ public enum HeadingKeep {
             return .print(next)
         }
 
+        /// Ends the corrections after a print or a step of them failed, on the best print that was read: a print
+        /// that was not read, or not made, is never chosen.
+        /// - Returns: The breaks of that print.
+        public mutating func abandon() -> Set<Int> {
+            if scores[forced] == nil { scores[forced] = .max }
+            if case .reuse(let breaks) = conclude(.unmeasured) { return breaks }
+            return forced
+        }
+
         /// End on the best print that was read: the last one unless an earlier one scored lower.
         private mutating func conclude(_ reason: Stop) -> Decision {
             stop = reason
