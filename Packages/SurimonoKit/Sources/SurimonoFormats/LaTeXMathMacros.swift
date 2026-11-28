@@ -9,6 +9,9 @@ final class ReaderMathBudget {
     var refused = false
     /// Why the formula was refused, for a conversion report.
     var reason: String?
+    /// The formula reached a definition neither math expansion nor the reader can apply. Only this formula is
+    /// affected; it is not the document's expansion limit.
+    var unreadableDefinition: String?
 
     func refuse(_ why: String) {
         if !refused { reason = why }
@@ -16,14 +19,14 @@ final class ReaderMathBudget {
     }
 
     func available(pending: ArraySlice<Character>, depth: Int) -> Int {
-        guard !refused, steps < PreviewMathExpansion.maximumSteps, depth < PreviewMathExpansion.maximumDepth
+        guard !refused, steps < MathExpansion.maximumSteps, depth < MathExpansion.maximumDepth
         else { return -1 }
-        var room = PreviewMathExpansion.maximumBytes
+        var room = MathExpansion.maximumBytes
         for character in pending {
             room -= character.utf8.count
             if room < 0 { return -1 }
         }
-        return min(room, PreviewMathExpansion.maximumWork - scheduled)
+        return min(room, MathExpansion.maximumWork - scheduled)
     }
 
     func reserve(bytes: Int, pending: ArraySlice<Character>, depth: Int) -> Bool {
@@ -68,9 +71,10 @@ extension LaTeXReader {
             document.hasExtendedMathDefinitions || (includingCounters && Self.mayUseMathCounter(latex))
                 || latex.contains("\\If")
                 || latex.contains("\\csname")
+                || (document.mathDefinitions.app.hasRejections && document.mathDefinitions.preamble(for: latex) == nil)
         else { return latex }
         // An unrelated xparse definition must not impose the expansion input limit on long native math.
-        if latex.utf8.count > PreviewMathExpansion.maximumBytes {
+        if latex.utf8.count > MathExpansion.maximumBytes {
             var lexer = Lexer(latex)
             while true {
                 let token = lexer.lex()
@@ -86,7 +90,7 @@ extension LaTeXReader {
                     var key = ""
                     var part = lexer.lex()
                     while !part.isEOF && part.text != "}" {
-                        guard part.text.utf8.count <= PreviewMathExpansion.maximumBytes - key.utf8.count else {
+                        guard part.text.utf8.count <= MathExpansion.maximumBytes - key.utf8.count else {
                             return nil
                         }
                         key += part.text
@@ -97,10 +101,10 @@ extension LaTeXReader {
             }
         }
         let budget = budget ?? ReaderMathBudget()
-        guard !budget.refused, latex.utf8.count <= PreviewMathExpansion.maximumBytes,
-            latex.utf8.count <= PreviewMathExpansion.maximumWork - budget.scheduled
+        guard !budget.refused, latex.utf8.count <= MathExpansion.maximumBytes,
+            latex.utf8.count <= MathExpansion.maximumWork - budget.scheduled
         else {
-            budget.refuse(latex.utf8.count > PreviewMathExpansion.maximumBytes ? "formula size" : "formula work")
+            budget.refuse(latex.utf8.count > MathExpansion.maximumBytes ? "formula size" : "formula work")
             document.stopMathExpansion(detail: budget.reason)
             return nil
         }
@@ -109,7 +113,9 @@ extension LaTeXReader {
         reader.mathBudget = budget
         let result = reader.readMathCommands(includingCounters: includingCounters)
         if reader.mathBudget?.refused == true {
-            document.stopMathExpansion(detail: reader.mathBudget?.reason)
+            if reader.mathBudget?.unreadableDefinition == nil {
+                document.stopMathExpansion(detail: reader.mathBudget?.reason)
+            }
             return nil
         }
         return result
@@ -123,7 +129,7 @@ extension LaTeXReader {
         func append(_ piece: String) {
             guard let first = piece.first else { return }
             let space = endsInWord && first.isASCII && first.isLetter
-            guard piece.utf8.count + (space ? 1 : 0) <= PreviewMathExpansion.maximumBytes - result.utf8.count else {
+            guard piece.utf8.count + (space ? 1 : 0) <= MathExpansion.maximumBytes - result.utf8.count else {
                 mathBudget?.refuse("output size")
                 return
             }
@@ -137,7 +143,10 @@ extension LaTeXReader {
         /// An ordinary wrapper can call an xparse macro indirectly. Cache finished searches and skip cyclic edges.
         func needsReader(_ name: String) -> Bool {
             if document.mathDefinitions.app.isRejected("\\" + name) {
-                mathBudget?.refuse("rejected definition \\" + name)
+                // Math expansion could not read this definition; the reader applies its own copy, if it has one.
+                if document.macros[name] != nil { return true }
+                mathBudget?.unreadableDefinition = "\\" + name
+                mathBudget?.refuse("unreadable definition \\" + name)
                 return false
             }
             if isMathCounter(name) { return includingCounters }
@@ -149,8 +158,8 @@ extension LaTeXReader {
                 visiting.insert(name).inserted
             else { return false }
             defer { visiting.remove(name) }
-            guard visiting.count <= PreviewMathExpansion.maximumDepth, StackSpace.hasRoom,
-                macro.body.utf8.count <= PreviewMathExpansion.maximumWork - (mathBudget?.inspected ?? 0)
+            guard visiting.count <= MathExpansion.maximumDepth, StackSpace.hasRoom,
+                macro.body.utf8.count <= MathExpansion.maximumWork - (mathBudget?.inspected ?? 0)
             else {
                 mathBudget?.refuse("dependency search")
                 return false
@@ -203,7 +212,8 @@ extension LaTeXReader {
                 let after = index
                 if let key = argument(), let environment = document.environments[key] {
                     guard !document.mathDefinitions.app.isRejected("environment:" + key) else {
-                        mathBudget?.refuse("rejected environment " + key)
+                        mathBudget?.unreadableDefinition = key
+                        mathBudget?.refuse("unreadable environment " + key)
                         return nil
                     }
                     append(String(characters[start..<before]))
@@ -212,7 +222,7 @@ extension LaTeXReader {
                     start = index
                     guard let begin else { return nil }
                     let joinedBytes = begin.utf8.count + body.utf8.count + environment.end.utf8.count
-                    guard joinedBytes <= PreviewMathExpansion.maximumBytes - 2 else {
+                    guard joinedBytes <= MathExpansion.maximumBytes - 2 else {
                         mathBudget?.refuse("environment size")
                         return nil
                     }

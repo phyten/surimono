@@ -1812,7 +1812,11 @@ final class LaTeXReader {
         -> String
     {
         // amsthm's `\qedhere` only moves the end-of-proof box, which SwaTex does not know.
+        let budget = budget ?? ReaderMathBudget()
         guard let resolved = expanded ? latex : expandMathCommands(latex, budget: budget) else {
+            if let name = budget.unreadableDefinition {
+                document.recordFailedFormula(source, failure: .definitionRefused(command: name))
+            }
             return MathRenderer.fallback(source, display: display)
         }
         let (clean, labels) = Self.removingLabels(resolved)
@@ -2012,7 +2016,7 @@ final class LaTeXReader {
                     anchors += mathAnchor(generatedLabels, tag: Self.explicitTag(frozen))
                 }
                 totalBytes += frozen.utf8.count
-                if budget.steps > 0, totalBytes > PreviewMathExpansion.maximumBytes {
+                if budget.steps > 0, totalBytes > MathExpansion.maximumBytes {
                     document.stopMathExpansion(detail: "resolved size")
                     fallback()
                     return

@@ -292,18 +292,25 @@ extension LaTeXDocument {
             // The counters and link targets already exist. Row numbers normally live inside the SVG.
             return MathRenderer.fallback(source, display: display) + numbers.compactMap { $0 }.joined(separator: " ")
         }
+        recordFailedFormula(
+            source,
+            failure: macros.map { MathRenderer.failure(latex, display: display, macros: $0) }
+                ?? .definitionRefused(command: mathDefinitions.unreadableDefinition(for: latex)))
+        return MathRenderer.fallback(source, display: display)
+    }
+}
+
+extension LaTeXDocument {
+    /// One print-check issue per distinct formula source.
+    func recordFailedFormula(_ source: String, failure: @autoclosure () -> LaTeXFormulaFailure) {
         let issue =
             (isJapanese ? LaTeXConverter.japaneseFormulaIssuePrefix : LaTeXConverter.formulaIssuePrefix)
             + String(source.prefix(100))
         if !seenFormulaIssues.contains(issue), reserveExpansion(characters: issue.utf8.count) {
             seenFormulaIssues.insert(issue)
             failedFormulas.append(issue)
-            if explainsFormulas {
-                formulaFailures.append(
-                    macros.map { MathRenderer.failure(latex, display: display, macros: $0) } ?? .budget)
-            }
+            if explainsFormulas { formulaFailures.append(failure()) }
         }
-        return MathRenderer.fallback(source, display: display)
     }
 }
 
