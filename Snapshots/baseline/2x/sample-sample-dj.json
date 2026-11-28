@@ -12,13 +12,13 @@
     {
       "firstY" : 39.1,
       "height" : 841.9,
-      "lastY" : 737.7,
+      "lastY" : 743.8,
       "lineCount" : 22,
       "lines" : [
         {
           "height" : 34.9,
           "text" : "紙の実験 / Paper workshop",
-          "width" : 282.8,
+          "width" : 282.6,
           "x" : 42.5,
           "y" : 39.1
         },
@@ -27,153 +27,153 @@
           "text" : "準備 / Setup",
           "width" : 99.7,
           "x" : 42.5,
-          "y" : 75.3
+          "y" : 76.1
         },
         {
           "height" : 18.4,
           "text" : "Choose paper",
           "width" : 78.1,
           "x" : 78.3,
-          "y" : 106.5
+          "y" : 107.6
         },
         {
           "height" : 18.4,
           "text" : "余白を確認",
-          "width" : 56.1,
+          "width" : 56,
           "x" : 78.3,
-          "y" : 125.7
+          "y" : 127.3
         },
         {
           "height" : 19.4,
           "text" : "Sheet",
           "width" : 34.7,
           "x" : 42.5,
-          "y" : 152.4
+          "y" : 154.7
         },
         {
           "height" : 18.4,
           "text" : "One piece of paper.",
-          "width" : 109.1,
+          "width" : 109,
           "x" : 59.3,
-          "y" : 179.8
+          "y" : 182.1
         },
         {
           "height" : 18.4,
           "text" : "用紙 / Paper sizes",
-          "width" : 98.4,
+          "width" : 98.3,
           "x" : 42.5,
-          "y" : 207
+          "y" : 209.7
         },
         {
           "height" : 19.4,
           "text" : "紙 Sheets",
-          "width" : 86.4,
+          "width" : 86.3,
           "x" : 48.5,
-          "y" : 229.3
+          "y" : 232.4
         },
         {
           "height" : 18.4,
           "text" : "A4 2",
-          "width" : 86.4,
+          "width" : 86.3,
           "x" : 48.5,
-          "y" : 254.7
+          "y" : 258.2
         },
         {
           "height" : 19.4,
-          "text" : "Warning",
-          "width" : 50.4,
+          "text" : "警告",
+          "width" : 22.4,
           "x" : 75,
-          "y" : 288.1
+          "y" : 291.6
         },
         {
-          "height" : 20.8,
+          "height" : 20.4,
           "text" : "余白は x2 に合わせます。1",
-          "width" : 136.6,
+          "width" : 136.5,
           "x" : 52,
-          "y" : 312.3
+          "y" : 317
         },
         {
-          "height" : 14.5,
+          "height" : 14.3,
           "text" : "A= w × h",
           "width" : 57,
-          "x" : 269.2,
-          "y" : 354.8
+          "x" : 269.1,
+          "y" : 359.6
         },
         {
-          "height" : 13.1,
+          "height" : 13,
           "text" : "let sheets = 2",
           "width" : 94.5,
           "x" : 42.5,
-          "y" : 383.4
+          "y" : 388.1
         },
         {
           "height" : 21,
           "text" : "Paper",
           "width" : 37.2,
-          "x" : 202.5,
-          "y" : 421.2
+          "x" : 202.1,
+          "y" : 425.9
         },
         {
           "height" : 21,
           "text" : "Print",
           "width" : 30,
-          "x" : 359.9,
-          "y" : 421.2
+          "x" : 359.4,
+          "y" : 425.9
         },
         {
-          "height" : 15,
+          "height" : 14.9,
           "text" : "paper",
           "width" : 38.2,
-          "x" : 278.6,
-          "y" : 478.8
+          "x" : 278.5,
+          "y" : 483.4
         },
         {
-          "height" : 15,
+          "height" : 14.9,
           "text" : "print",
           "width" : 29.1,
-          "x" : 283.2,
-          "y" : 555.7
+          "x" : 283.1,
+          "y" : 560.2
         },
         {
           "height" : 18.5,
           "text" : "Paper Printer",
           "width" : 87.9,
-          "x" : 256.4,
-          "y" : 599.5
+          "x" : 256.3,
+          "y" : 604
         },
         {
           "height" : 18.5,
           "text" : "Paper Printer",
           "width" : 87.9,
-          "x" : 256.4,
-          "y" : 648.3
+          "x" : 256.3,
+          "y" : 652.9
         },
         {
           "height" : 18.4,
           "text" : "“Ready” ‒ 準備 / Setup",
           "width" : 124.2,
           "x" : 42.5,
-          "y" : 683.6
+          "y" : 688.9
         },
         {
           "height" : 19.4,
           "text" : "Proof",
           "width" : 33.9,
           "x" : 42.5,
-          "y" : 710.3
+          "y" : 716.4
         },
         {
           "height" : 18.4,
           "text" : "Paper proof",
           "width" : 67,
           "x" : 42.5,
-          "y" : 737.7
+          "y" : 743.8
         }
       ],
-      "textHeight" : 716.9,
+      "textHeight" : 723,
       "textLeft" : 42.5,
       "textTop" : 39.1,
-      "textWidth" : 347.4,
+      "textWidth" : 346.9,
       "width" : 595.3
     },
     {
@@ -185,17 +185,17 @@
         {
           "height" : 16.5,
           "text" : "1. Check the margin before printing.",
-          "width" : 184.8,
-          "x" : 43.7,
+          "width" : 182.3,
+          "x" : 46.1,
           "y" : 53
         }
       ],
       "textHeight" : 16.5,
-      "textLeft" : 43.7,
+      "textLeft" : 46.1,
       "textTop" : 53,
-      "textWidth" : 184.8,
+      "textWidth" : 182.3,
       "width" : 595.3
     }
   ],
-  "textSHA256" : "8a2c2838272fd691f642f634965bacad967dff398da42171ee39796832463311"
+  "textSHA256" : "10902322fbbf97807bf0dbb3a1580f4cd55143b8d5361b5599fb6cc3ec0ce9c9"
 }

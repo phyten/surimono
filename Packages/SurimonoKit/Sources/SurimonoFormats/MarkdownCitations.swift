@@ -20,6 +20,8 @@ final class MarkdownCitations {
     private var tocHeadings: [MarkdownExtensions.HeadingAnchor] = []
     private let nonce = UUID().uuidString
     var referencesMarker: String { "<!--\(nonce)-->" }
+    /// Where the text ends and the generated notes begin; the references go here without a `#refs` division.
+    var textEndMarker: String { "<!--\(nonce)-end-->" }
     var issues: [String] { document.readingIssues }
     var unreadFiles: [UnreadFile] { document.readingUnreadFiles }
 
@@ -142,6 +144,7 @@ final class MarkdownCitations {
             html: body.replacingOccurrences(of: nonce, with: ""), declared: metadata.language, fallback: "en")
         let heading =
             metadata.referenceSectionTitle ?? (DocumentLanguage.primary(language.code) == "ja" ? "参考文献" : "References")
+        document.bibDatabase.joinsWideNames = DocumentLanguage.primary(language.code) == "ja"
         let bibliography = document.bibDatabase.render(in: document, heading: heading)
         // Repeating a long BibTeX author in a short source should not multiply its size without bound.
         var authorBudget = 2_000_000
@@ -163,7 +166,13 @@ final class MarkdownCitations {
         }
         if let place = html.range(of: referencesMarker) {
             html.replaceSubrange(place, with: bibliography)
-            return html.replacingOccurrences(of: referencesMarker, with: "")
+            return html.replacingOccurrences(of: referencesMarker, with: "").replacingOccurrences(
+                of: textEndMarker, with: "")
+        }
+        // Without a `#refs` division the references end the text, and the notes follow them, as in Pandoc.
+        if let end = html.range(of: textEndMarker) {
+            html.replaceSubrange(end, with: bibliography)
+            return html
         }
         return html + bibliography
     }

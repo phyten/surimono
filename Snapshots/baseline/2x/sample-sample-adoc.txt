@@ -1,7 +1,7 @@
 紙の実験 / Paper workshop
 Print Team, Sample Editor
 1.0, 2026-10-01, 校正
-Table of Contents
+目次
 1. 準備 / Setup
 2. 図と数式 / Figures
 1. 準備 / Setup
@@ -34,17 +34,17 @@ Margin
 表 Front
 裏 Back
 紙にして確かめる。
+̶ 編集部
+印刷ノート
 表と裏
 折って一冊
+̶ Paper Team
 補足
 小さなサイドバー。
 Example 1. 用例
 本文の例。
 Open block.
 Literal <text>
-̶ 編集部
-印刷ノート
-̶ Paper Team
 2. 図と数式 / Figures
 準備 / Setup と 準備。 Reference.
 A B

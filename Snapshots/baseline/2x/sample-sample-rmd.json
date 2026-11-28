@@ -9,7 +9,7 @@
     {
       "firstY" : 39.1,
       "height" : 841.9,
-      "lastY" : 336.8,
+      "lastY" : 332,
       "lineCount" : 10,
       "lines" : [
         {
@@ -80,10 +80,10 @@
           "text" : "summary(widths)",
           "width" : 101.2,
           "x" : 42.5,
-          "y" : 336.8
+          "y" : 332
         }
       ],
-      "textHeight" : 310.7,
+      "textHeight" : 305.9,
       "textLeft" : 42.5,
       "textTop" : 39.1,
       "textWidth" : 371.4,

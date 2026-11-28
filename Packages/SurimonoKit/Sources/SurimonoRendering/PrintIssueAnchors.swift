@@ -105,6 +105,13 @@ enum PrintIssueAnchors {
             const key = locationKey('mermaid', detail);
             if (visible(el)) add(el, 'mermaid', detail, key, el.matches('.mermaid-unsupported') ? 'figure' : null);
           }
+          // Every diagram takes its place in the count, reduced or not, so a key keeps naming the same diagram
+          // when another one crosses the threshold on different paper.
+          for (const el of document.querySelectorAll('.graphviz-block,.plantuml-block')) {
+            const key = locationKey('shrunkDiagram', el.textContent || '');
+            const detail = el.dataset.diagramScale;
+            if (detail && visible(el)) add(el, 'shrunkDiagram', detail, key, 'figure');
+          }
           for (const el of document.querySelectorAll('.latex-unsupported')) {
             const picture = el.matches('body.format-latex [data-latex-picture]');
             const detail = (picture && el.dataset.issue) || el.textContent || '';

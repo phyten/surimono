@@ -14,8 +14,8 @@
     {
       "firstY" : 39.1,
       "height" : 841.9,
-      "lastY" : 727.7,
-      "lineCount" : 32,
+      "lastY" : 745.8,
+      "lineCount" : 33,
       "lines" : [
         {
           "height" : 34.9,
@@ -53,196 +53,203 @@
           "y" : 163.4
         },
         {
+          "height" : 16.5,
+          "text" : "Book.swift",
+          "width" : 51.8,
+          "x" : 42.5,
+          "y" : 188.7
+        },
+        {
           "height" : 13,
           "text" : "struct Book {",
           "width" : 87.7,
           "x" : 42.5,
-          "y" : 195.5
+          "y" : 213.5
         },
         {
           "height" : 13,
           "text" : "let title: String",
           "width" : 114.7,
           "x" : 69.5,
-          "y" : 215.1
+          "y" : 233.1
         },
         {
           "height" : 13,
           "text" : "var available = true",
           "width" : 135,
           "x" : 69.5,
-          "y" : 234.7
+          "y" : 252.7
         },
         {
           "height" : 13,
           "text" : "}",
           "width" : 6.7,
           "x" : 42.5,
-          "y" : 254.3
+          "y" : 272.4
         },
         {
           "height" : 18.4,
           "text" : "// 印刷時にもコメントを読みやすく",
-          "width" : 190.6,
+          "width" : 188.4,
           "x" : 42.5,
-          "y" : 270.2
+          "y" : 288.2
         },
         {
           "height" : 18.4,
           "text" : "let book = Book(title: \"星の散歩道\")",
           "width" : 231.5,
           "x" : 42.5,
-          "y" : 289.8
+          "y" : 307.8
         },
         {
           "height" : 13,
           "text" : "print(book.title)",
           "width" : 114.7,
           "x" : 42.5,
-          "y" : 313.2
+          "y" : 331.2
         },
         {
           "height" : 22.3,
           "text" : "JavaScript",
           "width" : 73.8,
           "x" : 42.5,
-          "y" : 341.9
+          "y" : 359.9
         },
         {
           "height" : 18.4,
           "text" : "const books = [\"月の庭\"",
           "width" : 148.3,
           "x" : 42.5,
-          "y" : 370.3
+          "y" : 388.3
         },
         {
           "height" : 13,
           "text" : ",",
           "width" : 6.7,
           "x" : 190.9,
-          "y" : 374
+          "y" : 392.1
         },
         {
           "height" : 13,
           "text" : "function label(title) {",
           "width" : 155.2,
           "x" : 42.5,
-          "y" : 393.7
+          "y" : 411.7
         },
         {
           "height" : 18.4,
           "text" : "return `蔵書: ${title}`;",
           "width" : 157.4,
           "x" : 56,
-          "y" : 409.5
+          "y" : 427.5
         },
         {
           "height" : 18.4,
           "text" : "\"星の散歩道\"];",
           "width" : 83,
           "x" : 204.4,
-          "y" : 370.3
+          "y" : 388.3
         },
         {
           "height" : 13,
           "text" : "}",
           "width" : 6.7,
           "x" : 42.5,
-          "y" : 432.9
+          "y" : 450.9
         },
         {
           "height" : 13,
           "text" : "console.log(books.map(label));",
           "width" : 202.5,
           "x" : 42.5,
-          "y" : 452.5
+          "y" : 470.5
         },
         {
           "height" : 22.3,
           "text" : "Python",
           "width" : 48.8,
           "x" : 42.5,
-          "y" : 481.2
+          "y" : 499.2
         },
         {
           "height" : 13,
           "text" : "@cache",
           "width" : 40.5,
           "x" : 42.5,
-          "y" : 513.8
+          "y" : 531.4
         },
         {
           "height" : 13,
           "text" : "def total(pages):",
           "width" : 114.7,
           "x" : 42.5,
-          "y" : 533.4
+          "y" : 551
         },
         {
           "height" : 18.4,
           "text" : "\"\"\"ページ数を合計する。\"\"\"",
           "width" : 152.2,
           "x" : 69.5,
-          "y" : 549.2
+          "y" : 566.8
         },
         {
           "height" : 13,
           "text" : "return sum(pages)",
           "width" : 114.7,
           "x" : 69.5,
-          "y" : 572.6
+          "y" : 590.2
         },
         {
           "height" : 13,
           "text" : "print(total((120, 96, 144)))",
           "width" : 189,
           "x" : 42.5,
-          "y" : 592.2
+          "y" : 609.8
         },
         {
           "height" : 22.3,
           "text" : "シェル",
           "width" : 38.7,
           "x" : 42.5,
-          "y" : 620.9
+          "y" : 638.9
         },
         {
           "height" : 13,
           "text" : "#!/bin/bash",
           "width" : 74.2,
           "x" : 42.5,
-          "y" : 653.1
+          "y" : 671.1
         },
         {
           "height" : 13,
           "text" : "for book in \"$HOME/books\"/*.md; do",
           "width" : 229.4,
           "x" : 42.5,
-          "y" : 672.7
+          "y" : 690.7
         },
         {
           "height" : 18.4,
           "text" : "echo \"印刷候補: $book\"",
           "width" : 139.3,
           "x" : 56,
-          "y" : 688.5
+          "y" : 706.5
         },
         {
           "height" : 13,
           "text" : "done",
           "width" : 27,
           "x" : 42.5,
-          "y" : 711.9
+          "y" : 729.9
         },
         {
           "height" : 18.4,
           "text" : "# ファイルは変更しない",
-          "width" : 127,
+          "width" : 125,
           "x" : 42.5,
-          "y" : 727.7
+          "y" : 745.8
         }
       ],
-      "textHeight" : 707,
+      "textHeight" : 725,
       "textLeft" : 42.5,
       "textTop" : 39.1,
       "textWidth" : 492.1,
@@ -313,7 +320,7 @@
         {
           "height" : 18.4,
           "text" : "open: yes # 架空の開室情報",
-          "width" : 161.8,
+          "width" : 159.4,
           "x" : 42.5,
           "y" : 208.1
         },
@@ -424,8 +431,8 @@
         },
         {
           "height" : 19.4,
-          "text" : "Note",
-          "width" : 28.7,
+          "text" : "メモ",
+          "width" : 22.1,
           "x" : 75,
           "y" : 597.9
         },
@@ -619,8 +626,8 @@
         },
         {
           "height" : 19.4,
-          "text" : "Note",
-          "width" : 28.7,
+          "text" : "メモ",
+          "width" : 22.1,
           "x" : 75,
           "y" : 672.7
         },
@@ -1232,8 +1239,8 @@
       "lines" : [
         {
           "height" : 16.5,
-          "text" : "1. 入れ替えの日は、入口に案内を貼ります。 二行目からは字下げで続けます。",
-          "width" : 356.9,
+          "text" : "1. 入れ替えの日は、入口に案内を貼ります。二行目からは字下げで続けます。",
+          "width" : 353.5,
           "x" : 46.1,
           "y" : 53
         },
@@ -1248,9 +1255,9 @@
       "textHeight" : 36.2,
       "textLeft" : 46.1,
       "textTop" : 53,
-      "textWidth" : 356.9,
+      "textWidth" : 353.5,
       "width" : 595.3
     }
   ],
-  "textSHA256" : "2a343e7772e45a8eea2245e27b51ecf5d007256e2b2a5e63e5ce8474d34595ef"
+  "textSHA256" : "75b08c9fc30ff536232506692a2704ece8ee0faf137911e0ca809120bf24ae76"
 }
