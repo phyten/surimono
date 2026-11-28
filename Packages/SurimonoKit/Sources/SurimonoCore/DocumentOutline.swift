@@ -77,10 +77,15 @@ extension DocumentOutline {
         /// The whole text has done all it may.
         var isExhausted: Bool { done >= limit }
 
-        /// Counts `amount` and tells whether the search may go on.
+        /// Counts `amount` and tells whether the search may go on. An amount past the search's stop counts only up
+        /// to it, so one long comparison cannot use up the work of the searches after it.
         mutating func take(_ amount: Int = 1) -> Bool {
+            guard amount < stop - done else {
+                done = max(done, stop)
+                return false
+            }
             done += amount
-            return done < stop
+            return true
         }
 
         /// Lets the search that follows do at most up to `end` in all, and returns what to give `widen(to:)` after it.

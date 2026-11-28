@@ -622,6 +622,28 @@ struct DocumentOutlineTests {
         #expect(DocumentOutline.pages(of: [easy], inPageTexts: pages, contentsEntries: [hardPrinted]) == [1])
     }
 
+    @Test("長い固定の文字を一度に比べる見出しや目次の後でも、軽い見出しは自分の取り分で探す")
+    func longPieceLeavesWorkForOthers() {
+        let longPrinted = "Head " + formula("x") + String(repeating: "a", count: 600_000)
+        let long = DocumentHeading(level: 2, text: "Head x", printed: longPrinted)
+        let easy = DocumentHeading(level: 2, text: "Safe x", printed: "Safe " + formula("x"))
+        let pages = ["Head x\nBody", "Safe x\nBody"]
+        #expect(DocumentOutline.pages(of: [long, easy], inPageTexts: pages) == [nil, 1])
+        #expect(DocumentOutline.pages(of: [easy], inPageTexts: pages, contentsEntries: [longPrinted]) == [1])
+    }
+
+    @Test("先頭の項目が式だけの原文の目次でも、後の項目の行は見出しの照合から外す")
+    func contentsStartingWithLetterFormula() {
+        let headings = [
+            DocumentHeading(level: 2, text: "α", printed: formula("\\alpha")), DocumentHeading(level: 2, text: "Next"),
+        ]
+        let pages = ["α\nNext", "α\nBody", "Next\nBody"]
+        // A heading of a formula alone is not looked for, so the table's line of the formula is not either.
+        #expect(
+            DocumentOutline.pages(of: headings, inPageTexts: pages, contentsEntries: [formula("\\alpha"), "Next"])
+                == [nil, 2])
+    }
+
     @Test("記号だけの式の目次の後にある目次も、見出しの照合から外す")
     func contentsAfterSymbolOnlyContents() {
         let headings = [DocumentHeading(level: 2, text: "Next")]
