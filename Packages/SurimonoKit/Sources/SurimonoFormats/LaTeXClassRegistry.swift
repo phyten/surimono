@@ -139,6 +139,7 @@ enum LaTeXClassRegistry {
             builder.journal(nil, commands: Commands.astronomy)
             // AASTeX always loads natbib; MNRAS does with its usenatbib option.
             builder.body.loadsNatbib = family == .aastex || builder.options.contains("usenatbib")
+            if family == .aastex { builder.titleBlock.printsAtAbstract = true }
         case .springerNature, .elsevierCAS:
             builder.journal(nil, commands: Commands.springerNature)
             builder.titleBlock.usesAffiliationLabels = true

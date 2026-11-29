@@ -145,7 +145,14 @@ extension LaTeXReader {
         if peek() == "=" { index += 1 }
         skipSpaces()
         if peek() == "\\" {
-            let source = String(controlToken().dropFirst())
+            var source = String(controlToken().dropFirst())
+            // Under `\makeatletter`, `\g@addto@macro` is one name; the reader's control words stop at `@`.
+            if source.last?.isLetter == true, peek() == "@" {
+                while let character = peek(), character.isASCII, character.isLetter || character == "@" {
+                    source.append(character)
+                    index += 1
+                }
+            }
             if let macro = document.macros[source] {
                 document.macros[name] = macro
             } else if isDefinedCommand(source) {

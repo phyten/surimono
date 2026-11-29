@@ -72,6 +72,9 @@ enum Worker {
         record.page.imagesMissing = counts.imagesMissing
         record.page.imagesEPS = counts.imagesEPS
         record.page.citationsMissing = counts.citationsMissing
+        let missing = PageCounts.missingContent(source: text, body: fragment.body)
+        record.page.titleMissing = missing.title
+        record.page.tablesMissing = missing.tables
         record.diagnostics = report.diagnostics.map {
             DocumentRecord.Diagnostic(
                 kind: $0.kind.rawValue, name: $0.name, detail: $0.detail, cause: $0.formula?.code,

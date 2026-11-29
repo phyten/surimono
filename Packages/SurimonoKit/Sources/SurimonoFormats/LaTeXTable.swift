@@ -12,6 +12,10 @@ struct LaTeXTable {
         var paragraph: Character?
         var width: String?
         var bold = false
+        /// `@{…}` and `!{…}` material printed before the column, when it opens the specification.
+        var before = ""
+        /// Material between this column and the next, printed at the end of this column's cells.
+        var after = ""
     }
 
     private struct Decoration {
@@ -85,6 +89,8 @@ struct LaTeXTable {
     var arrayStretch: Double?
     var extraRowHeight: String?
     var japaneseSize: String?
+    /// A size declared before the table in its group (`\footnotesize` in a float), as a CSS font size.
+    var textSize: String?
     var japaneseMetrics: LaTeXLabelMetrics?
 
     private func trackWidth(_ css: String) -> String {
@@ -162,7 +168,7 @@ struct LaTeXTable {
                 if format.ruleLeft && column == 0 { style.append("border-left: \(verticalRule)") }
                 let last = column + cell.columns - 1
                 let lastFormat = last < columns.count ? columns[last] : Column()
-                if lastFormat.noTrailingSpace { style.append("padding-inline-end: 0") }
+                if (cell.columns == 1 ? format : lastFormat).noTrailingSpace { style.append("padding-inline-end: 0") }
                 if lastFormat.ruleRight || (last + 1 < columns.count && columns[last + 1].ruleLeft) {
                     style.append("border-right: \(verticalRule)")
                 }
@@ -193,6 +199,12 @@ struct LaTeXTable {
                     pendingRowspans[column] = cell.rows - 1
                 }
                 var contents = cell.isPlainText ? HTML.escape(cell.content) : inline(cell.content)
+                // A spanning cell replaces the material of the columns it covers with its own specification's.
+                let material = cell.columnFormat ?? (cell.columns == 1 ? format : nil)
+                let opening = material?.before ?? (column < columns.count ? columns[column].before : "")
+                let closing = material?.after ?? lastFormat.after
+                if !opening.isEmpty { contents = inline(opening) + contents }
+                if !closing.isEmpty { contents += inline(closing) }
                 if japanesePunctuation, let last = contents.last, "）」』】〉》".contains(last) {
                     // A closing bracket at the end of a TeX cell has no trailing half-em glue.
                     contents = String(contents.dropLast()) + "<span class=\"latex-jfm-close\">\(last)</span>"
@@ -234,6 +246,7 @@ struct LaTeXTable {
         let cssClass = isLongtable ? "latex-tabular latex-longtable" : "latex-tabular"
         let spacingCSS = LaTeXPageSettings.cssVariables(spacing)
         var strut = spacingCSS.isEmpty ? [] : [spacingCSS]
+        if japaneseSize == nil, let textSize { strut.append("font-size: \(textSize)") }
         if let japaneseSize, let pitch = japaneseMetrics?.baseline(for: japaneseSize) {
             strut += [
                 "font-size: var(--latex-size-\(japaneseSize))",
@@ -294,7 +307,9 @@ struct LaTeXTable {
     ) -> [Column] {
         var columns: [Column] = []
         var ruleBefore = false
+        var spec = spec
         var suppressLeadingSpace = false
+        var pendingBefore = ""
         var decoration = Decoration()
         var index = 0
         func group() -> String {
@@ -319,22 +334,21 @@ struct LaTeXTable {
         while index < spec.count {
             let character = spec[index]
             index += 1
-            if let alias = aliases[character] {
-                // Bound both deep aliases and wide trees of aliases which produce no columns.
-                let cost = alias.utf8.count + 1
-                guard budget > 0, depth < maximumDepth, cost <= aliasBudget else { continue }
-                aliasBudget -= cost
-                var added = Self.columns(
-                    Array(alias), budget: &budget, aliases: aliases, aliasBudget: &aliasBudget, depth: depth + 1)
-                if !added.isEmpty {
-                    if suppressLeadingSpace { added[0].noLeadingSpace = true }
-                    suppressLeadingSpace = false
-                    decoration.apply(to: &added[0])
-                    if ruleBefore { added[0].ruleLeft = true }
-                    ruleBefore = false
-                    decoration = Decoration()
-                    columns += added
+            if var alias = aliases[character] {
+                // `\newcolumntype{P}[1]{…#1…}` takes its arguments from the groups after the letter.
+                if let count = Self.parameterCount(alias) {
+                    for number in 1...count {
+                        let value = group()
+                        alias = alias.replacingOccurrences(of: "#\(number)", with: value)
+                    }
                 }
+                // As array.sty, the type is replaced by its specification in place, so rules and material it
+                // holds join the columns around it. The budget bounds both deep and self-referring types.
+                let cost = alias.utf8.count + 1
+                guard budget > 0, cost <= aliasBudget else { continue }
+                aliasBudget -= cost
+                spec = Array(alias) + spec[index...]
+                index = 0
                 continue
             }
             switch character {
@@ -353,12 +367,26 @@ struct LaTeXTable {
                     case "p", "m", "b", "X": "justify"
                     default: "start"
                     }
+                if character == "S", index < spec.count, spec[index] == "[" {
+                    // siunitx's options describe the numbers, not further columns.
+                    var depth = 0
+                    while index < spec.count {
+                        let next = spec[index]
+                        index += 1
+                        if next == "{" { depth += 1 } else if next == "}" { depth -= 1 }
+                        if next == "]", depth <= 0 { break }
+                    }
+                }
                 if "pmbX".contains(character) { column.paragraph = character }
                 if "pmb".contains(character) { column.width = LaTeXSymbols.printLength(group()) }
                 decoration.apply(to: &column)
                 decoration = Decoration()
                 column.noLeadingSpace = suppressLeadingSpace
                 suppressLeadingSpace = false
+                if columns.isEmpty {
+                    column.before = pendingBefore
+                    pendingBefore = ""
+                }
                 column.ruleLeft = ruleBefore
                 ruleBefore = false
                 guard budget > 0 else { break }
@@ -371,10 +399,26 @@ struct LaTeXTable {
                 after.read(group())
                 if !columns.isEmpty { after.apply(to: &columns[columns.count - 1]) }
             case "@", "!":
-                let material = group()
-                if character == "@", material.isEmpty {
+                // `@` replaces the space between the columns with its material; `!` adds it in the middle.
+                let source = group()
+                if character == "!", source.range(of: #"^\s*\\vrule\b"#, options: .regularExpression) != nil {
+                    // A drawn rule between the columns, as `|` draws it.
+                    if columns.isEmpty || ruleBefore {
+                        ruleBefore = true
+                    } else {
+                        columns[columns.count - 1].ruleRight = true
+                    }
+                    continue
+                }
+                let material = Self.printedMaterial(source)
+                if character == "@" {
                     suppressLeadingSpace = true
                     if !columns.isEmpty { columns[columns.count - 1].noTrailingSpace = true }
+                }
+                if columns.isEmpty {
+                    pendingBefore += material
+                } else {
+                    columns[columns.count - 1].after += material
                 }
             case "*":
                 let count = Int(group().trimmingCharacters(in: .whitespaces)) ?? 0
@@ -400,6 +444,24 @@ struct LaTeXTable {
         }
         if ruleBefore, !columns.isEmpty { columns[columns.count - 1].ruleRight = true }
         return columns
+    }
+
+    /// The highest `#n` a parameterized column type uses, which is how many groups each use takes.
+    private static func parameterCount(_ specification: String) -> Int? {
+        let characters = Array(specification)
+        var highest = 0
+        for index in characters.indices.dropLast() where characters[index] == "#" {
+            if let digit = characters[index + 1].wholeNumberValue, digit > 0 { highest = max(highest, digit) }
+        }
+        return highest > 0 ? highest : nil
+    }
+
+    /// The material that prints: `\extracolsep` only changes the stretch between later columns, and
+    /// `\ignorespaces` nothing that can be seen.
+    private static func printedMaterial(_ material: String) -> String {
+        let kept = material.replacingOccurrences(
+            of: #"\\extracolsep\s*\{(?:[^{}]|\{[^{}]*\})*\}|\\ignorespaces"#, with: "", options: .regularExpression)
+        return kept.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : kept
     }
 
     private func tableRows() -> ([Row], Bool, Bool) {

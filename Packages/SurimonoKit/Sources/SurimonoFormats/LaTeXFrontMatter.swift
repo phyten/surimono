@@ -485,6 +485,11 @@ extension LaTeXReader {
             makeTitle()
             appendBlock(other)
         case "abstract":
+            if document.classInfo.profile.titleBlock.printsAtAbstract, !inPreamble, !front.printed,
+                front.title != nil
+            {
+                makeTitle()
+            }
             let previous = front.readingAbstract
             front.readingAbstract = true
             let label = captionName("abstractname")

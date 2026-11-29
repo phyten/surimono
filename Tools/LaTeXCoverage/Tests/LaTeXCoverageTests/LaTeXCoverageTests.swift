@@ -129,6 +129,42 @@ struct LaTeXCoverageTests {
         #expect(record("t", notes: [.init(kind: "formula", name: "$x$")], outcome: .timeout).notes == 0)
     }
 
+    @Test("解けない引用は論文ごとに 1 件、出なかった表題は 1 件、出なかった表は 1 表ずつ注記に数える")
+    func missingContentNotes() {
+        var paper = record("p", notes: [])
+        paper.page.citationsMissing = 35
+        paper.page.titleMissing = true
+        paper.page.tablesMissing = 2
+        #expect(paper.noteKeys == ["cite:missing", "title:missing", "table:missing", "table:missing"])
+        // Runs written before these counts existed read as having none.
+        var old = record("o", notes: [])
+        old.page.titleMissing = nil
+        old.page.tablesMissing = nil
+        #expect(old.noteKeys.isEmpty)
+    }
+
+    @Test("原稿が表題を書いて紙面に表題がなければ欠け、原稿の表の数より紙面の表が少なければその差を欠けとする")
+    func missingContentCounts() {
+        let source = #"""
+            \documentclass{article}
+            % \title{Commented out}
+            \icmltitle{Shown}
+            \begin{document}
+            \begin{table}\begin{tabular}{ll}a&b\end{tabular}\end{table}
+            \begin{deluxetable}{cc}\end{deluxetable}
+            % \begin{tabular}{l}x\end{tabular}
+            \end{document}
+            """#
+        #expect(PageCounts.missingContent(source: source, body: "<p>x</p>") == (true, 2))
+        #expect(
+            PageCounts.missingContent(
+                source: source, body: #"<h1 class="latex-title latex-front-title">Shown</h1><table></table>"#)
+                == (false, 1))
+        #expect(
+            PageCounts.missingContent(source: #"\documentclass{article}\begin{document}x\end{document}"#, body: "")
+                == (false, 0))
+    }
+
     @Test("集計は時間切れの論文を分母に残し、注記ゼロや 3 件以内には数えない")
     func summary() {
         let formula = DocumentRecord.Diagnostic(kind: "formula", name: "$x$", cause: "bound-refused", command: #"\ell"#)

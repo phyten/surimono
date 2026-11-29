@@ -52,6 +52,14 @@ enum LaTeXCompatibility {
         "useunder": .init(groups: 3), "externaldocument": .init(groups: 1, leadingOption: true),
         "copyrightyear": .init(groups: 1),
         "acmYear": .init(groups: 1), "acmISBN": .init(groups: 1),
+        // acmart's rights and venue data, printed only in the ACM reference block Surimono does not set.
+        "settopmatter": .init(groups: 1), "setcopyright": .init(groups: 1), "acmDOI": .init(groups: 1),
+        "acmBooktitle": .init(groups: 1),
+        "acmConference": .init(groups: 3, leadingOption: true), "acmPrice": .init(groups: 1),
+        "acmSubmissionID": .init(groups: 1), "acmJournal": .init(groups: 1), "acmVolume": .init(groups: 1),
+        "acmNumber": .init(groups: 1), "acmArticle": .init(groups: 1), "acmMonth": .init(groups: 1),
+        // Messages to the terminal and the log.
+        "typeout": .init(groups: 1), "message": .init(groups: 1),
         "boldmath": .init(groups: 0), "unboldmath": .init(groups: 0), "doublespace": .init(groups: 0),
         "IEEEpubidadjcol": .init(groups: 0), "suppressfloats": .init(groups: 0, leadingOption: true),
     ]
@@ -78,6 +86,8 @@ enum LaTeXCompatibility {
     static let astronomyDefinitions = #"""
         \providecommand{\degr}{\ensuremath{^\circ}}\providecommand{\arcmin}{\ensuremath{^\prime}}
         \providecommand{\arcsec}{\ensuremath{^{\prime\prime}}}\providecommand{\sun}{\ensuremath{\odot}}
+        \providecommand{\tablenotemark}[1]{\ensuremath{^{\mathit{#1}}}}\providecommand{\colhead}[1]{#1}
+        \providecommand{\nodata}{\ldots}
         """#
 
     /// The journal abbreviations that AASTeX, MNRAS and A&A define for their bibliographies (`aas_macros`).
@@ -101,6 +111,8 @@ enum LaTeXCompatibility {
     /// Text that the macros print, as the classes and BibTeX styles that define them do.
     static let texts: [String: String] = [
         "urlprefix": "URL ", "doibase": "https://doi.org/", "lq": "‘", "rq": "’", "etal": "et al.",
+        // The 3 em rule that amsplain.bst and harvard-style lists print for a repeated author list.
+        "bysame": "\u{2014}\u{2014}\u{2014}",
     ]
 
     /// pifont's `\ding` codes whose Zapf Dingbats glyph has a checked Unicode counterpart.
@@ -271,7 +283,7 @@ extension LaTeXReader {
     /// The preamble reads `\@ifundefined` after `\makeatletter` as `\@` and a word. Only the definition test has a
     /// meaning the reader can follow; the kernel's other internals configure the engine, and their groups are
     /// skipped with the rest of the preamble.
-    private func readInternalCommand() {
+    func readInternalCommand() {
         var word = ""
         while let character = peek(), character.isASCII, character.isLetter || character == "@" {
             word.append(character)

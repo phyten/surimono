@@ -158,6 +158,10 @@ extension LaTeXReader {
                     document.classicBabelLanguages.insert(tag)
                     useMainLanguage(tag)
                 }
+            case "ctex" where document.stylePackage != nil, "kotex" where document.stylePackage != nil:
+                // A conference style sets an English paper; the package only makes CJK characters available,
+                // and does not turn the paper's names and layout into a Chinese or Korean document's.
+                break
             case "ctex", "kotex":
                 document.classInfo.usesNativeCJKHeadings = true
                 let tag = package == "kotex" ? "ko" : options.contains("traditional") ? "zh-Hant" : "zh-Hans"

@@ -722,7 +722,9 @@ extension LaTeXReader {
             let name = argument() ?? ""
             let parameters = optional()
             let specification = argument() ?? ""
-            if let type = name.first, name.count == 1, parameters == nil || parameters == "0",
+            // A type with parameters keeps `#1`…`#9` in its specification; each use reads that many groups.
+            if let type = name.first, name.count == 1,
+                parameters.map({ $0.count == 1 && ("0"..."9").contains($0) }) ?? true,
                 specification.utf8.count <= 4096
             {
                 document.pageSettings.columnTypes[type] = specification

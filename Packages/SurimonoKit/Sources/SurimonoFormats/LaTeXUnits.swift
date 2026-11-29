@@ -359,7 +359,8 @@ package enum LaTeXUnits {
 
     /// A formula with its siunitx commands written as the math SwaTex reads. A command without its arguments, such
     /// as physics' `\qty(…)`, stays as written.
-    static func expandingInMath(_ latex: String) -> String {
+    /// With `unitsPackage`, `\unit[value]{unit}` is units.sty's, whose optional argument is the value.
+    static func expandingInMath(_ latex: String, unitsPackage: Bool = false) -> String {
         guard commands.contains(where: { latex.contains("\\" + $0) }) else { return latex }
         let characters = Array(latex)
         // Where each brace and bracket closes, found in one pass, so an argument that never closes is not searched for
@@ -398,9 +399,16 @@ package enum LaTeXUnits {
         /// only then, so a command missing one costs nothing.
         func command(_ name: String, at start: Int) -> (String, Int)? {
             var cursor = start
-            if let (_, next) = group("[", from: cursor) { cursor = next }
+            var optional: Range<Int>?
+            if let (range, next) = group("[", from: cursor) {
+                optional = range
+                cursor = next
+            }
             guard let (first, afterFirst) = group("{", from: cursor) else { return nil }
             let text = { (range: Range<Int>) in String(characters[range]) }
+            if name == "unit", unitsPackage, let optional {
+                return (text(optional) + "\\," + unitMath(text(first)), afterFirst)
+            }
             switch name {
             case "num": return (numberMath(text(first)), afterFirst)
             case "unit", "si": return (unitMath(text(first)), afterFirst)

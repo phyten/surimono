@@ -557,6 +557,50 @@ extension LaTeXReader {
         return nil
     }
 
+    /// natbib's reading of harvard.sty's entries: `\harvarditem[short]{full}{year}{key}` is
+    /// `\bibitem[short(year)full]{key}`, and `\bibitem[full(year)]{key}` without the short name. `\harvardand` and
+    /// the year parentheses are natbib's `\&`, `(` and `)` unless the document defines them. An entry whose names
+    /// hold a bracket, which an optional argument cannot carry, is left as written.
+    func harvardItems(_ body: String) -> String {
+        guard body.contains("\\harvard") else { return body }
+        let scanner = LaTeXReader(body, document: document, isBlock: false)
+        let characters = scanner.characters
+        let replacements = ["\\harvardand": "\\&", "\\harvardyearleft": "(", "\\harvardyearright": ")"]
+        var result = ""
+        var copied = 0
+        while scanner.index < characters.count {
+            if let end = LaTeXLexer.opaqueEnd(characters, at: scanner.index) {
+                scanner.index = max(end, scanner.index + 1)
+                continue
+            }
+            guard characters[scanner.index] == "\\" else {
+                scanner.index += 1
+                continue
+            }
+            let start = scanner.index
+            let token = scanner.controlToken()
+            var replacement: String?
+            if token == "\\harvarditem" {
+                let short = scanner.optional()
+                if let full = scanner.argument().map(harvardItems), let year = scanner.argument(),
+                    let key = scanner.argument()
+                {
+                    let short = short.map(harvardItems)
+                    let label = short.map { "\($0)(\(year))\(full)" } ?? "\(full)(\(year))"
+                    if !label.contains("]") { replacement = "\\bibitem[\(label)]{\(key)}" }
+                }
+            } else if let plain = replacements[token], document.macros[String(token.dropFirst())] == nil {
+                replacement = plain
+                // As TeX, the spaces after a control word are not printed.
+                while scanner.index < characters.count, characters[scanner.index] == " " { scanner.index += 1 }
+            }
+            guard let replacement else { continue }
+            result += String(characters[copied..<start]) + replacement
+            copied = scanner.index
+        }
+        return result + String(characters[min(copied, characters.count)...])
+    }
+
     static func packageOptions(_ raw: String) -> [String] {
         LaTeXLexer.split(raw, at: [","]).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter {
             !$0.isEmpty
@@ -584,6 +628,7 @@ extension LaTeXReader {
                 document.breaksURLsAfterHyphens = true
             }
             if package == "times" { document.loadsTimesPackage = true }
+            if package == "units" { document.loadsUnitsPackage = true }
             if LaTeXPseudocodeSettings.packageNames.contains(package) {
                 document.pseudocode.load(package, options: passed + options)
             }
