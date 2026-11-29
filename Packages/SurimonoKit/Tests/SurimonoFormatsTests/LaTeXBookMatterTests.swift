@@ -25,6 +25,31 @@ struct LaTeXBookMatterTests {
         }
     }
 
+    @Test(
+        "章を好きなページから始めるクラスでも、前付と本文の境目で改ページし、前付をローマ数字で番号付けする",
+        arguments: ["[openany]{book}", "{memoir}", "{amsbook}", "{ctexbook}"])
+    func matterBreaksWithoutChapterOpening(_ declaration: String) {
+        let tex = #"""
+            \documentclass\#(declaration)
+            \begin{document}
+            \frontmatter\tableofcontents\listoftables
+            \mainmatter
+            Lead paragraph of the main matter.
+
+            \chapter{Bench}
+            \end{document}
+            """#
+        let html = LaTeXConverter.convert(tex).body
+        let lists = html.range(of: "</nav>", options: .backwards)
+        let lead = html.range(of: "Lead paragraph")
+        #expect(lists != nil && lead != nil)
+        if let lists, let lead {
+            #expect(html[lists.upperBound..<lead.lowerBound].contains("<template data-latex-break="))
+        }
+        #expect(html.contains(#"data-latex-page-action="pagenumbering" data-value="roman""#))
+        #expect(html.contains(#"data-latex-page-action="pagenumbering" data-value="arabic""#))
+    }
+
     @Test("前付と後付の章は目次に載り、本文章と付録だけに番号が付く", arguments: ["ltjsbook", "scrbook", "ltjbook"])
     func matter(_ name: String) {
         let tex = #"""

@@ -1469,12 +1469,13 @@ final class LaTeXReader {
     // MARK: - Structure
 
     private func bookMatter(_ name: String) {
-        guard let opening = document.classInfo.profile.structure.bookOpening else {
+        let structure = document.classInfo.profile.structure
+        // A class whose chapters open on any page still clears the page for its matter (book.cls: \cleardoublepage).
+        guard let opening = structure.bookOpening ?? (structure.definesBookMatter ? .any : nil) else {
             generic(name)
             return
         }
         // Front and main matter start an odd numbered sequence even in an openany book.
-        let structure = document.classInfo.profile.structure
         let side: LaTeXClassProfile.OpeningSide
         if name == "backmatter" {
             side = structure.backMatterOpensRight ? .right : opening

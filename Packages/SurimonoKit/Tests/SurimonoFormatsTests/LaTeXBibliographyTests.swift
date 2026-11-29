@@ -94,6 +94,15 @@ struct LaTeXBibliographyTests {
         #expect(!html.contains("Hidden"))
     }
 
+    @Test("BibTeX の文献表の見出しに id を付け、しおりが組んだページで見つけられる")
+    func bibliographyHeadingHasID() throws {
+        let tex =
+            #"\documentclass{article}\begin{document}\cite{z}"#
+            + #"\bibliographystyle{plain}\bibliography{refs}\end{document}"#
+        let result = try fragment(tex, files: ["refs.bib": "@misc{z,author={Zulu, Zoe}}"])
+        #expect(result.body.contains(#"<h2 class="latex-bibliography-heading" id="bibliography-1">References</h2>"#))
+    }
+
     @Test("plain は著者順に番号を振り、nocite の星は引用しなかった文献も加える")
     func authorSorting() throws {
         let tex = #"\bibliographystyle{plain}\cite{z}\nocite{*}\bibliography{refs}"#

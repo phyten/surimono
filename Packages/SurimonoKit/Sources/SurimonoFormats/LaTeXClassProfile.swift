@@ -55,6 +55,9 @@ package struct LaTeXClassProfile: Equatable, Sendable {
         var offersCompositionChoice = false
         var hasChapters = false
         var bookOpening: OpeningSide?
+        // \frontmatter, \mainmatter and \backmatter of a class that clears to a new page and renumbers there
+        // without opening its chapters on a chosen side (book, memoir, amsbook, ctexbook).
+        var definesBookMatter = false
         var backMatterOpensRight = false
         var readsMatterOptions = false
         var contentsMeasure = ContentsMeasure()

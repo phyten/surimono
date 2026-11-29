@@ -1903,6 +1903,12 @@ public final class DocumentRenderer {
         var facts = facts
         if settings.theme.flow == .vertical && settings.theme.supports(source.format) {
             facts.headingPages = text.fragmentAnchors.mapValues(\.page)
+        } else if !text.flowAnchorPages.isEmpty {
+            // Two columns read out of order, so a heading is placed where the compositor put it; one it did not
+            // place (a title without an id) is still found in the text.
+            let ids = Set(facts.headings.compactMap(\.id))
+            facts.headingPages = text.flowAnchorPages.filter { ids.contains($0.key) }
+            facts.searchesUnmeasuredHeadings = true
         }
         result.finishing.facts = facts
         let finish = settings.finish
@@ -2412,6 +2418,8 @@ public final class DocumentRenderer {
         result.fragmentAnchors =
             placement.map { output.fragmentAnchors.compactMapValues($0.bodyLocation) } ?? output.fragmentAnchors
         result.finishing.latexPages = output.finishing.latexPages
+        // Placing notes at the foot can move text between pages; the composed pages are then not known.
+        if placement == nil { result.flowAnchorPages = output.flowAnchorPages }
         if let pass = output.diagramPass {
             result.diagrams =
                 (try? pass.diagrams(transform: placingNotes.map { place in { try place($0, $0).document } })) ?? []

@@ -177,6 +177,7 @@ enum LaTeXClassRegistry {
         builder.structure.hasChapters = builder.id != .article
         builder.setStandardTitlePage(separate: builder.structure.hasChapters)
         builder.setBookSides(builder.id == .book)
+        builder.structure.definesBookMatter = builder.id == .book
         builder.headings.wrapsChapterTitle = builder.structure.hasChapters
         builder.page.layoutRule = .standard(builder.id == .book ? .bookOffsets : .doubleColumn)
         builder.body.composesLatinParagraphs = true
@@ -191,6 +192,7 @@ enum LaTeXClassRegistry {
         builder.structure.contentsMeasure = .init(
             dotSeparationMu: nil, pageNumberWidth: "1.6em", rightMargin: "2.6em")
         builder.structure.hasChapters = builder.id == .amsbook
+        builder.structure.definesBookMatter = builder.id == .amsbook
         builder.journal(.ams, commands: Commands.ams)
         let book = builder.id == .amsbook
         builder.page.layoutRule = .ams(footSkip: book ? 18 : 12)
@@ -343,6 +345,7 @@ enum LaTeXClassRegistry {
     private static func memoir(_ builder: Builder) {
         builder.structure.offersCompositionChoice = true
         builder.structure.hasChapters = true
+        builder.structure.definesBookMatter = true
         builder.setBookSides(true)
         builder.classCommands = Commands.memoir
         builder.page.layoutRule = .ruledBook
@@ -528,6 +531,7 @@ enum LaTeXClassRegistry {
     private static func chinese(_ builder: Builder) {
         builder.structure.offersCompositionChoice = true
         builder.structure.hasChapters = builder.id != .ctexart
+        builder.structure.definesBookMatter = builder.id == .ctexbook
         builder.structure.usesNativeCJKHeadings = true
         builder.typography.mainLanguage = builder.options.contains("traditional") ? "zh-Hant" : "zh-Hans"
     }

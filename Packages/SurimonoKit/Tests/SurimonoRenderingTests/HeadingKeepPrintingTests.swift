@@ -94,6 +94,43 @@ struct HeadingKeepPrintingTests {
         }
     }
 
+    @Test("コードの上のファイル名は、コードの 1 行目と同じページに置く", .timeLimit(.minutes(1)))
+    func codeFileNameStaysWithCode() async throws {
+        let text = lines.map { k in
+            let filler = (0..<k).map { "Filler line \($0) of variant \(k)." }.joined(separator: "\\\n")
+            return "\(filler)\n\n```swift title=\"HKF\(k)x.swift\"\nlet first = \"HKC\(k)x\"\nlet second = 2\n```\n"
+        }.joined(separator: "\n\\newpage\n\n")
+        let (document, _) = try await render(text, settings: try settings())
+        let apart = lines.filter { k in
+            let name = page(of: "HKF\(k)x", in: document)
+            return name == nil || name != page(of: "HKC\(k)x", in: document)
+        }
+        #expect(apart == [])
+    }
+
+    @Test("見出しと図を紹介する短い 1 文は、後ろの図と同じページへ送る", .timeLimit(.minutes(1)))
+    func shortIntroductionGoesWithItsPicture() async throws {
+        let text = lines.map { k in
+            let filler = (0..<k).map { "Filler line \($0) of variant \(k)." }.joined(separator: "\\\n")
+            let picture =
+                ##"<div><svg width="300" height="260"><rect width="300" height="260" fill="#ccc"/></svg></div>"##
+            return "\(filler)\n\n## Figure HKH\(k)x\n\nThe chart below sorts the boxes HKI\(k)x.\n\n\(picture)\n\n"
+                + "After the chart HKA\(k)x.\n"
+        }.joined(separator: "\n\\newpage\n\n")
+        let (document, _) = try await render(text, settings: try settings())
+        let apart = try lines.filter { k in
+            guard let index = page(of: "HKH\(k)x", in: document), index == page(of: "HKI\(k)x", in: document),
+                let page = document.page(at: index),
+                let intro = document.findString("HKI\(k)x", withOptions: []).first
+            else { return true }
+            // The grey picture is drawn below the introduction on the heading's page.
+            let box = page.bounds(for: .mediaBox)
+            let below = intro.bounds(for: page).minY - 2
+            return try #require(PageInk.marks(on: page, from: box.minY + 20, to: below, inside: box)) == false
+        }
+        #expect(apart == [])
+    }
+
     @Test("見出しのための組み直しは、最初の印刷と同じ期限の中で組み、組むたびに時間を延ばさない", .timeLimit(.minutes(1)))
     func correctionsShareOneDeadline() async throws {
         let text = variants(lines) { "## Heading HKH\($0)x" }
