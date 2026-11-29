@@ -1325,7 +1325,9 @@ public final class DocumentRenderer {
                     return diagram
                 }
                 let prefix = "\(key):\(occurrence):"
-                output.issues += prepared.issues.map { $0.inBinder(prefix: prefix, pageOffset: offset) }
+                output.issues += prepared.issues.map {
+                    $0.inBinder(prefix: prefix, pageOffset: offset, documentURL: child.fileURL)
+                }
                 output.requiredFolderAccess = output.requiredFolderAccess ?? prepared.requiredFolderAccess
             } catch {
                 if error is CancellationError { throw error }
@@ -1656,7 +1658,7 @@ public final class DocumentRenderer {
             }
             // The page keeps a named file's line as written; the list says which file went unread and why.
             let references =
-                [.markdown, .org].contains(source.format) && source.fileURL != nil
+                source.format == .markdown && source.fileURL != nil
                 ? UnreadReferences.issues(
                     format: source.format, text: TextDecoding.decode(source.data).text, document: source.fileURL,
                     exists: { FileManager.default.fileExists(atPath: $0.path) },
@@ -1664,6 +1666,14 @@ public final class DocumentRenderer {
             text.issues += references
             let fileNotes = Set(fragment.unreadFiles.map(\.issueIndex))
             for (offset, reported) in fragment.readingIssues.enumerated() where !fileNotes.contains(offset) {
+                if source.format == .org, reported.hasPrefix(OrgConverter.unreadDirectiveIssuePrefix) {
+                    var issue = PrintIssue(
+                        id: "reference-org-\(offset)", kind: .unreadReference,
+                        detail: String(reported.dropFirst(OrgConverter.unreadDirectiveIssuePrefix.count)))
+                    issue.referenceFailure = .unsupported
+                    text.issues.append(issue)
+                    continue
+                }
                 let referencePrefix = ComputationalMarkdown.unresolvedReferencePrefix
                 let references = reported.hasPrefix(referencePrefix)
                 let detail = references ? String(reported.dropFirst(referencePrefix.count)) : reported
@@ -2458,9 +2468,6 @@ public final class DocumentRenderer {
         return result
     }
 
-    /// Names, on the issues about a file the reader could not read, the file when it was refused for lying outside
-    /// the document's folder: the reader is asked for a folder that contains it, not told the file is missing. Each
-    /// issue names its failed read (`unreadFile`), so nothing is read back from the issue's text.
     /// Why a reader's file went unread, when the places it looked tell: a folder not yet allowed, or nothing there.
     /// A file that is there but could not be read (too large, unreadable) gives no reason.
     nonisolated static func failure(of file: UnreadFile, access: LocalResourceAccess?) -> PrintIssue.ReferenceFailure? {
@@ -2468,6 +2475,9 @@ public final class DocumentRenderer {
         return file.candidates.contains { FileManager.default.fileExists(atPath: $0.path) } ? nil : .missing
     }
 
+    /// Names, on the issues about a file the reader could not read, the file when it was refused for lying outside
+    /// the document's folder: the reader is asked for a folder that contains it, not told the file is missing. Each
+    /// issue names its failed read (`unreadFile`), so nothing is read back from the issue's text.
     nonisolated static func markingOutsideFiles(_ issues: [PrintIssue], unread: [UnreadFile], directory: URL?)
         -> [PrintIssue]
     {

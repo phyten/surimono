@@ -31,6 +31,8 @@ final class OrgContext {
     var active: Set<String> { taskKeywords.declared ? taskKeywords.active : Self.styledActive }
     var done: Set<String> { taskKeywords.declared ? taskKeywords.done : Self.styledDone }
     var discovering = false
+    /// The files `#+SETUPFILE` and `#+INCLUDE` named in the printed pass, which Surimono does not read.
+    var unreadDirectives: [String] = []
     var definitions: [String: String] = [:]
     var anonymous = 0
     var order: [String] = []

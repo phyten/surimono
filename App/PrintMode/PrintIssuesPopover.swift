@@ -68,40 +68,53 @@ struct PrintIssuesPopover: View {
 
     @ViewBuilder
     private func actions(_ issue: PrintIssue) -> some View {
-        if issue.pageNumber != nil {
-            Button("Check Location") { model.showPrintIssue(issue) }
-        }
-        if issue.outsideFile != nil, model.fileNeedingFolderAccess != nil {
-            Button("Choose Folder…") { model.allowFolderAccess() }
-        }
-        switch issue.kind {
-        case .unreadReference, .bibliography:
-            if issue.outsideFile == nil, issue.referenceFailure == .missing, model.fileURL != nil {
-                Button("Show in Finder") { model.revealPrintIssueFolder() }
-            } else if issue.referenceFailure == .folderAccess, model.fileNeedingFolderAccess != nil {
-                Button("Choose Folder…") { model.allowFolderAccess() }
-            }
-        case .image:
-            if issue.imageFailure == .missing, model.fileURL != nil {
-                Button("Show in Finder") { model.revealPrintIssueFolder() }
-            } else if issue.imageFailure == .folderAccess, model.fileNeedingFolderAccess != nil {
-                Button("Choose Folder…") { model.allowFolderAccess() }
-            }
-        case .overflow:
-            Button("Use Landscape") { model.useLandscapeForPrintIssue() }
-                .disabled(PaperOrientationControl(model: model).isFixed)
-                .help(
-                    PaperOrientationControl(model: model).isFixed
-                        ? Text("This layout uses a fixed paper orientation.") : Text("Paper Orientation"))
-            if model.usesPrintTheme {
+        let target = model.folderAccessTarget(for: issue)
+        ForEach(
+            PrintIssueAction.actions(
+                for: issue, choosesFolder: target != nil, showsFile: model.fileURL != nil,
+                makesTextSmaller: model.usesPrintTheme), id: \.self
+        ) { action in
+            switch action {
+            case .checkLocation: Button("Check Location") { model.showPrintIssue(issue) }
+            case .chooseFolder: Button("Choose Folder…") { model.allowFolderAccess(for: target) }
+            case .showInFinder: Button("Show in Finder") { model.revealPrintIssueFolder() }
+            case .useLandscape:
+                Button("Use Landscape") { model.useLandscapeForPrintIssue() }
+                    .disabled(PaperOrientationControl(model: model).isFixed)
+                    .help(
+                        PaperOrientationControl(model: model).isFixed
+                            ? Text("This layout uses a fixed paper orientation.") : Text("Paper Orientation"))
+            case .makeTextSmaller:
                 Button("Make Text Smaller") { model.decreaseTextSize() }
                     .disabled(TextScale.smaller(than: model.textScale) == model.textScale)
             }
-        // A tall diagram gets smaller still on landscape paper, and smaller text leaves it as it is.
-        case .math, .latex, .rst, .mermaid, .mermaidTimeout, .verticalWriting, .nestingLimit,
-            .nestingOmission, .contentsLimit, .shrunkDiagram, .reference:
-            EmptyView()
         }
+    }
+}
+
+/// What a row of the list offers. One rule decides each button, so that a row asks for a folder once at most.
+enum PrintIssueAction: Hashable {
+    case checkLocation, chooseFolder, showInFinder, useLandscape, makeTextSmaller
+
+    static func actions(
+        for issue: PrintIssue, choosesFolder: Bool, showsFile: Bool, makesTextSmaller: Bool
+    ) -> [Self] {
+        var actions: [Self] = issue.pageNumber != nil ? [.checkLocation] : []
+        if choosesFolder {
+            actions.append(.chooseFolder)
+        } else if showsFile, issue.outsideFile == nil,
+            issue.kind == .image
+                ? issue.imageFailure == .missing
+                : [.bibliography, .unreadReference].contains(issue.kind) && issue.referenceFailure == .missing
+        {
+            actions.append(.showInFinder)
+        }
+        // A tall diagram gets smaller still on landscape paper, and smaller text leaves it as it is.
+        if issue.kind == .overflow {
+            actions.append(.useLandscape)
+            if makesTextSmaller { actions.append(.makeTextSmaller) }
+        }
+        return actions
     }
 }
 

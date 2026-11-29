@@ -4367,18 +4367,41 @@ final class DocumentViewModel {
     /// The files, as the document names them, that the last layout could not read for lying outside its folder.
     private var outsideFiles: [String] { result?.issues.compactMap(\.outsideFile) ?? [] }
 
-    func allowFolderAccess() {
-        guard let fileURL = fileNeedingFolderAccess, let window else { return }
+    /// The document a row of the list asks a folder for, and the files it was refused: in a binder, the row's own
+    /// document, not the first one that needed a folder.
+    struct FolderAccessTarget: Equatable {
+        let document: URL
+        let refused: [URL]
+        let outsideFiles: [String]
+    }
+
+    func folderAccessTarget(for issue: PrintIssue) -> FolderAccessTarget? {
+        Self.folderAccessTarget(for: issue, fileURL: fileURL, fallback: fileNeedingFolderAccess)
+    }
+
+    nonisolated static func folderAccessTarget(for issue: PrintIssue, fileURL: URL?, fallback: URL?)
+        -> FolderAccessTarget?
+    {
+        guard issue.asksForFolder, let document = issue.documentURL ?? fileURL ?? fallback else { return nil }
+        return FolderAccessTarget(
+            document: document, refused: issue.outsideURL.map { [$0] } ?? [],
+            outsideFiles: issue.outsideFile.map { [$0] } ?? [])
+    }
+
+    /// Asks for a folder for one row's document, or, without one, for the document that first needed a folder.
+    func allowFolderAccess(for target: FolderAccessTarget? = nil) {
+        guard let fileURL = target?.document ?? fileNeedingFolderAccess, let window else { return }
         let folder = fileURL.deletingLastPathComponent()
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = false
         panel.allowsMultipleSelection = false
-        let outside = outsideFiles
+        let outside = target?.outsideFiles ?? outsideFiles
+        let refused = target?.refused ?? result?.issues.compactMap(\.outsideURL) ?? []
         // Open where one folder holds both the document and the files where they really are, links followed. Only
         // where the panel starts: what may be read is still checked when it is read.
-        panel.directoryURL = (result?.issues.compactMap(\.outsideURL) ?? []).reduce(folder.resolvingSymlinksInPath()) {
+        panel.directoryURL = refused.reduce(folder.resolvingSymlinksInPath()) {
             let shared = zip($0.pathComponents, $1.resolvingSymlinksInPath().deletingLastPathComponent().pathComponents)
                 .prefix { $0 == $1 }.map(\.0)
             return URL(fileURLWithPath: NSString.path(withComponents: shared), isDirectory: true)

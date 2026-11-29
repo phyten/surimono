@@ -42,6 +42,14 @@ public struct PrintIssue: Codable, Sendable, Equatable, Identifiable {
     public var imageFailure: ImageFailure?
     /// Why a named file was not read, for an unread reference and a reader's failed read of a file.
     public var referenceFailure: ReferenceFailure?
+    /// The document this issue belongs to, in a binder; nil for a document on its own. Allowing a folder is asked
+    /// for this document, not whichever document of the binder first needed one.
+    public var documentURL: URL?
+
+    /// Whether allowing a folder could let the file be read: one way in, whatever the issue is about.
+    public var asksForFolder: Bool {
+        outsideFile != nil || referenceFailure == .folderAccess || imageFailure == .folderAccess
+    }
     /// The file a reader could not read because it lies outside the document's folder, as the document names it. A
     /// folder that contains it, once allowed, lets it be read.
     public var outsideFile: String?
@@ -71,7 +79,7 @@ public struct PrintIssue: Codable, Sendable, Equatable, Identifiable {
 
     /// The issue as a binder lists it: its identity told apart from the other documents' and its page counted from
     /// the binder's start. Everything else it says about the problem stays as it was.
-    public func inBinder(prefix: String, pageOffset: Int) -> Self {
+    public func inBinder(prefix: String, pageOffset: Int, documentURL: URL? = nil) -> Self {
         var issue = Self(
             id: prefix + id, kind: kind, detail: detail, imageFailure: imageFailure, element: element,
             pageNumber: pageNumber.map { $0 + pageOffset }, rect: rect, locationKey: locationKey.map { prefix + $0 })
@@ -79,6 +87,7 @@ public struct PrintIssue: Codable, Sendable, Equatable, Identifiable {
         issue.outsideURL = outsideURL
         issue.unreadFile = unreadFile
         issue.referenceFailure = referenceFailure
+        issue.documentURL = self.documentURL ?? documentURL
         return issue
     }
 

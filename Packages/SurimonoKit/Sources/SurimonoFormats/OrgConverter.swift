@@ -2,6 +2,17 @@ import Foundation
 
 public enum OrgConverter {
     package static let contentsLimitIssue = "Table of contents size limit reached"
+    /// Starts a reading issue naming the file of a `#+SETUPFILE` or `#+INCLUDE` line, which is printed as written.
+    package static let unreadDirectiveIssuePrefix = "Org directive not read: "
+
+    /// The file a `#+SETUPFILE` or `#+INCLUDE` value names: the quoted name, or its first word.
+    static func directiveFile(_ value: String) -> String {
+        let value = value.trimmingCharacters(in: .whitespaces)
+        if value.hasPrefix("\""), let close = value.dropFirst().firstIndex(of: "\"") {
+            return String(value[value.index(after: value.startIndex)..<close])
+        }
+        return String(value.prefix { !$0.isWhitespace })
+    }
 
     /// On a stack of known size, so a document reads the same on every thread.
     /// `defaults` decide what the document's own `#+OPTIONS:` lines leave open.
@@ -143,7 +154,8 @@ public enum OrgConverter {
         var fragment = HTMLFragment(
             body: html + (fonts.isEmpty ? "" : "<style>\n\(fonts)\n</style>\n"),
             title: parser.context.metadata["TITLE"], language: parser.context.metadata["LANGUAGE"],
-            readingIssues: contents.omitted ? [OrgConverter.contentsLimitIssue] : [],
+            readingIssues: (contents.omitted ? [OrgConverter.contentsLimitIssue] : [])
+                + context.unreadDirectives.map { OrgConverter.unreadDirectiveIssuePrefix + $0 },
             decidesHeadingNumbers: true)
         fragment.proposedLeadContents = proposed
         fragment.orgInstructions = context.options.file
@@ -471,6 +483,14 @@ struct OrgParser {
                 }
                 if depth == 0, context.discovering {
                     context.directive(key, value: directive[1], lineNumber: index + 1, line: trimmed, lines: lines)
+                }
+                // Surimono does not read these files. The line stays on paper as written and the list says so.
+                if !context.discovering, key == "SETUPFILE" || key == "INCLUDE",
+                    manuscript[sourceOffset + index].drop(while: \.isWhitespace).hasPrefix("#+")
+                {
+                    output += "<p class=\"org-unread-directive\">\(HTML.escape(trimmed))</p>\n"
+                    let file = OrgConverter.directiveFile(directive[1])
+                    if !file.isEmpty, !context.unreadDirectives.contains(file) { context.unreadDirectives.append(file) }
                 }
                 if key == "TOC", depth == 0, !context.discovering, let request = contentsRequest(directive[1]) {
                     output += "<!--\(context.contentsToken)-\(context.outline.requests.count)-->\n"

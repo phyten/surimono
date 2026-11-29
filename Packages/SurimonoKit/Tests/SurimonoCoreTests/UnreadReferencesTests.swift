@@ -25,6 +25,33 @@ struct UnreadReferencesTests {
         #expect(found == ["../outside.md": .outsideFolder, "absent.md": .missing, "notes.txt": .missing])
     }
 
+    @Test("リンクを解決した実体がフォルダの外なら、許可の有無によらずフォルダの外として知らせ、内側なら知らせない")
+    func markdownLinks() throws {
+        let manager = FileManager.default
+        let base = manager.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let folder = base.appending(path: "notes", directoryHint: .isDirectory)
+        try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? manager.removeItem(at: base) }
+        let outside = base.appending(path: "outside.md")
+        try Data("# 外\n".utf8).write(to: outside)
+        try Data("# 内\n".utf8).write(to: folder.appending(path: "real.md"))
+        try manager.createSymbolicLink(at: folder.appending(path: "away.md"), withDestinationURL: outside)
+        try manager.createSymbolicLink(
+            at: folder.appending(path: "near.md"), withDestinationURL: folder.appending(path: "real.md"))
+        let document = folder.appending(path: "main.md")
+        let text = "{{away.md}}\n\n{{near.md}}\n"
+        let includes = try #require(MarkdownIncludes(markdown: text))
+        for allowed in [true, false] {
+            let issues = UnreadReferences.issues(
+                format: .markdown, text: text, document: document,
+                exists: { manager.fileExists(atPath: $0.path) }, permits: { _ in allowed })
+            let found = issues.map { "\($0.detail)=\($0.referenceFailure?.rawValue ?? "-")" }
+            #expect(found == (allowed ? ["away.md=outsideFolder"] : ["away.md=outsideFolder", "near.md=folderAccess"]))
+        }
+        // The binder leaves out the same file.
+        #expect(includes.plan(parent: document).missing == ["away.md"])
+    }
+
     @Test("フォルダの許可がないうちは、Markdown の取り込みを許可がない理由で知らせる")
     func markdownWithoutFolderAccess() {
         let found = reasons("{{chapter.md}}\n", existing: ["/Docs/notes/chapter.md"], permits: { _ in false })
@@ -37,24 +64,10 @@ struct UnreadReferencesTests {
         #expect(reasons("# 本文だけ\n\n段落。\n").isEmpty)
     }
 
-    @Test("Org の SETUPFILE と INCLUDE は、読まない理由で、書いたファイル名ごとに知らせる")
-    func orgDirectives() {
-        let text = """
-            #+TITLE: 架空の記録
-            #+SETUPFILE: assets/setup.org
-            #+include: "assets/part.org" :lines "1-3"
-            #+begin_src org
-            #+INCLUDE: "assets/in-code.org"
-            #+end_src
-            本文。
-            """
-        let found = reasons(text, format: .org)
-        #expect(found == ["assets/setup.org": .unsupported, "assets/part.org": .unsupported])
-    }
-
     @Test("ほかの形式や、場所のない文書では何も知らせない")
     func otherFormats() {
         #expect(reasons("{{absent.md}}\n", format: .plainText).isEmpty)
+        #expect(reasons("#+INCLUDE: \"absent.org\"\n", format: .org).isEmpty)
         #expect(
             UnreadReferences.issues(
                 format: .markdown, text: "{{absent.md}}\n", document: nil, exists: { _ in false },

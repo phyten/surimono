@@ -71,14 +71,8 @@ public enum LaTeXConverter {
         modificationDate: @escaping (URL) -> Date?, fileIdentity: @escaping (URL) -> URL, reports: Bool
     ) -> (fragment: HTMLFragment, report: LaTeXConversionReport) {
         let source = TextDecoding.normalizeNewlines(text)
-        // Counted by script over the source's first 64 KiB, as a document's language is; command names are Latin
-        // but a small share of kana or kanji already makes the prose Japanese.
-        let proseIsJapanese =
-            DocumentLanguage.detect(html: String(decoding: source.utf8.prefix(65536), as: UTF8.self), fallback: "en")
-            .code == "ja"
         func makeReader(_ choice: LaTeXComposition) -> LaTeXReader {
             let document = LaTeXDocument(fontIndex: fontIndex)
-            document.proseIsJapanese = proseIsJapanese
             document.requestedComposition = choice
             document.directory = directory ?? documentURL?.deletingLastPathComponent()
             document.mainURL = documentURL
@@ -144,12 +138,23 @@ public enum LaTeXConverter {
             if !fonts.isEmpty { html += "<style>\n\(fonts)\n</style>\n" }
             // The title typesets formulas of its own when no \maketitle did; their issues belong in the list.
             let title = document.plainTitle
-            let issues = document.readingIssues
+            var issues = document.readingIssues
+            var unreadFiles = document.readingUnreadFiles
+            if let notes = document.japaneseNotes(for: html) {
+                for (english, japanese) in notes {
+                    html = html.replacingOccurrences(
+                        of: ">" + HTML.escape(english) + "<", with: ">" + HTML.escape(japanese) + "<")
+                }
+                issues = issues.map { notes[$0] ?? $0 }
+                for index in unreadFiles.indices {
+                    unreadFiles[index].note = notes[unreadFiles[index].note] ?? unreadFiles[index].note
+                }
+            }
             let fragment = HTMLFragment(
                 body: html, title: title, language: document.classInfo.mainLanguage,
                 readingIssues: issues,
                 latexClass: document.typesettingInfo
-            ).recordingContents().with(unreadFiles: document.readingUnreadFiles)
+            ).recordingContents().with(unreadFiles: unreadFiles)
             guard reports else { return (fragment, LaTeXConversionReport()) }
             return (
                 fragment,
@@ -513,11 +518,27 @@ final class LaTeXDocument {
     }
 
     var isJapanese: Bool { language == "ja" }
-    /// Whether the source's prose is Japanese, whatever the class says. Set before reading.
-    var proseIsJapanese = false
-    /// The language of the notes the reader prints in place of what it could not read. A Western class with
-    /// Japanese prose (scrreprt, report) reads its notes in Japanese, like the rest of its pages.
-    var writesNotesInJapanese: Bool { isJapanese || (language == "en" && proseIsJapanese) }
+    /// Whether babel or polyglossia named the document's language, which then decides its notes.
+    var declaresLanguage = false
+    /// Notes written in English only because the class is Western, with the Japanese words for the same note.
+    private var translatableNotes: [String: String] = [:]
+
+    /// The words of a note the reader prints in place of what it could not read. A Western class with Japanese
+    /// prose (scrreprt, report) reads its notes in Japanese like the rest of its pages, which is known only once the
+    /// prose has been read: until then the note is English and remembered (`japaneseNotes(for:)`).
+    func readingNote(_ english: String, japanese: String) -> String {
+        if isJapanese { return japanese }
+        if !declaresLanguage, language == "en" { translatableNotes[english] = japanese }
+        return english
+    }
+
+    /// The English notes to give in Japanese, when the printed text (not the source, whose comments and markup do
+    /// not print) is Japanese. Counted over the first 256 KiB of the body, as a document's language is counted.
+    func japaneseNotes(for body: String) -> [String: String]? {
+        guard !translatableNotes.isEmpty, !declaresLanguage else { return nil }
+        let sample = String(decoding: body.utf8.prefix(262_144), as: UTF8.self)
+        return DocumentLanguage.detect(html: sample, fallback: "en").code == "ja" ? translatableNotes : nil
+    }
 
     var plainTitle: String? {
         titleHTML.map { replacing("M", in: replacing("C", in: replacing("R", in: $0))) }

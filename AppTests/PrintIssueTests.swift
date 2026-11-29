@@ -75,6 +75,40 @@ struct PrintIssueTests {
         #expect([missing, outside, access, org].allSatisfy { $0.group == .content })
     }
 
+    @Test("フォルダの外の文献の行は、許可がない理由もあっても「フォルダを選ぶ…」を一度だけ出す")
+    func externalBibliographyAsksOnce() {
+        var issue = PrintIssue(id: "0", kind: .bibliography, detail: "../assets/refs.bib could not be read")
+        issue.outsideFile = "../assets/refs.bib"
+        issue.outsideURL = URL(fileURLWithPath: "/Docs/assets/refs.bib")
+        issue.referenceFailure = .folderAccess
+        let document = URL(fileURLWithPath: "/Docs/doc/a.md")
+        let target = DocumentViewModel.folderAccessTarget(for: issue, fileURL: document, fallback: nil)
+        #expect(target?.document == document)
+        #expect(target?.refused == [URL(fileURLWithPath: "/Docs/assets/refs.bib")])
+        #expect(
+            PrintIssueAction.actions(for: issue, choosesFolder: target != nil, showsFile: true, makesTextSmaller: true)
+                == [.chooseFolder])
+    }
+
+    @Test("合本の行は、別のフォルダにあるそれぞれの子文書と、その拒否先でフォルダを求める")
+    func binderRowsAskForTheirOwnDocument() {
+        let first = URL(fileURLWithPath: "/Docs/a/main.md")
+        let second = URL(fileURLWithPath: "/Docs/b/main.md")
+        func issue(_ document: URL, _ refused: String) -> PrintIssue {
+            var issue = PrintIssue(id: refused, kind: .bibliography, detail: "\(refused) could not be read")
+            issue.outsideFile = refused
+            issue.outsideURL = URL(fileURLWithPath: "/Shared/\(refused)")
+            issue.referenceFailure = .folderAccess
+            return issue.inBinder(prefix: "x:", pageOffset: 0, documentURL: document)
+        }
+        // The binder first needed a folder for the first document; the second row still names its own.
+        let a = DocumentViewModel.folderAccessTarget(for: issue(first, "a.bib"), fileURL: nil, fallback: first)
+        let b = DocumentViewModel.folderAccessTarget(for: issue(second, "b.bib"), fileURL: nil, fallback: first)
+        #expect(a?.document == first && a?.refused == [URL(fileURLWithPath: "/Shared/a.bib")])
+        #expect(b?.document == second && b?.refused == [URL(fileURLWithPath: "/Shared/b.bib")])
+        #expect(b?.outsideFiles == ["b.bib"])
+    }
+
     @Test("見つからない相互参照は名前を並べて選択言語で知らせる")
     func unresolvedReferences() {
         let issue = PrintIssue(id: "0", kind: .reference, detail: "fig:plan, tab:sizes")

@@ -78,7 +78,7 @@ extension LaTeXReader {
     }
 
     func fileNote(_ path: String) -> String {
-        let message = document.writesNotesInJapanese ? "ファイル \(path) を読み込めません" : "\(path) could not be read"
+        let message = document.readingNote("\(path) could not be read", japanese: "ファイル \(path) を読み込めません")
         let unread = document.reportFileIssue(message, unread: document.takeFileAttempt())
         return unsupported(message, unreadFile: unread)
     }

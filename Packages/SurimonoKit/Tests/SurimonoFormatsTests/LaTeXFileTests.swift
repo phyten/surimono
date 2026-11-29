@@ -82,6 +82,59 @@ struct LaTeXFileTests {
         }
     }
 
+    @Test("和文のコメントだけが付いた英語の原稿では、読めない入力の枠を英語で書く")
+    func japaneseCommentsInEnglishProse() throws {
+        let comments = String(repeating: "% 点検の手順を記録する。前後の記録を対応させるための覚え書き。\n", count: 40)
+        try withProject([
+            "main.tex": #"""
+            \documentclass{article}
+            \begin{document}
+            \#(comments)The inspection steps are recorded here, and the later records follow the earlier ones.
+            \include{absent-chapter}
+            \end{document}
+            """#
+        ]) { file in
+            let fragment = try convert(file)
+            #expect(fragment.body.contains("absent-chapter.tex could not be read"))
+            #expect(!fragment.body.contains("を読み込めません"))
+        }
+    }
+
+    @Test("不等号の式に和文が続く原稿でも、読めない入力の枠を日本語で書く")
+    func japaneseProseAfterLessThan() throws {
+        try withProject([
+            "main.tex": #"""
+            \documentclass{scrreprt}
+            \begin{document}
+            式 $a < b$ のとき、点検の手順を記録する。前後の記録を対応させる。
+            \include{absent-chapter}
+            \end{document}
+            """#
+        ]) { file in
+            let fragment = try convert(file)
+            #expect(fragment.body.contains("ファイル absent-chapter.tex を読み込めません"))
+            #expect(fragment.readingIssues.contains("ファイル absent-chapter.tex を読み込めません"))
+            #expect(fragment.unreadFiles.map(\.note) == ["ファイル absent-chapter.tex を読み込めません"])
+        }
+    }
+
+    @Test("babel で英語と指定した原稿は、本文が和文でも読めない入力の枠を英語で書く")
+    func declaredEnglishWins() throws {
+        try withProject([
+            "main.tex": #"""
+            \documentclass{scrreprt}
+            \usepackage[english]{babel}
+            \begin{document}
+            点検の手順を記録する。前後の記録を対応させる。
+            \include{absent-chapter}
+            \end{document}
+            """#
+        ]) { file in
+            let fragment = try convert(file)
+            #expect(fragment.body.contains("absent-chapter.tex could not be read"))
+        }
+    }
+
     @Test("英語の本文の欧文クラスでは、読めない入力の枠を英語で書く")
     func missingFileInEnglishProse() throws {
         try withProject([

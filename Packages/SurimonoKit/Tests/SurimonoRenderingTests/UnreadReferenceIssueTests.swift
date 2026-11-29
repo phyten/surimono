@@ -67,14 +67,43 @@ struct UnreadReferenceIssueTests {
         }
     }
 
-    @Test("Org の SETUPFILE と INCLUDE は、読まない理由で印刷前の確認に出す")
+    @Test("Org の SETUPFILE と INCLUDE は、読まない理由で印刷前の確認に出し、紙には行を原文のまま残す")
     func orgDirectives() async throws {
         let text = "#+SETUPFILE: setup.org\n#+INCLUDE: \"part.org\"\n* 見出し\n本文。\n"
         try await project(["main.org": text, "part.org": "* 部\n"]) { folder in
             let source = DocumentSource(
                 data: Data(text.utf8), fileURL: folder.appending(path: "main.org"), format: .org)
-            let result = try await renderer(sandboxed: false).prepare(source, settings: settings)
+            var html = ""
+            let result = try await renderer(sandboxed: false, html: { html = $0 }).prepare(source, settings: settings)
             #expect(reasons(result.issues) == ["setup.org": .unsupported, "part.org": .unsupported])
+            // The page's long-token mark may wrap the quoted name; the words stay as written.
+            #expect(html.contains("<p class=\"org-unread-directive\">#+SETUPFILE: setup.org</p>"))
+            #expect(
+                html.contains("<p class=\"org-unread-directive\">#+INCLUDE: ") && html.contains("&quot;part.org&quot;"))
+        }
+    }
+
+    @Test("合本では、許可がない参照の行がそれぞれ自分の子文書を指す")
+    func binderIssuesNameTheirDocument() async throws {
+        let text = "---\nbibliography: refs.bib\n---\n# 目録\n\n{{chapter.md}}\n"
+        let manager = FileManager.default
+        let root = manager.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? manager.removeItem(at: root) }
+        var children: [DocumentSource] = []
+        for name in ["a", "b"] {
+            let folder = root.appending(path: name, directoryHint: .isDirectory)
+            try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: folder.appending(path: "main.md"))
+            try Data("# 章\n".utf8).write(to: folder.appending(path: "chapter.md"))
+            try Data("@book{a, title={T}}".utf8).write(to: folder.appending(path: "refs.bib"))
+            children.append(
+                DocumentSource(data: Data(text.utf8), fileURL: folder.appending(path: "main.md"), format: .markdown))
+        }
+        let result = try await renderer(sandboxed: true).prepare(.binder(children), settings: settings)
+        let asking = result.issues.filter(\.asksForFolder)
+        #expect(asking.count == 4)
+        for child in children {
+            #expect(asking.filter { $0.documentURL == child.fileURL }.count == 2)
         }
     }
 }

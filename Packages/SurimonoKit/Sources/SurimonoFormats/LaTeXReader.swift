@@ -3113,8 +3113,8 @@ final class LaTeXReader {
         if url == nil, document.directory != nil {
             // An image that is not there would draw nothing, and an empty alt leaves no trace on the paper: name it
             // in a frame, as a missing \input is, and list it among the reading issues.
-            let message =
-                document.writesNotesInJapanese ? "画像 \(file) を読み込めません" : "Image \(file) could not be read"
+            let message = document.readingNote(
+                "Image \(file) could not be read", japanese: "画像 \(file) を読み込めません")
             document.reportFileIssue(message)
             return "<span class=\"latex-unsupported\">\(HTML.escape(message))</span>"
         }
