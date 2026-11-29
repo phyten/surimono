@@ -8,12 +8,13 @@ import SwaTex
 /// an accent, a letter in another alphabet, a command it does not know, braces that do not close) or one longer or
 /// deeper than its limits gives nil, and the title keeps the formula's source.
 package enum MathPlainText {
-    /// The longest source read, in characters, checked before the source is split into characters.
-    static let longestSource = 1_000
+    /// The longest source read, in UTF-8 bytes, checked before the source is split into characters: a character may
+    /// hold any number of combining marks.
+    static let longestSource = 4_000
     /// The deepest nesting of groups and arguments read; the reader recurses once a level.
     static let deepestNesting = 32
-    /// The longest text written.
-    static let longestText = 1_000
+    /// The longest text written, in UTF-8 bytes.
+    static let longestText = 4_000
 
     /// Symbols SwaTex builds from other ones, so its symbol table does not name them.
     private static let built: [String: String] = [
@@ -53,7 +54,7 @@ package enum MathPlainText {
     ]
 
     package static func text(ofSource source: String) -> String? {
-        guard source.count <= longestSource else { return nil }
+        guard source.utf8.count <= longestSource else { return nil }
         var reader = Reader(Array(source))
         let text = reader.read(untilClosing: false, keepsSpaces: false, depth: 0)
         guard !reader.failed, reader.index == reader.characters.count else { return nil }
@@ -75,7 +76,7 @@ package enum MathPlainText {
         }
 
         private mutating func counted(_ text: String) -> String {
-            written += text.count
+            written += text.utf8.count
             return written > MathPlainText.longestText ? fail() : text
         }
 
@@ -184,8 +185,10 @@ package enum MathPlainText {
             return (superscript ? "^" : "_") + grouped(content)
         }
 
+        /// An argument of more than one character in parentheses, so that `√(2x)` and `1/(2x)` keep the `x` under
+        /// the root and in the denominator.
         private func grouped(_ text: String) -> String {
-            text.count > 1 && !text.allSatisfy({ $0.isLetter || $0.isNumber }) ? "(" + text + ")" : text
+            text.count > 1 ? "(" + text + ")" : text
         }
     }
 }

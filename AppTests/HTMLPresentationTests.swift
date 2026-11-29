@@ -675,8 +675,11 @@ struct WebCaptureTests {
         defer { model.web.close() }
         model.web.onFolderAccessRequired?(fixture.directory)
         #expect(model.needsFolderAccess)
+        #expect(model.toast?.action == .allowFolderAccess)
         model.web.reload()
         #expect(!model.needsFolderAccess)
+        // Nothing is refused any more, so the notice asks for no folder either.
+        #expect(model.toast?.action != .allowFolderAccess)
     }
 
     @Test("プロセスが終わったページは、失敗の通知の「もう一度試す」で一度だけ読み込み直す")

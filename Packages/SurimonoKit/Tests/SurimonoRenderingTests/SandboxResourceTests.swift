@@ -256,4 +256,22 @@ struct SandboxResourceTests {
         #expect(throws: (any Error).self) { try handler.resource(at: LocalResourceSchemeHandler.url(for: outside)) }
         #expect(handler.requiredFolderAccess?.path == folder.path && denied == 1)
     }
+
+    @Test("許可のないフォルダのファイルでも、大きすぎて配れないものは許可を求めない")
+    func oversizedOutsideFileAsksForNoFolder() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let folder = root.appending(path: "docs")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let document = folder.appending(path: "report.html")
+        try Data("fixture".utf8).write(to: document)
+        let outside = root.appending(path: "large.bin")
+        try Data("small".utf8).write(to: outside)
+        let writer = try FileHandle(forWritingTo: outside)
+        try writer.truncate(atOffset: 50 * 1024 * 1024 + 1)
+        try writer.close()
+        let handler = LocalResourceSchemeHandler(access: LocalResourceAccess(documentURL: document, folders: [folder]))
+        #expect(throws: (any Error).self) { try handler.resource(at: LocalResourceSchemeHandler.url(for: outside)) }
+        #expect(handler.requiredFolderAccess == nil)
+    }
 }

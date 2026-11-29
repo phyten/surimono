@@ -962,7 +962,7 @@ final class DocumentViewModel {
             model.requestFolderAccess()
         }
         // A refusal belongs to the load that met it: loading again (after the reference was removed, say) starts over.
-        web.onLoadStart = { [weak self] in self?.liveFolderAccessRefused = false }
+        web.onLoadStart = { [weak self] in self?.liveLoadDidStart() }
         #if DEBUG
             DebugSnapshot.configure(self)
         #endif
@@ -4275,6 +4275,13 @@ final class DocumentViewModel {
     func allowFolderAccessFromMenu() {
         guard needsFolderAccess, let window, window.isKeyWindow, window.attachedSheet == nil else { return }
         allowFolderAccess()
+    }
+
+    /// A new live load starts over: what the last one was refused no longer stands, and when the paper is refused
+    /// nothing either, the notice asking for a folder goes too.
+    private func liveLoadDidStart() {
+        liveFolderAccessRefused = false
+        if result?.requiredFolderAccess == nil { folderAccessNotice = nil }
     }
 
     /// The band shows the folder notice on the viewing screen only: the print screen lists it under "Check".

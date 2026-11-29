@@ -92,16 +92,17 @@ public final class LocalResourceSchemeHandler: NSObject, WKURLSchemeHandler {
         let descriptor = try ConfinedFile.open(named)
         defer { Darwin.close(descriptor) }
         let path = try ConfinedFile.openedPath(descriptor)
-        guard
-            path == documentPath
-                || roots.contains(where: { path.hasPrefix($0.hasSuffix("/") ? $0 : $0 + "/") })
-        else { throw OutsideAllowedFolders() }
+        // What could never be served is told apart first: allowing a folder would not make it readable.
         var info = stat()
         guard Darwin.fstat(descriptor, &info) == 0 else { throw ConfinedFile.posixError() }
         let maximumSize = 50 * 1024 * 1024
         guard (info.st_mode & S_IFMT) == S_IFREG, info.st_size >= 0, info.st_size <= maximumSize else {
             throw CocoaError(.fileReadNoPermission)
         }
+        guard
+            path == documentPath
+                || roots.contains(where: { path.hasPrefix($0.hasSuffix("/") ? $0 : $0 + "/") })
+        else { throw OutsideAllowedFolders() }
         try afterValidation?()
         // The checked descriptor survives replacement of the file or any directory in its original path.
         let data = try ConfinedFile.readBytes(descriptor, size: Int(info.st_size), maximumSize: maximumSize)

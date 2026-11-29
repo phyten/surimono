@@ -193,6 +193,8 @@ struct OutlineTitleTests {
         let deep = String(repeating: "{", count: 2_000) + "x" + String(repeating: "}", count: 2_000)
         #expect(MathPlainText.text(ofSource: deep) == nil)
         #expect(MathPlainText.text(ofSource: "{x") == nil)
+        // Few characters, many bytes: one letter with ten thousand combining marks.
+        #expect(MathPlainText.text(ofSource: "x" + String(repeating: "\u{301}", count: 10_000)) == nil)
         let html = "<h2>式 <span class=\"math math-inline\"><svg aria-label=\"\(long)\"></svg></span></h2>"
         #expect(titles(html) == ["式 " + long])
     }
@@ -214,5 +216,15 @@ struct OutlineTitleTests {
         #expect(titles("<h2>A<sup>*</sup> search</h2>") == ["A* search"])
         #expect(titles("<h2>Adjoint A<sup>†</sup></h2>") == ["Adjoint A†"])
         #expect(titles("<h2>題<sup>※1</sup></h2><h2>題二<sup>*2</sup></h2>") == ["題", "題二"])
+    }
+
+    @Test(
+        "根号と分数の引数が 2 字以上なら括弧で囲み、範囲を変えない",
+        arguments: [
+            ("\\sqrt{2x}", "√(2x)"), ("\\frac{1}{2x}", "1/(2x)"), ("\\frac{ab}{c}", "(ab)/c"),
+            ("\\sqrt{x}", "√x"), ("\\frac{a}{b}", "a/b"),
+        ])
+    func rootAndFractionScope(source: String, expected: String) {
+        #expect(MathPlainText.text(ofSource: source) == expected)
     }
 }

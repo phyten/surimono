@@ -75,7 +75,7 @@ public enum DocumentOutline {
         private var number: Int?
         private var spaceAfterNumber = false
         // A superscript being read: its depth and its text, which goes into the title unless it turns out to be a
-        // note's mark written by hand, such as `<sup>※1</sup>` or `<sup>*</sup>`.
+        // note's mark written by hand, such as `<sup>※1</sup>` or `<sup>*2</sup>`.
         private var superscript: (depth: Int, text: String)?
         // The spans still open in a formula Surimono drew (`span.math`), whose picture's label is TeX source.
         private var formula: Int?
