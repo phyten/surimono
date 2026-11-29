@@ -205,7 +205,10 @@ enum MermaidScript {
           let to = 0;
           while (to < next.length && to < 3 && unspaced.test(next[to])) to++;
           const tail = letters.slice(from).join(''), head = next.slice(0, to).join('');
-          return tail.length > 0 && head.length > 0 && source.includes(tail + head);
+          // The same letters written elsewhere in the source with a break or a hyphen make it unclear which
+          // label this is; leave it.
+          const written = [tail + '-', tail + '<br'].some(form => source.toLowerCase().includes(form.toLowerCase()));
+          return tail.length > 0 && head.length > 0 && source.includes(tail + head) && !written;
         };
         function balanceLabels(svg, source) {
           for (const text of svg.querySelectorAll('text')) {

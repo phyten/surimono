@@ -37,6 +37,7 @@ struct DiagramPagesTests {
               SVGLength.SVG_LENGTHTYPE_PERCENTAGE ? box.width : first.width.baseVal.value),
             crossed: cuts.filter(cut => spans.some(([a, b]) => cut > a + 0.5 && cut < b - 0.5)).length,
             sized: strips.filter(strip => strip.style.width).length,
+            elements: (first.surimonoWhole ?? first).getElementsByTagName('*').length,
           };
         }));
         """
@@ -47,6 +48,7 @@ struct DiagramPagesTests {
         let scale: Double
         let crossed: Int
         let sized: Int
+        let elements: Int
     }
 
     private func print(_ markdown: String, collects: Bool = false) async throws
@@ -173,5 +175,36 @@ struct DiagramPagesTests {
         let ink = try RenderingFixtures.inkColumns(page)
         // The printed column of an A4 page with 15 mm margins is about 510 pt; the old fixed width stopped near 408.
         #expect(Double(ink.upperBound - ink.lowerBound) > 470, "\(ink)")
+    }
+
+    /// Nodes about two thirds of a page tall: each cut lands in one and moves up to its top, so a strip holds one
+    /// node and the diagram takes more strips than its height alone suggests.
+    private static let spaced =
+        "```dot\ndigraph { ranksep=0.3; node [shape=box, height=6]; "
+        + (0..<10).map { "n\($0) -> n\($0 + 1);" }.joined(separator: " ") + " }\n```\n"
+
+    @Test("分けるかどうかは、切れ目を決めたあとの実際の帯の数で複製の量を数えて決める", .timeLimit(.minutes(1)))
+    func copyBudgetCountsActualStrips() async throws {
+        let free = try #require(try await print(Self.spaced).reports.first)
+        // 10 nodes of 6 + 0.3 in make 63 in, under 7 pages; one node a strip makes 10.
+        #expect(free.strips >= 10, "\(free)")
+        let budget = DiagramScript.copyBudget
+        defer { DiagramScript.copyBudget = budget }
+        // One element short of the strips and the saved copy actually made.
+        DiagramScript.copyBudget = free.elements * free.strips - 1
+        let report = try #require(try await print(Self.spaced).reports.first)
+        #expect(report.strips == 1, "\(report)")
+        #expect(report.heights.allSatisfy { $0 <= bodyHeight }, "\(report)")
+    }
+
+    @Test("複製の量の上限は、文書の図すべてで分け合う", .timeLimit(.minutes(1)))
+    func copyBudgetIsShared() async throws {
+        let free = try #require(try await print(Self.spaced).reports.first)
+        let budget = DiagramScript.copyBudget
+        defer { DiagramScript.copyBudget = budget }
+        // Room for one diagram's strips, not two.
+        DiagramScript.copyBudget = free.elements * free.strips + free.elements / 2
+        let reports = try await print(Self.spaced + "\n" + Self.spaced).reports
+        #expect(reports.map(\.strips) == [free.strips, 1], "\(reports)")
     }
 }

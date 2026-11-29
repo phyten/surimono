@@ -26,6 +26,10 @@ enum DiagramScript {
     static let plantuml = library("plantuml")
     static let renderer = library("diagrams") ?? ""
     static let pages = library("diagram-pages") ?? ""
+    /// Elements a document may copy to print its tall diagrams in strips (`diagram-pages.js`), shared by all of them.
+    static var copyBudget = 150_000
+    /// Points of edges a document may sample to keep dot's edge labels off their edges (`clearEdgeLabels`).
+    static var edgeLabelSampleBudget = 20_000
 
     /// After every engine has drawn: bounds each Mermaid, Graphviz and PlantUML drawing to the page height `height`
     /// in a column measured at the printed width `width` (both CSS px). With `strips`, a diagram that would shrink a
@@ -37,7 +41,7 @@ enum DiagramScript {
         guard !pages.isEmpty else { return }
         _ = try await evaluate(
             "const pageHeight = \(max(1, height)); const printWidth = \(max(0, width)); const slices = \(strips);\n"
-                + pages)
+                + "const copyBudget = \(max(0, copyBudget));\n" + pages)
     }
 
     private static func library(_ name: String) -> String? {
@@ -113,7 +117,8 @@ enum DiagramScript {
             let remaining = ContinuousClock.now.duration(to: deadline).components
             let budget = max(0, Double(remaining.seconds) * 1000 + Double(remaining.attoseconds) / 1e15)
             let result = try await evaluate(
-                "const pageHeight = \(max(1, height)); const budget = \(budget);\n" + renderer)
+                "const pageHeight = \(max(1, height)); const budget = \(budget);\n"
+                    + "const edgeLabelSamples = \(max(0, edgeLabelSampleBudget));\n" + renderer)
             #if DEBUG
                 if let result, let data = result.data(using: .utf8),
                     let times = try? JSONSerialization.jsonObject(with: data) as? [[Double]]

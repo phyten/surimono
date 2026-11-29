@@ -11,7 +11,8 @@
 // Only drawings an engine produced and checked are touched: the engines record them in `surimonoCheckedDiagrams`,
 // which lives in this world only. An SVG written into the document itself is never resized, cut or indexed.
 const maxStrips = 40;
-const maxCopiedElements = 150000;
+// Elements this document may still copy for strips: each strip after the first and the saved complete copy count.
+let copyRemaining = copyBudget;
 const rendered = globalThis.surimonoRenderedDiagrams;
 const checked = globalThis.surimonoCheckedDiagrams;
 const pieces = [];
@@ -66,7 +67,10 @@ function place(svg, zoom) {
   }
   // Reducing a tall diagram to the page keeps it in one piece; past 70% of the size it would otherwise have,
   // its text becomes small enough that strips at that size read better.
-  const plan = slices && whole < across * 0.7 ? stripPlan(svg, box, room / (across * unit)) : null;
+  let plan = slices && whole < across * 0.7 ? stripPlan(svg, box, room / (across * unit)) : null;
+  // Counted on the cuts actually chosen, before anything is copied: strips after the first and the saved copy.
+  const copied = plan ? svg.getElementsByTagName('*').length * (plan.cuts.length - 1) : 0;
+  if (plan && copied > copyRemaining) plan = null;
   if (!plan) {
     svg.style.width = natural * whole + 'px';
     svg.style.maxWidth = '100%';
@@ -75,6 +79,7 @@ function place(svg, zoom) {
     return 1;
   }
   reduced(across);
+  copyRemaining -= copied;
   const {cuts, groups} = plan;
   // The saved copy of every strip is the complete diagram, at the size of the complete diagram.
   const complete = svg.cloneNode(true);
@@ -112,8 +117,9 @@ function place(svg, zoom) {
 function stripPlan(svg, box, limit) {
   const frame = svg.getBoundingClientRect();
   if (!(frame.height > 0) || !(limit > 0)) return null;
+  // At least this many strips, whatever the cuts: give up early when even they would not be allowed.
   const count = Math.ceil(box.height / limit);
-  if (count > maxStrips || svg.getElementsByTagName('*').length * (count + 1) > maxCopiedElements) return null;
+  if (count > maxStrips || svg.getElementsByTagName('*').length * count > copyRemaining) return null;
   const unit = box.height / frame.height;
   const span = element => {
     const rect = element.getBoundingClientRect();

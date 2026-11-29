@@ -254,7 +254,7 @@ extension DiagramRenderingTests {
 }
 
 extension DiagramRenderingTests {
-    @Test("見積もりどおりに収まる辺のラベルは動かさず、図の描画範囲の外へ出さない", .timeLimit(.minutes(1)))
+    @Test("辺のラベルを動かしても、図の描画範囲の外へ出さない", .timeLimit(.minutes(1)))
     func fittingEdgeLabelStays() async throws {
         _ = NSApplication.shared
         let html = HTMLDocumentBuilder.build(
@@ -266,10 +266,44 @@ extension DiagramRenderingTests {
             preparationScript: """
                 const svg = document.querySelector('.graphviz-block > svg');
                 const label = svg.querySelector('g.edge text');
-                return JSON.stringify([label.getBoundingClientRect().right, svg.getBoundingClientRect().right,
-                  Number(label.getAttribute('x')), Number(svg.querySelector('g.edge').dataset.labelX ?? label.getAttribute('x'))]);
+                return JSON.stringify([label.getBoundingClientRect().right, svg.getBoundingClientRect().right]);
                 """, rendersDiagrams: true)
         let values = try JSONDecoder().decode([Double].self, from: Data(try #require(result.preparationResult).utf8))
         #expect(values[0] <= values[1] + 0.01, "\(values)")
+    }
+}
+
+extension DiagramRenderingTests {
+    @Test("辺のラベルの補正は採取する点の数に上限があり、使い切ったら残りのラベルは元の位置のまま", .timeLimit(.minutes(1)))
+    func edgeLabelSamplingIsBounded() async throws {
+        _ = NSApplication.shared
+        let budget = DiagramScript.edgeLabelSampleBudget
+        defer { DiagramScript.edgeLabelSampleBudget = budget }
+        DiagramScript.edgeLabelSampleBudget = 0
+        let dot = """
+            digraph { node [shape=box]; choice [shape=diamond, label="公開してよいか"];
+            choice -> a [label="はい"]; choice -> b [label="はい"]; choice -> c [label="いいえ"]; }
+            """
+        let html = HTMLDocumentBuilder.build(
+            fragment: MarkdownConverter.convert("```dot\n\(dot)\n```\n"), format: .markdown,
+            theme: PrintTheme(id: "test", name: "Test", css: "body { font-family: 'Hiragino Sans', sans-serif; }"))
+        let result = try await WebPaginator().paginateWithResult(
+            .html(html, baseURL: nil), pageSize: CGSize(width: 595, height: 842),
+            margins: .uniform(millimeters: 15), allowsJavaScript: false,
+            preparationScript: """
+                return JSON.stringify(Array.from(document.querySelectorAll('.graphviz-block > svg g.edge'), edge => {
+                  const label = edge.querySelector('text'), path = edge.querySelector('path');
+                  const box = label.getBBox();
+                  for (let at = 0; at <= path.getTotalLength(); at += 0.5) {
+                    const point = path.getPointAtLength(at);
+                    if (point.x >= box.x - 1 && point.x <= box.x + box.width + 1 &&
+                        point.y >= box.y && point.y <= box.y + box.height) return true;
+                  }
+                  return false;
+                }));
+                """, rendersDiagrams: true)
+        let touching = try JSONDecoder().decode([Bool].self, from: Data(try #require(result.preparationResult).utf8))
+        // Without a single sample to go on, every label keeps the place Graphviz gave it, against its edge.
+        #expect(touching == [true, true, true], "\(touching)")
     }
 }

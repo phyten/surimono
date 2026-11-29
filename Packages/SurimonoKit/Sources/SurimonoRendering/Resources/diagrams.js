@@ -1,6 +1,8 @@
 // Runs only in the retained surimono world, after resources have been blocked.
 const deadline = performance.now() + budget;
 const times = [];
+// Edge points the dot label correction may still sample in this document (see clearEdgeLabels).
+let edgeSamplesLeft = edgeLabelSamples;
 // WebKit slows the timers of a page that is not on screen to one a second, and PlantUML yields through
 // zero-delay timers: a document with twenty diagrams took a second for each one after the tenth. Timers with no
 // delay go through a message channel instead, in this world only.
@@ -169,7 +171,9 @@ function renderGraphviz(text, block, index) {
 // dot sets an edge's label beside the edge, its left end on the line, as wide as Graphviz estimated it. Drawn wider
 // (see renderGraphviz), a centred label can reach back over its own edge. Such a label alone moves right, just clear
 // of the line, and only when it then stays inside the drawing. Other layouts centre labels on the edge and are left
-// alone.
+// alone. The work is synchronous, so it shares the document's deadline and a budget of sampled edge points
+// (`edgeLabelSamples`, for the whole document); once either runs out, the remaining labels stay where Graphviz put
+// them.
 function clearEdgeLabels(svg, json) {
   let graph;
   try { graph = JSON.parse(json); } catch { return; }
@@ -179,24 +183,33 @@ function clearEdgeLabels(svg, json) {
   const frame = svg.getBoundingClientRect();
   const edges = svg.querySelectorAll('g.edge');
   for (const edge of graph.edges || []) {
+    const lines = (edge._ldraw_ || []).filter(operation => operation.op === 'T' && operation.align === 'c');
     const group = edges[edge._gvid];
     const path = group?.querySelector('path');
-    if (!path) continue;
-    for (const line of (edge._ldraw_ || []).filter(operation => operation.op === 'T' && operation.align === 'c')) {
+    if (!lines.length || !path) continue;
+    if (performance.now() > deadline) return;
+    const toPage = path.getScreenCTM();
+    if (!toPage) continue;
+    // Sampled once for the edge, in page coordinates, and shared by all of its label lines.
+    const length = path.getTotalLength();
+    const step = Math.max(0.5, length / 400);
+    const needed = Math.floor(length / step) + 1;
+    if (needed > edgeSamplesLeft) return;
+    edgeSamplesLeft -= needed;
+    const points = [];
+    for (let at = 0; at <= length; at += step) {
+      const point = path.getPointAtLength(at);
+      points.push(new DOMPoint(point.x, point.y).matrixTransform(toPage));
+    }
+    for (const line of lines) {
       const text = Array.from(group.querySelectorAll('text')).find(node => node.textContent === line.text &&
         Math.abs(parseFloat(node.getAttribute('x')) - line.pt[0]) < 0.01);
       const matrix = text?.getScreenCTM();
       if (!text || !matrix || !(matrix.a > 0)) continue;
       const box = text.getBoundingClientRect();
-      // The rightmost point of the edge alongside the label, in page coordinates.
-      const toPage = path.getScreenCTM();
-      if (!toPage) continue;
+      // The rightmost point of the edge alongside the label.
       let reach = -Infinity;
-      const length = path.getTotalLength();
-      for (let at = 0; at <= length; at += Math.max(0.5, length / 400)) {
-        const point = new DOMPoint(path.getPointAtLength(at).x, path.getPointAtLength(at).y).matrixTransform(toPage);
-        if (point.y >= box.top && point.y <= box.bottom) reach = Math.max(reach, point.x);
-      }
+      for (const point of points) if (point.y >= box.top && point.y <= box.bottom) reach = Math.max(reach, point.x);
       const gap = 2 * matrix.a;
       if (!(reach > box.left - gap) || reach > box.right) continue;
       const shift = reach + gap - box.left;

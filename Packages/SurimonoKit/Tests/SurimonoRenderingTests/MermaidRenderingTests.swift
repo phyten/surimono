@@ -453,6 +453,26 @@ struct MermaidRenderingTests {
         #expect(lines == ["[下書き-", "公開]"], "\(lines)")
     }
 
+    @Test("同じ字が原稿の別の所で続けて書かれていても、原稿のハイフンは残す", .timeLimit(.minutes(1)))
+    func explicitHyphenStaysBesideJoinedText() async throws {
+        let source = """
+            sequenceDiagram
+            participant A as 受付
+            participant B as 書庫
+            loop 下書き-<br/>公開
+            A->>B: 下書き公開の連絡
+            end
+            """
+        let json = try await inspect(
+            [source],
+            """
+            return JSON.stringify(Array.from(document.querySelectorAll('.mermaid-block > svg text.loopText'),
+              text => text.textContent));
+            """)
+        let lines = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String])
+        #expect(lines == ["[下書き-", "公開]"], "\(lines)")
+    }
+
     @Test("シーケンス図の日本語の題を折り返しても、行末に分綴の「-」を足さない", .timeLimit(.minutes(1)))
     func wrappedJapaneseSequenceLabelHasNoHyphen() async throws {
         let source = """
