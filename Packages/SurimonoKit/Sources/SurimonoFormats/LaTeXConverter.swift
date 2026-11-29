@@ -71,8 +71,14 @@ public enum LaTeXConverter {
         modificationDate: @escaping (URL) -> Date?, fileIdentity: @escaping (URL) -> URL, reports: Bool
     ) -> (fragment: HTMLFragment, report: LaTeXConversionReport) {
         let source = TextDecoding.normalizeNewlines(text)
+        // Counted by script over the source's first 64 KiB, as a document's language is; command names are Latin
+        // but a small share of kana or kanji already makes the prose Japanese.
+        let proseIsJapanese =
+            DocumentLanguage.detect(html: String(decoding: source.utf8.prefix(65536), as: UTF8.self), fallback: "en")
+            .code == "ja"
         func makeReader(_ choice: LaTeXComposition) -> LaTeXReader {
             let document = LaTeXDocument(fontIndex: fontIndex)
+            document.proseIsJapanese = proseIsJapanese
             document.requestedComposition = choice
             document.directory = directory ?? documentURL?.deletingLastPathComponent()
             document.mainURL = documentURL
@@ -507,6 +513,11 @@ final class LaTeXDocument {
     }
 
     var isJapanese: Bool { language == "ja" }
+    /// Whether the source's prose is Japanese, whatever the class says. Set before reading.
+    var proseIsJapanese = false
+    /// The language of the notes the reader prints in place of what it could not read. A Western class with
+    /// Japanese prose (scrreprt, report) reads its notes in Japanese, like the rest of its pages.
+    var writesNotesInJapanese: Bool { isJapanese || (language == "en" && proseIsJapanese) }
 
     var plainTitle: String? {
         titleHTML.map { replacing("M", in: replacing("C", in: replacing("R", in: $0))) }

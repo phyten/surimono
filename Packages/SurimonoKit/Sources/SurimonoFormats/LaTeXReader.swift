@@ -3100,7 +3100,7 @@ final class LaTeXReader {
             // An image that is not there would draw nothing, and an empty alt leaves no trace on the paper: name it
             // in a frame, as a missing \input is, and list it among the reading issues.
             let message =
-                document.isJapanese ? "画像 \(file) を読み込めません" : "Image \(file) could not be read"
+                document.writesNotesInJapanese ? "画像 \(file) を読み込めません" : "Image \(file) could not be read"
             document.reportFileIssue(message)
             return "<span class=\"latex-unsupported\">\(HTML.escape(message))</span>"
         }

@@ -1,2 +1,4 @@
-body { --tex-serif: "AppleMyungjo", serif; --tex-sans: "Apple SD Gothic Neo", sans-serif; }
+/* AppleMyungjo has the Korean forms (號, 對) but not the Japanese shinjitai (号, 対). A Japanese
+   Mincho fills them; otherwise the system fallback would set them in Hiragino Sans. */
+body { --tex-serif: "AppleMyungjo", "Hiragino Mincho ProN", serif; --tex-sans: "Apple SD Gothic Neo", sans-serif; }
 body[data-latex-native-headings] :is(h1, h2, h3, h4, h5, h6, .latex-contents-title) { font-family: var(--tex-sans-fonts); }

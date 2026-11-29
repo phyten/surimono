@@ -62,6 +62,42 @@ struct LaTeXFileTests {
         }
     }
 
+    @Test("欧文クラスでも本文が和文なら、読めない入力と画像の枠を日本語で書く")
+    func missingFileInJapaneseProse() throws {
+        try withProject([
+            "main.tex": #"""
+            \documentclass{scrreprt}
+            \title{架空の点検記録}
+            \begin{document}
+            点検の手順を記録する。前後の記録を対応させる。
+            \include{absent-chapter}
+            \includegraphics{absent.png}
+            \end{document}
+            """#
+        ]) { file in
+            let fragment = try convert(file)
+            #expect(fragment.body.contains("ファイル absent-chapter.tex を読み込めません"))
+            #expect(fragment.body.contains("画像 absent.png を読み込めません"))
+            #expect(!fragment.body.contains("could not be read"))
+        }
+    }
+
+    @Test("英語の本文の欧文クラスでは、読めない入力の枠を英語で書く")
+    func missingFileInEnglishProse() throws {
+        try withProject([
+            "main.tex": #"""
+            \documentclass{scrreprt}
+            \begin{document}
+            The inspection steps are recorded here.
+            \include{absent-chapter}
+            \end{document}
+            """#
+        ]) { file in
+            let fragment = try convert(file)
+            #expect(fragment.body.contains("absent-chapter.tex could not be read"))
+        }
+    }
+
     @Test("前置きの入力と章からの相対入力を本文に差し込み includeonly で選んだ章だけを改ページする")
     func nestedInputs() throws {
         try withProject([

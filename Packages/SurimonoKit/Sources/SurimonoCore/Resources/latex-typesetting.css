@@ -435,7 +435,7 @@ body[data-latex-size="12"] { --latex-size-huge: var(--latex-size-Huge); }
 /* A secondary language can require a different fallback inside one paragraph. */
 [lang] [lang]:lang(zh-Hans) { --tex-serif: "Surimono Song SC Ideographs", "Songti SC", "STSong", serif; }
 [lang] [lang]:lang(zh-Hant) { --tex-serif: "Surimono Song TC Ideographs", "Songti TC", "LiSong Pro", serif; }
-[lang] [lang]:lang(ko) { --tex-serif: "AppleMyungjo", serif; }
+[lang] [lang]:lang(ko) { --tex-serif: "AppleMyungjo", "Hiragino Mincho ProN", serif; }
 [lang] [lang] {
     font-family: var(--latex-cjk-main-font, var(--latex-main-font, "Surimono Computer Modern")), var(--latex-main-font, "Surimono Computer Modern"), "Surimono Computer Modern", var(--tex-serif);
 }
