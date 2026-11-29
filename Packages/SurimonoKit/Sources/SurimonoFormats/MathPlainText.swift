@@ -58,7 +58,7 @@ package enum MathPlainText {
         var reader = Reader(Array(source))
         let text = reader.read(untilClosing: false, keepsSpaces: false, depth: 0)
         guard !reader.failed, reader.index == reader.characters.count else { return nil }
-        let joined = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let joined = text.split(whereSeparator: { $0.isASCII && $0.isWhitespace }).joined(separator: " ")
         return joined.isEmpty ? nil : joined
     }
 

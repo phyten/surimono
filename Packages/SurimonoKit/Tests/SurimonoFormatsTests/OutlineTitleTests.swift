@@ -227,4 +227,11 @@ struct OutlineTitleTests {
     func rootAndFractionScope(source: String, expected: String) {
         #expect(MathPlainText.text(ofSource: source) == expected)
     }
+
+    @Test("見出しの全角空白は題に残し、まとめるのは半角の空白・タブ・改行だけ")
+    func ideographicSpaceKept() {
+        #expect(titles("<h2>第一章\u{3000}\u{3000}始まり</h2>") == ["第一章\u{3000}\u{3000}始まり"])
+        #expect(titles("<h2>A \t\n B</h2>") == ["A B"])
+        #expect(titles(OrgConverter.convert("* TODO 準備\u{3000}照合").body) == ["準備\u{3000}照合"])
+    }
 }

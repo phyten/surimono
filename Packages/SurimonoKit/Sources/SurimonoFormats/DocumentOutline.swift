@@ -93,8 +93,9 @@ public enum DocumentOutline {
             }
             if let open = superscript { closeSuperscript(open.text) }
             // A title reads at a glance: the space left where a task's keyword or priority stood is one space.
-            // A no-break space is the writer's choice and stays.
-            let title = finished(title).split(whereSeparator: { $0.isWhitespace && $0 != "\u{A0}" })
+            // Only ASCII spaces, tabs and line breaks (CRLF too) are joined: a no-break space or
+            // an ideographic space is the writer's choice and stays.
+            let title = finished(title).split(whereSeparator: { $0.isASCII && $0.isWhitespace })
                 .joined(separator: " ")
             let result = (title, finished(printed))
             self = Self()
