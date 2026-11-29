@@ -60,7 +60,7 @@ extension LaTeXReader {
         if Self.mathCounterFormats.contains(name) || Self.mathRegisters.contains(name) { return true }
         guard name.hasPrefix("the") else { return false }
         let counter = String(name.dropFirst(3))
-        return document.counters.contains(counter) || document.theorems[counter]?.counter != nil
+        return document.counters.contains(counter) || document.theorem(counter)?.counter != nil
     }
 
     /// The shared math expander handles ordinary definitions; keep its input (including the accessible label) intact unless a

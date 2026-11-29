@@ -410,4 +410,17 @@ struct LaTeXCoverageTests {
         }
         #expect(RunPaths.pageName("a/b") != RunPaths.pageName("a_b"))
     }
+
+    @Test("読み取りの上限を渡された添えるファイルは、上限より大きければ読まない")
+    func companionLimit() throws {
+        try withFolder(["paper/mymacros.sty": String(repeating: "x", count: 100)]) { folder in
+            let real = try #require(realpath(folder.appending(path: "paper").path, nil))
+            defer { free(real) }
+            let root = String(cString: real)
+            let url = folder.appending(path: "paper/mymacros.sty")
+            #expect(Manuscripts.companion(url, root: root, limit: 99) == nil)
+            #expect(Manuscripts.companion(url, root: root, limit: 100)?.count == 100)
+            #expect(Manuscripts.companion(url, root: root)?.count == 100)
+        }
+    }
 }

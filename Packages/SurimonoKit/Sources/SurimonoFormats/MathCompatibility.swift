@@ -45,6 +45,18 @@ enum MathCompatibility {
                 .literal("}"),
             ],
             text: nil)
+        // Text font declarations. LaTeX ignores them in math (with a warning), as it does \boldmath, which it
+        // refuses there; in text inside a formula the ones SwaTex has a declaration for keep their face.
+        for name in ["normalfont", "scshape", "sc", "slshape", "mdseries", "upshape", "boldmath", "unboldmath"] {
+            table["\\" + name] = Rewrite(parameters: 0, math: [], text: [])
+        }
+        for (name, target) in [("bfseries", "bf"), ("itshape", "it"), ("rmfamily", "rm"), ("sffamily", "sf")]
+            + [("ttfamily", "tt")]
+        {
+            table["\\" + name] = Rewrite(parameters: 0, math: [], text: [.native("\\" + target)])
+        }
+        // euscript's Euler script alphabet, drawn with the calligraphic one it resembles.
+        table[#"\EuScript"#] = Rewrite(parameters: 1, math: wrap(#"\mathcal"#), text: nil)
         // mathdots and several classes spell the horizontal ellipsis this way.
         table[#"\hdots"#] = alias(#"\dots"#)
         // amsmath's capital accents exist so accents can be stacked; SwaTex stacks the ordinary ones.
@@ -86,7 +98,14 @@ enum MathCompatibility {
             cursor = bytes.index(after: slash)
             while cursor < bytes.endIndex, MathExpansion.wordByte(bytes[cursor]) { bytes.formIndex(after: &cursor) }
             let word = bytes[slash..<cursor]
-            if word.count > 3, word.count <= 17, rewrites[String(decoding: word, as: UTF8.self)] != nil {
+            if word.count > 3, word.count <= 17 {
+                let text = String(decoding: word, as: UTF8.self)
+                // `MathExpansion` resolves \xspace and the case changes itself.
+                if rewrites[text] != nil || MathExpansion.kernelCommands.contains(text) { return true }
+            }
+            if bytes[cursor...].first == 123,
+                MathExpansion.sizedDelimiters.contains(String(decoding: word, as: UTF8.self))
+            {
                 return true
             }
             if word.elementsEqual(#"\mathbb"#.utf8) {

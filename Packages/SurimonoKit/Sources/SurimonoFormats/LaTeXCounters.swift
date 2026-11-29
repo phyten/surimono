@@ -135,7 +135,7 @@ extension LaTeXReader {
         default:
             guard name.hasPrefix("the") else { return false }
             let counter = String(name.dropFirst(3))
-            guard document.counters.contains(counter) || document.theorems[counter]?.counter != nil else {
+            guard document.counters.contains(counter) || document.theorem(counter)?.counter != nil else {
                 return false
             }
             appendText(formattedCounter(counter))
@@ -169,7 +169,7 @@ extension LaTeXReader {
             let text = HTML.unescape(html.replacingOccurrences(of: #"<[^>]+>"#, with: "", options: .regularExpression))
             return text.utf8.count > 300 ? String(text.prefix(100)) + "…" : text
         }
-        if let shared = document.theorems[name]?.counter, shared != name {
+        if let shared = document.theorem(name)?.counter, shared != name {
             return formattedCounter(shared, forMath: forMath)
         }
         let style: String
@@ -245,6 +245,7 @@ extension LaTeXReader {
         let shared = optional()?.trimmingCharacters(in: .whitespaces)
         let title = argument() ?? ""
         let parent = shared == nil ? optional()?.trimmingCharacters(in: .whitespaces) : nil
+        guard admitsLocalTheorem(name) else { return }
         registerTheorem(
             name, title: title, shared: shared, parent: parent, style: document.theoremStyle, numbered: !starred)
     }
@@ -252,7 +253,9 @@ extension LaTeXReader {
     /// Translate thmtools options to the same counter and style choices as an amsthm declaration.
     private func declareTheorem() {
         let options = optional()
-        guard let name = argument()?.trimmingCharacters(in: .whitespaces), !name.isEmpty else { return }
+        guard let name = argument()?.trimmingCharacters(in: .whitespaces), !name.isEmpty,
+            admitsLocalTheorem(name)
+        else { return }
         registerTheorem(
             name, title: option("name", in: options) ?? name.capitalized, shared: option("sibling", in: options),
             parent: option("numberwithin", in: options), style: option("style", in: options) ?? document.theoremStyle,
@@ -263,13 +266,17 @@ extension LaTeXReader {
     private func registerTheorem(
         _ name: String, title: String, shared: String?, parent: String?, style: String, numbered: Bool
     ) {
-        let counter = numbered ? (shared.flatMap { document.theorems[$0]?.counter } ?? shared ?? name) : nil
+        let counter = numbered ? (shared.flatMap { document.theorem($0)?.counter } ?? shared ?? name) : nil
         if let counter {
             if !document.counters.contains(counter) { document.counters[counter] = 0 }
             if let parent { document.counters.within(counter, parent: parent, prefix: true) }
         }
         let style = ["plain", "definition", "remark"].contains(style) ? style : "plain"
-        document.theorems[name] = .init(title: title, counter: counter, style: style)
+        if localPackage {
+            document.localTheorems[name] = .init(title: title, counter: counter, style: style)
+        } else {
+            document.theorems[name] = .init(title: title, counter: counter, style: style)
+        }
         document.theoremHeadings[name] = nil
     }
 

@@ -94,9 +94,129 @@ extension LaTeXReader {
         }
     }
 
+    /// In a package file, the conditions are read only where deciding them has no effect: constant and definition
+    /// tests, booleans, toggles and string comparisons of literal text. Any other test (`\ifnum`, `\if`, an
+    /// `\ifthenelse` with commands in it) and every loop is skipped whole, choosing no branch, so nothing in it
+    /// reaches the prose reader. Nil: not a control command; true: done here; false: read as usual.
+    func localPackageControl(_ name: String) -> Bool? {
+        if Self.localPrimitives.contains(name)
+            || (name.hasPrefix("if") && document.booleans[String(name.dropFirst(2))] != nil)
+            || Self.localTests.contains(name) || Self.assignments.contains(name) || booleanSetter(name) != nil
+        {
+            return false
+        }
+        if ["if", "ifnum", "ifdim", "ifodd", "ifcase"].contains(name) {
+            choosePrimitiveBranch(0, cases: name == "ifcase", selecting: false)
+            return true
+        }
+        if name == "ifthenelse" {
+            let test = argument() ?? ""
+            let yes = argument() ?? ""
+            let no = argument() ?? ""
+            if let chosen = localCondition(test) { insertExpansion(chosen ? yes : no) }
+            return true
+        }
+        if ["ifnumequal", "ifnumgreater", "ifnumless"].contains(name) {
+            for _ in 0..<4 { _ = argument() }
+            return true
+        }
+        if name == "loop" {
+            // `\loop … \if… \repeat`: find the matching \repeat as the loop itself does, past groups and nested
+            // loops; the test inside is closed by \repeat, not by \fi.
+            var nested = 0
+            var declared: Set<String> = []
+            while let word = nextStructuralWord(declared: &declared) {
+                if word.name == "loop" { nested += 1 }
+                if word.name == "repeat" {
+                    if nested == 0 { break }
+                    nested -= 1
+                }
+            }
+            return true
+        }
+        if Self.loopNames.contains(name) || isControlCommand(name) {
+            // A loop runs its body through other readers; its arguments are skipped as groups by the caller.
+            return true
+        }
+        return nil
+    }
+
+    /// Tests that read their operands as written, without expanding them.
+    private static let localPrimitives: Set<String> = [
+        "iftrue", "iffalse", "ifx", "ifdefined", "ifcsname", "ifpdf", "ifxetex", "ifluatex", "ifPDFTeX", "ifXeTeX",
+        "ifLuaTeX", "ifmmode",
+    ]
+    private static let localTests: Set<String> = [
+        "ifbool", "notbool", "iftoggle", "nottoggle", "ifcsdef", "ifdef", "ifundef", "ifdefempty", "ifstrequal",
+        "ifstrempty", "ifblank",
+    ]
+
+    /// A package's ifthenelse test, decided without expanding anything: `\equal` compares its operands as
+    /// written, `\boolean` reads a declared boolean, `\isodd` takes digits, joined by `\AND`, `\OR`, `\NOT` and
+    /// `\(`…`\)`. Nil for anything else, which chooses neither branch.
+    private func localCondition(_ text: String) -> Bool? {
+        let reader = LaTeXReader(text, document: document, isBlock: false)
+        reader.localPackage = true
+        guard let value = reader.localDisjunction(depth: 0) else { return nil }
+        reader.skipSpaces()
+        return reader.peek() == nil ? value : nil
+    }
+
+    private func localDisjunction(depth: Int) -> Bool? {
+        guard depth < 32, var value = localConjunction(depth: depth) else { return nil }
+        while localConnective(["OR", "or"]) {
+            guard let next = localConjunction(depth: depth) else { return nil }
+            value = value || next
+        }
+        return value
+    }
+
+    private func localConjunction(depth: Int) -> Bool? {
+        guard var value = localAtom(depth: depth) else { return nil }
+        while localConnective(["AND", "and"]) {
+            guard let next = localAtom(depth: depth) else { return nil }
+            value = value && next
+        }
+        return value
+    }
+
+    private func localConnective(_ names: Set<String>) -> Bool {
+        let start = index
+        skipSpaces()
+        if peek() == "\\", names.contains(String(controlToken().dropFirst())) { return true }
+        index = start
+        return false
+    }
+
+    private func localAtom(depth: Int) -> Bool? {
+        skipSpaces()
+        guard peek() == "\\" else { return nil }
+        switch String(controlToken().dropFirst()) {
+        case "NOT", "not": return localAtom(depth: depth + 1).map { !$0 }
+        case "(":
+            guard let value = localDisjunction(depth: depth + 1) else { return nil }
+            skipSpaces()
+            guard peek() == "\\", controlToken() == "\\)" else { return nil }
+            return value
+        case "equal":
+            guard let lhs = argument(), let rhs = argument() else { return nil }
+            return lhs.trimmingCharacters(in: .whitespacesAndNewlines)
+                == rhs.trimmingCharacters(in: .whitespacesAndNewlines)
+        case "boolean":
+            guard let name = argument()?.trimmingCharacters(in: .whitespaces) else { return nil }
+            return document.booleans[name]
+        case "isodd":
+            guard let digits = argument()?.trimmingCharacters(in: .whitespaces), let number = Int(digits) else {
+                return nil
+            }
+            return !number.isMultiple(of: 2)
+        default: return nil
+        }
+    }
+
     /// Scanning an unselected branch never expands a token. In particular its counter assignments,
     /// definitions, unknown commands, and loops have no effects.
-    private func choosePrimitiveBranch(_ choice: Int, cases: Bool) {
+    private func choosePrimitiveBranch(_ choice: Int, cases: Bool, selecting: Bool = true) {
         var level = 0
         var branch = 0
         var selected: Range<Int>?
@@ -127,7 +247,7 @@ extension LaTeXReader {
             guard level == 0, token.name == "fi" || token.name == "else" || (cases && token.name == "or") else {
                 continue
             }
-            if selected == nil, fallback || branch == choice { selected = begin..<token.start }
+            if selecting, selected == nil, fallback || branch == choice { selected = begin..<token.start }
             if token.name == "fi" {
                 closed = true
                 break

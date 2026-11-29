@@ -34,13 +34,14 @@ public enum MathRenderer {
         let start = preview?.now()
         defer { if let start { preview?.recordMathTime(since: start) } }
         let source = latex.trimmingCharacters(in: .whitespacesAndNewlines)
+        let typeset = keepingControlSpace(source)
         let input: String
         if preview != nil {
             var expansion = MathExpansion()
-            guard let expanded = try? expansion.expand(source, definitions: macros) else { return nil }
+            guard let expanded = try? expansion.expand(typeset, definitions: macros) else { return nil }
             input = expanded
         } else {
-            guard let prepared = AppMathInput.prepare(source, definitions: macros) else { return nil }
+            guard let prepared = AppMathInput.prepare(typeset, definitions: macros) else { return nil }
             input = prepared.input
         }
         guard !PreviewConversion.expired, !source.isEmpty,
@@ -53,10 +54,17 @@ public enum MathRenderer {
             measureRows: measureRows, reportTruncation: reportTruncation, sansMathAlphabet: sansMathAlphabet)
     }
 
+    /// `$x\ $` ends in a control space. Trimming the formula, as SwaTex also does, would leave a lone backslash;
+    /// an empty group after the space keeps it the space it was.
+    static func keepingControlSpace(_ trimmed: String) -> String {
+        let backslashes = trimmed.reversed().prefix { $0 == "\\" }.count
+        return backslashes % 2 == 1 ? trimmed + " {}" : trimmed
+    }
+
     /// For a conversion report only: the stage at which `html(_:display:macros:…)` gave up on a formula, found by
     /// taking the same steps again without the options that only decorate the result.
     static func failure(_ latex: String, display: Bool, macros: String) -> LaTeXFormulaFailure {
-        let source = latex.trimmingCharacters(in: .whitespacesAndNewlines)
+        let source = keepingControlSpace(latex.trimmingCharacters(in: .whitespacesAndNewlines))
         switch AppMathInput.refusal(source, definitions: macros) {
         case .expansion(let command)?: return .expansionRefused(command: command)
         case .standalone(let command)?: return .standaloneRefused(command: command)

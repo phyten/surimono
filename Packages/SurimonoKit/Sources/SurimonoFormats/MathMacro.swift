@@ -61,7 +61,9 @@ struct MathMacro {
                         guard count <= 9, input.take(String(count)) else { throw Refusal.unsupported }
                         delimiters.append([])
                     } else {
-                        guard token != "}", MathExpansion.permitted(token) else { throw Refusal.unsupported }
+                        guard token != "}", MathExpansion.permittedInDefinition(token) else {
+                            throw Refusal.unsupported
+                        }
                         if count == 0 { prefix.append(token) } else { delimiters[count - 1].append(token) }
                     }
                 }
@@ -76,7 +78,7 @@ struct MathMacro {
                     input.skipSpaces()
                     if count > 0, input.first == "[" {
                         optional = try input.group(optional: true)
-                        guard optional?.allSatisfy(MathExpansion.permitted) == true else {
+                        guard optional?.allSatisfy(MathExpansion.permittedInDefinition) == true else {
                             throw Refusal.unsupported
                         }
                     }
@@ -104,7 +106,7 @@ struct MathMacro {
                     }
                     body.append(.argument(n - 1))
                 } else {
-                    guard MathExpansion.permitted(token) else { throw Refusal.unsupported }
+                    guard MathExpansion.permittedInDefinition(token) else { throw Refusal.unsupported }
                     body.append(.literal(token))
                 }
             }
@@ -126,7 +128,7 @@ struct MathMacro {
             _ = input.take(" ")
         }
         guard let source = input.popFirst(), source != "{", source != "}", source != "#", source != " ",
-            MathExpansion.permitted(source)
+            MathExpansion.permittedInDefinition(source)
         else { throw Refusal.unsupported }
         // A SwaTex template is copied as its body, whose names are then read with the document's meanings.
         macros[name] =
@@ -162,7 +164,7 @@ struct MathMacro {
     /// is expanded before SwaTex reads the formula.
     static func declarable(_ name: String) -> Bool {
         (MathExpansion.controlWord(name) || (name.utf8.count == 2 && name.hasPrefix("\\")))
-            && MathExpansion.permitted(name)
+            && MathExpansion.permittedInDefinition(name)
     }
 }
 

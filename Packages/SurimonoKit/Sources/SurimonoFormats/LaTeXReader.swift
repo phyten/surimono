@@ -32,6 +32,8 @@ final class LaTeXReader {
     // Distances from the end remain valid when a replacement is inserted before its caller returns.
     var macroFrameEnds: [Int] = []
     var mathBudget: ReaderMathBudget?
+    /// Reading a manuscript's own package file: `@` is a letter there, and only definitions are acted on.
+    var localPackage = false
     // Like macro frames, input boundaries follow the unchanged tail when more tokens are inserted.
     var fileFrames: [(tail: Int, chainDepth: Int)] = []
     let isBlock: Bool
@@ -701,7 +703,7 @@ final class LaTeXReader {
         guard peek() == "\\" else { return "" }
         index += 1
         var name = "\\"
-        while let character = peek(), character.isASCII, character.isLetter {
+        while let character = peek(), character.isASCII, character.isLetter || (localPackage && character == "@") {
             name.append(character)
             index += 1
         }
@@ -934,6 +936,9 @@ final class LaTeXReader {
         case "Citep", "shortcite": cite("citep")
         case "Citeauthor": cite("citeauthor")
         case "citeyearpar": cite("citeyear")
+        // amsrefs: \cites{a,b} is one citation of several keys, \citelist groups \cite commands.
+        case "cites" where document.usesAmsrefs: cite("cite")
+        case "citelist" where document.usesAmsrefs: citeList()
         case "cite", "citep", "citet", "parencite", "textcite", "autocite", "citeauthor", "citeyear": cite(name)
         case "bibliography", "printbibliography", "addbibresource", "bibliographystyle", "setcitestyle", "nocite":
             externalBibliography(name)
@@ -1204,6 +1209,8 @@ final class LaTeXReader {
     }
 
     func readFancyRule(_ name: String, value: String) {
+        // A package file's definitions never set the page.
+        guard !localPackage else { return }
         if ["headrulewidth", "footrulewidth"].contains(name), LaTeXPageSettings.millimetres(value) != nil {
             pageAction(name, value)
         }
@@ -1335,6 +1342,7 @@ final class LaTeXReader {
             index += 1
             let name = String(controlTokenName())
             skipSpacesAfterControlWord()
+            if localPackage, handleLocalPackageCommand(name) { continue }
             if handleMacro(name) || handleCorrespondence(name) || handleExamCommand(name) || handleFileCommand(name)
                 || handleLanguage(name) || handleFrontMatter(name)
                 || handleBeamerCommand(name)
@@ -1457,7 +1465,9 @@ final class LaTeXReader {
         if let name = kernelLoopName() { return name[...] }
         if let next = peek(), !next.isASCII, let name = societyDateControlWord() { return name[...] }
         let start = index
-        while let character = peek(), character.isASCII, character.isLetter { index += 1 }
+        while let character = peek(), character.isASCII, character.isLetter || (localPackage && character == "@") {
+            index += 1
+        }
         if index == start, peek() != nil { index += 1 }
         return Substring(String(buffer[start..<index]))
     }
@@ -1466,6 +1476,12 @@ final class LaTeXReader {
         let limits = star()
         guard let name = argument()?.trimmingCharacters(in: .whitespaces), name.hasPrefix("\\") else { return }
         let text = argument() ?? ""
+        if localPackage {
+            guard admitsLocalDefinition(String(name.dropFirst())) else { return }
+            document.localPackageNames.insert(String(name.dropFirst()))
+        } else {
+            document.localPackageNames.remove(String(name.dropFirst()))
+        }
         if document.mathDefinitions.preview != nil {
             addMathDefinition("\\DeclareMathOperator\(limits ? "*" : ""){\(name)}{\\mathrm{\(text)}}")
             return
@@ -2288,7 +2304,7 @@ final class LaTeXReader {
             if Self.unsupportedEnvironments.contains(name), !result.closed {
                 appendHTML(picture(environment: name, body: body, closed: false))
             } else {
-                environment(name, body: body)
+                environment(name, body: body, start: result.range.lowerBound)
             }
         }
     }
@@ -2349,7 +2365,8 @@ final class LaTeXReader {
         "circuitikz", "forest", "tikzcd", "pspicture", "picture",
     ]
 
-    private func environment(_ name: String, body: String) {
+    /// `start`: where the body began in this reader's source, when it was taken from it.
+    private func environment(_ name: String, body: String, start: Int? = nil) {
         if let section = societyAbstract(name) {
             readSocietyAbstract(section, body: body)
             return
@@ -2475,13 +2492,23 @@ final class LaTeXReader {
         case "proof": proof(body)
         case "thebibliography": bibliographyList(body)
         default:
-            if let theorem = document.theorems[name] ?? conventionalTheorem(name) {
+            // The document's own theorems first, then a package's, then the conventional names.
+            if let theorem = document.theorem(name) ?? conventionalTheorem(name) {
                 self.theorem(name, theorem, body: body)
             } else if LaTeXSymbols.sizes[base] != nil {
                 // \begin{small}…\end{small} is the size declaration scoped to the environment.
                 readEnvironmentGroup("\\" + base + " " + body)
             } else if Self.unsupportedEnvironments.contains(base) {
                 appendHTML(picture(environment: name, body: body))
+            } else if let local = document.localEnvironments[name] {
+                if let start {
+                    // The opening's arguments come first: read them from the source, then find the end. An
+                    // argument may itself contain the closing tag the body was cut at.
+                    index = start
+                    expandEnvironment(name, local)
+                } else {
+                    expandEnvironment(name, local, body: body)
+                }
             } else {
                 document.recordUnknown(name)
                 let reader = LaTeXReader(body, document: document, isBlock: true)
@@ -2956,11 +2983,47 @@ final class LaTeXReader {
         let second = optional()
         let keys = (argument() ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
-        let (before, after) = second == nil ? (nil, first) : (first, second)
+        var (before, after) = second == nil ? (nil, first) : (first, second)
+        if after == nil, let note = amsrefsNote() { after = note }
         let citation = document.citation(
             .init(
                 command: command, full: full, keys: keys, before: before.map { inline($0) },
                 after: after.map { inline($0) }))
+        appendHTML(styledLinks(citation))
+    }
+
+    /// amsrefs writes a citation's note after it, `\cite{xyz}*{Theorem 4.9}`, for `[13, Theorem 4.9]`.
+    private func amsrefsNote() -> String? {
+        guard document.usesAmsrefs, peek() == "*", peek(1) == "{" else { return nil }
+        index += 1
+        return argument()
+    }
+
+    /// `\citelist{\cite{a}\cite{b}}`: one citation of the keys. A list with a note is read cite by cite instead, so
+    /// each note stays with its key.
+    private func citeList() {
+        let source = argument() ?? ""
+        let reader = LaTeXReader(source, document: document, isBlock: false)
+        var keys: [String] = []
+        while let character = reader.peek() {
+            if character.isWhitespace {
+                reader.index += 1
+                continue
+            }
+            // A citation's keys may be sorted when it is drawn, and a note belongs to its own key.
+            guard reader.controlToken() == "\\cite" else {
+                appendHTML(inline(source))
+                return
+            }
+            keys += (reader.argument() ?? "").split(separator: ",").map {
+                $0.trimmingCharacters(in: .whitespacesAndNewlines)
+            }.filter { !$0.isEmpty }
+            guard reader.amsrefsNote() == nil else {
+                appendHTML(inline(source))
+                return
+            }
+        }
+        let citation = document.citation(.init(command: "cite", full: false, keys: keys, before: nil, after: nil))
         appendHTML(styledLinks(citation))
     }
 

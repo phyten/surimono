@@ -134,6 +134,12 @@ public enum Manuscripts {
         ["tex", "ltx", "latex"].contains((name as NSString).pathExtension.lowercased())
     }
 
+    /// A companion file the reader asks for, as the app reads it: confined to the paper's folder and refused, before
+    /// it is read, past the smaller of the reader's own limit and the host's.
+    public static func companion(_ url: URL, root: String, limit: Int = maximumBytes) -> Data? {
+        try? ConfinedFile.read(url, within: root, maximumSize: max(0, min(limit, maximumBytes)))
+    }
+
     /// A regular file under the root, read through the descriptor that was checked; nil past `maximumBytes`.
     private static func text(_ url: URL, _ root: String, _ maximumBytes: Int) -> String? {
         (try? ConfinedFile.read(url, within: root, maximumSize: maximumBytes)).map {
