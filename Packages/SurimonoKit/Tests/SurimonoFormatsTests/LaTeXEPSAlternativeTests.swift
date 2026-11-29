@@ -94,4 +94,71 @@ struct LaTeXEPSAlternativeTests {
         #expect(result.body.contains(dataURL("application/pdf", Self.pdf)))
         #expect(result.issues.contains { $0.contains("plot.pdf") && $0.contains("out of date") })
     }
+
+    @Test("採らなかった代わりも読み取りの予算に入れて読み直さず、予算を使い切ったら EPS のままにする")
+    func rejectedReadsAreCharged() {
+        let reads = SharedCounter()
+        // Seven megabytes that are not a PDF: read, rejected, and never read again.
+        let wrong = Data(repeating: 0x20, count: 7_000_000)
+        let figures = (0..<12).map { "\\includegraphics{fig\($0).eps}" }.joined()
+        let repeated = String(repeating: #"\includegraphics{same.eps}"#, count: 10)
+        var files: [String: Data] = ["/fixture/same.eps": Data(), "/fixture/same.pdf": wrong]
+        for i in 0..<12 {
+            files["/fixture/fig\(i).eps"] = Data()
+            files["/fixture/fig\(i).pdf"] = wrong
+        }
+        let fixture = files
+        _ = LaTeXConverter.convert(
+            repeated + figures, directory: URL(fileURLWithPath: "/fixture"),
+            imageExists: { fixture[$0.standardizedFileURL.path] != nil },
+            readFile: { url in
+                reads.increment()
+                return fixture[url.standardizedFileURL.path]
+            })
+        // The repeated stand-in is read once; the others stop when 32 MB of reads are spent.
+        #expect(reads.value <= 6)
+    }
+
+    @Test("代わりの読み取りには残りの予算を上限として渡し、それより大きいファイルは読まない")
+    func readLimitIsPassed() {
+        let limits = SharedList()
+        let pdf = Data("%PDF-1.4\n".utf8) + Data(repeating: 0x20, count: 7_000_000)
+        let figures = (0..<6).map { "\\includegraphics{fig\($0).eps}" }.joined()
+        var files: [String: Data] = [:]
+        for i in 0..<6 {
+            files["/fixture/fig\(i).eps"] = Data()
+            files["/fixture/fig\(i).pdf"] = pdf
+        }
+        let fixture = files
+        let body = LaTeXConverter.convert(
+            figures, directory: URL(fileURLWithPath: "/fixture"),
+            imageExists: { fixture[$0.standardizedFileURL.path] != nil },
+            readFileUpTo: { url, limit in
+                limits.append(limit)
+                guard let data = fixture[url.standardizedFileURL.path], data.count <= limit else { return nil }
+                return data
+            }
+        ).body
+        #expect(limits.values.allSatisfy { $0 <= 8_000_004 })
+        #expect(limits.values.last.map { $0 < 7_000_000 } == true)
+        #expect(body.components(separatedBy: "data:application/pdf").count - 1 == 4)
+        #expect(body.contains(#"src="fig5.eps""#))
+    }
+}
+
+/// Counts reads made on the converter's own thread.
+private final class SharedCounter: @unchecked Sendable {
+    // Every access goes through `lock`.
+    private let lock = NSLock()
+    private var count = 0
+    var value: Int { lock.withLock { count } }
+    func increment() { lock.withLock { count += 1 } }
+}
+
+private final class SharedList: @unchecked Sendable {
+    // Every access goes through `lock`.
+    private let lock = NSLock()
+    private var items: [Int] = []
+    var values: [Int] { lock.withLock { items } }
+    func append(_ value: Int) { lock.withLock { items.append(value) } }
 }

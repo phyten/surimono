@@ -1039,6 +1039,10 @@ final class LaTeXReader {
             let saved = floatKind
             floatKind = argument()?.trimmingCharacters(in: .whitespaces)
             caption(starred: starred)
+            // A figure numbered outside a float is the figure a following \ContinuedFloat continues.
+            if !starred, floatKind == "figure", document.figureCaptions == nil, let target = document.labelTarget {
+                document.lastFigure = (target.number, 0)
+            }
             floatKind = saved
         case "ContinuedFloat":
             document.continuesFloat = true

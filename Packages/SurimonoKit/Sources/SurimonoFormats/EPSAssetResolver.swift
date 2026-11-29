@@ -37,26 +37,46 @@ enum EPSAssetResolver {
 }
 
 extension LaTeXDocument {
-    /// What all stand-ins of one document may add to the page, before base64. A larger set keeps its EPS names.
+    /// What reading and placing all stand-ins of one document may cost, before base64. Past it the EPS names stay.
     static let maximumStandInBytes = 32_000_000
+    /// The largest stand-in read, as for other companion files.
+    static let maximumStandInFileBytes = 8_000_004
 
-    /// The first stand-in for a PostScript image that the host's confined `readFile` can read and whose bytes are
-    /// the kind its name says, as a data URL. The page shows exactly the bytes checked here and never opens the
-    /// file itself, which a link changed in between could redirect. One older than the image may not show its last
-    /// version, so the reader hears of it.
+    /// The first stand-in for a PostScript image that the host's confined read returns within the remaining budget
+    /// and whose bytes are the kind its name says, as a data URL. The page shows exactly the bytes checked here and
+    /// never opens the file itself, which a link changed in between could redirect. Every read is charged, a
+    /// rejected one too, and each file is read once. One older than the image may not show its last version, so
+    /// the reader hears of it.
     func postScriptAlternative(for url: URL) -> (source: String, url: URL)? {
         for alternative in EPSAssetResolver.alternatives(for: url) where imageExists(alternative) {
-            guard let data = readFile(alternative), let type = EPSAssetResolver.mediaType(of: data),
-                type == EPSAssetResolver.mediaType(forExtension: alternative.pathExtension),
-                embeddedStandInBytes + data.count <= Self.maximumStandInBytes
-            else { continue }
-            embeddedStandInBytes += data.count
+            if let known = standIns[alternative] {
+                guard let known, known.size <= standInBudget else { continue }
+                standInBudget -= known.size
+                return (known.source, alternative)
+            }
+            guard standInBudget > 0 else { return nil }
+            let limit = min(standInBudget, Self.maximumStandInFileBytes)
+            guard let data = readFileUpTo(alternative, limit) else {
+                // A file larger than the budget's remainder spends it; the remaining images keep their EPS names.
+                if limit < Self.maximumStandInFileBytes { standInBudget = 0 }
+                standIns[alternative] = .some(nil)
+                continue
+            }
+            standInBudget -= data.count
+            guard let type = EPSAssetResolver.mediaType(of: data),
+                type == EPSAssetResolver.mediaType(forExtension: alternative.pathExtension)
+            else {
+                standIns[alternative] = .some(nil)
+                continue
+            }
+            let source = "data:\(type);base64,\(data.base64EncodedString())"
+            standIns[alternative] = (source, data.count)
             if let original = modificationDate(url), let made = modificationDate(alternative), made < original {
                 let name = alternative.lastPathComponent
                 _ = reportFileIssue(
                     isJapanese ? "図 \(name) は古い可能性があります" : "Figure \(name) may be out of date")
             }
-            return ("data:\(type);base64,\(data.base64EncodedString())", alternative)
+            return (source, alternative)
         }
         return nil
     }

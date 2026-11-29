@@ -73,4 +73,17 @@ struct LaTeXFigureReviewTests {
             }
         }
     }
+
+    @Test("図の外の captionof の図の後の ContinuedFloat は、その図の番号を続ける")
+    func continuedAfterCaptionOf() {
+        let fragment = LaTeXConverter.convert(
+            #"""
+            \begin{figure}\begin{subfigure}{3cm}\caption{one}\end{subfigure}\caption{First}\end{figure}
+            \begin{minipage}{5cm}\captionof{figure}{Second}\end{minipage}
+            \begin{figure}\ContinuedFloat\begin{subfigure}{3cm}\caption{more}\label{more}\end{subfigure}\caption{Second, continued}\label{cont}\end{figure}
+            Refs \ref{more}, \ref{cont}.
+            """#)
+        let refs = fragment.body.matches(of: />(\d+[a-z]?)<\/a>/).map { String($0.1) }
+        #expect(refs == ["2a", "2"])
+    }
 }

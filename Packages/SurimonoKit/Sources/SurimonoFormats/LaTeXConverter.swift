@@ -24,6 +24,7 @@ public enum LaTeXConverter {
         canProbePictureFallback: @escaping @Sendable (URL) -> Bool = { _ in true },
         imageSizeInPoints: @escaping @Sendable (URL) -> CGSize? = { _ in nil },
         readFile: @escaping @Sendable (URL) -> Data? = { _ in nil },
+        readFileUpTo: (@Sendable (URL, Int) -> Data?)? = nil,
         modificationDate: @escaping @Sendable (URL) -> Date? = { _ in nil },
         fileIdentity: @escaping @Sendable (URL) -> URL = { $0.standardizedFileURL }
     ) -> HTMLFragment {
@@ -32,7 +33,8 @@ public enum LaTeXConverter {
                 text, composition: composition, fontIndex: fontIndex, directory: directory, documentURL: documentURL,
                 textWidthPoints: textWidthPoints, imageExists: imageExists,
                 canProbePictureFallback: canProbePictureFallback, imageSizeInPoints: imageSizeInPoints,
-                readFile: readFile, modificationDate: modificationDate, fileIdentity: fileIdentity, reports: false
+                readFile: readFile, readFileUpTo: readFileUpTo, modificationDate: modificationDate,
+                fileIdentity: fileIdentity, reports: false
             ).fragment
         }
     }
@@ -47,6 +49,7 @@ public enum LaTeXConverter {
         canProbePictureFallback: @escaping @Sendable (URL) -> Bool = { _ in true },
         imageSizeInPoints: @escaping @Sendable (URL) -> CGSize? = { _ in nil },
         readFile: @escaping @Sendable (URL) -> Data? = { _ in nil },
+        readFileUpTo: (@Sendable (URL, Int) -> Data?)? = nil,
         modificationDate: @escaping @Sendable (URL) -> Date? = { _ in nil },
         fileIdentity: @escaping @Sendable (URL) -> URL = { $0.standardizedFileURL }
     ) -> (fragment: HTMLFragment, report: LaTeXConversionReport) {
@@ -55,7 +58,8 @@ public enum LaTeXConverter {
                 text, composition: composition, fontIndex: fontIndex, directory: directory, documentURL: documentURL,
                 textWidthPoints: textWidthPoints, imageExists: imageExists,
                 canProbePictureFallback: canProbePictureFallback, imageSizeInPoints: imageSizeInPoints,
-                readFile: readFile, modificationDate: modificationDate, fileIdentity: fileIdentity, reports: true)
+                readFile: readFile, readFileUpTo: readFileUpTo, modificationDate: modificationDate,
+                fileIdentity: fileIdentity, reports: true)
         }
     }
 
@@ -63,8 +67,8 @@ public enum LaTeXConverter {
         _ text: String, composition: LaTeXComposition, fontIndex: InstalledFontIndex, directory: URL?,
         documentURL: URL?, textWidthPoints: Double?, imageExists: @escaping (URL) -> Bool,
         canProbePictureFallback: @escaping (URL) -> Bool, imageSizeInPoints: @escaping (URL) -> CGSize?,
-        readFile: @escaping (URL) -> Data?, modificationDate: @escaping (URL) -> Date?,
-        fileIdentity: @escaping (URL) -> URL, reports: Bool
+        readFile: @escaping (URL) -> Data?, readFileUpTo: ((URL, Int) -> Data?)?,
+        modificationDate: @escaping (URL) -> Date?, fileIdentity: @escaping (URL) -> URL, reports: Bool
     ) -> (fragment: HTMLFragment, report: LaTeXConversionReport) {
         let source = TextDecoding.normalizeNewlines(text)
         func makeReader(_ choice: LaTeXComposition) -> LaTeXReader {
@@ -74,6 +78,9 @@ public enum LaTeXConverter {
             document.mainURL = documentURL
             document.textWidthPoints = textWidthPoints
             document.readFile = readFile
+            // A host without a bounded read is asked for the whole file; the reader then refuses it by size.
+            document.readFileUpTo =
+                readFileUpTo ?? { url, limit in readFile(url).flatMap { $0.count <= limit ? $0 : nil } }
             document.modificationDate = modificationDate
             document.fileIdentity = fileIdentity
             document.canProbePictureFallback = canProbePictureFallback
@@ -372,8 +379,12 @@ final class LaTeXDocument {
     var continuesFloat = false
     /// The last figure's number and subfigure count, which a `\ContinuedFloat` figure carries on.
     var lastFigure: (number: String, children: Int)?
-    /// Bytes of EPS stand-ins already put on the page as data URLs.
-    var embeddedStandInBytes = 0
+    /// Reads at most the given number of bytes, refusing a larger file before reading it.
+    var readFileUpTo: (URL, Int) -> Data? = { _, _ in nil }
+    /// What reading EPS stand-ins may still cost this document, rejected ones included.
+    var standInBudget = LaTeXDocument.maximumStandInBytes
+    /// Each stand-in read once: its data URL and size, or nil when it was not usable.
+    var standIns: [URL: (source: String, size: Int)?] = [:]
     var beamer = BeamerDocumentState()
     var insideBeamerFrame = false
     var numberedBeamerCaptions = false
