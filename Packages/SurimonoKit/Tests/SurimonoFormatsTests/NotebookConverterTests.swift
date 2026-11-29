@@ -41,6 +41,19 @@ struct NotebookConverterTests {
         #expect(html.range(of: "b()")!.lowerBound > html.range(of: "done")!.lowerBound)
     }
 
+    @Test("空の文字だけの出力は、入力に自分の出力だという印を付けない")
+    func emptyStreamIsNoOutput() throws {
+        let html = try NotebookConverter.convert(
+            notebook([
+                [
+                    "cell_type": "code", "source": "a()",
+                    "outputs": [["output_type": "stream", "name": "stdout", "text": ""]],
+                ]
+            ])
+        ).body
+        #expect(!html.contains("data-notebook-output"), "\(html)")
+    }
+
     @Test("別セルへの見出しリンクを解決し同じセルの重複見出しを優先する")
     func crossCellLinks() throws {
         let html = try NotebookConverter.convert(

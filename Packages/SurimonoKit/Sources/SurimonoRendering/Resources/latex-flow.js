@@ -31,7 +31,8 @@ for (const el of body.querySelectorAll('h1,h2,h3,h4,h5,h6,nav,header,section,div
 // \setcounter{page} right after the break numbers that page too. Read while the break and the numbering are still
 // siblings.
 const breakFolios = new Map();
-for (const template of body.querySelectorAll('template[data-latex-break]')) {
+// \clearpage writes a div, the matter commands a template; a column break does not start a page.
+for (const template of body.querySelectorAll('[data-latex-break]:not([data-latex-break="column"])')) {
     let folio;
     for (let next = template.nextSibling; next; next = next.nextSibling) {
         if (next.nodeType === Node.TEXT_NODE && !next.data.trim()) continue;

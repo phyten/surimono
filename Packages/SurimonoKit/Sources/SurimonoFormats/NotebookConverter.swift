@@ -151,7 +151,8 @@ public enum NotebookConverter {
                     let short = source.utf8.count <= 2_000 && source.filter { $0 == "\n" }.count < 12
                     // The print keeps a short input on the page of its own output, whatever that output starts with;
                     // the mark tells it the next block is this cell's output and not the next cell.
-                    let ownsOutput = outputs.isEmpty ? "" : " data-notebook-output"
+                    // An empty stream prints an empty box, which gives the input nothing to keep it company.
+                    let ownsOutput = outputs.contains(where: Self.showsContent) ? " data-notebook-output" : ""
                     pieces.append(
                         "<div class=\"notebook-input\(short ? " notebook-short" : "")\"\(ownsOutput)>"
                             + "<div class=\"notebook-prompt\">[\(HTML.escape(prompt))]</div>"
@@ -181,6 +182,13 @@ public enum NotebookConverter {
             number.doubleValue.rounded() == number.doubleValue
         else { return nil }
         return number.intValue
+    }
+
+    /// Whether an output's HTML shows text or a picture.
+    static func showsContent(_ html: String) -> Bool {
+        if html.contains("<img") || html.contains("<svg") { return true }
+        let text = html.replacingOccurrences(of: "<[^>]*>", with: "", options: .regularExpression)
+        return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     static func string(_ value: Any?) -> String {

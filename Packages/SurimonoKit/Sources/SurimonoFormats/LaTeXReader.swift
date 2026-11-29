@@ -3300,6 +3300,6 @@ final class LaTeXReader {
                 && document.classInfo.profile.body.usesJapanesePunctuationMetrics,
             color: { LaTeXSymbols.cssColor($0, model: $1, defined: document.colors) },
             reserve: { document.reserveExpansion(characters: $0) },
-            inline: reader.tableCell)
+            inline: reader.inline, restrictedCell: reader.tableCell)
     }
 }

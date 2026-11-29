@@ -107,7 +107,8 @@ struct LaTeXTable {
         japanesePunctuation: Bool = false,
         color: (String, String?) -> String? = { LaTeXSymbols.cssColor($0, model: $1, defined: [:]) },
         reserve: (Int) -> Bool = { _ in true },
-        inline: (String) -> String
+        inline: (String) -> String,
+        restrictedCell: ((String) -> String)? = nil
     ) -> String {
         // Material between columns is written once and printed in every row. It is read once, and each printing
         // is charged with its source and the HTML it makes (a formula's SVG can be far longer than its source);
@@ -237,7 +238,16 @@ struct LaTeXTable {
                     attributes += " rowspan=\"\(cell.rows)\""
                     pendingRowspans[column] = cell.rows - 1
                 }
-                var contents = cell.isPlainText ? HTML.escape(cell.content) : inline(cell.content)
+                // TeX sets an l, c or r cell in restricted horizontal mode, and a p, m, b or X cell as a paragraph,
+                // where `$$` opens a display.
+                var contents =
+                    if cell.isPlainText {
+                        HTML.escape(cell.content)
+                    } else if format.paragraph == nil, let restrictedCell {
+                        restrictedCell(cell.content)
+                    } else {
+                        inline(cell.content)
+                    }
                 // A spanning cell replaces the material of the columns it covers with its own specification's.
                 let material = cell.columnFormat ?? (cell.columns == 1 ? format : nil)
                 let opening = material?.before ?? (column < columns.count ? columns[column].before : "")
@@ -558,9 +568,14 @@ struct LaTeXTable {
         var rows: [Row] = []
         var carriedRule: Rule?
         var sawMidrule = false
-        let sources = LaTeXLexer.split(body, at: ["\\\\", "\\tabularnewline"], protectingEnvironments: true)
-        for (i, source) in sources.enumerated() {
-            var text = Substring(source)
+        let separators = ["\\\\", "\\tabularnewline"]
+        var sources = LaTeXLexer.split(body, at: separators, protectingEnvironments: true)
+        // Expansions of rule commands in the whole table, past which the commands are read as text.
+        var tableExpansions = 0
+        var i = 0
+        while i < sources.count {
+            defer { i += 1 }
+            var text = Substring(sources[i])
             if i > 0 {
                 if text.first == "*" { text = text.dropFirst() }
                 let trimmed = text.drop(while: { $0.isWhitespace })
@@ -579,10 +594,15 @@ struct LaTeXTable {
             while true {
                 text = text.drop(while: { $0.isWhitespace })
                 if let (name, rest) = Self.controlWord(at: text), let expansion = ruleMacros[name], expansions < 32,
-                    reserve(expansion.utf8.count)
+                    tableExpansions < 10_000, reserve(expansion.utf8.count)
                 {
                     expansions += 1
-                    text = Substring(expansion + rest)
+                    tableExpansions += 1
+                    // The expansion may end the row itself (`\hline A & B \\`): its rows are split as the table's
+                    // own, and the row after it is read in turn.
+                    let parts = LaTeXLexer.split(expansion + rest, at: separators, protectingEnvironments: true)
+                    text = Substring(parts[0])
+                    if parts.count > 1 { sources.insert(contentsOf: parts.dropFirst(), at: i + 1) }
                 } else if let rest = Self.dropping("\\rowcolor", from: text) {
                     let background = Self.tableColor(rest)
                     row.background = background.color

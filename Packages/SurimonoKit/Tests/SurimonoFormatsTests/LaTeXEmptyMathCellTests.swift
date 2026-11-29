@@ -41,6 +41,38 @@ struct LaTeXEmptyMathCellTests {
     }
 }
 
+struct LaTeXParagraphCellMathTests {
+    @Test("段落の列（p）のセルの $$…$$ は、TeX と同じく別行の数式として組む")
+    func displayMathInParagraphColumn() {
+        let body = LaTeXConverter.convert(
+            #"""
+            \documentclass{article}\begin{document}
+            \begin{tabular}{p{5cm}}
+            Before $$x^2+1$$ after \\
+            \end{tabular}
+            \end{document}
+            """#
+        ).body
+        #expect(body.contains("math-block"), "\(body)")
+        #expect(!body.contains(">x^2+1"), "\(body)")
+    }
+
+    @Test("\\multicolumn で段落の列にしたセルの $$…$$ も、別行の数式として組む")
+    func displayMathInParagraphMulticolumn() {
+        let body = LaTeXConverter.convert(
+            #"""
+            \documentclass{article}\begin{document}
+            \begin{tabular}{c}
+            \multicolumn{1}{p{5cm}}{Before $$x^2+1$$ after} \\
+            \end{tabular}
+            \end{document}
+            """#
+        ).body
+        #expect(body.contains("math-block"), "\(body)")
+        #expect(!body.contains(">x^2+1"), "\(body)")
+    }
+}
+
 struct LaTeXDeluxeEmptyCellTests {
     @Test("deluxetable の最初の行は、見出しの後のコメントと空の数式の列があっても欠けない")
     func firstRowAfterCommentedHead() {
@@ -112,6 +144,22 @@ struct LaTeXNoalignRuleTests {
         ).body
         #expect(body.contains("\\whline"), "\(body)")
         #expect(!body.contains("hrule"))
+    }
+
+    @Test("行の区切りを含む自前の罫線マクロは、展開した区切りで行を分ける")
+    func ruleMacroWithRowEndSplitsRows() {
+        let body = LaTeXConverter.convert(
+            #"""
+            \documentclass{article}
+            \newcommand{\FirstRow}{\hline A & B \\}
+            \begin{document}
+            \begin{tabular}{cc}
+            \FirstRow C & D \\
+            \end{tabular}
+            \end{document}
+            """#
+        ).body
+        #expect(body.components(separatedBy: "<tr").count - 1 == 2, "\(body)")
     }
 }
 
