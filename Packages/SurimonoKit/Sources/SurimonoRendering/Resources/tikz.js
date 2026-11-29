@@ -88,7 +88,7 @@ function angle(v) {
 }
 // PGF describes length and width at the outside of the ink. A stroked centreline
 // at those coordinates would overshoot the endpoint by its front miter.
-function arrowTip(kind, requested, lineWidth, pt) {
+function arrowTip(kind, requested, lineWidth, pt, requestedWidth = null) {
   const w = number(lineWidth),
     base = number(pt);
   const legacy = 0.28 * base + 0.3 * w;
@@ -151,7 +151,8 @@ function arrowTip(kind, requested, lineWidth, pt) {
       true
     );
   }
-  const width = 0.75 * length;
+  const width = number(requestedWidth ?? 0.75 * length);
+  if (!(width > 0)) fail('arrow width');
   if (kind === 'Stealth') {
     // PGF insets the centreline of this polygon so that its mitered outer edges
     // coincide with these four vertices. Filling that contour avoids stroke inflation.
@@ -689,6 +690,12 @@ for (const [index, block] of blocks.entries()) {
     function anchor(n, name = 'center') {
       if (name === 'center') return n.p;
       if (name === 'base') return add(n.p, rotate(point(0, n.base || 0), n.rot));
+      // A picture environment's text stands on the left or right end of its baseline.
+      if (name === 'base west' || name === 'base east') {
+        if (n.shape !== 'rectangle') fail('anchor ' + name);
+        const side = name === 'base west' ? -1 : 1;
+        return add(n.p, rotate(point(side * (n.w / 2 + n.sep), n.base || 0), n.rot));
+      }
       if (!Object.hasOwn(origins, name)) {
         if (!/^-?\d+(?:\.\d+)?$/.test(name)) fail('anchor ' + name);
         return perimeter(n, unit(Number(name) + n.rot));
@@ -913,14 +920,19 @@ for (const [index, block] of blocks.entries()) {
           slope: (t) => lerp(lerp(sub(b, a), sub(c, b), t), lerp(sub(c, b), sub(d, c), t), t)
         };
       }
-      function bendControls(from, to, options) {
+      // The first call only finds the directions toward the node borders. A loop from a node back to
+      // itself has coincident centres, so that call measures a unit distance instead of none.
+      function bendControls(from, to, options, directionOnly = false) {
         const bend =
           options['bend left'] ?? (options['bend right'] === undefined ? undefined : -options['bend right']);
         if (bend === undefined && options.in === undefined && options.out === undefined) return [];
         const bearing = angle(sub(to, from));
         const out = number(options.out ?? (bend === undefined ? 0 : bearing + bend));
         const into = number(options.in ?? (bend === undefined ? 90 : bearing + 180 - bend));
-        const distance = Math.hypot(to.x - from.x, to.y - from.y) * 0.3915;
+        const looseness = number(options.looseness ?? 1);
+        if (!(looseness > 0)) fail('looseness');
+        const span = Math.hypot(to.x - from.x, to.y - from.y);
+        const distance = (directionOnly && !span ? 1 : span) * 0.3915 * looseness;
         return [add(from, mul(unit(out), distance)), add(to, mul(unit(into), distance))];
       }
       function rim(coord, p, toward) {
@@ -991,7 +1003,7 @@ for (const [index, block] of blocks.entries()) {
             a = resolve(op.c1, s, reference);
             b = resolve(op.c2, s, reference);
           }
-          if (op.op === 'to') [a, b] = bendControls(center, p, op.style);
+          if (op.op === 'to') [a, b] = bendControls(center, p, op.style, true);
           const outCorner = elbow && (elbow.x !== center.x || elbow.y !== center.y) ? elbow : p;
           const inCorner = elbow && (elbow.x !== p.x || elbow.y !== p.y) ? elbow : center;
           start = rim(currentCoord, center, a || outCorner);
@@ -1103,7 +1115,8 @@ for (const [index, block] of blocks.entries()) {
           arrow === '|-|' ? 'bar' : s['>'] || 'to',
           s['tip length'] === undefined ? null : size(s['tip length']),
           pen,
-          pt
+          pt,
+          s['tip width'] === undefined ? null : size(s['tip width'])
         );
         // Move the shaft endpoint behind the tip; leaving the end cap at the tip flattens its point.
         // Its marker refX later restores the original endpoint. Keep the endpoint tangent on a cubic.

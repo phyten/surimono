@@ -123,10 +123,11 @@ final class TikZParser {
                 }
             case "path", "draw", "filldraw", "fill", "clip":
                 let options = try input.options()
-                let paint = try style(options, scope: scope, kind: command)
+                var paint = try style(options, scope: scope, kind: command)
+                let toOptions = paint.removeValue(forKey: Self.toOptionsKey) as? [String: Any] ?? [:]
                 try append([
                     "kind": command == "clip" ? "clip" : "path", "style": paint,
-                    "ops": try path(&input, style: paint, scope: scope, label: label),
+                    "ops": try path(&input, style: paint, toOptions: toOptions, scope: scope, label: label),
                 ])
             default: throw TikZError("\\" + command)
             }
@@ -246,7 +247,15 @@ final class TikZParser {
                 break
             }
         }
-        let appearance = try style(options.joined(separator: ","), scope: scope, kind: kind)
+        var appearance = try style(options.joined(separator: ","), scope: scope, kind: kind)
+        if let legacy = appearance.removeValue(forKey: Self.legacyPlacementKey) as? [Any],
+            let reference = legacy.first as? String, let angle = legacy.last as? Double
+        {
+            guard at == nil else { throw TikZError("at with of") }
+            at = [
+                "calc": "add", "a": ["name": reference, "anchor": "center"], "b": try polarOffset(angle, appearance),
+            ]
+        }
         var result: Object = ["kind": kind, "style": appearance]
         result["at"] = at
         if kind == "node" {
@@ -268,6 +277,18 @@ final class TikZParser {
             result["name"] = name
         }
         return result
+    }
+
+    /// The old placement keys measure `node distance` from center to center; its default is 1cm.
+    private func polarOffset(_ degrees: Double, _ appearance: Object) throws -> Object {
+        let distance = try length(appearance["node distance"] as? String ?? "1cm")
+        let unit = String(distance.reversed().prefix(while: { $0.isLetter }).reversed())
+        guard !unit.isEmpty, let magnitude = Double(distance.dropLast(unit.count)) else {
+            throw TikZError("node distance")
+        }
+        func component(_ value: Double) -> String { tikzNumber((value * 1e6).rounded() / 1e6) + unit }
+        let radians = degrees * Double.pi / 180
+        return ["x": component(magnitude * cos(radians)), "y": component(magnitude * sin(radians))]
     }
 
     /// The standard downward tree centers the group of siblings on its parent. Keep the parent as a
@@ -424,7 +445,7 @@ final class TikZParser {
     }
 
     private func path(
-        _ input: inout TikZScanner, style appearance: Object, scope: TikZScope,
+        _ input: inout TikZScanner, style appearance: Object, toOptions: [String: Any], scope: TikZScope,
         label: (String) -> String
     ) throws -> [Object] {
         var ops: [Object] = []
@@ -437,7 +458,8 @@ final class TikZParser {
             try countOperations()
             input.space()
             if input.take("node") {
-                guard !ops.isEmpty else { throw TikZError("node") }
+                // A path starts at the origin, so a node before the first coordinate stands there.
+                if ops.isEmpty { ops.append(["op": "M", "p": ["x": "0", "y": "0"]]) }
                 try countShape()
                 var node = try readNode(&input, scope: nodeScope, kind: "node", label: label)
                 node.removeValue(forKey: "kind")
@@ -478,7 +500,7 @@ final class TikZParser {
                 case "--", "|-", "-|", "rectangle": op["op"] = token == "--" ? "L" : token
                 case "to":
                     op["op"] = "to"
-                    op["style"] = try style(input.options(), scope: TikZScope(), kind: "to")
+                    op["style"] = try style(input.options(), scope: TikZScope(values: toOptions), kind: "to")
                 case "..":
                     guard input.take("controls") else { throw TikZError("controls") }
                     op["c1"] = try point(&input)

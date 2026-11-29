@@ -440,7 +440,7 @@ final class LaTeXReader {
         let previousFace = typewriter
         let previousCentered = centered
         let previousLanguage = document.language
-        let pictureSettings = (document.pictureStyles, document.plotDefaults, document.colors)
+        let pictureSettings = (document.pictureStyles, document.plotDefaults, document.colors, document.unitLength)
         let previousCounts = document.countRegisters
         let previousCaptions = document.localizedCaptions
         let numberedBeamerCaptions = document.numberedBeamerCaptions
@@ -460,7 +460,10 @@ final class LaTeXReader {
             reader.typewriter = previousFace
             reader.centered = previousCentered
             reader.scopedLanguage = previousScope
-            (reader.document.pictureStyles, reader.document.plotDefaults, reader.document.colors) = pictureSettings
+            (
+                reader.document.pictureStyles, reader.document.plotDefaults, reader.document.colors,
+                reader.document.unitLength
+            ) = pictureSettings
             reader.document.countRegisters = previousCounts
             reader.document.language = previousLanguage
             reader.document.localizedCaptions = previousCaptions
@@ -962,6 +965,14 @@ final class LaTeXReader {
         case "color": colorDeclaration()
         case "colorbox", "fcolorbox": colorBox(framed: name == "fcolorbox")
         case "fbox": appendBox(cssClass: "latex-fbox", style: "")
+        case "shortstack":
+            // The box's baseline is its last line's, as an inline block's is.
+            let position = optional()?.trimmingCharacters(in: .whitespaces)
+            let align = position == "l" ? "start" : position == "r" ? "end" : "center"
+            let lines = inline(argument() ?? "")
+            appendHTML(
+                "<span class=\"latex-shortstack\" style=\"display: inline-block; text-indent: 0; text-align: \(align)\">"
+                    + lines + "</span>")
         case "newline", "linebreak":
             _ = optional()
             appendHTML("<br>")
@@ -1022,6 +1033,26 @@ final class LaTeXReader {
         case "scalebox", "resizebox": scaledBox(name)
         case "rule": appendRule()
         case "caption": caption()
+        case "captionof":
+            // caption and capt-of: a numbered caption of the named kind outside a float, as in a minipage.
+            let starred = star()
+            let saved = floatKind
+            floatKind = argument()?.trimmingCharacters(in: .whitespaces)
+            caption(starred: starred)
+            // A figure numbered outside a float is the figure a following \ContinuedFloat continues.
+            if !starred, floatKind == "figure", document.figureCaptions == nil, let target = document.labelTarget {
+                document.lastFigure = (target.number, 0)
+            }
+            floatKind = saved
+        case "ContinuedFloat":
+            document.continuesFloat = true
+            // subcaption continues the previous figure's number and subfigure letters in this float.
+            if let figure = document.figureCaptions, let last = document.lastFigure {
+                figure.number = last.number
+                figure.children = last.children
+            }
+        // balance evens the columns of the last page; the column flow already decides where the page ends.
+        case "balance", "nobalance": break
         case "c", "k", "d", "b", "r", "t", "u", "v", "H":
             if let mark = LaTeXSymbols.accents[Character(name)] { accent(mark) }
         default: generic(name)
@@ -2362,8 +2393,9 @@ final class LaTeXReader {
             appendBlock("<h2 class=\"latex-index-heading\">\(captionName("indexname"))</h2>\n" + blocks(body))
         case "abstract", "frontmatter", "CCSXML", "IEEEkeywords", "keyword", "keywords":
             readFrontEnvironment(base, body: body)
-        case "figure", "table", "SCfigure":
-            float(base == "table" ? "table" : "figure", body: body, floats: true, wide: name.hasSuffix("*"))
+        case "figure", "table", "SCfigure", "sidewaysfigure", "sidewaystable":
+            // rotating turns a sideways float with its page; Surimono sets it upright, as it does landscape.
+            float(base.hasSuffix("table") ? "table" : "figure", body: body, floats: true, wide: name.hasSuffix("*"))
         case "listing": float("listing", body: body)
         case "wrapfigure", "wraptable":
             let reader = LaTeXReader(body, document: document, isBlock: false)
@@ -2895,9 +2927,14 @@ final class LaTeXReader {
         document.pictureCaptions = captions
         defer { document.pictureCaptions = outerPictures }
         let previous = document.figureCaptions
-        if kind == "figure" { document.figureCaptions = LaTeXFigureCaptions() }
+        let figure = kind == "figure" ? LaTeXFigureCaptions() : nil
+        if let figure { document.figureCaptions = figure }
         defer { document.figureCaptions = previous }
+        // \ContinuedFloat belongs to the float it appears in, even one without a caption.
+        document.continuesFloat = false
+        defer { document.continuesFloat = false }
         var inside = reader.read()
+        if let figure, let number = figure.number { document.lastFigure = (number, figure.children) }
         if let captionFirst { inside = Self.placingCaption(in: inside, first: captionFirst) }
         captions.assign(captions.last, in: document)
         let placement = document.insideBeamerFrame ? "H" : spec.flatMap { $0.isEmpty ? nil : $0 } ?? "tbp"
@@ -2910,8 +2947,8 @@ final class LaTeXReader {
         )
     }
 
-    private func caption(sub: Bool = false) {
-        let unnumbered = star()
+    private func caption(sub: Bool = false, starred: Bool? = nil) {
+        let unnumbered = starred ?? star()
         let short = optional()
         let source = argument() ?? ""
         let info = document.classInfo
@@ -2938,13 +2975,17 @@ final class LaTeXReader {
             return
         }
         let number: String
+        // After \ContinuedFloat the caption keeps the number of the float it continues.
+        let continues = document.continuesFloat
+        document.continuesFloat = false
+        func next() -> String { continues ? formattedCounter(kind) : stepCounter(kind) }
         if kind == "figure", let figure = document.figureCaptions {
-            number = figure.mainCaptionPrinted ? stepCounter(kind) : figure.number ?? stepCounter(kind)
+            number = figure.mainCaptionPrinted ? next() : figure.number ?? next()
             if figure.mainCaptionPrinted { figure.children = 0 }
             figure.number = number
             figure.mainCaptionPrinted = true
         } else {
-            number = longtableCaption?.number ?? stepCounter(kind)
+            number = longtableCaption?.number ?? next()
             longtableCaption?.number = number
         }
         let prefix: String

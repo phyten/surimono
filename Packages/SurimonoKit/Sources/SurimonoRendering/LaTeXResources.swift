@@ -26,6 +26,7 @@ extension DocumentRenderer {
                 measuredImages.value[url] = result
                 return result
             }, readFile: { resources.read($0) },
+            readFileUpTo: { resources.read($0, maximumSize: $1) },
             modificationDate: { url in
                 guard resources.permits(url) else { return nil }
                 return try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
@@ -143,8 +144,8 @@ private struct CompanionTextResources: Sendable {
         return url.isFileURL
     }
 
-    func read(_ url: URL) -> Data? {
-        switch contents(of: url) {
+    func read(_ url: URL, maximumSize: Int = 8_000_004) -> Data? {
+        switch contents(of: url, maximumSize: maximumSize) {
         case .success(let data): return data
         case .failure(let failure):
             failures.value[url] = failure
@@ -155,7 +156,8 @@ private struct CompanionTextResources: Sendable {
         }
     }
 
-    private func contents(of url: URL) -> Result<Data, Failure> {
+    /// `maximumSize` is checked on the opened descriptor, so a larger file is refused before it is read.
+    private func contents(of url: URL, maximumSize: Int) -> Result<Data, Failure> {
         // Inside the sandbox a place outside the grant cannot even be looked at, so it is refused, not missing.
         guard access?.permits(url) != false else { return .failure(.refused) }
         guard url.isFileURL else { return .failure(.other) }
@@ -166,7 +168,7 @@ private struct CompanionTextResources: Sendable {
                 return .failure(.refused)
             }
             // Validate the descriptor as well as the name: a changed symlink cannot redirect this read.
-            return .success(try ConfinedFile.read(url, within: root, maximumSize: 8_000_004))
+            return .success(try ConfinedFile.read(url, within: root, maximumSize: maximumSize))
         } catch let error as POSIXError where error.code == .EACCES || error.code == .EPERM {
             // Inside the sandbox this is the sandbox refusing a place it was not given, which a grant answers.
             return .failure(access == nil ? .denied : .refused)

@@ -278,6 +278,15 @@ package enum HostileInputs {
                             + "\\begin{algorithmic}\\s\\end{algorithmic}\\SetKwFor{F}{f}{d}{e}\\begin{algorithm}\\F{\\F}{\\F}"
                             + "\\end{algorithm}\\end{document}")
                 },
+                HostileCase(format, "nested-picture-groups") {
+                    text("\\begin{document}\\begin{picture}(10,10)") + repeated("{\\thicklines", n)
+                        + repeated("}", n) + text("\\put(0,0){\\line(1,0){5}}\\end{picture}\\end{document}")
+                },
+                HostileCase(format, "repeated-picture-objects") {
+                    text("\\begin{document}\\begin{picture}(10,10)")
+                        + repeated("\\multiput(0,0)(1,1){4000}{\\circle{1}}", 8)
+                        + text("\\end{picture}\\end{document}")
+                },
                 HostileCase(format, "loop-without-exit") {
                     text("\\begin{document}\\loop x\\iftrue\\repeat\\end{document}")
                 },

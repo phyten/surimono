@@ -87,6 +87,20 @@ struct LaTeXCoverageTests {
         }
     }
 
+    @Test("描けた図の中に控えとして入る代替の枠は、代替の理由として数えない")
+    func drawnPictureFallbackIsNotANote() throws {
+        try withFolder(["paper/main.tex": ""]) { folder in
+            let paper = folder.appending(path: "paper")
+            let body = #"""
+                <span class="tikz-block" data-scene="{&quot;items&quot;:[]}"><span class="latex-unsupported" data-latex-picture data-issue="Figure 1 (TikZ)" data-source="x">Figure (TikZ)</span><template>a</template></span>
+                <span class="latex-unsupported" data-latex-picture data-issue="Figure 2 (TikZ) — node" data-source="y">Figure (TikZ)</span>
+                """#
+            let counts = PageCounts(html: body, mainFolder: paper, paperFolder: paper)
+            #expect(counts.pictureReasons == ["Figure 2 (TikZ) — node"])
+            #expect(counts.picturesDrawn == 1)
+        }
+    }
+
     private func record(_ id: String, notes: [DocumentRecord.Diagnostic], outcome: DocumentRecord.Outcome = .ok)
         -> DocumentRecord
     {

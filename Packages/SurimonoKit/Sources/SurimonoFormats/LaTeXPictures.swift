@@ -95,11 +95,15 @@ extension LaTeXReader {
             guard body.utf8.count <= 200_000 else { throw TikZError("200 kB") }
             let input: String
             switch environment {
-            case "tikzpicture": input = body
+            case "tikzpicture", "picture": input = body
             case "axis", "semilogxaxis", "semilogyaxis", "loglogaxis": input = source
             default: throw TikZError(environment)
             }
-            let expanded = try expandedPicture(input)
+            var expanded = try expandedPicture(input)
+            let isPicture = environment == "picture"
+            if isPicture {
+                expanded = try LaTeXPictureEnvironment.tikz(expanded, unitLength: document.unitLength)
+            }
             if let defaults = document.plotDefaults,
                 expanded.range(of: #"\\begin\s*\{(?:semi(?:logx|logy)|loglog)?axis\}"#, options: .regularExpression)
                     != nil
@@ -107,10 +111,13 @@ extension LaTeXReader {
                 throw TikZError("pgfplotsset: " + defaults)
             }
             var labels: [String] = []
-            let styles = (document.usesMetaArrows ? ">=To," : "") + (try expandedPicture(document.pictureStyles))
+            // TikZ styles and arrow defaults belong to TikZ pictures; a picture environment draws without them.
+            let styles =
+                isPicture
+                ? "" : (document.usesMetaArrows ? ">=To," : "") + (try expandedPicture(document.pictureStyles))
             let scene = try TikZParser.scene(expanded, styles: styles, colors: document.colors) {
                 label in
-                labels.append(label)
+                labels.append(Self.unstacked(label))
                 return String(labels.count - 1)
             }
             for label in labels { try validatePictureLabel(label) }
@@ -124,6 +131,18 @@ extension LaTeXReader {
             let detail = heading + " — " + ((error as? TikZError)?.feature ?? environment)
             return fallback(detail, optional: false)
         }
+    }
+
+    /// A label that is one centered `\shortstack` is the same lines a node's own line breaks center.
+    static func unstacked(_ label: String) -> String {
+        var input = TikZScanner(label)
+        guard input.take("\\shortstack") else { return label }
+        let rest = input.tail.drop(while: \.isWhitespace)
+        guard rest.first == "{" else { return label }
+        input.tail = rest
+        guard let lines = try? input.group("{", "}") else { return label }
+        input.space()
+        return input.tail.isEmpty ? lines : label
     }
 
     func expandedPicture(_ text: String) throws -> String {
