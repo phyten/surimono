@@ -11,10 +11,12 @@ enum LaTeXCompatibility {
         "predisplaypenalty", "postdisplaypenalty", "penalty",
     ]
 
-    /// Commands whose arguments only configure fonts, floats or the engine: the number of mandatory groups after
-    /// an optional star and options. `trailingOption` also drops a final `[...]`, as `\newfloat` takes one.
+    /// Commands whose arguments only configure fonts, floats or the engine, with the arguments each one takes:
+    /// a leading `[...]` only where the command has one, the mandatory groups, and a final `[...]` as `\newfloat`
+    /// takes. A bracket after any other of them is text, as TeX reads it.
     struct Setting {
         let groups: Int
+        var leadingOption = false
         var trailingOption = false
     }
 
@@ -35,18 +37,20 @@ enum LaTeXCompatibility {
         "DeclareSymbolFont": .init(groups: 5), "SetSymbolFont": .init(groups: 6),
         "DeclareSymbolFontAlphabet": .init(groups: 2), "DeclareMathSymbol": .init(groups: 4),
         "DeclareFontFamily": .init(groups: 3), "DeclareFontShape": .init(groups: 6),
-        "DeclareMathVersion": .init(groups: 1), "DisableLigatures": .init(groups: 1),
+        "DeclareMathVersion": .init(groups: 1), "DisableLigatures": .init(groups: 1, leadingOption: true),
         "floatname": .init(groups: 2), "floatstyle": .init(groups: 1), "restylefloat": .init(groups: 1),
         "newfloat": .init(groups: 3, trailingOption: true), "floatplacement": .init(groups: 2),
-        "bibpunct": .init(groups: 6), "AtEndDocument": .init(groups: 1), "AtEndPreamble": .init(groups: 1),
+        "bibpunct": .init(groups: 6, leadingOption: true), "AtEndDocument": .init(groups: 1),
+        "AtEndPreamble": .init(groups: 1),
         "pubyear": .init(groups: 1), "pagerange": .init(groups: 1), "bsp": .init(groups: 0),
         "onecolumngrid": .init(groups: 0), "twocolumngrid": .init(groups: 0),
         // AASTeX's history and submission lines are editorial data, not printed in the preprint.
-        "received": .init(groups: 1), "revised": .init(groups: 1), "accepted": .init(groups: 1),
+        "received": .init(groups: 1, leadingOption: true), "revised": .init(groups: 1), "accepted": .init(groups: 1),
         "published": .init(groups: 1), "submitjournal": .init(groups: 1),
         "NeedsTeXFormat": .init(groups: 1, trailingOption: true), "DeclareGraphicsExtensions": .init(groups: 1),
         "DeclareCaptionStyle": .init(groups: 2), "pdfinfo": .init(groups: 1), "mathtoolsset": .init(groups: 1),
-        "useunder": .init(groups: 3), "externaldocument": .init(groups: 1), "copyrightyear": .init(groups: 1),
+        "useunder": .init(groups: 3), "externaldocument": .init(groups: 1, leadingOption: true),
+        "copyrightyear": .init(groups: 1),
         "acmYear": .init(groups: 1), "acmISBN": .init(groups: 1),
         "boldmath": .init(groups: 0), "unboldmath": .init(groups: 0), "doublespace": .init(groups: 0),
         "IEEEpubidadjcol": .init(groups: 0), "suppressfloats": .init(groups: 0),
@@ -115,20 +119,34 @@ extension LaTeXReader {
     /// Reached only after the document's macros, the class and the built-in readers declined the name.
     func handleCompatibility(_ name: String) -> Bool {
         if LaTeXCompatibility.integerParameters.contains(name) {
+            let start = index
             skipSpaces()
             if peek() == "=" { index += 1 }
+            skipSpaces()
+            // Only a written number is read; anything else stays in the input, so a missing value cannot take
+            // the next command with it.
+            guard let next = peek(), next.isASCII, next.isNumber || next == "-" || next == "+" else {
+                index = start
+                document.recordUnknown("\\" + name)
+                return true
+            }
             _ = integerOperand()
             return true
         }
         if let setting = LaTeXCompatibility.settings[name] {
-            _ = star()
-            while optional() != nil {}
-            for _ in 0..<setting.groups { _ = argument() }
+            if setting.leadingOption { _ = optional() }
+            for _ in 0..<setting.groups {
+                guard nextIsArgument else {
+                    document.recordUnknown("\\" + name)
+                    return true
+                }
+                _ = argument()
+            }
             if setting.trailingOption { _ = optional() }
             return true
         }
         if let count = LaTeXCompatibility.keptLastArgument[name] {
-            _ = optional()
+            if name == "Eprint" { _ = optional() }
             for _ in 1..<count { _ = argument() }
             let text = argument() ?? ""
             if !inPreamble { appendHTML(inline(text)) }
@@ -227,7 +245,8 @@ extension LaTeXReader {
             let code = argument() ?? ""
             if document.startedDocument {
                 insertExpansion(code)
-            } else {
+            } else if document.reserveExpansion(characters: code.utf8.count) {
+                // Stored code is charged when it is read, so many hooks cannot grow without limit.
                 document.deferredBeginDocument.append(code)
             }
         case "romannumeral":
@@ -263,6 +282,22 @@ extension LaTeXReader {
         let yes = argument() ?? ""
         let no = argument() ?? ""
         insertExpansion(isDefinedCommand(tested) || document.macros[tested] != nil ? no : yes)
+    }
+
+    /// \AtBeginDocument code runs where the body starts, after the whole preamble, also when the main file
+    /// inputs the body.
+    func runBeginDocumentHooks() {
+        let deferred = document.deferredBeginDocument.joined(separator: "\n")
+        document.deferredBeginDocument = []
+        if !deferred.isEmpty { insertExpansion(deferred) }
+    }
+
+    /// A group or a control sequence: the forms a declaration's argument takes in manuscripts.
+    private var nextIsArgument: Bool {
+        let start = index
+        defer { index = start }
+        skipSpaces()
+        return peek() == "{" || peek() == "\\"
     }
 
     static func acknowledgementsTitle(_ name: String) -> String {

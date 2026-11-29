@@ -144,7 +144,14 @@ enum LaTeXClassRegistry {
             builder.titleBlock.usesAffiliationLabels = true
         case .springerJournal:
             builder.journal(nil, commands: Commands.lncs)
-        case .ieeeConference, .ifac, .lipics, .iop:
+        case .lipics:
+            builder.journal(nil, commands: Commands.lipics)
+            builder.titleBlock.fiveFieldAuthors = true
+        case .ifac:
+            // ifacconf follows elsarticle: \author[label] and \address[label] pair authors with shared addresses.
+            builder.journal(nil, commands: Commands.ifac)
+            builder.titleBlock.usesAffiliationLabels = true
+        case .ieeeConference, .iop:
             break
         }
     }
@@ -678,6 +685,8 @@ private enum Commands {
         "affil", "fnm", "sur", "orgdiv", "orgname", "orgaddress", "email", "equalcont", "abstract", "keywords",
         "bmhead", "affiliation",
     ]
+    static let lipics: Set<String> = ["authorrunning", "titlerunning", "keywords", "ccsdesc", "funding"]
+    static let ifac: Set<String> = ["address", "thanks", "keyword"]
     static let lncs: Set<String> = [
         "institute", "inst", "email", "orcidID", "keywords", "titlerunning", "authorrunning",
     ]

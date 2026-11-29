@@ -200,6 +200,8 @@ extension LaTeXReader {
         case "date":
             _ = optional()
             front.date = argument() ?? ""
+        case "author" where document.classInfo.profile.titleBlock.fiveFieldAuthors:
+            readFiveFieldAuthor()
         case "author":
             // Springer Nature marks the corresponding author with a star.
             _ = star()
@@ -261,6 +263,13 @@ extension LaTeXReader {
                     front.authors[front.authors.count - 1].email.append(value)
                 }
             }
+        case "thanks"
+        where !document.makingTitle && (inPreamble || document.classInfo.journalFrontMatter)
+            && document.classInfo.profile.titleBlock.usesAffiliationLabels && nextIsOption:
+            // ifacconf, like the older elsarticle, defines a note under a label that \thanksref prints.
+            let key = optional() ?? ""
+            if front.namedNotes[key] == nil { front.noteOrder.append(key) }
+            front.namedNotes[key] = argument() ?? ""
         case "thanks" where !document.makingTitle && (inPreamble || document.classInfo.journalFrontMatter):
             let prefix = optional() ?? ""
             let note = prefix + (argument() ?? "")
@@ -292,7 +301,7 @@ extension LaTeXReader {
             let key = optional() ?? command
             if front.namedNotes[key] == nil { front.noteOrder.append(key) }
             front.namedNotes[key] = argument() ?? ""
-        case "corref", "fnref", "tnoteref":
+        case "corref", "fnref", "tnoteref", "thanksref":
             let keys = argument() ?? ""
             for key in frontLabels(keys) {
                 if let previous = front.printedNotes[key] {
@@ -348,6 +357,33 @@ extension LaTeXReader {
         default: return false
         }
         return true
+    }
+
+    /// `\author{name}{affiliation}{email}{ORCID}{funding}`. The affiliation may end with `\and \url{homepage}`.
+    private func readFiveFieldAuthor() {
+        let front = document.frontMatter
+        let fields = (0..<5).map { _ in nextIsGroup ? argument() ?? "" : "" }
+        let name = fields[0].trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        var author = LaTeXFrontMatter.Author(name: name)
+        let email = fields[2].trimmingCharacters(in: .whitespacesAndNewlines)
+        if !email.isEmpty { author.email.append(email) }
+        let orcid = fields[3].trimmingCharacters(in: .whitespacesAndNewlines)
+        if !orcid.isEmpty { author.orcid = orcid }
+        let funding = fields[4].trimmingCharacters(in: .whitespacesAndNewlines)
+        if !funding.isEmpty { author.notes.append(funding) }
+        front.authors.append(author)
+        let affiliation =
+            LaTeXLexer.split(fields[1], at: ["\\and"]).first?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !affiliation.isEmpty { front.addAffiliation(label: nil, parts: [affiliation], attach: true) }
+    }
+
+    private var nextIsOption: Bool {
+        let start = index
+        defer { index = start }
+        skipSpaces()
+        return peek() == "["
     }
 
     private var nextIsGroup: Bool {

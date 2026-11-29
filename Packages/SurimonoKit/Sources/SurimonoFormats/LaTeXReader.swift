@@ -1306,10 +1306,7 @@ final class LaTeXReader {
                     document.landscapeBody = onlyLandscapeBody()
                     flush()
                     output = ""
-                    // \AtBeginDocument code runs where the body starts, after the whole preamble.
-                    let deferred = document.deferredBeginDocument.joined(separator: "\n")
-                    document.deferredBeginDocument = []
-                    if !deferred.isEmpty { insertExpansion(deferred) }
+                    runBeginDocumentHooks()
                 }
             case "PassOptionsToPackage":
                 let options = Self.packageOptions(argument() ?? "")
@@ -2204,6 +2201,7 @@ final class LaTeXReader {
             document.resolveStylePackage()
             document.classInfo.initialLineParameters = document.lineParameterAttribute
             document.startedDocument = true
+            runBeginDocumentHooks()
         case "verbatim", "verbatim*", "Verbatim", "alltt":
             if name == "Verbatim" { _ = optionalOnLine() }
             appendListing(verbatimBody(name), settings: [:], environment: true, verbatim: true)
@@ -2345,7 +2343,19 @@ final class LaTeXReader {
             _ = reader.optional()
             let name = reader.argument() ?? ""
             appendBlock(blocks("\\textbf{" + name + "} " + reader.rest))
-        case "tablenotes": readEnvironmentGroup("\\begin{description}" + body + "\\end{description}")
+        case "tablenotes":
+            // threeparttable's notes are labelled items, but some classes start the list themselves, so text
+            // before the first \item (or without one) is a note of its own.
+            let reader = LaTeXReader(body, document: document, isBlock: true)
+            _ = reader.optional()
+            let notes = reader.rest
+            if let first = notes.range(of: "\\item") {
+                let lead = String(notes[..<first.lowerBound])
+                if !lead.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { appendBlock(blocks(lead)) }
+                readEnvironmentGroup("\\begin{description}" + notes[first.lowerBound...] + "\\end{description}")
+            } else {
+                appendBlock(blocks(notes))
+            }
         case "appendix", "appendices": readEnvironmentGroup("\\appendix " + body)
         case "theindex":
             appendBlock("<h2 class=\"latex-index-heading\">\(captionName("indexname"))</h2>\n" + blocks(body))
@@ -2382,7 +2392,7 @@ final class LaTeXReader {
                     ? colorPanel(options: options, body: reader.rest) : callout(options: options, body: reader.rest))
         case "subequations": subequations(body)
         case "proof": proof(body)
-        case "thebibliography": bibliography(body)
+        case "thebibliography": bibliographyList(body)
         default:
             if let theorem = document.theorems[name] ?? conventionalTheorem(name) {
                 self.theorem(name, theorem, body: body)
@@ -2720,7 +2730,7 @@ final class LaTeXReader {
 
     /// `thebibliography`: a heading and the entries, numbered in order or labeled by `\bibitem[label]`. `\cite`
     /// finds them by key when the document is read to the end.
-    private func bibliography(_ body: String) {
+    func bibliographyList(_ body: String) {
         let reader = LaTeXReader(body, document: document, isBlock: false)
         // The widest label; without it the first `\bibitem` would be taken for it.
         let widest = reader.rest.drop(while: \.isWhitespace).first == "{" ? reader.argument() : nil

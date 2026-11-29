@@ -502,42 +502,37 @@ private struct LaTeXBibPublication {
 }
 
 extension LaTeXReader {
+    /// Each database is read and parsed before the next, so one that passes the document's allowance leaves
+    /// the entries of those before it.
     func loadBibliography(_ paths: String) {
-        load(bibliographySources(paths))
-    }
-
-    /// Each attempt keeps the files it tried, so the note for a missing database names its own candidates.
-    private typealias BibliographySource = (
-        path: String, source: String?, attempt: (reference: String, candidates: [URL])?
-    )
-
-    private func bibliographySources(_ paths: String) -> [BibliographySource] {
-        paths.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter {
-            !$0.isEmpty
-        }.map { path in
-            let source = readLocalText(path, kind: .bibliography)
-            return (path, source, document.takeFileAttempt())
-        }
-    }
-
-    private func load(_ sources: [BibliographySource]) {
-        for (path, source, attempt) in sources {
-            if let source {
+        for path in Self.bibliographyPaths(paths) {
+            if let source = readLocalText(path, kind: .bibliography) {
                 var parser = LaTeXBibTeX(source, document: document)
                 parser.parse()
             } else {
-                document.lastFileAttempt = attempt
                 let named = (path as NSString).pathExtension.isEmpty ? path + ".bib" : path
                 keepFileNote(fileNote(LaTeXFileLookup.names(path, kind: .bibliography)?.first ?? named))
             }
         }
     }
 
+    private static func bibliographyPaths(_ paths: String) -> [String] {
+        paths.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    }
+
+    /// Whether a database is present at all, without charging its text: a file too large to read is still
+    /// the source the manuscript names, and does not hand the list to an older `.bbl`.
+    private func bibliographyExists(_ path: String) -> Bool {
+        guard let names = LaTeXFileLookup.names(path, kind: .bibliography) else { return false }
+        return document.lookupCandidates(names).contains { document.readFile($0) != nil }
+    }
+
     /// BibTeX writes `<jobname>.bbl` from the `.bib` files, and arXiv sources often keep only that. A database
-    /// that can be read wins: the `.bbl` may be older than it, and the two are never merged into one list.
-    /// Only the `thebibliography` list is read, by the same reader as one written in the manuscript; the
-    /// definitions BibTeX styles put before the first entry are left out, and biblatex's data format is not
-    /// a list at all.
+    /// that can be found wins: the `.bbl` may be older than it, and the two are never merged into one list.
+    /// Only the entries of its `thebibliography` environment are read, by the same reader as a list written in
+    /// the manuscript. The boundaries are found by the lexer, so comments, groups and verbatim text cannot
+    /// supply them, and nothing outside the environment, nor the style's definitions before its first entry,
+    /// is read. biblatex's data format has no such environment.
     private func generatedBibliography() -> String? {
         guard let job = document.mainURL?.deletingPathExtension().lastPathComponent, !job.isEmpty,
             let text = readLocalText(job + ".bbl", kind: .listing)
@@ -545,10 +540,21 @@ extension LaTeXReader {
             document.lastFileAttempt = nil
             return nil
         }
-        guard let start = text.range(of: "\\begin{thebibliography}"),
-            let end = text.range(of: "\\end{thebibliography}", options: .backwards), start.upperBound <= end.lowerBound
-        else { return nil }
-        return String(text[start.lowerBound..<end.upperBound])
+        let scanner = LaTeXReader(text, document: document, isBlock: false)
+        while let next = scanner.peek() {
+            if let end = LaTeXLexer.opaqueEnd(scanner.characters, at: scanner.index) {
+                scanner.index = end
+            } else if next == "{" {
+                _ = scanner.argument()
+            } else if next == "\\" {
+                if scanner.controlToken() == "\\begin", scanner.argument() == "thebibliography" {
+                    return scanner.environmentBody("thebibliography")
+                }
+            } else {
+                scanner.index += 1
+            }
+        }
+        return nil
     }
 
     static func packageOptions(_ raw: String) -> [String] {
@@ -654,13 +660,14 @@ extension LaTeXReader {
             loadBibliography(argument() ?? "")
         default:
             if name == "bibliography" {
-                let sources = bibliographySources(argument() ?? "")
-                if sources.contains(where: { $0.source == nil }), let list = generatedBibliography() {
-                    insertExpansion(list)
+                let paths = argument() ?? ""
+                if !Self.bibliographyPaths(paths).allSatisfy(bibliographyExists), let entries = generatedBibliography()
+                {
+                    bibliographyList(entries)
                     return
                 }
                 document.bibDatabase.usesBibTeXBlocks = true
-                load(sources)
+                loadBibliography(paths)
             } else {
                 _ = optional()
             }

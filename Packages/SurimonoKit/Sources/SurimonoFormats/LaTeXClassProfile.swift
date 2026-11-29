@@ -131,6 +131,8 @@ package struct LaTeXClassProfile: Equatable, Sendable {
         // IEEE options may disable the journal style alone; kept apart until each consumer is checked against real LaTeX.
         var defaultKeywordLabel = "Keywords:"
         var usesAffiliationLabels = false
+        /// LIPIcs takes each author as five groups: name, affiliation, email, ORCID and funding.
+        var fiveFieldAuthors = false
         var readsShortInstitute = false
         // REVTeX accepts supplied dates in journal front matter; kept apart until each consumer is checked against real LaTeX.
         var includesDate = true
