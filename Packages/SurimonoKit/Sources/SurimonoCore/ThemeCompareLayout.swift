@@ -2,7 +2,7 @@ import CoreGraphics
 
 /// How the comparison stage sets out its candidates. Four pages across leave each too small to read in a narrow
 /// window, whatever the window's height, so the stage goes to two across, and then to one, before a page gets
-/// narrower than `minimumCardWidth`. What does not fit the stage's height then scrolls.
+/// narrower than `minimumCardWidth`. What does not fit the stage's height then scrolls, and a second row shows its top.
 public struct ThemeCompareLayout: Equatable, Sendable {
     public static let minimumCardWidth: CGFloat = 280
     public static let maximumCardWidth: CGFloat = 420
@@ -18,6 +18,9 @@ public struct ThemeCompareLayout: Equatable, Sendable {
     public static let buttonHeight: CGFloat = 28
     public static let rowSpacing: CGFloat = 8
     private static let cardChrome: CGFloat = tagRowHeight + nameRowHeight + buttonHeight + rowSpacing * 3
+    /// What of the next row shows under the first when the candidates take two rows: its tag and the top of its page,
+    /// so that a reader sees there is more below without a scroller, which macOS hides until a scroll.
+    public static let nextRowPeek: CGFloat = gap + tagRowHeight + rowSpacing + 48
 
     public let columns: Int
     public let cardWidth: CGFloat
@@ -36,7 +39,8 @@ public struct ThemeCompareLayout: Equatable, Sendable {
         let columns = [most, 2, 1].first { $0 <= most && widthAcross($0) >= Self.minimumCardWidth } ?? 1
         let room = widthAcross(columns)
         // The widest page whose row, with its name and button, still fits the stage's height.
-        let fitsHeight = (stage.height - Self.topInset - Self.cardChrome) / aspect
+        let peek = most > columns ? Self.nextRowPeek : 0
+        let fitsHeight = (stage.height - Self.topInset - Self.cardChrome - peek) / aspect
         let width = max(min(room, fitsHeight, Self.maximumCardWidth), min(Self.minimumCardWidth, room))
         self.columns = columns
         self.cardWidth = max(width, Self.smallestCardWidth)

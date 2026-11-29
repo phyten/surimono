@@ -1136,6 +1136,24 @@ struct DocumentSettingsFlowTests {
             settingsStore: environment.store)
     }
 
+    @Test("beamer のスライドを 1 枚ずつ見ている間は、帯に 1 枚・見開きの切り替えを出さない", .timeLimit(.minutes(1)))
+    func beamerHidesSpreadToggle() async throws {
+        let environment = try environment()
+        defer { environment.cleanUp() }
+        let model = beamer(environment)
+        defer { model.stop() }
+        model.start()
+        try await waitUntil { model.result != nil && !model.isRendering }
+        #expect(model.showsBeamerSlides)
+        #expect(model.viewOptions.layout == .single)
+        #expect(!BandLayout.Item.applicable(for: model).contains(.layout))
+        // "…" still offers it: everything is there whatever the band shows.
+        #expect(BandMenuContent(model: model).groups.flatMap(\.entries).contains { $0.id == .layout })
+        // A spread chosen from the menu can still be undone from the band.
+        model.setLayout(.spread)
+        #expect(BandLayout.Item.applicable(for: model).contains(.layout))
+    }
+
     @Test(
         "beamer の組版中に表示の型か読む向きだけを変えても、組版のあとの送り方はスライドのまま", .timeLimit(.minutes(1)),
         arguments: ["layout", "direction"])

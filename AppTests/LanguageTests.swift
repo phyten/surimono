@@ -151,6 +151,17 @@ struct LanguageTests {
         }
     }
 
+    @Test("表示のオプションのページの並びは、帯の単ページ・見開きの切り替えと別の名前になる")
+    func pageMapIsNotTheViewTypeToggle() throws {
+        for language in ["en", "de", "es", "fr", "ja", "ko", "zh-Hans", "zh-Hant"] {
+            let url = try #require(Bundle.main.url(forResource: language, withExtension: "lproj"))
+            let bundle = try #require(Bundle(url: url))
+            let map = bundle.localizedString(forKey: "Page Arrangement", value: "MISSING", table: nil)
+            let toggle = bundle.localizedString(forKey: "View Type", value: "MISSING", table: nil)
+            #expect(map != "MISSING" && map != toggle, "\(language)")
+        }
+    }
+
     @Test("文字列カタログの全キーに8言語の翻訳済みエントリがある")
     func catalogCoverage() throws {
         let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()

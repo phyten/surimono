@@ -1,3 +1,4 @@
+import Foundation
 import RobustnessSupport
 import Testing
 
@@ -779,6 +780,59 @@ struct DocumentOutlineTests {
         #expect(DocumentOutline.currentEntry(in: entries, page: 2) == 0)
         #expect(DocumentOutline.currentEntry(in: entries, page: 3) == 3)
         #expect(DocumentOutline.currentEntry(in: entries, page: 9) == 3)
+    }
+
+    @Test("同じページの下の方で始まる見出しは、読んでいる所がそこに届くまで今の項目にならない")
+    func currentEntryAtSpot() {
+        let entries = [
+            OutlineEntry(level: 1, title: "題", pageIndex: 0), OutlineEntry(level: 2, title: "節 1", pageIndex: 0),
+            OutlineEntry(level: 2, title: "節 2", pageIndex: 0), OutlineEntry(level: 2, title: "節 3", pageIndex: 1),
+        ]
+        let tops: [Int: Double] = [0: 0.05, 1: 0.15, 2: 0.85, 3: 0.6]
+        #expect(DocumentOutline.currentEntry(in: entries, at: ReadingSpot(page: 0, fraction: 0.33), tops: tops) == 1)
+        #expect(DocumentOutline.currentEntry(in: entries, at: ReadingSpot(page: 0, fraction: 0.9), tops: tops) == 2)
+        #expect(DocumentOutline.currentEntry(in: entries, at: ReadingSpot(page: 1, fraction: 0.33), tops: tops) == 2)
+        #expect(DocumentOutline.currentChapter(in: entries, at: ReadingSpot(page: 0, fraction: 0.33), tops: tops) == 1)
+        #expect(DocumentOutline.currentChapter(in: entries, at: ReadingSpot(page: 1, fraction: 0.7), tops: tops) == 3)
+    }
+
+    @Test("ページの中の位置が分からない見出しは、そのページの上端で始まったとみなす")
+    func currentEntryUnknownTop() {
+        let entries = [
+            OutlineEntry(level: 1, title: "一", pageIndex: 0), OutlineEntry(level: 1, title: "二", pageIndex: 1),
+        ]
+        #expect(DocumentOutline.currentEntry(in: entries, at: ReadingSpot(page: 1, fraction: 0), tops: [:]) == 1)
+        #expect(DocumentOutline.currentEntry(in: entries, at: ReadingSpot(page: 0, fraction: 0.01), tops: [1: 0]) == 0)
+    }
+
+    @Test("ページの見出しの行は、番号の後ろの題の行だけを採り、本文の中で題に触れた文は採らない")
+    func headingLinesInPageText() {
+        let text = "結論は後述します。\n1 はじめに\n本文の段落です。\n2.1 結論\n長い見出しが二行に\nわたる場合の題\n"
+        let lines = DocumentOutline.headingLines(
+            of: ["はじめに", "結論", "長い見出しが二行にわたる場合の題", "ない見出し", " "], inPageText: text)
+        let found = lines.map { $0.map { (text as NSString).substring(with: $0) } }
+        #expect(found == ["1 はじめに", "2.1 結論", "長い見出しが二行に", nil, nil])
+    }
+
+    @Test("題で始まる本文の行や題の頭だけの行は見出しにせず、同じページの後ろの見出しの行を採る")
+    func headingLinesSkipBodyThatStartsWithTheTitle() {
+        let short = "結論です。\n本文の段落です。\n3 結論\n"
+        #expect(
+            DocumentOutline.headingLines(of: ["結論"], inPageText: short).map {
+                $0.map { (short as NSString).substring(with: $0) }
+            } == ["3 結論"])
+        let wrapped = "重要事項\nは以下のとおりです。\n4 重要事項の\nまとめ\n"
+        #expect(
+            DocumentOutline.headingLines(of: ["重要事項のまとめ"], inPageText: wrapped).map {
+                $0.map { (wrapped as NSString).substring(with: $0) }
+            } == ["4 重要事項の"])
+    }
+
+    @Test("同じ題の見出しが続いても、前に見つけた行より後ろから探す")
+    func headingLinesMoveForward() {
+        let text = "練習\n本文\n練習\n"
+        let lines = DocumentOutline.headingLines(of: ["練習", "練習"], inPageText: text)
+        #expect(lines.map { $0?.location } == [0, 6])
     }
 
     @Test("最初の見出しより前のページでは今の章がない")

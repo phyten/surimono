@@ -24,10 +24,18 @@ struct ThemeCompareLayoutTests {
 
     @Test("2 列では、1 列目のページと名前とボタンが窓の高さに収まる大きさまでに抑える")
     func aRowOfPagesFitsTheStage() {
-        let layout = ThemeCompareLayout(stage: CGSize(width: 900, height: 560), paper: a4)
+        let layout = ThemeCompareLayout(stage: CGSize(width: 900, height: 560), paper: a4, capacity: 2)
         #expect(layout.columns == 2)
         // (560 - 16 - 106) / (842 / 595): the row's height is the stage's height.
         #expect(abs(layout.cardWidth - 309.5) < 0.1)
+    }
+
+    @Test("候補が 2 段になるときは、次の段の札と紙の頭が見える大きさにする")
+    func theNextRowPeeksIn() {
+        let layout = ThemeCompareLayout(stage: CGSize(width: 900, height: 700), paper: a4)
+        #expect(layout.columns == 2)
+        // (700 - 16 - 106 - (24 + 20 + 8 + 48)) / (842 / 595), where one row alone would take 406.
+        #expect(abs(layout.cardWidth - 337.8) < 0.1)
     }
 
     @Test("2 列でも高さが足りない窓では 280pt を下回らず、収まらない分は縦にスクロールする")

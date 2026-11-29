@@ -251,8 +251,9 @@ public struct PrintFinish: Codable, Hashable, Sendable {
             rules.append("h1, h2, h3, h4, h5, h6 { break-after: auto; page-break-after: auto; }")
         }
         if breaks.keepsTablesWhole {
-            // A table that fits on a page already moves as a whole (common.css); a longer one breaks between its rows.
-            rules.append("table, tr { break-inside: avoid; page-break-inside: avoid; }")
+            // A table that fits on a page moves to the next page as a whole; a longer one breaks between its rows.
+            rules.append(
+                "table, tr, figure.org-figure:has(> table) { break-inside: avoid; page-break-inside: avoid; }")
         }
         if legacyTOC?.showsSourceContents == false {
             rules.append("nav.toc { display: none !important; }")

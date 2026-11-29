@@ -119,7 +119,8 @@ struct BandMenuContent {
         case .previousPage, .nextPage: return parts.contains(.pageTurn)
         case .documentInfo: return !model.showsWeb && model.pageCount > 0
         case .presentation: return parts.contains(.presentation)
-        case .layout: return parts.contains(.layout)
+        // The band leaves it out for a slide deck shown a slide at a time; "…" offers it wherever there is paper.
+        case .layout: return !model.showsWeb
         case .transition: return parts.contains(.transition)
         case .zoom: return parts.contains(.zoom)
         case .composition: return model.offersLaTeXComposition

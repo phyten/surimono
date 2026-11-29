@@ -20,15 +20,11 @@ struct SmartRemovalPanel: View {
             }
             Text(String(format: String(localized: "%lld parts removed"), removedCount))
                 .font(.subheadline.weight(.semibold)).padding(.top, 4)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(model.smartRemovalCandidates) { candidate in
-                        CandidateRow(
-                            candidate: candidate, isKept: model.smartRemovalKeptIDs.contains(candidate.id),
-                            toggle: { model.toggleKeep(candidate.id) })
-                        Rectangle().fill(PrintPalette.line).frame(height: DisplayAccessibility.hairline)
-                    }
-                }
+            // As tall as its rows, so the panel covers no more of the paper and its frames than it must; a list
+            // longer than the window scrolls.
+            ViewThatFits(in: .vertical) {
+                candidates
+                ScrollView { candidates }
             }
             .padding(.vertical, 8)
             Text("The dashed frames show what was removed. Detection runs only on this Mac.")
@@ -45,6 +41,17 @@ struct SmartRemovalPanel: View {
         .frame(width: 340)
         .paperOverlayBackground(.panel, tintOpacity: 0.985)
         .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
+    }
+
+    private var candidates: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(model.smartRemovalCandidates) { candidate in
+                CandidateRow(
+                    candidate: candidate, isKept: model.smartRemovalKeptIDs.contains(candidate.id),
+                    toggle: { model.toggleKeep(candidate.id) })
+                Rectangle().fill(PrintPalette.line).frame(height: DisplayAccessibility.hairline)
+            }
+        }
     }
 
     private var removedCount: Int {

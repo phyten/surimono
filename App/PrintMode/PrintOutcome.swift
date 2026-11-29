@@ -62,6 +62,46 @@ struct PrintOutcome: Equatable {
         return lines
     }
 
+    /// The ways to set the detail on whole lines, fewest lines first: each part line ("Finished … · 40 pages", then
+    /// the breakdown) broken between its parts, never inside one, and with the separator dropped where a line ends,
+    /// so no line ends with "·" or "+". The bar shows the first that fits its width.
+    func detailLayouts(language: String) -> [[String]] {
+        let parts = detailParts(language: language, breakdown: false)
+        guard !parts.isEmpty else { return [] }
+        var groups = [Self.splits(parts) { PrintModeText.format("%@ · %@", language: language, $0, $1) }]
+        if let counts = breakdownCounts(language: language) {
+            groups.append(Self.splits(counts) { PrintModeText.format("%1$@ + %2$@", language: language, $0, $1) })
+        }
+        let combined = groups.reduce([[String]]([[]])) { sofar, group in
+            sofar.flatMap { lines in group.map { lines + $0 } }
+        }
+        // A stable sort: within the same number of lines, a split that fills the earlier lines comes first.
+        return combined.enumerated().sorted { ($0.element.count, $0.offset) < ($1.element.count, $1.offset) }
+            .map { $0.element.map(Self.keepingNumbers) }
+    }
+
+    /// Every way to break `parts` into lines between them, the fewest breaks first and later breaks before earlier.
+    private static func splits(_ parts: [String], join: (String, String) -> String) -> [[String]] {
+        let gaps = parts.count - 1
+        var result: [[String]] = []
+        for mask in 0..<(1 << gaps) {
+            var lines: [String] = []
+            var current = parts[0]
+            for index in 1..<parts.count {
+                if mask & (1 << (gaps - index)) != 0 {
+                    lines.append(current)
+                    current = parts[index]
+                } else {
+                    current = join(current, parts[index])
+                }
+            }
+            lines.append(current)
+            result.append(lines)
+        }
+        return result.enumerated().sorted { ($0.element.count, $0.offset) < ($1.element.count, $1.offset) }
+            .map(\.element)
+    }
+
     /// What the detail says, in order. With `breakdown`, the page count carries what its pages are, in parentheses.
     private func detailParts(language: String, breakdown: Bool = true) -> [String] {
         var parts: [String] = []
