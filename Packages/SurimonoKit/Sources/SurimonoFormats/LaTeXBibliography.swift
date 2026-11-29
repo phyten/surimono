@@ -652,6 +652,7 @@ extension LaTeXReader {
             readLocalPackage(package, options: passed + options)
         }
         if packages.contains("authblk") { document.usesAuthblk = true }
+        if packages.contains("amsrefs") { document.usesAmsrefs = true }
         if packages.contains("aas_macros") { document.usesJournalMacros = true }
         // The physics package's delimiters and operators, as definitions a later \renewcommand can replace.
         if packages.contains("physics") { insertExpansion(LaTeXCompatibility.physicsDefinitions) }

@@ -6,6 +6,8 @@ enum MathCompatibility {
         let parameters: Int
         let math: [MathMacro.Part]?
         let text: [MathMacro.Part]?
+        /// The first argument is an optional one, in brackets, as in `\makebox[2cm]{…}`.
+        var optional = false
     }
 
     private static func alias(_ target: String) -> Rewrite {
@@ -14,6 +16,10 @@ enum MathCompatibility {
 
     private static func wrap(_ target: String) -> [MathMacro.Part] {
         [.native(target), .literal("{"), .argument(0), .literal("}")]
+    }
+
+    private static func wrapArgument(_ target: String, _ index: Int) -> [MathMacro.Part] {
+        [.native(target), .literal("{"), .argument(index), .literal("}")]
     }
 
     private static let rewrites: [String: Rewrite] = {
@@ -62,6 +68,13 @@ enum MathCompatibility {
         {
             table["\\" + name] = Rewrite(parameters: 0, math: [], text: [.native("\\" + target)])
         }
+        // Text boxes in math: the text at its natural width. The box's width and position are not modelled.
+        table[#"\makebox"#] = Rewrite(
+            parameters: 2, math: wrapArgument(#"\hbox"#, 1), text: wrapArgument(#"\hbox"#, 1), optional: true)
+        table[#"\parbox"#] = Rewrite(
+            parameters: 3, math: wrapArgument(#"\hbox"#, 2), text: wrapArgument(#"\hbox"#, 2), optional: true)
+        // euscript's Euler script alphabet, drawn with the calligraphic one it resembles.
+        table[#"\EuScript"#] = Rewrite(parameters: 1, math: wrap(#"\mathcal"#), text: nil)
         // mathdots and several classes spell the horizontal ellipsis this way.
         table[#"\hdots"#] = alias(#"\dots"#)
         // amsmath's capital accents exist so accents can be stacked; SwaTex stacks the ordinary ones.
@@ -91,7 +104,7 @@ enum MathCompatibility {
     static func macro(for name: String, mode: MathArgumentTracker.Mode) -> MathMacro? {
         guard let rewrite = rewrites[name], let body = mode == .math ? rewrite.math : rewrite.text else { return nil }
         return MathMacro(
-            parameters: rewrite.parameters, defaultArgument: nil,
+            parameters: rewrite.parameters, defaultArgument: rewrite.optional ? [] : nil,
             delimiters: Array(repeating: [], count: rewrite.parameters), body: body)
     }
 

@@ -235,6 +235,8 @@ struct MathExpansion {
         case #"\@gobbletwo"#:
             _ = try argument(optional: false)
             _ = try argument(optional: false)
+        case #"\ifmmode"#:
+            chosen = try modeBranch()
         case #"\MakeLowercase"#, #"\MakeUppercase"#:
             // Like LaTeX, change the letters and leave control sequences as they are.
             let lower = name == #"\MakeLowercase"#
@@ -256,6 +258,26 @@ struct MathExpansion {
         }
         for token in chosen.reversed() { try push(token) }
         return true
+    }
+
+    /// `\ifmmode A\else B\fi`, as definitions written for both text and math do: A in math, B in text. A
+    /// conditional nested in either branch is not followed; the formula is refused.
+    private mutating func modeBranch() throws -> [Item] {
+        var yes: [Item] = []
+        var no: [Item] = []
+        var inElse = false
+        while let item = pop() {
+            if item.text == #"\fi"# {
+                return tracker.mode == .math ? yes : no
+            }
+            if item.text == #"\else"#, !inElse {
+                inElse = true
+                continue
+            }
+            guard !AppMathInput.conditional(item.text) else { throw Refusal.unsupported }
+            if inElse { no.append(item) } else { yes.append(item) }
+        }
+        throw Refusal.unsupported
     }
 
     /// `\bigg{|}`: amsmath reads the delimiter as an argument, so braces around it are allowed; SwaTex wants the
@@ -281,7 +303,7 @@ struct MathExpansion {
 
     static let kernelCommands: Set<String> = [
         #"\@ifstar"#, #"\@ifnextchar"#, #"\@firstoftwo"#, #"\@secondoftwo"#, #"\@firstofone"#, #"\@gobble"#,
-        #"\@gobbletwo"#, #"\MakeLowercase"#, #"\MakeUppercase"#, #"\xspace"#,
+        #"\@gobbletwo"#, #"\MakeLowercase"#, #"\MakeUppercase"#, #"\xspace"#, #"\ifmmode"#,
     ]
 
     /// A document macro first; then a SwaTex template that reaches a name the document redefined, which LaTeX

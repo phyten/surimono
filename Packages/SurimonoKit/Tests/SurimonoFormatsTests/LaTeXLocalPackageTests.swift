@@ -257,4 +257,45 @@ struct LaTeXLocalPackageTests {
         // Only the formula naming a package beyond the depth limit stays as source.
         #expect(formulaFailures(report).count == 1)
     }
+
+    @Test("amsrefs の \\cite{key}*{注} と \\cites・\\citelist は、注を引用の中に入れて「[1, 注]」にする")
+    func amsrefsCitationNotes() {
+        let bibliography =
+            #"\begin{thebibliography}{9}\bibitem{a} A. Author.\bibitem{b} B. Writer.\end{thebibliography}"#
+        let (body, _) = convert(
+            #"\documentclass{amsart}\usepackage{amsrefs}\begin{document}"#
+                + #"X\cite{a}*{Tag 06NW}. Y\cites{a,b}. Z\citelist{\cite{a}\cite{b}}."#
+                + bibliography + #"\end{document}"#,
+            files: [:])
+        #expect(body.contains(##"[<a href="#bib-1-1">1</a>, Tag 06NW]"##))
+        #expect(!body.contains("*Tag") && !body.contains("*{"))
+        #expect(
+            body.contains(##"Y<span class="latex-cite">[<a href="#bib-1-1">1</a>, <a href="#bib-1-2">2</a>]</span>"##))
+        #expect(
+            body.contains(##"Z<span class="latex-cite">[<a href="#bib-1-1">1</a>, <a href="#bib-1-2">2</a>]</span>"##))
+    }
+
+    @Test("amsrefs を読まない文書の \\cite{key}*{…} は今までどおり")
+    func starAfterCiteWithoutAmsrefs() {
+        let (body, _) = convert(
+            #"\documentclass{article}\begin{document}X\cite{a}*{n}.\begin{thebibliography}{9}\bibitem{a} A.\end{thebibliography}\end{document}"#,
+            files: [:])
+        #expect(body.contains(##"[<a href="#bib-1-1">1</a>]</span>*n"##))
+    }
+
+    @Test("数式の中の \\makebox・\\parbox は中身を文字の箱にし、\\EuScript は筆記体にする")
+    func textBoxesInMath() throws {
+        var expansion = MathExpansion()
+        #expect(try expansion.expand(#"x\makebox{ and }y"#, definitions: "") == #"x\hbox{ and }y"#)
+        #expect(try expansion.expand(#"\makebox[2cm]{a}"#, definitions: "") == #"\hbox{a}"#)
+        #expect(try expansion.expand(#"\parbox[t]{3cm}{b}+\parbox{1cm}{c}"#, definitions: "") == #"\hbox{b}+\hbox{c}"#)
+        #expect(try expansion.expand(#"\EuScript{A}"#, definitions: "") == #"\mathcal{A}"#)
+    }
+
+    @Test("定義の中の \\ifmmode は、数式では真の枝を、文字の中では偽の枝を選ぶ")
+    func ifmmodeInDefinitions() throws {
+        var expansion = MathExpansion()
+        let definitions = #"\def\arcm{\ifmmode{}^{\prime}\else$^{\prime}$\fi}"#
+        #expect(try expansion.expand(#"42\arcm"#, definitions: definitions, preview: false) == #"42{}^{\prime}"#)
+    }
 }

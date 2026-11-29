@@ -922,6 +922,9 @@ final class LaTeXReader {
         case "Citep", "shortcite": cite("citep")
         case "Citeauthor": cite("citeauthor")
         case "citeyearpar": cite("citeyear")
+        // amsrefs: \cites{a,b} is one citation of several keys, \citelist groups \cite commands.
+        case "cites" where document.usesAmsrefs: cite("cite")
+        case "citelist" where document.usesAmsrefs: citeList()
         case "cite", "citep", "citet", "parencite", "textcite", "autocite", "citeauthor", "citeyear": cite(name)
         case "bibliography", "printbibliography", "addbibresource", "bibliographystyle", "setcitestyle", "nocite":
             externalBibliography(name)
@@ -2944,11 +2947,53 @@ final class LaTeXReader {
         let second = optional()
         let keys = (argument() ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
-        let (before, after) = second == nil ? (nil, first) : (first, second)
+        var (before, after) = second == nil ? (nil, first) : (first, second)
+        if after == nil, let note = amsrefsNote() { after = note }
         let citation = document.citation(
             .init(
                 command: command, full: full, keys: keys, before: before.map { inline($0) },
                 after: after.map { inline($0) }))
+        appendHTML(styledLinks(citation))
+    }
+
+    /// amsrefs writes a citation's note after it, `\cite{xyz}*{Theorem 4.9}`, for `[13, Theorem 4.9]`.
+    private func amsrefsNote() -> String? {
+        guard document.usesAmsrefs, peek() == "*", peek(1) == "{" else { return nil }
+        index += 1
+        return argument()
+    }
+
+    /// `\citelist{\cite{a}\cite{b}*{note}}`: one citation of the keys. A list whose notes belong to different keys
+    /// is read cite by cite instead, so no note is lost.
+    private func citeList() {
+        let source = argument() ?? ""
+        let reader = LaTeXReader(source, document: document, isBlock: false)
+        var keys: [String] = []
+        var note: String?
+        var notes = 0
+        while let character = reader.peek() {
+            if character.isWhitespace {
+                reader.index += 1
+                continue
+            }
+            guard reader.controlToken() == "\\cite" else {
+                appendHTML(inline(source))
+                return
+            }
+            keys += (reader.argument() ?? "").split(separator: ",").map {
+                $0.trimmingCharacters(in: .whitespacesAndNewlines)
+            }.filter { !$0.isEmpty }
+            if let found = reader.amsrefsNote() {
+                note = found
+                notes += 1
+            }
+        }
+        guard notes <= 1 else {
+            appendHTML(inline(source))
+            return
+        }
+        let citation = document.citation(
+            .init(command: "cite", full: false, keys: keys, before: nil, after: note.map { inline($0) }))
         appendHTML(styledLinks(citation))
     }
 

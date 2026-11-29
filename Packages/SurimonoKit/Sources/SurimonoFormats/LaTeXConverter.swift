@@ -177,6 +177,8 @@ final class LaTeXDocument {
     var localPackages: Set<String> = []
     var localPackageNames: Set<String> = []
     var localPackageDepth = 0
+    /// amsrefs' citation commands: `\cite{key}*{note}`, `\cites`, `\citelist`.
+    var usesAmsrefs = false
     var includeOnly: Set<String>?
     var fileIssues: [String] = []
     var seenFileIssues: Set<String> = []
