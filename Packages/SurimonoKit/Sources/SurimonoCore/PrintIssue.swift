@@ -13,6 +13,20 @@ public struct PrintIssue: Codable, Sendable, Equatable, Identifiable {
         /// References that name no label in the document, printed as the source tool prints them (`??`, `?@id`).
         /// The detail lists the targets.
         case reference
+        /// A file the document names to be read with it (a Markdown include, an Org `#+INCLUDE`) that was not read.
+        /// The page keeps the line as written; the detail is the file as the document names it.
+        case unreadReference
+    }
+    /// Why a file the document names was not read.
+    public enum ReferenceFailure: String, Codable, Sendable {
+        /// Nothing is there.
+        case missing
+        /// It lies outside the document's folder, which is never read for this kind of reference.
+        case outsideFolder
+        /// The folder may not be read until it is allowed.
+        case folderAccess
+        /// Surimono does not read this kind of reference at all.
+        case unsupported
     }
     public enum ImageFailure: String, Codable, Sendable { case missing, folderAccess, other }
     public enum Element: String, Codable, Sendable { case table, image, figure, code, math }
@@ -26,6 +40,8 @@ public struct PrintIssue: Codable, Sendable, Equatable, Identifiable {
     public let kind: Kind
     public var detail: String
     public var imageFailure: ImageFailure?
+    /// Why a named file was not read, for an unread reference and a reader's failed read of a file.
+    public var referenceFailure: ReferenceFailure?
     /// The file a reader could not read because it lies outside the document's folder, as the document names it. A
     /// folder that contains it, once allowed, lets it be read.
     public var outsideFile: String?
@@ -62,6 +78,7 @@ public struct PrintIssue: Codable, Sendable, Equatable, Identifiable {
         issue.outsideFile = outsideFile
         issue.outsideURL = outsideURL
         issue.unreadFile = unreadFile
+        issue.referenceFailure = referenceFailure
         return issue
     }
 

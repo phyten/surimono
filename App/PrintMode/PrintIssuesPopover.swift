@@ -75,6 +75,12 @@ struct PrintIssuesPopover: View {
             Button("Choose Folder…") { model.allowFolderAccess() }
         }
         switch issue.kind {
+        case .unreadReference, .bibliography:
+            if issue.outsideFile == nil, issue.referenceFailure == .missing, model.fileURL != nil {
+                Button("Show in Finder") { model.revealPrintIssueFolder() }
+            } else if issue.referenceFailure == .folderAccess, model.fileNeedingFolderAccess != nil {
+                Button("Choose Folder…") { model.allowFolderAccess() }
+            }
         case .image:
             if issue.imageFailure == .missing, model.fileURL != nil {
                 Button("Show in Finder") { model.revealPrintIssueFolder() }
@@ -92,7 +98,7 @@ struct PrintIssuesPopover: View {
                     .disabled(TextScale.smaller(than: model.textScale) == model.textScale)
             }
         // A tall diagram gets smaller still on landscape paper, and smaller text leaves it as it is.
-        case .math, .latex, .rst, .bibliography, .mermaid, .mermaidTimeout, .verticalWriting, .nestingLimit,
+        case .math, .latex, .rst, .mermaid, .mermaidTimeout, .verticalWriting, .nestingLimit,
             .nestingOmission, .contentsLimit, .shrunkDiagram, .reference:
             EmptyView()
         }
@@ -147,6 +153,11 @@ enum PrintIssueText {
             return PrintModeText.format("Unrecognized RST constructs: %@", language: language, issue.detail)
         case .reference:
             return PrintModeText.format("Cross-references not found: %@", language: language, issue.detail)
+        case .unreadReference:
+            return PrintModeText.format(
+                issue.referenceFailure == .outsideFolder
+                    ? "File %@ is outside the document’s folder." : "Could not read file: %@",
+                language: language, issue.detail)
         case .bibliography:
             if issue.detail.hasSuffix(" could not be read") {
                 let file = String(issue.detail.dropLast(" could not be read".count))
@@ -185,6 +196,20 @@ enum PrintIssueText {
         }
         let key: String
         switch issue.kind {
+        case .unreadReference, .bibliography:
+            switch issue.referenceFailure {
+            case .missing: key = "File not found: check its name and location in the source document."
+            case .outsideFolder: key = "Surimono does not read files outside the document’s folder."
+            case .folderAccess:
+                // The bibliography's detail is its note, which ends in the words that say it was not read.
+                let file =
+                    issue.kind == .bibliography && issue.detail.hasSuffix(" could not be read")
+                    ? String(issue.detail.dropLast(" could not be read".count)) : issue.detail
+                return PrintModeText.format(
+                    "Loading “%@” needs permission to read its folder", language: language, file)
+            case .unsupported: key = "Surimono does not read files named by #+INCLUDE or #+SETUPFILE."
+            case nil: return ""
+            }
         case .image:
             switch issue.imageFailure {
             case .missing: key = "Image file not found: check its name and location in the source document."
@@ -192,7 +217,7 @@ enum PrintIssueText {
                 key = "Showing images needs permission to read the folder"
             case .other, nil: key = "Check that the image is readable and in a supported format."
             }
-        case .rst, .verticalWriting, .bibliography, .mermaidTimeout, .nestingLimit, .nestingOmission, .contentsLimit,
+        case .rst, .verticalWriting, .mermaidTimeout, .nestingLimit, .nestingOmission, .contentsLimit,
             .reference:
             return ""
         case .overflow: key = "Try landscape paper or smaller text, or adjust this element in the source document."

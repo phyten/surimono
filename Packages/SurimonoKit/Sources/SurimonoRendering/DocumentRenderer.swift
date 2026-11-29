@@ -1641,6 +1641,22 @@ public final class DocumentRenderer {
                 issue.unreadFile = file.id
                 text.issues.append(issue)
             }
+            let access = resourceAccess(for: source)
+            let failures = Dictionary(
+                fragment.unreadFiles.map { ($0.id, Self.failure(of: $0, access: access)) },
+                uniquingKeysWith: { a, _ in a })
+            for index in text.issues.indices {
+                guard let id = text.issues[index].unreadFile, let failure = failures[id] else { continue }
+                text.issues[index].referenceFailure = failure
+            }
+            // The page keeps a named file's line as written; the list says which file went unread and why.
+            let references =
+                [.markdown, .org].contains(source.format) && source.fileURL != nil
+                ? UnreadReferences.issues(
+                    format: source.format, text: TextDecoding.decode(source.data).text, document: source.fileURL,
+                    exists: { FileManager.default.fileExists(atPath: $0.path) },
+                    permits: { url in access?.permits(url) ?? true }) : []
+            text.issues += references
             let fileNotes = Set(fragment.unreadFiles.map(\.issueIndex))
             for (offset, reported) in fragment.readingIssues.enumerated() where !fileNotes.contains(offset) {
                 let referencePrefix = ComputationalMarkdown.unresolvedReferencePrefix
@@ -1669,7 +1685,9 @@ public final class DocumentRenderer {
                 }
                 text.issues.append(PrintIssue(id: "\(kind.rawValue)-reader-\(offset)", kind: kind, detail: detail))
             }
-            if page.needsFolderAccess { text.requiredFolderAccess = directory }
+            if page.needsFolderAccess || references.contains(where: { $0.referenceFailure == .folderAccess }) {
+                text.requiredFolderAccess = directory
+            }
             text.issues = Self.markingOutsideFiles(text.issues, unread: fragment.unreadFiles, directory: directory)
             text = try await finished(
                 text, fragment: fragment, facts: page.facts, source: source,
@@ -2438,6 +2456,13 @@ public final class DocumentRenderer {
     /// Names, on the issues about a file the reader could not read, the file when it was refused for lying outside
     /// the document's folder: the reader is asked for a folder that contains it, not told the file is missing. Each
     /// issue names its failed read (`unreadFile`), so nothing is read back from the issue's text.
+    /// Why a reader's file went unread, when the places it looked tell: a folder not yet allowed, or nothing there.
+    /// A file that is there but could not be read (too large, unreadable) gives no reason.
+    nonisolated static func failure(of file: UnreadFile, access: LocalResourceAccess?) -> PrintIssue.ReferenceFailure? {
+        if let access, file.candidates.contains(where: { !access.permits($0) }) { return .folderAccess }
+        return file.candidates.contains { FileManager.default.fileExists(atPath: $0.path) } ? nil : .missing
+    }
+
     nonisolated static func markingOutsideFiles(_ issues: [PrintIssue], unread: [UnreadFile], directory: URL?)
         -> [PrintIssue]
     {
