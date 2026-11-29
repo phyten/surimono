@@ -148,6 +148,19 @@ struct VerticalLaTeXPagesTests {
         #expect(pages == [2, 3])
     }
 
+    @Test("縦組みの見出しの最初の字が隣の行にもあっても、見出しのページを組版から知る", .timeLimit(.minutes(1)))
+    func headingPageBesideTheSameCharacter() async throws {
+        // Every heading and every line around it begins with the same character, so that the slack around a
+        // heading's first glyph also holds that character of a neighbouring line.
+        let sections = (1...24).map { n in
+            "\\section{この節\(n)}\n" + (0..<3).map { _ in "この行は見出しの隣に並ぶ。" }.joined() + "\n\n"
+        }.joined()
+        let prepared = try await prepare("\\documentclass{tarticle}\n\\begin{document}\n\(sections)\\end{document}\n")
+        let facts = try #require(prepared.facts)
+        let missing = facts.headings.filter { $0.id.flatMap { facts.headingPages[$0] } == nil }.map(\.text)
+        #expect(missing.isEmpty, "\(missing)")
+    }
+
     @Test("縦組みの別行数式は行の方向に回して置き、幅の広い式が一つずつページを取らない", .timeLimit(.minutes(1)))
     func turnedFormulas() async throws {
         let long = (1...16).map { "a_{\($0)}" }.joined(separator: " + ")

@@ -436,6 +436,34 @@ struct LaTeXFlowLayoutTests {
         #expect(result.indices.filter { result[$0].isBlankVersoOrRecto } == [4])
     }
 
+    @Test("右ページ起こしはページ番号の奇数で決め、番号を振り直した区切りの後は振り直したページから数える")
+    func openingsFollowFolios() throws {
+        // Numbering restarts at 1 on the second sheet (as \pagenumbering after a page break does), so that page is
+        // folio 1 on a verso: the next right-hand opening needs a blank page, as LaTeX's \cleardoublepage reads
+        // the page counter, not the sheet.
+        var restart = Flow.Item(forced: "page")
+        restart.folio = 1
+        let result = try pages([segment([item(1, 10), restart, item(2, 10), Flow.Item(forced: "right"), item(3, 10)])])
+        #expect(result.map { $0.pieces.map(\.slice.strip) } == [[1], [2], [], [3]])
+        #expect(result.indices.filter { result[$0].isBlankVersoOrRecto } == [2])
+    }
+
+    @Test("改ページの後の \\setcounter{page} で決めた番号も、右ページ起こしの奇偶に使う")
+    func openingsFollowSetPageCounter() throws {
+        func openings(after folio: Int) throws -> [Int] {
+            var renumber = Flow.Item(forced: "page")
+            renumber.folio = folio
+            let result = try pages([
+                segment([item(1, 10), renumber, item(2, 10), Flow.Item(forced: "right"), item(3, 10)])
+            ])
+            return result.indices.filter { result[$0].isBlankVersoOrRecto }
+        }
+        // Numbered 3, the second sheet is followed by folio 4, a verso: the right-hand opening needs a blank.
+        #expect(try openings(after: 3) == [2])
+        // Numbered 2, it is followed by folio 3, a recto: no blank.
+        #expect(try openings(after: 2) == [])
+    }
+
     @MainActor @Test("専用スタイルの和文格子・段組み・注・図を横組みのページ割りに送る")
     func routing() async throws {
         let dedicated = try #require(PrintThemeLibrary.load().first { $0.id == "latex-article" })

@@ -53,8 +53,9 @@ function afterSubtree(element) {
 }
 const forcedBreaks = new Set(['page', 'left', 'right', 'recto', 'verso']);
 const graphic = 'img,svg,canvas,video,picture,iframe,object,embed';
-// A listing's file name or caption opens its code as a heading opens its text.
-const keepItems = 'h1,h2,h3,h4,h5,h6,dt,.code-filename';
+// A listing's file name or caption opens its code as a heading opens its text, and a notebook's short code cell
+// opens its output.
+const keepItems = 'h1,h2,h3,h4,h5,h6,dt,.code-filename,.notebook-input.notebook-short';
 const leadIns = 'p.org-planning,pre.org-drawer';
 function holdsText(element) {
     for (const child of element.childNodes) {
@@ -70,6 +71,9 @@ function holdsText(element) {
 }
 function eligible(heading) {
     if (!span(heading, 1)) return false;
+    // The converter marks a code cell whose own output follows it; a cell without one has nothing to keep, whatever
+    // the next block is.
+    if (heading.matches('.notebook-input') && !heading.hasAttribute('data-notebook-output')) return false;
     if (heading.closest('nav,table,figure,.paper-toc-row,[aria-hidden="true"]')) return false;
     // Inside a block that keeps together, the heading already travels with its text.
     for (let node = heading.parentElement; node && node !== document.body; node = node.parentElement) {
@@ -87,6 +91,42 @@ function introducesGraphic(paragraph) {
     while (next && getComputedStyle(next).display === 'none') next = afterSubtree(next);
     if (!next || next.getBoundingClientRect().height <= 0) return false;
     return (next.matches(diagrams) || next.matches(graphic) || !!next.querySelector(graphic)) && !span(next, 1);
+}
+const headings = 'h1,h2,h3,h4,h5,h6';
+// Whether `element` ends the section that `opener` begins: a heading of the same or a higher level (any heading, when
+// the opener is no heading), a table of contents, or the end notes. A heading of a lower level is more of the section.
+function endsSection(element, opener) {
+    if (element.closest('nav,.footnotes')) return true;
+    const heading = element.closest(headings);
+    if (!heading) return false;
+    return !opener.matches(headings) || Number(heading.tagName[1]) <= Number(opener.tagName[1]);
+}
+// A paragraph of one printed line, with more text of the same section after it: under a heading it reads as the
+// heading's statement of what follows ("The old format is still in use."), and left at the foot of a page with its
+// heading it ends the page on a heading in all but name. When the next text is the next section or the end notes,
+// the line is the whole of the section's text and may stay with its heading wherever the two fit.
+function introducesText(paragraph, opener) {
+    if (!paragraph.matches('p') || !span(paragraph, 1)) return false;
+    const style = getComputedStyle(paragraph);
+    const line = parseFloat(style.lineHeight) || 1.5 * (parseFloat(style.fontSize) || 16);
+    if (!(paragraph.getBoundingClientRect().height <= 1.5 * line)) return false;
+    let next = afterSubtree(paragraph);
+    while (next) {
+        if (over()) throw Error('budget');
+        const nextStyle = getComputedStyle(next);
+        if (nextStyle.display === 'none') { next = afterSubtree(next); continue; }
+        if (forcedBreaks.has(nextStyle.breakBefore)) return false;
+        if (span(next, 1)) break;
+        if (forcedBreaks.has(nextStyle.breakAfter)) return false;
+        next = afterSubtree(next);
+    }
+    if (!next || endsSection(next, opener)) return false;
+    // A wrapper (a section, a div) counts by the block its text starts in.
+    const walker = document.createTreeWalker(next, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (offsets.has(node)) return !endsSection(node.parentElement, opener);
+    }
+    return false;
 }
 // What after the group has to share its page: [kind, start, end, lines].
 function follow(cursor, group, items) {
@@ -109,9 +149,10 @@ function follow(cursor, group, items) {
             cursor = afterSubtree(cursor);
             continue;
         }
-        // A sentence or two that only introduces the picture after it ("Figure 2", one line, then the diagram)
-        // travels with the heading to the picture's page instead of standing as the heading's text.
-        if (items.has(group[group.length - 1]) && introducesGraphic(cursor)) {
+        // A sentence or two that only introduces the picture after it ("Figure 2", one line, then the diagram), or a
+        // one-line paragraph before more text, travels with the heading instead of standing as the heading's text.
+        const opener = group[group.length - 1];
+        if (items.has(opener) && (introducesGraphic(cursor) || introducesText(cursor, opener))) {
             group.push(cursor);
             cursor = afterSubtree(cursor);
             continue;

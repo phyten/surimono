@@ -51,7 +51,7 @@ struct DiagramPagesTests {
         let elements: Int
     }
 
-    private func print(_ markdown: String, collects: Bool = false) async throws
+    private func print(_ markdown: String, collects: Bool = false, keepsHeadings: Bool = false) async throws
         -> (document: PDFDocument, reports: [Report])
     {
         _ = NSApplication.shared
@@ -61,7 +61,7 @@ struct DiagramPagesTests {
         let result = try await WebPaginator().paginateWithResult(
             .html(html, baseURL: nil), pageSize: Self.pageSize, margins: .uniform(millimeters: 15),
             allowsJavaScript: false, preparationScript: Self.inspection, rendersMermaid: true, rendersDiagrams: true,
-            collectsDiagrams: collects)
+            collectsDiagrams: collects, keepsHeadingsWithText: keepsHeadings)
         let reports = try JSONDecoder().decode(
             [Report].self, from: Data(try #require(result.preparationResult).utf8))
         return (result.document, reports)
@@ -101,6 +101,80 @@ struct DiagramPagesTests {
         let report = try #require(reports.first)
         #expect(report.strips == 1, "\(report)")
         #expect(report.heights.allSatisfy { $0 <= bodyHeight }, "\(report)")
+    }
+
+    /// For each strip cut, the clusters whose title lies above it while the first node under the title lies below.
+    private static let orphanedClusterTitles = """
+        const strips = Array.from(document.querySelectorAll('.graphviz-block > svg'));
+        const whole = strips[0].surimonoWhole ?? strips[0];
+        document.body.append(whole);
+        const frame = whole.getBoundingClientRect(), box = whole.viewBox.baseVal, unit = box.height / frame.height;
+        const y = r => box.y + (r - frame.top) * unit;
+        const nodes = Array.from(whole.querySelectorAll('g.node'), n => n.getBoundingClientRect());
+        const cuts = strips.slice(1).map(s => s.viewBox.baseVal.y);
+        let orphaned = 0;
+        for (const cluster of whole.querySelectorAll('g.cluster')) {
+          const title = cluster.querySelector('text')?.getBoundingClientRect();
+          const edge = cluster.querySelector('polygon,path')?.getBoundingClientRect();
+          if (!title || !edge) continue;
+          const below = nodes.filter(n => n.left >= edge.left && n.right <= edge.right && n.top >= title.bottom
+            && n.bottom <= edge.bottom).sort((a, b) => a.top - b.top)[0];
+          if (!below) continue;
+          if (cuts.some(cut => cut > y(title.bottom) && cut < y(below.bottom))) orphaned++;
+        }
+        whole.remove();
+        return JSON.stringify({strips: strips.length, orphaned});
+        """
+
+    @Test(
+        "分けた図の切れ目にクラスタの題だけを残さず、題の下の最初の節点と同じ帯に置く", .timeLimit(.minutes(1)),
+        arguments: 3...8)
+    func clusterTitleStaysWithItsFirstNode(_ length: Int) async throws {
+        // Clusters of different lengths, so that some cut falls right under a title whatever the line heights.
+        let clusters = (0..<16).map { c in
+            "subgraph cluster_\(c) { label=\"Group \(c)\"; "
+                + (0..<(length + c % 3)).map { "c\(c)n\($0)" }.joined(separator: " -> ") + " }"
+        }.joined(separator: " ")
+        let chain = (0..<15).map { "c\($0)n\(length + $0 % 3 - 1) -> c\($0 + 1)n0;" }.joined(separator: " ")
+        _ = NSApplication.shared
+        let html = HTMLDocumentBuilder.build(
+            fragment: MarkdownConverter.convert("```dot\ndigraph { \(clusters) \(chain) }\n```\n"), format: .markdown,
+            theme: PrintTheme(id: "test", name: "Test", css: ""))
+        let result = try await WebPaginator().paginateWithResult(
+            .html(html, baseURL: nil), pageSize: Self.pageSize, margins: .uniform(millimeters: 15),
+            allowsJavaScript: false, preparationScript: Self.orphanedClusterTitles, rendersMermaid: true,
+            rendersDiagrams: true)
+        struct Found: Decodable { let strips: Int, orphaned: Int }
+        let found = try JSONDecoder().decode(Found.self, from: Data(try #require(result.preparationResult).utf8))
+        #expect(found.strips > 1, "\(found)")
+        #expect(found.orphaned == 0, "\(found)")
+    }
+
+    @Test("見出しと短い導入文のすぐ後の図は、それらと同じページに収まる大きさまで縮める", .timeLimit(.minutes(1)))
+    func diagramAfterHeadingSharesItsPage() async throws {
+        let lines = (0..<120).map { "line \($0)" }.joined(separator: "\\n")
+        let (document, reports) = try await print(
+            "## LEADHEADING\n\nLEADINTRO one short line.\n\n```dot\ndigraph { n [shape=box, label=\"\(lines)\"]; }\n```\n",
+            keepsHeadings: true)
+        let report = try #require(reports.first)
+        #expect(report.strips == 1, "\(report)")
+        let pages = (0..<document.pageCount).map { document.page(at: $0)?.string ?? "" }
+        #expect(pages.count == 1, "\(pages.count) ページ \(report)")
+        #expect(
+            pages.first.map { $0.contains("LEADHEADING") && $0.contains("line 0") && $0.contains("line 119") } == true)
+    }
+
+    @Test("見出しを本文と離さない補正を使わない印刷では、見出しの分まで図を縮めない", .timeLimit(.minutes(1)))
+    func diagramAfterHeadingKeepsThePageWithoutTheCorrection() async throws {
+        let lines = (0..<120).map { "line \($0)" }.joined(separator: "\\n")
+        let markdown =
+            "## LEADHEADING\n\nLEADINTRO one short line.\n\n```dot\ndigraph { n [shape=box, label=\"\(lines)\"]; }\n```\n"
+        let plain = try #require(try await print(markdown).reports.first)
+        let kept = try #require(try await print(markdown, keepsHeadings: true).reports.first)
+        #expect(plain.strips == 1 && kept.strips == 1)
+        // Without the correction the diagram takes the whole page, as before the heading was counted.
+        #expect(plain.heights[0] > bodyHeight - 20, "\(plain)")
+        #expect(kept.heights[0] < plain.heights[0] - 20, "\(kept) \(plain)")
     }
 
     @Test("分ける帯が多すぎる巨大な図は、分けずに1ページに縮める", .timeLimit(.minutes(1)))

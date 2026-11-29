@@ -33,6 +33,9 @@ struct LaTeXFlowLayout {
         var floatKind: String?
         var wide: Bool = false
         var forced: String?
+        /// The number of the page after this break, when the document sets it there: 1 where numbering starts again
+        /// (\frontmatter, \mainmatter, \pagenumbering), or the value of \setcounter{page}.
+        var folio: Int?
         var paragraph: Int?
         var heading: Bool?
         var opensChapter: Bool?
@@ -420,6 +423,9 @@ struct LaTeXFlowLayout {
             input: input, full: Lane(x: 0, width: width), recordsBreaks: recordsBreaks, normalHeight: height,
             deadline: deadline)
         let finalSegment = input.segments.lastIndex { !$0.items.isEmpty }
+        // The page whose number is 1. \cleardoublepage reads the page counter, which \pagenumbering sets back to 1,
+        // so a right-hand opening is an odd number from there, not an odd sheet.
+        var firstFolio = 0
         for (index, source) in input.segments.enumerated() where !source.items.isEmpty {
             var segment = source
             try layout.checkBudget()
@@ -469,11 +475,16 @@ struct LaTeXFlowLayout {
                 part.items = Array(segment.items[start..<i])
                 try layout.place(part, canFinishRagged: true)
                 if !layout.page.pieces.isEmpty || !layout.page.footers.isEmpty { layout.endPage() }
-                if boundary == "right" && !layout.pages.count.isMultiple(of: 2)
-                    || boundary == "left" && layout.pages.count.isMultiple(of: 2)
+                let beforeNext = layout.pages.count - firstFolio
+                if boundary == "right" && !beforeNext.isMultiple(of: 2)
+                    || boundary == "left" && beforeNext.isMultiple(of: 2)
                 {
                     layout.page.isBlankVersoOrRecto = true
                     layout.endPage()
+                }
+                // The next page shows `folio`: as many pages count before it as the right-hand test reads.
+                if let folio = segment.items[i].folio, abs(folio) < 1_000_000 {
+                    firstFolio = layout.pages.count - (folio - 1)
                 }
                 start = i + 1
             }

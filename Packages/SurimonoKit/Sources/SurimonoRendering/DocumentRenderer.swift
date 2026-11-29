@@ -1621,8 +1621,10 @@ public final class DocumentRenderer {
                         checksVerticalLaTeXInk: checksVerticalLaTeXInk,
                         verticalBooklet: settings.layout.kind == .booklet,
                         verticalTextScale: settings.textScale, flow: flow, contentsHeadingIDs: page.contentsHeadingIDs,
-                        keepsHeadingsWithText: flow == .horizontal && !latexFlow
-                            && settings.finish.breaks.keepsHeadingsWithText),
+                        // The column compositor keeps its own headings and the paginator skips these passes for
+                        // it, but a LaTeX page it cannot compose is printed again in one column by WebKit, whose
+                        // headings need them as any other print does.
+                        keepsHeadingsWithText: flow == .horizontal && settings.finish.breaks.keepsHeadingsWithText),
                     source: source
                 )
             }

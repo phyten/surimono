@@ -83,6 +83,9 @@ struct LaTeXTable {
     var usesMeasuredRules = false
     var targetWidth: String?
     var columnTypes: [Character: LaTeXColumnType] = [:]
+    /// The document's own rule commands, without arguments, by name (`whline` → `\noalign{…}\hline…`). They are
+    /// expanded only where TeX expands them for the table, before a row's cells.
+    var ruleMacros: [String: String] = [:]
 
     static let spacingRegisters: Set<String> = ["arrayrulewidth", "tabcolsep", "ltleft", "ltright", "ltpre", "ltpost"]
     var spacing: [String: String] = [:]
@@ -104,7 +107,8 @@ struct LaTeXTable {
         japanesePunctuation: Bool = false,
         color: (String, String?) -> String? = { LaTeXSymbols.cssColor($0, model: $1, defined: [:]) },
         reserve: (Int) -> Bool = { _ in true },
-        inline: (String) -> String
+        inline: (String) -> String,
+        restrictedCell: ((String) -> String)? = nil
     ) -> String {
         // Material between columns is written once and printed in every row. It is read once, and each printing
         // is charged with its source and the HTML it makes (a formula's SVG can be far longer than its source);
@@ -130,7 +134,7 @@ struct LaTeXTable {
         let flexible = columns.filter { $0.paragraph == "X" }.count
         let tableWidth = flexible == 0 ? nil : targetWidth
         let verticalRule = usesMeasuredRules ? Rule.measuredCSS : Rule.thinCSS
-        let (rows, repeatFirst, repeatLast) = tableRows()
+        let (rows, repeatFirst, repeatLast) = tableRows(reserve: reserve)
         var pendingRowspans: [Int: Int] = [:]
         var head = ""
         var bodyHTML = ""
@@ -164,6 +168,23 @@ struct LaTeXTable {
                     source.trimmingCharacters(in: .whitespacesAndNewlines), aliases: columnTypes,
                     aliasBudget: &aliasBudget)
                 if row.ruleOnly { cell.columns = max(1, columns.count) }
+                if cell.rows > 1 {
+                    // A \multirow written for more rows than its group has would print over the next row's own
+                    // text; that cell keeps its text and the span stops above it.
+                    // The rows below are matched by column, as the spans are: a \multicolumn before the cell
+                    // makes its source position differ from its column.
+                    var offset = 1
+                    // Reading a neighbour's span charges nothing to the cells still to print.
+                    var lookupBudget = aliasBudget
+                    while offset < cell.rows, index + offset < rows.count, rows[index + offset].group == row.group {
+                        let below = Self.source(
+                            atColumn: column, in: rows[index + offset].cells, aliases: columnTypes,
+                            aliasBudget: &lookupBudget)
+                        if let below, !below.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { break }
+                        offset += 1
+                    }
+                    cell.rows = offset
+                }
                 let format = cell.columnFormat ?? (column < columns.count ? columns[column] : Column())
                 var style = ["text-align: \(format.alignment)"]
                 if row.ruleOnly { style.append("height: 0; line-height: 0; padding: 0") }
@@ -217,7 +238,16 @@ struct LaTeXTable {
                     attributes += " rowspan=\"\(cell.rows)\""
                     pendingRowspans[column] = cell.rows - 1
                 }
-                var contents = cell.isPlainText ? HTML.escape(cell.content) : inline(cell.content)
+                // TeX sets an l, c or r cell in restricted horizontal mode, and a p, m, b or X cell as a paragraph,
+                // where `$$` opens a display.
+                var contents =
+                    if cell.isPlainText {
+                        HTML.escape(cell.content)
+                    } else if format.paragraph == nil, let restrictedCell {
+                        restrictedCell(cell.content)
+                    } else {
+                        inline(cell.content)
+                    }
                 // A spanning cell replaces the material of the columns it covers with its own specification's.
                 let material = cell.columnFormat ?? (cell.columns == 1 ? format : nil)
                 let opening = material?.before ?? (column < columns.count ? columns[column].before : "")
@@ -472,7 +502,10 @@ struct LaTeXTable {
         return kept.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : kept
     }
 
-    private func tableRows() -> ([Row], Bool, Bool) {
+    private func tableRows(reserve: (Int) -> Bool) -> ([Row], Bool, Bool) {
+        func rows(in body: String, detectHeader: Bool = true) -> (rows: [Row], trailingRule: Rule?) {
+            self.rows(in: body, detectHeader: detectHeader, reserve: reserve)
+        }
         guard isLongtable else { return (rows(in: body).rows, false, false) }
         let boundaries = ["\\endfirsthead", "\\endhead", "\\endfoot", "\\endlastfoot"]
         let parts = LaTeXLexer.split(body, at: boundaries, keepingSeparators: true, protectingEnvironments: true)
@@ -529,13 +562,20 @@ struct LaTeXTable {
             && dropping("\\caption", from: row.cells[0].trimmingCharacters(in: .whitespacesAndNewlines)[...]) != nil
     }
 
-    private func rows(in body: String, detectHeader: Bool = true) -> (rows: [Row], trailingRule: Rule?) {
+    private func rows(
+        in body: String, detectHeader: Bool, reserve: (Int) -> Bool
+    ) -> (rows: [Row], trailingRule: Rule?) {
         var rows: [Row] = []
         var carriedRule: Rule?
         var sawMidrule = false
-        let sources = LaTeXLexer.split(body, at: ["\\\\", "\\tabularnewline"], protectingEnvironments: true)
-        for (i, source) in sources.enumerated() {
-            var text = Substring(source)
+        let separators = ["\\\\", "\\tabularnewline"]
+        var sources = LaTeXLexer.split(body, at: separators, protectingEnvironments: true)
+        // Expansions of rule commands in the whole table, past which the commands are read as text.
+        var tableExpansions = 0
+        var i = 0
+        while i < sources.count {
+            defer { i += 1 }
+            var text = Substring(sources[i])
             if i > 0 {
                 if text.first == "*" { text = text.dropFirst() }
                 let trimmed = text.drop(while: { $0.isWhitespace })
@@ -548,10 +588,22 @@ struct LaTeXTable {
                 }
             }
             var row = Row()
+            // A rule command that expands to itself, directly or through another, stops here.
+            var expansions = 0
             // Rules written before a row's cells belong above it; a source row of rules alone goes under the last.
             while true {
                 text = text.drop(while: { $0.isWhitespace })
-                if let rest = Self.dropping("\\rowcolor", from: text) {
+                if let (name, rest) = Self.controlWord(at: text), let expansion = ruleMacros[name], expansions < 32,
+                    tableExpansions < 10_000, reserve(expansion.utf8.count)
+                {
+                    expansions += 1
+                    tableExpansions += 1
+                    // The expansion may end the row itself (`\hline A & B \\`): its rows are split as the table's
+                    // own, and the row after it is read in turn.
+                    let parts = LaTeXLexer.split(expansion + rest, at: separators, protectingEnvironments: true)
+                    text = Substring(parts[0])
+                    if parts.count > 1 { sources.insert(contentsOf: parts.dropFirst(), at: i + 1) }
+                } else if let rest = Self.dropping("\\rowcolor", from: text) {
                     let background = Self.tableColor(rest)
                     row.background = background.color
                     text = background.rest
@@ -587,6 +639,14 @@ struct LaTeXTable {
                     text = after
                 } else if let rest = Self.dropping("\\addlinespace", from: text) {
                     text = Self.droppingOptional(rest)
+                } else if let rest = Self.dropping("\\noalign", from: text) {
+                    // Material between rows (a rule width set around \hline by a document's own rule command) is
+                    // not a cell: TeX reads it before the row starts.
+                    let group = rest.drop(while: { $0.isWhitespace })
+                    guard group.first == "{", let end = Self.groupEnd(group) else { break }
+                    text = group[end...]
+                } else if text.first == "%" {
+                    text = text.drop(while: { $0 != "\n" })
                 } else {
                     break
                 }
@@ -606,6 +666,30 @@ struct LaTeXTable {
             rows.append(row)
         }
         return (rows, rows.last?.ruleBelow ?? carriedRule)
+    }
+
+    /// The source of the cell in `cells` that covers `column`, counting each cell's `\multicolumn` span; nil past the
+    /// row's last cell.
+    private static func source(
+        atColumn column: Int, in cells: [String], aliases: [Character: LaTeXColumnType], aliasBudget: inout Int
+    ) -> String? {
+        var start = 0
+        for source in cells {
+            let span = cell(
+                source.trimmingCharacters(in: .whitespacesAndNewlines), aliases: aliases, aliasBudget: &aliasBudget
+            ).columns
+            start += max(1, span)
+            if column < start { return source }
+        }
+        return nil
+    }
+
+    /// The name of the control word that `text` starts with (letters and `@`), and what follows it.
+    private static func controlWord(at text: Substring) -> (String, Substring)? {
+        guard text.first == "\\" else { return nil }
+        let name = text.dropFirst().prefix(while: { ($0.isASCII && $0.isLetter) || $0 == "@" })
+        guard !name.isEmpty else { return nil }
+        return (String(name), text[name.endIndex...])
     }
 
     private static func dropping(_ command: String, from text: Substring) -> Substring? {
@@ -629,6 +713,27 @@ struct LaTeXTable {
         var columns = 1
         var rows = 1
         var columnFormat: Column?
+    }
+
+    /// Just past the brace group that `text` starts with, nil when it does not close.
+    private static func groupEnd(_ text: Substring) -> Substring.Index? {
+        var depth = 0
+        var index = text.startIndex
+        while index < text.endIndex {
+            let character = text[index]
+            if character == "\\" {
+                index = text.index(after: index)
+                if index < text.endIndex { index = text.index(after: index) }
+                continue
+            }
+            if character == "{" { depth += 1 }
+            if character == "}" {
+                depth -= 1
+                if depth == 0 { return text.index(after: index) }
+            }
+            index = text.index(after: index)
+        }
+        return nil
     }
 
     /// `\multicolumn{n}{spec}{text}` and `\multirow{n}{width}{text}` around a cell's text.

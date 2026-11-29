@@ -4,6 +4,19 @@ import Testing
 @testable import SurimonoFormats
 
 struct LaTeXListingTests {
+    @Test("リストの題は、図や表と同じくクラスの題の区切りを使う（電子情報通信学会では区切りの記号を付けない）")
+    func listingCaptionUsesTheClassSeparator() {
+        let html = LaTeXConverter.convert(
+            #"""
+            \documentclass{ieice}\usepackage{listings}\begin{document}
+            \begin{lstlisting}[caption={Drum totals}]
+            x = 1
+            \end{lstlisting}\end{document}
+            """#
+        ).body
+        #expect(html.contains(#"<span class="latex-caption-label">Listing 1</span>Drum totals"#))
+    }
+
     @Test("コードの文字サイズを指定しても検索できるように語の中の字送りを保つ")
     func searchableTypewriterSize() {
         for size in ["small", "footnotesize"] {

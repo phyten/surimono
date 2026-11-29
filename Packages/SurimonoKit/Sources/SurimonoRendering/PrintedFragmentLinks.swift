@@ -296,6 +296,7 @@ extension PrintedFragmentLinks {
             // PDFKit can extract the left column before its right-hand predecessor.
             // Identify the glyph at its painted location, independently of extraction order.
             var found: Region?
+            var distance = CGFloat.infinity
             for region in try regions([box]) {
                 guard let page = document.page(at: region.page),
                     let selection = page.selection(for: region.bounds.insetBy(dx: -1, dy: -1)),
@@ -311,8 +312,15 @@ extension PrintedFragmentLinks {
                         if let bounds = page.selection(for: hit)?.bounds(for: page),
                             region.bounds.insetBy(dx: -1, dy: -1).contains(CGPoint(x: bounds.midX, y: bounds.midY))
                         {
-                            guard found == nil else { return nil }
-                            found = Region(page: region.page, bounds: bounds)
+                            // The same character in the next line can reach into the slack around the box: the
+                            // glyph painted nearest the box's own place is the heading's.
+                            let away = hypot(bounds.midX - region.bounds.midX, bounds.midY - region.bounds.midY)
+                            if away < distance - 0.01 {
+                                distance = away
+                                found = Region(page: region.page, bounds: bounds)
+                            } else if abs(away - distance) <= 0.01, found?.bounds != bounds {
+                                found = nil
+                            }
                         }
                         let end = NSMaxRange(hit)
                         remaining = NSRange(location: end, length: NSMaxRange(remaining) - end)

@@ -126,6 +126,20 @@ public enum HeadingKeep {
         return lines >= required ? together() : separated()
     }
 
+    /// The placement of a group printed after a page break the renderer added before it. Such a heading opens a page
+    /// after the last text before it and comes before its own text, so when that text starts on the very next page,
+    /// the heading is there too, even when its characters cannot be found in the printed text (a heading set beside a
+    /// rule or in a table cell is read out of order at the top of a page).
+    public static func placement(of facts: Facts, afterAddedBreak: Bool) -> Placement {
+        guard afterAddedBreak, facts.headingFirstPage == nil, facts.hasPreviousText,
+            let previous = facts.previousPage, let follow = facts.followFirstPage, follow == previous + 1
+        else { return placement(of: facts) }
+        var known = facts
+        known.headingFirstPage = follow
+        known.headingLastPage = follow
+        return placement(of: known)
+    }
+
     public struct Limits: Equatable, Sendable {
         /// Prints after the first that the headings may ask for.
         public var extraPasses = 4

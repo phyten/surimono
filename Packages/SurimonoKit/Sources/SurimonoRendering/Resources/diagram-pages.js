@@ -1,6 +1,6 @@
 // Runs in the retained surimono world after every engine has drawn, with `pageHeight` (CSS px of the printed body),
-// `printWidth` (CSS px the print lays the page out in) and `slices` (whether a diagram may continue over several
-// pages) given by the caller.
+// `printWidth` (CSS px the print lays the page out in), `slices` (whether a diagram may continue over several pages)
+// and `keepsLeads` (whether the print keeps headings with their text) given by the caller.
 //
 // A diagram no taller than a page stays whole: WebKit moves it to the next page rather than break it. A taller one
 // used to be cut wherever the page ended, through a box or a line of text. It is now reduced to the page when that
@@ -11,6 +11,9 @@
 // Only drawings an engine produced and checked are touched: the engines record them in `surimonoCheckedDiagrams`,
 // which lives in this world only. An SVG written into the document itself is never resized, cut or indexed.
 const maxStrips = 40;
+// The most of a page a heading and its introduction may take for the diagram after them to be reduced to the rest
+// (the share heading-keep.js may move to the next page: `HeadingKeep.Limits.maximumMove`).
+const leadShare = 0.25;
 // Elements this document may still copy for strips: each strip after the first and the saved complete copy count.
 let copyRemaining = copyBudget;
 const rendered = globalThis.surimonoRenderedDiagrams;
@@ -52,7 +55,16 @@ function place(svg, zoom) {
   const column = block.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
   // Never enlarge a drawing.
   const across = Math.min(1, column > 0 ? column / natural : 1);
+  // A heading, with a short sentence that only introduces the diagram, goes to the diagram's page (heading-keep.js).
+  // A diagram reduced to a whole page leaves them no room there, so it is reduced to what they leave, when they take
+  // little of the page. Strips are cut to the page as before, and a print that leaves headings where they fall (HTML
+  // export, the correction switched off) gives them no room.
+  const lead = keepsLeads ? leadHeight(block) : 0;
+  // 12 px more: offsets are whole pixels, and the block's line box takes a few pixels more than its drawing (a
+  // margin of 4 px still left the diagram a page of its own in the tests, 10 px did not).
+  const fitted = lead > 0 && lead <= room * leadShare ? room - lead - 12 : room;
   const whole = Math.min(across, room / (box.height * unit));
+  const wholeAfterLead = Math.min(across, fitted / (box.height * unit));
   const reduced = scale => {
     if (block.classList.contains('graphviz-block') || block.classList.contains('plantuml-block')) {
       // A diagram reduced below half its size prints text too small to read; the print check says so.
@@ -60,9 +72,17 @@ function place(svg, zoom) {
       else delete block.dataset.diagramScale;
     }
   };
-  if (whole >= across) {
+  if (wholeAfterLead >= across) {
     // As tall as a page or less: the engines' natural width, kept within the column by max-width.
     reduced(across);
+    return 1;
+  }
+  if (wholeAfterLead >= across * 0.7) {
+    // A little taller than the room its heading leaves: reduced to it, in one piece.
+    svg.style.width = natural * wholeAfterLead + 'px';
+    svg.style.maxWidth = '100%';
+    svg.style.height = 'auto';
+    reduced(wholeAfterLead);
     return 1;
   }
   // Reducing a tall diagram to the page keeps it in one piece; past 70% of the size it would otherwise have,
@@ -72,10 +92,10 @@ function place(svg, zoom) {
   const copied = plan ? svg.getElementsByTagName('*').length * (plan.cuts.length - 1) : 0;
   if (plan && copied > copyRemaining) plan = null;
   if (!plan) {
-    svg.style.width = natural * whole + 'px';
+    svg.style.width = natural * wholeAfterLead + 'px';
     svg.style.maxWidth = '100%';
     svg.style.height = 'auto';
-    reduced(whole);
+    reduced(wholeAfterLead);
     return 1;
   }
   reduced(across);
@@ -112,6 +132,25 @@ function place(svg, zoom) {
   return strips.length;
 }
 
+// The height from the top margin of the heading right before the block (or before the one short paragraph that comes
+// between them) to the top of the block, in the block's own CSS px; 0 when no heading leads to it. Short means at most
+// 160 characters, as heading-keep.js counts an introduction.
+function leadHeight(block) {
+  const visible = element => element && getComputedStyle(element).display !== 'none';
+  let previous = block.previousElementSibling;
+  while (previous && !visible(previous)) previous = previous.previousElementSibling;
+  if (previous && previous.matches('p') && previous.textContent.trim().length <= 160) {
+    let before = previous.previousElementSibling;
+    while (before && !visible(before)) before = before.previousElementSibling;
+    previous = before && before.matches('h1,h2,h3,h4,h5,h6') ? before : null;
+  } else if (!previous || !previous.matches('h1,h2,h3,h4,h5,h6')) {
+    previous = null;
+  }
+  if (!previous || previous.offsetParent !== block.offsetParent) return 0;
+  // With the heading's own top margin, which the print may keep at the head of a page.
+  return Math.max(0, block.offsetTop - previous.offsetTop + (parseFloat(getComputedStyle(previous).marginTop) || 0));
+}
+
 // Where to cut a diagram into strips of at most `limit` units of its view box, and which of its parts each strip
 // keeps; null when it cannot be cut without crossing a label or a node, or would cost too much to copy.
 function stripPlan(svg, box, limit) {
@@ -133,6 +172,19 @@ function stripPlan(svg, box, limit) {
     ...Array.from(svg.querySelectorAll('rect,ellipse,polygon,circle'), span)
       .filter(found => found && found[1] - found[0] < limit / 3),
   ];
+  // A cluster's title belongs with the first node under it: a cut between them leaves the title alone at the foot
+  // of a strip. Graphviz draws the nodes outside the cluster's group, so they are found inside its frame.
+  const nodeBoxes = Array.from(svg.querySelectorAll('g.node'), node => node.getBoundingClientRect());
+  for (const cluster of svg.querySelectorAll('g.cluster')) {
+    const title = cluster.querySelector('text')?.getBoundingClientRect();
+    const edge = cluster.querySelector('polygon,path,rect')?.getBoundingClientRect();
+    if (!title || !edge || !(title.height > 0)) continue;
+    const first = nodeBoxes.filter(node => node.left >= edge.left && node.right <= edge.right &&
+      node.top >= title.bottom && node.bottom <= edge.bottom).sort((a, b) => a.top - b.top)[0];
+    if (!first) continue;
+    const together = [box.y + (title.top - frame.top) * unit, box.y + (first.bottom - frame.top) * unit];
+    if (together[1] - together[0] < limit / 3) shapes.push(together);
+  }
   // Merged once into sorted, disjoint intervals; a cut is any place outside them.
   const blocked = [];
   for (const [top, bottom] of [...labels, ...shapes].sort((a, b) => a[0] - b[0])) {

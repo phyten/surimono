@@ -253,7 +253,11 @@ extension LaTeXReader {
             document.describeTarget(id, kind: "listing", title: caption ?? "")
             let name = captionName("lstlistingname")
             let setup = document.pageSettings.captions.resolve("lstlisting", info: document.classInfo)
-            let separator = setup.separator ?? (document.isJapanese ? "　" : ": ")
+            // The class's own \@makecaption joins the label and the title, as for figures and tables.
+            let separator =
+                setup.separator ?? document.classInfo.resolvedStyle?.captionSeparator
+                ?? document.classInfo.profile.body.captionSeparator
+                ?? (document.isJapanese ? "　" : ": ")
             let label = "<span class=\"latex-caption-label\">\(name) \(HTML.escape(number))"
             let title =
                 caption.map {
