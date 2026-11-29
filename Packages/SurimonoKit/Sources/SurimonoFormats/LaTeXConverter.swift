@@ -370,6 +370,10 @@ final class LaTeXDocument {
     var insideSubfigure = false
     /// Set by `\ContinuedFloat` until the next caption.
     var continuesFloat = false
+    /// The last figure's number and subfigure count, which a `\ContinuedFloat` figure carries on.
+    var lastFigure: (number: String, children: Int)?
+    /// Bytes of EPS stand-ins already put on the page as data URLs.
+    var embeddedStandInBytes = 0
     var beamer = BeamerDocumentState()
     var insideBeamerFrame = false
     var numberedBeamerCaptions = false
@@ -901,17 +905,15 @@ final class LaTeXDocument {
         let names = LaTeXFileLookup.names(file, kind: .graphic) ?? [file]
         for url in lookupCandidates(([""] + graphicsPaths).flatMap { folder in names.map { folder + $0 } })
         where imageExists(url) {
-            let chosen = postScriptAlternative(for: url) ?? url
-            return (resourceSource(chosen, relativeTo: directory), chosen)
+            if let standIn = postScriptAlternative(for: url) { return standIn }
+            return (resourceSource(url, relativeTo: directory), url)
         }
         // Without a suffix, pdfLaTeX with epstopdf finds `name.eps` and draws its converted PDF.
         if (file as NSString).pathExtension.isEmpty {
             let postScript = EPSAssetResolver.suffixes.sorted().map { file + "." + $0 }
             for url in lookupCandidates(([""] + graphicsPaths).flatMap { folder in postScript.map { folder + $0 } })
             where imageExists(url) {
-                if let chosen = postScriptAlternative(for: url) {
-                    return (resourceSource(chosen, relativeTo: directory), chosen)
-                }
+                if let standIn = postScriptAlternative(for: url) { return standIn }
             }
         }
         if let base = inputChain.last?.deletingLastPathComponent() {

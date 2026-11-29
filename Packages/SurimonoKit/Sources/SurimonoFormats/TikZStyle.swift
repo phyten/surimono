@@ -79,6 +79,14 @@ extension TikZParser {
         if !["path", "draw", "fill", "filldraw", "clip"].contains(kind) {
             state.values.removeValue(forKey: Self.toOptionsKey)
         }
+        if kind == "to" {
+            // A bend sets both angles relative to the line; mixing it with absolute angles, or a looseness with
+            // neither, needs PGF's own bookkeeping, so the picture is refused instead of drawn differently.
+            let bends = state.values["bend left"] != nil || state.values["bend right"] != nil
+            let angles = state.values["in"] != nil || state.values["out"] != nil
+            if bends && angles { throw TikZError("bend with in/out") }
+            if state.values["looseness"] != nil && !bends && !angles { throw TikZError("looseness") }
+        }
         return state.values
     }
 
@@ -165,6 +173,10 @@ extension TikZParser {
             } else if kind != "to", kind != "node", Self.toKeys.contains(key) {
                 // On a path these keys configure each `to` operation of that path, as in TikZ.
                 var options = state.values[Self.toOptionsKey] as? [String: Any] ?? [:]
+                if key.hasPrefix("bend ") {
+                    options["bend left"] = nil
+                    options["bend right"] = nil
+                }
                 options[key] = try toValue(key, value, assigned: assigned)
                 state.values[Self.toOptionsKey] = options
             } else if !assigned, let color = LaTeXSymbols.cssColor(key, defined: colors) {
@@ -258,6 +270,11 @@ extension TikZParser {
                     state.tree[key] = try length(value)
                 case "in", "out", "bend left", "bend right", "looseness":
                     guard kind == "to" else { throw TikZError(key) }
+                    // The later bend wins, as in TikZ.
+                    if key.hasPrefix("bend ") {
+                        state.values.removeValue(forKey: "bend left")
+                        state.values.removeValue(forKey: "bend right")
+                    }
                     state.values[key] = try toValue(key, value, assigned: assigned)
                 default:
                     // No unknown cosmetic key is ignored. Only keys handled above can change a picture.

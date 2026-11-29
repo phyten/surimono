@@ -7,11 +7,17 @@ struct LaTeXPictureEnvironment {
     /// Objects one picture may draw, counting every copy a `\multiput` makes. The parser's own shape limit is the
     /// same, so a picture refused here would be refused there.
     static let maximumObjects = 5_000
+    /// The TikZ text one picture may become: the parser's own limit, checked before each line is written so a
+    /// repeated long label is refused before it is built.
+    static let maximumBytes = 2_000_000
+    /// The largest coordinate written. TikZ's own numbers stop at 1e9; a scaled value past it refuses the picture.
+    static let maximumCoordinate = 1e9
 
     private let unit: Double
     private let unitName: String
     private var lineWidth = "0.4pt"
     private var objects = 0
+    private var bytes = 0
     private var output: [String] = []
 
     /// `unitLength` is the length `\unitlength` held when the picture began, such as `1pt` or `0.1mm`.
@@ -28,7 +34,7 @@ struct LaTeXPictureEnvironment {
         let origin = input.tail.first == "(" ? try picture.pair(&input) : (0, 0)
         guard size.0 >= 0, size.1 >= 0 else { throw TikZError("picture size") }
         // An invisible frame keeps the box LaTeX reserves, which may be larger than the ink.
-        picture.output.append(
+        try picture.emit(
             "\\path \(picture.point(origin.0, origin.1)) rectangle \(picture.point(origin.0 + size.0, origin.1 + size.1));"
         )
         try picture.commands(&input, depth: 0)
@@ -40,12 +46,19 @@ struct LaTeXPictureEnvironment {
         self.unitName = unitName
     }
 
-    private func length(_ value: Double) -> String {
+    private func length(_ value: Double) throws -> String {
         let scaled = (value * unit * 1e6).rounded() / 1e6
+        guard scaled.isFinite, abs(scaled) <= Self.maximumCoordinate else { throw TikZError("picture coordinate") }
         return (scaled.rounded() == scaled ? String(Int(scaled)) : String(scaled)) + unitName
     }
 
-    private func point(_ x: Double, _ y: Double) -> String { "(\(length(x)),\(length(y)))" }
+    private func point(_ x: Double, _ y: Double) throws -> String { "(\(try length(x)),\(try length(y)))" }
+
+    private mutating func emit(_ line: String) throws {
+        bytes += line.utf8.count + 1
+        guard bytes <= Self.maximumBytes else { throw TikZError("picture limit") }
+        output.append(line)
+    }
 
     private func number(_ raw: String) throws -> Double {
         let text = raw.tikzTrimmed
@@ -91,9 +104,12 @@ struct LaTeXPictureEnvironment {
                 let copies = try number(input.group("{", "}"))
                 guard copies >= 0, copies.rounded() == copies else { throw TikZError("multiput") }
                 let body = try input.group("{", "}")
-                // Counting first refuses a huge repetition before any copy is written.
+                // Counting first refuses a huge repetition before any copy is written, by number and by the text
+                // each copy adds: a node repeats its whole label.
                 try count(Int(copies))
                 objects -= Int(copies)
+                let (each, overflow) = (body.utf8.count + 128).multipliedReportingOverflow(by: Int(copies))
+                guard !overflow, bytes + each <= Self.maximumBytes else { throw TikZError("picture limit") }
                 for i in 0..<Int(copies) {
                     try object(body, at: (at.0 + Double(i) * step.0, at.1 + Double(i) * step.1))
                 }
@@ -137,7 +153,7 @@ struct LaTeXPictureEnvironment {
                 try finish(input)
                 let (dx, dy) = try Self.slope(direction, extent)
                 let tip = command == "vector" ? ",-Latex" : ""
-                output.append(
+                try emit(
                     "\\draw[\(style)\(tip)] \(point(p.0, p.1)) -- \(point(p.0 + dx, p.1 + dy));")
                 return
             case "circle":
@@ -145,7 +161,7 @@ struct LaTeXPictureEnvironment {
                 let diameter = try number(input.group("{", "}"))
                 try finish(input)
                 guard diameter > 0 else { throw TikZError("circle") }
-                output.append(
+                try emit(
                     star
                         ? "\\fill \(point(p.0, p.1)) circle (\(length(diameter / 2)));"
                         : "\\draw[\(style)] \(point(p.0, p.1)) circle (\(length(diameter / 2)));")
@@ -159,7 +175,7 @@ struct LaTeXPictureEnvironment {
                 let text = try input.group("{", "}")
                 try finish(input)
                 if command == "framebox" {
-                    output.append(
+                    try emit(
                         "\\draw[\(style)] \(point(p.0, p.1)) rectangle \(point(p.0 + size.0, p.1 + size.1));")
                 }
                 guard !text.tikzTrimmed.isEmpty else { return }
@@ -177,7 +193,7 @@ struct LaTeXPictureEnvironment {
         guard !text.isEmpty else { return }
         for command in Self.pictureCommands where text.contains(command) { throw TikZError(command) }
         // LaTeX puts the left end of the text's baseline at the point.
-        output.append("\\node[inner sep=0pt,anchor=base west] at \(point(p.0, p.1)) {\(text)};")
+        try emit("\\node[inner sep=0pt,anchor=base west] at \(point(p.0, p.1)) {\(text)};")
     }
 
     private func finish(_ input: TikZScanner) throws {
@@ -198,7 +214,7 @@ struct LaTeXPictureEnvironment {
         let vertical = letters.contains("t") ? "north" : letters.contains("b") ? "south" : ""
         let horizontal = letters.contains("l") ? "west" : letters.contains("r") ? "east" : ""
         let anchor = [vertical, horizontal].filter { !$0.isEmpty }.joined(separator: " ")
-        output.append(
+        try emit(
             "\\node[inner sep=0pt,anchor=\(anchor.isEmpty ? "center" : anchor)] at \(point(x, y)) {\(text)};")
     }
 
@@ -209,10 +225,10 @@ struct LaTeXPictureEnvironment {
         let a = try pair(&input)
         let b = try pair(&input)
         let c = try pair(&input)
-        func at(_ q: (Double, Double)) -> String { point(p.0 + q.0, p.1 + q.1) }
+        func at(_ q: (Double, Double)) throws -> String { try point(p.0 + q.0, p.1 + q.1) }
         let c1 = (a.0 + 2 * (b.0 - a.0) / 3, a.1 + 2 * (b.1 - a.1) / 3)
         let c2 = (c.0 + 2 * (b.0 - c.0) / 3, c.1 + 2 * (b.1 - c.1) / 3)
-        output.append("\\draw[line width=\(lineWidth)] \(at(a)) .. controls \(at(c1)) and \(at(c2)) .. \(at(c));")
+        try emit("\\draw[line width=\(lineWidth)] \(at(a)) .. controls \(at(c1)) and \(at(c2)) .. \(at(c));")
     }
 
     /// A line's length is its horizontal extent, or its vertical one when it is vertical.

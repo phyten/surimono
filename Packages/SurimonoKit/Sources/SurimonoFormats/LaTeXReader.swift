@@ -440,7 +440,7 @@ final class LaTeXReader {
         let previousFace = typewriter
         let previousCentered = centered
         let previousLanguage = document.language
-        let pictureSettings = (document.pictureStyles, document.plotDefaults, document.colors)
+        let pictureSettings = (document.pictureStyles, document.plotDefaults, document.colors, document.unitLength)
         let previousCounts = document.countRegisters
         let previousCaptions = document.localizedCaptions
         let numberedBeamerCaptions = document.numberedBeamerCaptions
@@ -460,7 +460,10 @@ final class LaTeXReader {
             reader.typewriter = previousFace
             reader.centered = previousCentered
             reader.scopedLanguage = previousScope
-            (reader.document.pictureStyles, reader.document.plotDefaults, reader.document.colors) = pictureSettings
+            (
+                reader.document.pictureStyles, reader.document.plotDefaults, reader.document.colors,
+                reader.document.unitLength
+            ) = pictureSettings
             reader.document.countRegisters = previousCounts
             reader.document.language = previousLanguage
             reader.document.localizedCaptions = previousCaptions
@@ -1037,7 +1040,13 @@ final class LaTeXReader {
             floatKind = argument()?.trimmingCharacters(in: .whitespaces)
             caption(starred: starred)
             floatKind = saved
-        case "ContinuedFloat": document.continuesFloat = true
+        case "ContinuedFloat":
+            document.continuesFloat = true
+            // subcaption continues the previous figure's number and subfigure letters in this float.
+            if let figure = document.figureCaptions, let last = document.lastFigure {
+                figure.number = last.number
+                figure.children = last.children
+            }
         // balance evens the columns of the last page; the column flow already decides where the page ends.
         case "balance", "nobalance": break
         case "c", "k", "d", "b", "r", "t", "u", "v", "H":
@@ -2914,9 +2923,14 @@ final class LaTeXReader {
         document.pictureCaptions = captions
         defer { document.pictureCaptions = outerPictures }
         let previous = document.figureCaptions
-        if kind == "figure" { document.figureCaptions = LaTeXFigureCaptions() }
+        let figure = kind == "figure" ? LaTeXFigureCaptions() : nil
+        if let figure { document.figureCaptions = figure }
         defer { document.figureCaptions = previous }
+        // \ContinuedFloat belongs to the float it appears in, even one without a caption.
+        document.continuesFloat = false
+        defer { document.continuesFloat = false }
         var inside = reader.read()
+        if let figure, let number = figure.number { document.lastFigure = (number, figure.children) }
         if let captionFirst { inside = Self.placingCaption(in: inside, first: captionFirst) }
         captions.assign(captions.last, in: document)
         let placement = document.insideBeamerFrame ? "H" : spec.flatMap { $0.isEmpty ? nil : $0 } ?? "tbp"
