@@ -34,6 +34,8 @@ final class OrgContext {
     /// The files `#+SETUPFILE` and `#+INCLUDE` named in the printed pass, which Surimono does not read.
     var unreadDirectives: [String] = []
     var definitions: [String: String] = [:]
+    /// Each definition's lines as written, the label still on the first line.
+    var definitionManuscripts: [String: [String]] = [:]
     var anonymous = 0
     var order: [String] = []
     struct Note {

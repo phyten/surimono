@@ -165,6 +165,8 @@ p.org-planning {
 }
 body > p.org-planning { color: color-mix(in srgb, currentColor var(--org-quiet), transparent); }
 .org-planning-item { white-space: nowrap; }
+/* A #+INCLUDE or #+SETUPFILE line Surimono did not read, printed as written: its spaces show, and it still wraps. */
+.org-unread-directive { white-space: pre-wrap; }
 .org-planning-item + .org-planning-item { margin-inline-start: 1.4em; }
 .org-planning-label { font-size: 0.86em; font-weight: 700; letter-spacing: 0.04em; margin-inline-end: 0.15em; }
 time.org-timestamp { font-variant-numeric: tabular-nums; white-space: nowrap; }

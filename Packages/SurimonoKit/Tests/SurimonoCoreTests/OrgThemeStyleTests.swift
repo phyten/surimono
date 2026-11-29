@@ -63,6 +63,12 @@ struct OrgThemeStyleTests {
         }
     }
 
+    @Test("読まなかった指示の行は、空白をそのまま見せて折り返す")
+    func unreadDirectiveKeepsSpaces() throws {
+        let rule = try #require(try rules(common()).first { $0.selectors.contains(".org-unread-directive") })
+        #expect(rule.value(of: "white-space") == "pre-wrap")
+    }
+
     @Test("見出しの印は見出しの字間・大文字・縁取り・影を持ち込まない")
     func headingMarksLeaveTheHeadingsDress() throws {
         let marks = [".org-todo", ".org-done", ".org-priority", ".org-cookie", ".org-tags"]

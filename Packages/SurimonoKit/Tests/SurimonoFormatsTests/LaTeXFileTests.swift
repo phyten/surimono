@@ -135,6 +135,47 @@ struct LaTeXFileTests {
         }
     }
 
+    @Test("注記を日本語にしても、本文に書いた同じ英文はそのまま残す")
+    func noteTranslationLeavesProse() throws {
+        try withProject([
+            "main.tex": #"""
+            \documentclass{article}
+            \begin{document}
+            点検の手順を記録する。前後の記録を対応させる。
+
+            absent-chapter.tex could not be read
+
+            \include{absent-chapter}
+            \end{document}
+            """#
+        ]) { file in
+            let fragment = try convert(file)
+            #expect(fragment.body.contains("absent-chapter.tex could not be read"))
+            #expect(fragment.body.contains("ファイル absent-chapter.tex を読み込めません"))
+        }
+    }
+
+    @Test("前置きで言語を決める前の欠落の注記も、決まった主言語で紙と確認一覧に同じ文言を出す")
+    func preambleNoteFollowsMainLanguage() throws {
+        try withProject([
+            "main.tex": #"""
+            \documentclass{article}
+            \input{absent}
+            \usepackage[japanese]{babel}
+            \begin{document}
+            点検の手順を記録する。前後の記録を対応させる。
+            \end{document}
+            """#
+        ]) { file in
+            let fragment = try convert(file)
+            let note = "ファイル absent.tex を読み込めません"
+            #expect(fragment.body.contains(note))
+            #expect(fragment.readingIssues.contains(note))
+            #expect(fragment.unreadFiles.map(\.note) == [note])
+            #expect(!fragment.body.contains("could not be read"))
+        }
+    }
+
     @Test("英語の本文の欧文クラスでは、読めない入力の枠を英語で書く")
     func missingFileInEnglishProse() throws {
         try withProject([
