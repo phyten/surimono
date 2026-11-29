@@ -48,6 +48,12 @@ struct LaTeXBadgeText {
                 explanation = PrintModeText.format(
                     "Shown as the document specifies (%@).", language: language, Self.quote(source))
             }
+        case .interpreted(let name, let source):
+            // The journal's own look is not reproduced; say so rather than imply it is.
+            label = name.text(japanese: language.hasPrefix("ja"))
+            explanation = PrintModeText.format(
+                "The title, authors and text are read from the document (%@) and shown in a generic layout.",
+                language: language, Self.quote(source))
         case .substituted(let requestedClass):
             label = PrintModeText.string("standard layout", language: language)
             explanation = PrintModeText.format(

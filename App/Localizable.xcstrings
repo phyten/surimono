@@ -49975,6 +49975,58 @@
         }
       }
     },
+    "The title, authors and text are read from the document (%@) and shown in a generic layout." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The title, authors and text are read from the document (%@) and shown in a generic layout."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原稿（%@）から表題・著者・本文を読み取り、汎用の体裁で表示しています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从原稿（%@）读取标题、作者和正文，并以通用版式显示。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從原稿（%@）讀取標題、作者與內文，並以通用版面顯示。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "원고(%@)에서 제목·저자·본문을 읽어 일반 레이아웃으로 표시합니다."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le titre, les auteurs et le texte sont lus dans le document (%@) et affichés dans une mise en page générique."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel, Autoren und Text werden aus dem Dokument (%@) gelesen und in einem allgemeinen Layout angezeigt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El título, los autores y el texto se leen del documento (%@) y se muestran con un diseño genérico."
+          }
+        }
+      }
+    },
     "Line and page breaks may differ from LaTeX output." : {
       "localizations" : {
         "en" : {
