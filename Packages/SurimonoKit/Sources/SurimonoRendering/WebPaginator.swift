@@ -378,6 +378,14 @@ public final class WebPaginator: NSObject {
                     try await self.runPreparationScript(script, in: session.webView, timeout: timeout)
                 }
             }
+            if rendersMermaid || rendersDiagrams {
+                try await DiagramScript.fitPages(
+                    height: (pageSize.height - margins.top - margins.bottom) * Self.printPixelsPerPoint,
+                    strips: flow == .horizontal && !latexFlow
+                ) { script in
+                    try await self.runPreparationScript(script, in: session.webView, timeout: timeout)
+                }
+            }
             if fitsTables {
                 // Measured as the print lays the page out: print media, and the column the print keeps, cut
                 // back to whole points (`Margins.wholeColumn(in:)`). Before the preparation, so that what it

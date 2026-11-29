@@ -104,13 +104,12 @@ struct MermaidRenderingTests {
         #expect(result.preparationResult == "undefined")
     }
 
-    @Test("数式のラベルを含む図・HTMLでしか描けない種類の図・長すぎる図は削らずに原文を残す", .timeLimit(.minutes(1)))
+    @Test("数式のラベルを含む図・長すぎる図は削らずに原文を残す", .timeLimit(.minutes(1)))
     func unsupportedDiagramsKeepSource() async throws {
         _ = NSApplication.shared
         let math = "sequenceDiagram\n    A->>B: Solve: $$x^2$$"
-        let events = "eventmodeling\n  tf 01 ui Catalogue\n  tf 02 cmd RequestLoan\n  tf 03 evt LoanRequested"
         let long = "flowchart LR\n    A[" + String(repeating: "あ", count: MermaidScript.maxTextSize) + "]"
-        let blocks = [math, events, long, "flowchart LR\n    A --> B"].map {
+        let blocks = [math, long, "flowchart LR\n    A --> B"].map {
             "<div class=\"mermaid-block\"><pre class=\"mermaid-source\">\($0)</pre></div>"
         }
         // Wrapped as the app's common.css wraps it: WebKit's print process ended on the unbroken 50,000-character
@@ -131,11 +130,38 @@ struct MermaidRenderingTests {
         let values = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
         #expect(values["diagrams"] as? Int == 1)
         let errors = try #require(values["errors"] as? [String])
-        #expect(errors.count == 3)
+        #expect(errors.count == 2)
         #expect(errors.first?.hasPrefix("sequenceDiagram") == true)
         #expect(errors.last?.hasPrefix("flowchart LR") == true)
         // Only the diagrams that were read but need HTML are reported apart from the syntax errors.
-        #expect(values["figures"] as? Int == 2)
+        #expect(values["figures"] as? Int == 1)
+    }
+
+    @Test("文字だけのHTMLのラベルで描くイベントモデリング図は、ラベルをSVGの文字にして図にする", .timeLimit(.minutes(1)))
+    func eventModelingDraws() async throws {
+        let events = "eventmodeling\n  tf 01 ui Catalogue\n  tf 02 cmd RequestLoan\n  tf 03 evt LoanRequested"
+        let json = try await inspect(
+            [events],
+            """
+            const svg = document.querySelector('.mermaid-block > svg');
+            return JSON.stringify({
+              svg: !!svg, errors: document.querySelectorAll('.mermaid-error').length,
+              foreignObjects: document.querySelectorAll('.mermaid-block foreignObject').length,
+              labels: svg ? Array.from(svg.querySelectorAll('text'), text => text.textContent) : [],
+              inside: svg ? Array.from(svg.querySelectorAll('g.em-box')).every(box => {
+                const frame = box.querySelector('rect').getBoundingClientRect();
+                const label = box.querySelector('text').getBoundingClientRect();
+                return label.width > 0 && label.left >= frame.left && label.right <= frame.right &&
+                  label.top >= frame.top && label.bottom <= frame.bottom;
+              }) : false});
+            """)
+        let values = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+        #expect(values["svg"] as? Bool == true)
+        #expect(values["errors"] as? Int == 0)
+        #expect(values["foreignObjects"] as? Int == 0)
+        let labels = try #require(values["labels"] as? [String])
+        #expect(["Catalogue", "RequestLoan", "LoanRequested"].allSatisfy(labels.contains), "\(labels)")
+        #expect(values["inside"] as? Bool == true)
     }
 
     @Test("図をSVGにしてから確認し壊れた図の原文と変更の印を残す", .timeLimit(.minutes(1)))
@@ -386,6 +412,79 @@ struct MermaidRenderingTests {
         #expect(json == "1")
     }
 
+    @Test("流れ図の日本語のラベルを語の途中で折り返しても、最後の1〜2字だけを次の行に残さない", .timeLimit(.minutes(1)))
+    func wrappedJapaneseLabelKeepsNoShortLastLine() async throws {
+        let json = try await inspect(
+            ["flowchart TD\n  A[\"1 内容一覧と箱数を突き合わせる\"] --> B[\"二人で資料の向きをそろえる手順を確かめる\"]"],
+            """
+            return JSON.stringify(Array.from(document.querySelectorAll('.mermaid-block > svg g.node text'))
+              .map(text => Array.from(text.querySelectorAll('.text-outer-tspan'), row => row.textContent)));
+            """)
+        let labels = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [[String]])
+        #expect(labels.map { $0.joined() } == ["1内容一覧と箱数を突き合わせる", "二人で資料の向きをそろえる手順を確かめる"])
+        for rows in labels {
+            #expect(rows.count >= 2, "\(rows)")
+            #expect((rows.last?.count ?? 0) >= 3, "\(rows)")
+        }
+    }
+
+    @Test("シーケンス図の日本語の題を折り返しても、行末に分綴の「-」を足さない", .timeLimit(.minutes(1)))
+    func wrappedJapaneseSequenceLabelHasNoHyphen() async throws {
+        let source = """
+            sequenceDiagram
+            participant A as 受付
+            participant B as 書庫
+            loop 未確認の伝票を順に照合
+            A->>B: 取消伝票を送る
+            end
+            opt 番号が重複したとき
+            A->>A: 一覧へ一度だけ記録
+            end
+            """
+        let json = try await inspect(
+            [source],
+            """
+            return JSON.stringify(Array.from(document.querySelectorAll('.mermaid-block > svg text.loopText'),
+              text => text.textContent));
+            """)
+        let lines = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String])
+        #expect(lines.count > 2, "折り返していない: \(lines)")
+        #expect(!lines.contains { $0.hasSuffix("-") }, "\(lines)")
+        #expect(lines.joined().contains("[未確認の伝票を順に照合]"), "\(lines)")
+        #expect(lines.joined().contains("[番号が重複したとき]"), "\(lines)")
+    }
+
+    @Test("円グラフの4つの扇形と凡例の色は、白黒で刷っても明るさで見分けられる", .timeLimit(.minutes(1)))
+    func pieSlicesStayApartInGrey() async throws {
+        let json = try await inspect(
+            ["pie\n  \"紙資料\" : 30\n  \"布見本\" : 15\n  \"模型\" : 9\n  \"未整理\" : 6"],
+            """
+            const svg = document.querySelector('.mermaid-block > svg');
+            // The grey each mark leaves on white paper, as CIE lightness, after its own and its groups' opacity.
+            const lightness = el => {
+              const [r, g, b] = /rgba?\\(([^)]+)\\)/.exec(getComputedStyle(el).fill)[1].split(/[ ,]+/).map(Number);
+              let alpha = Number(getComputedStyle(el).fillOpacity);
+              for (let node = el; node && node !== svg.parentElement; node = node.parentElement) {
+                alpha *= Number(getComputedStyle(node).opacity);
+              }
+              const channel = v => { v = (v * alpha + 255 * (1 - alpha)) / 255;
+                return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+              const y = 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+              return y > 216 / 24389 ? 116 * Math.cbrt(y) - 16 : y * 24389 / 27;
+            };
+            return JSON.stringify({
+              slices: Array.from(svg.querySelectorAll('path.pieCircle')).map(lightness),
+              legend: Array.from(svg.querySelectorAll('g.legend rect')).map(lightness)});
+            """)
+        let values = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: [Double]])
+        for key in ["slices", "legend"] {
+            let greys = try #require(values[key]).sorted()
+            #expect(greys.count == 4, "\(key): \(greys)")
+            let closest = zip(greys, greys.dropFirst()).map { $1 - $0 }.min() ?? 0
+            #expect(closest >= 10, "\(key) の明るさ L* が近すぎる: \(greys)")
+        }
+    }
+
     @Test("代表的な図のどの種類でも、ラベルが描かれ、文字と地のコントラストが4.5対1以上になる", .timeLimit(.minutes(1)))
     func everyDiagramTypeIsReadable() async throws {
         let json = try await inspect(Self.everyType.map(\.source), Self.contrastInspection)
@@ -533,8 +632,8 @@ struct MermaidRenderingTests {
         }));
         """
 
-    /// One small diagram of each kind the bundled library draws without HTML labels (eventmodeling always needs them),
-    /// with a word that its drawing must show.
+    /// One small diagram of each kind the bundled library draws, with a word that its drawing must show. Event
+    /// modeling lays its labels out in HTML, which the rendering turns into SVG text.
     private static let everyType: [(name: String, label: String, source: String)] = [
         ("flowchart", "原稿", ["flowchart TD", "  A[原稿] --> B{確認}", "  B -->|はい| C[組版]", "  B -->|いいえ| A"]),
         (
@@ -691,6 +790,10 @@ struct MermaidRenderingTests {
                 "cynefin-beta", "  complex", "    \"New needs\"", "  clear", "    \"Known typo\"",
                 "  complex --> clear : \"Pattern\"",
             ]
+        ),
+        (
+            "eventmodeling", "LoanRequested",
+            ["eventmodeling", "  tf 01 ui Catalogue", "  tf 02 cmd RequestLoan", "  tf 03 evt LoanRequested"]
         ),
         ("packet", "Flags", ["packet-beta", "  0-7: \"Version\"", "  8-15: \"Flags\"", "  16-31: \"Count\""]),
         ("treeView", "notes.md", ["treeView-beta", "  project/", "    notes.md", "    figures/", "      map.svg"]),

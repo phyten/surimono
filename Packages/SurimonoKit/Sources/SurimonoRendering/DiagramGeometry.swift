@@ -115,12 +115,14 @@ enum DiagramGeometry {
           const css = getComputedStyle(svg);
           const box = svg.getBoundingClientRect();
           if (!box.width || !box.height || css.visibility !== 'visible') continue;
-          const clone = svg.cloneNode(true);
+          // A diagram printed in strips (diagram-pages.js) saves as the complete drawing from any of them.
+          const whole = svg.surimonoWhole ?? svg;
+          const clone = whole.cloneNode(true);
           // Percentage lengths and the print stylesheet fit the paper. A standalone SVG needs intrinsic dimensions.
           for (const axis of ['width', 'height']) {
-            const length = svg[axis].baseVal;
-            const size = svg.hasAttribute(axis) && length.unitType !== SVGLength.SVG_LENGTHTYPE_PERCENTAGE && length.value > 0
-              ? length.value : svg.viewBox.baseVal[axis];
+            const length = whole[axis].baseVal;
+            const size = whole.hasAttribute(axis) && length.unitType !== SVGLength.SVG_LENGTHTYPE_PERCENTAGE && length.value > 0
+              ? length.value : whole.viewBox.baseVal[axis];
             clone.setAttribute(axis, size);
             clone.style.removeProperty(axis);
             clone.style.removeProperty('max-' + axis);
@@ -128,7 +130,9 @@ enum DiagramGeometry {
           clone.style.fontFamily = css.fontFamily;
           clone.style.color = css.color;
           const index = sources.length;
-          sources.push({svg: new XMLSerializer().serializeToString(clone), heightToWidth: box.height / box.width});
+          const ratio = whole === svg ? box.height / box.width
+            : whole.viewBox.baseVal.height / whole.viewBox.baseVal.width;
+          sources.push({svg: new XMLSerializer().serializeToString(clone), heightToWidth: ratio});
           probes.push({host:svg.parentElement,box,href:'surimono-diagram:\(token)/'+index});
         }
         placePaperAnchors(probes);

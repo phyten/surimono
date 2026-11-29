@@ -101,7 +101,7 @@ struct DiagramRenderingTests {
 }
 
 extension DiagramRenderingTests {
-    @Test("半分より小さく縮めた図は印刷前の確認に出し、収まる図は出さない", .timeLimit(.minutes(1)))
+    @Test("幅に収めるために半分より小さく縮めた図は印刷前の確認に出し、収まる図と、縦に続ける図は出さない", .timeLimit(.minutes(1)))
     func shrunkDiagram() async throws {
         _ = NSApplication.shared
         let theme = try #require(PrintThemeLibrary.load().first { $0.id == "standard" })
@@ -112,10 +112,12 @@ extension DiagramRenderingTests {
             ).issues
         }
         let chain = (0..<60).map { "n\($0) -> n\($0 + 1);" }.joined(separator: " ")
-        let tall = try await issues("digraph { \(chain) }")
-        #expect(tall.map(\.kind) == [.shrunkDiagram])
-        #expect((Int(tall.first?.detail ?? "") ?? 100) < 50)
+        let wide = try await issues("digraph { rankdir=LR; \(chain) }")
+        #expect(wide.map(\.kind) == [.shrunkDiagram])
+        #expect((Int(wide.first?.detail ?? "") ?? 100) < 50)
         #expect(try await issues("digraph { a -> b }").isEmpty)
+        // A tall diagram continues over pages at its full size (diagram-pages.js).
+        #expect(try await issues("digraph { \(chain) }").isEmpty)
     }
 }
 
@@ -126,9 +128,9 @@ extension DiagramRenderingTests {
         let theme = try #require(PrintThemeLibrary.load().first { $0.id == "standard" })
         let settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: "None"))
         let chain = (0..<60).map { "n\($0) -> n\($0 + 1);" }.joined(separator: " ")
-        // The same labels twice: drawn tiny the first diagram fits the page, drawn as usual the second does not.
-        let small = "digraph { ranksep=0.02; node [fontsize=4, height=0.05, width=0.1, margin=0]; \(chain) }"
-        let source = "```dot\n\(small)\n```\n\n```dot\ndigraph { \(chain) }\n```\n"
+        // The same labels twice: drawn small by its own size the first diagram fits the column, the second does not.
+        let small = "digraph { rankdir=LR; size=\"4,4\"; \(chain) }"
+        let source = "```dot\n\(small)\n```\n\n```dot\ndigraph { rankdir=LR; \(chain) }\n```\n"
         let issues = try await DocumentRenderer().render(
             DocumentSource(data: Data(source.utf8), format: .markdown), settings: settings
         ).issues
@@ -159,5 +161,92 @@ extension DiagramRenderingTests {
         let drawn = try #require(values.last as? Double)
         #expect(drawn < 0.5)
         #expect(values.first as? String == String(Int((drawn * 100).rounded())), "\(values)")
+    }
+}
+
+extension DiagramRenderingTests {
+    @Test("力学モデルで配置した図（neato・fdp・sfdp）の辺は、両端でない節点の箱を通らない", .timeLimit(.minutes(1)))
+    func forceDirectedEdgesAvoidNodes() async throws {
+        _ = NSApplication.shared
+        let names = ["受付", "仮置き", "一覧の照合", "封の確認", "湿度の記録", "別棚", "番号の付与", "閲覧", "返却", "不足の確認", "保管", "引継ぎ"]
+        let nodes = names.enumerated().map {
+            "n\($0.offset) [label=\"\(String(format: "%02d", $0.offset + 1)) \($0.element)\"];"
+        }
+        let chain = (0..<11).map { "n\($0) -> n\($0 + 1);" }
+        var crossings: [String] = []
+        for layout in ["neato", "fdp", "sfdp"] {
+            let dot = """
+                digraph { graph [layout=\(layout), overlap=false, start=42]; node [shape=box, style="rounded,filled"];
+                \((nodes + chain).joined(separator: " ")) n2 -> n8; n5 -> n10; n11 -> n0; }
+                """
+            let html = HTMLDocumentBuilder.build(
+                fragment: MarkdownConverter.convert("```dot\n\(dot)\n```\n"), format: .markdown,
+                theme: PrintTheme(id: "test", name: "Test", css: "body { font-family: 'Hiragino Sans', sans-serif; }"))
+            let result = try await WebPaginator().paginateWithResult(
+                .html(html, baseURL: nil), pageSize: CGSize(width: 595, height: 842),
+                margins: .uniform(millimeters: 15), allowsJavaScript: false,
+                preparationScript: """
+                    const svg = document.querySelector('.graphviz-block > svg');
+                    const boxes = new Map(Array.from(svg.querySelectorAll('g.node'), node =>
+                      [node.querySelector('title').textContent, node.querySelector('path,polygon').getBBox()]));
+                    const crossed = [];
+                    for (const edge of svg.querySelectorAll('g.edge')) {
+                      const [tail, head] = edge.querySelector('title').textContent.split('->');
+                      const path = edge.querySelector('path');
+                      const length = path.getTotalLength();
+                      for (const [name, box] of boxes) {
+                        if (name === tail || name === head) continue;
+                        for (let at = 0; at <= length; at += 2) {
+                          const point = path.getPointAtLength(at);
+                          if (point.x > box.x + 2 && point.x < box.x + box.width - 2 &&
+                              point.y > box.y + 2 && point.y < box.y + box.height - 2) {
+                            crossed.push(tail + '->' + head + ' over ' + name);
+                            break;
+                          }
+                        }
+                      }
+                    }
+                    return JSON.stringify(crossed);
+                    """, rendersDiagrams: true)
+            let found = try JSONDecoder().decode([String].self, from: Data(try #require(result.preparationResult).utf8))
+            crossings += found.map { "\(layout): \($0)" }
+        }
+        #expect(crossings.isEmpty, "\(crossings)")
+    }
+}
+
+extension DiagramRenderingTests {
+    @Test("dot の辺の日本語のラベルは、自分の辺の線に触れない", .timeLimit(.minutes(1)))
+    func dotEdgeLabelsClearTheirEdges() async throws {
+        _ = NSApplication.shared
+        let dot = """
+            digraph { node [shape=box]; choice [shape=diamond, label="公開してよいか"];
+            choice -> a [label="はい"]; choice -> b [label="はい"]; choice -> c [label="いいえ"]; }
+            """
+        let html = HTMLDocumentBuilder.build(
+            fragment: MarkdownConverter.convert("```dot\n\(dot)\n```\n"), format: .markdown,
+            theme: PrintTheme(id: "test", name: "Test", css: "body { font-family: 'Hiragino Sans', sans-serif; }"))
+        let result = try await WebPaginator().paginateWithResult(
+            .html(html, baseURL: nil), pageSize: CGSize(width: 595, height: 842),
+            margins: .uniform(millimeters: 15), allowsJavaScript: false,
+            preparationScript: """
+                const touched = [];
+                for (const edge of document.querySelectorAll('.graphviz-block > svg g.edge')) {
+                  const label = edge.querySelector('text');
+                  const path = edge.querySelector('path');
+                  const box = label.getBBox();
+                  for (let at = 0; at <= path.getTotalLength(); at += 0.5) {
+                    const point = path.getPointAtLength(at);
+                    if (point.x >= box.x - 1 && point.x <= box.x + box.width + 1 &&
+                        point.y >= box.y && point.y <= box.y + box.height) {
+                      touched.push(label.textContent);
+                      break;
+                    }
+                  }
+                }
+                return JSON.stringify(touched);
+                """, rendersDiagrams: true)
+        let touched = try JSONDecoder().decode([String].self, from: Data(try #require(result.preparationResult).utf8))
+        #expect(touched.isEmpty, "\(touched)")
     }
 }
