@@ -1,0 +1,63 @@
+# 実装のハマりどころ — Surimono
+
+[共通の作業ルールに戻る](../../AGENTS.md)。このページは必要なときだけ参照する。
+
+## 地雷（ハマりどころ）
+
+- 手動両面の裏へ保存済みの `OutputOrder = Reverse` を再適用すると用紙の対応が壊れる。裏は常に Normal。白紙を PDF に残せても、実機の白紙省略設定が紙を送る保証にはならない。送信成功・排紙完了・折った冊子の確認は別々に検証する。
+- SwiftUI のシートが付いた窓で `NSPrintOperation.runModal(for:)` を呼ぶと、印刷のシートがこちらのシートの後ろに並び、完了の通知が来ないおそれがある。段階を変えただけではシートはまだ付いているので、手動両面の裏はシートが窓から外れてから送る（`manualDuplexSheetDetached`）。
+- メンテナ環境のグローバル gitignore は `AGENTS.md`・`CLAUDE.md`・`.claude`・`.agents` を無視する。リポジトリの `.gitignore` で打ち消しているので、その行を消さない。
+- `@Observable` のクラスの `init` では、同じプロパティへの 2 回目の代入は `didSet` を通る（`AppPreferences` なら保存される）。開発用の起動引数の値は 1 回目の代入に混ぜる（`screenshotChoice`）。
+- `Surimono.xcodeproj` は手書き。Xcode の GUI でターゲットや設定を編集すると pbxproj が大きく書き換わる。設定は xcconfig へ。
+- 生成する Info.plist（`GENERATE_INFOPLIST_FILE`）は `CFBundleName` を常に `PRODUCT_NAME` にする（`Configs/Info.plist` に書いても `INFOPLIST_KEY_CFBundleName` でも変わらない）。メニュー項目のアプリ名は `CFBundleDisplayName` から取るため、開発版の「このアプリについて」「隠す」「終了」は Surimono Dev と出る。Dock・⌘Tab・アクティビティモニタ・ウィンドウの持ち主の名前は表示名（`CFBundleDisplayName`）の Surimono Dev。
+- `INFOPLIST_KEY_*` を `[config=Debug]` だけで指定すると、Release の生成 Info.plist にそのキーが空文字で入る（`CFBundleDisplayName` で起きた）。条件なしの値も書く。
+- `open -a` は相対パスを受け付けない（アプリの名前として探して失敗する）。`make run` は `realpath` で絶対パスにして渡している。
+- 開発版と公開版は同じ書類の種類を `Alternate` で宣言している。他に開けるアプリがない種類では、あとから登録された開発版が既定のアプリになることがある（ダミーのアプリでは、名前・バンドル ID・版・パスの並びによらず、あとから登録した方が選ばれた）。公開版を既定にするには Finder の「情報を見る」→「このアプリケーションで開く」→「すべてを変更」で選ぶ（バンドル ID で覚えるので、開発版と取り違えない）。
+- 両端揃えのテーマでは、長いパスや URL の前の行が字間を広げて伸びる（改行できる所が少なく、行の残りが空くため。`overflow-wrap` は行に改行できる所がないときしか効かない）。`HTMLDocumentBuilder` が `LongTokenMarks` で本文の長い語に `.long-token`（`word-break: break-all`）を付けている。
+- 語の途中に字間（`letter-spacing`）や要素の隙間を入れると、PDFKit はその語を 1 文字ずつに分けて読み、検索とコピーが効かなくなる（listings の等幅の格子と amsart の小型大文字で起きた）。本物の LaTeX と幅が合わなくても、語の中には字間を入れない。`LaTeXFlowPrintingTests` が listing と amsart の見出しの検索で固定している。
+- 目次の点線を SVG の破線で描くと、WebKit の印刷では点が 2 つしか出ない。背景の繰り返しで描く。
+- Swift 6.3（2026-11 まで CI で使っていた Xcode 26.6）は、MainActor のメソッドを参照のまま `Binding(get:set:)` の `set:` に渡すと、IR の生成で落ちる（`While emitting IR SIL function … TR`。Xcode 27 では通る）。`set: { model.select($0) }` のようにクロージャで書く。ログにはマングルされた名前しか出ないので、そこに含まれる型の名前で探す。
+- WKWebView では、折り畳まれた空白 1 つの `Range.getBoundingClientRect()` に `word-spacing` が含まれない（Chromium では含まれる）。語間を確かめるときは、隣の語の矩形の間を測るか、行の右端と計算値で確かめる。
+- WebKit は、組版の準備の段階（印刷の倍率が掛かる前）では行を整数ピクセルに置く（`line-height: 13.636px` の行が 13px になる）。自前で組んだ行の行送りは、CSS の値ではなく、同じ場で測った素の 1 行と比べる。
+- PDFKit が取り出す文字は、描いた文字と一致しないことがある。ヒラギノ角ゴの "Filler" は "Filer" と読める（macOS 27 で確認）。DOM の文字の全部が PDF に順に現れることを前提にすると、1 文字の欠けで文書全体の対応が取れなくなる。見出しの測定は、近い所で両方が同じ並びに戻る点を探して対応を取り直す `PrintedTextAlignment` を使う。
+- 2 段組のページを PDFKit の `page.string` で読むと、段をまたぐ題名やノンブルがあるページで左右の段が混ざる（PDF には左の段から順に書かれている。macOS 26.6 で確認）。検索と見た目には影響しない。読み順をテストで固定するときは、段の中の順だけを必須にする。
+- 冊子印刷は短辺綴じが前提。プリンターによって裏面が上下逆になるため、「裏面を 180° 回転」をプリンター名・綴じ方ごとに覚えて補正する。刷り台の「両面のテスト印刷…」は回転なしで紙 1 枚を出し、裏の矢印への回答から補正を保存する（実機確認と、送信を差し替えた自動テストは区別する）。
+- 全操作スペースの窓には `.canJoinAllSpaces` と `.fullScreenAuxiliary` を組み合わせ、解除時に `.fullScreenPrimary` に戻す。フルスクリーン中の切り替えは退出後に反映する。
+- HTML の根要素か body が縦書きだと WebKit の印刷ビューが落ちるため、組版前に両方の `writing-mode` をインラインの `horizontal-tb !important` にして再確認する。
+- WKWebView を NSPrintOperation で印刷すると、表がページをまたいでも `<thead>` は次のページに繰り返されない。`display: table-header-group` でも同じ。LaTeX の長い表は見出しを `<thead>` に残し、行を複製しない。
+- WKWebView の印刷は、ビューがウィンドウに載っていないと白紙になる。WebPaginator は非表示ウィンドウに載せ、`runModal(for:)` と別スレッドの印刷で PDF を作っている。
+- WebKit の印刷は、ページの余白に背景を描かない（`NSPrintInfo` の余白も、`@page` の余白も。`@page` の背景は効かない）。テーマの紙は別のページに組んで下に敷いている（「紙の地」）。
+- WebKit は印刷するとき、ページを用紙の 1.25 倍の幅で組んで縮める（1 CSS px が 0.8pt。`WebPaginator.printPixelsPerPoint`）。それより広い文書はさらに縮む。紙のページの位置はこの比で計算している。
+- 根要素の背景色が透明なページには、WebKit が根要素の範囲に白を敷く。CSS では消せないので、本文のページは WKWebView の非公開の `drawsBackground`（`_setDrawsBackground:`）を切って組む（`WebPaginator.drawsClearPages` で有無を確かめ、ないときは紙を本文に残す）。
+- 根要素に margin を付けても、繰り返さない背景画像は紙面の原点から描かれる（繰り返す画像は margin の内側から）。紙のページは padding と `background-origin: content-box` で根要素の中身を本文の範囲に置く。
+- `body` に透明な部分のあるグラデーションを付けると、`html` にも背景があるとき印刷で黒く塗られた（v0.3.0 の「宿題ノート」）。
+- WebKit の印刷は、文書の `@page` の size と margin を NSPrintInfo より優先することがあり、ページの高さを CSS の整数ピクセルで区切る。用紙ちょうどの大きさの紙片を並べた HTML（`@page { size: A4; margin: 0 }` と A4 の `.sheet` など）は、A4 が 1122.52px なので 0.52px はみ出し、1 枚が 2 ページに分かれていた。WebPaginator は用紙と下の余白をともに 2pt 高くして組み、できたページを上をそろえて元の大きさに切り戻す（`pageHeightAllowance`。測った環境では +0.5pt は標準の用紙の大きさに丸め戻され、+1pt で効いた）。文書が `@page` の規則を持つ（余白を上書きしうる）ときは、切り落とす帯を白地に描き、文字・罫・画像・背景など何か描かれたページがあれば切り戻さず、面付けで用紙へ縮めて収める。箱を変えたページは PDFKit が一部の文字の位置を 0 と返すので、切り戻した PDF は書き出して読み直したものを返す（面付けした用紙の PDF でも文字の位置は当てにならないので、テストで見えているかを文字の位置で確かめない）。
+- `loadHTMLString(_:baseURL:)` は基準 URL が file URL でもローカルのファイルを読む権限を与えないため、文書の隣の画像が表示されない。WebPaginator は生成した HTML を一時ファイルに書いて `loadFileURL` で読み込む（生成 HTML では JavaScript を止めている）。`../images/` を読めるよう読み取りは `/` 全体に許すので、生成したページ自身のほかは文書として読み込まない（`NavigationTracker.generatedPageURL`。生の HTML の iframe・object・embed・meta refresh で、開いていないファイルの中身が紙に出ていた）。
+- 文書なしで起動すると、文書コントローラが「開く」パネルを自動で出す（このパネルの複数選択はルーターを通らない）。`NSShowAppCentricOpenPanelInsteadOfUntitledFile` を false で登録して止め、ウェルカム画面を出している。
+- `NSHostingController` を `contentViewController` にすると、既定ではウィンドウが中身の理想の大きさまで縮む。`sizingOptions = [.minSize]` にして大きさを指定する。
+- ウェルカムの窓は、内容の SwiftUI が返す最小の大きさと最大の大きさで高さが決まる。最小の幅が窓の幅より狭いと、その幅では文が 1 字ずつ折り返し、そのときの高さが最小の高さになって窓が伸びる（空の落とし先だけで 500×527pt になった）。ルートに `.frame(minWidth: 500)` を付けて、窓の幅を最小の幅にしている。ウェルカムの窓を `.fullSizeContentView` にして和紙の色をタイトルバーの下まで敷いても、高さは内容で決まる。
+- ホスト付きテストの中では `NSApp.mainMenu` が組み立て済みなので、起動時のメニュー構成（「開く…」が 1 つ、など）をテストで固定できる。
+- PDFView は表示モードや文書を切り替えたときにも自分で倍率を変え、ピンチも内部のスクロールビューが先に受け取って自分で拡大する。`PaperPDFView` はピンチとスマートズームをローカルのイベントモニタで PDFKit より先に受け取って自分の倍率（窓に合わせた大きさに対する比）を変え、PDFKit が自分で変えた倍率はいつも窓に合わせ直す（ピンチを PDFKit に任せると、指を離した後に元の大きさへ戻ってしまう。取り違えると何も変えていない文書の設定が保存される）。
+- 長さ 0 の破線は丸い線端でも、ビットマップには何も描かれない（PDF には残る）。点線の `setLineDash` は長さを 0 にしない。
+- PDFKit は、内側のスクロールビューの bounds が変わると、`positionInternalViews` で `hasVerticalScroller` と `hasHorizontalScroller` を自分で true に戻す。そのあとにレイアウトが走るとは限らない（パレットを開いたときに、太いスクロールバーが出たままになった）ので、false にし直す方法では止まらない。`PaperPDFView` は幅 0 で何も描かない `InvisibleScroller` を入れておき、PDFKit がいつ戻しても紙の幅を取らないようにしている。
+- 帯の部品を `ViewThatFits` で丸ごと別の組み立てに切り替えると、中のボタンが作り直され、そこから出したポップオーバーが閉じる（1 枚・見開きを変えて窓の幅が変わったときに起きた）。帯は `ViewThatFits` を使わずに測った幅から出す物を決め、表示のオプションのポップオーバーは帯の外の単一ホストが所有し、実表示の `viewOptions` チップへ、チップがなければ固定の「…」へ付ける。
+- PDFView は表示したページを裏で Vision に解析させる（公開の API で止められない）。CI の runner では解析が追いつかず、PDF を表示するテストが増えると待ちのスレッドが dispatch の上限を使い切り、主スレッドで `NSDocumentController.recentDocumentURLs` などを待っていたテストの本体が固まった（単独では通り、全体でだけ `.timeLimit` で落ちる）。Debug のテスト中だけ `PageTextPDFView` が非公開の `documentAnalysisEnabled` を切る。
+- PDFView の `go(to:)` は、単ページの横スクロールでは現在のページだけを進めて紙を動かさない（見開きの横スクロールと縦は動く）。`PaperPDFView` が `go(to:)` を上書きして、そのページを窓の左端へ自分でスクロールする。
+- 見開きなどで窓の幅が画面に入らないときは、高さも同じ比率で縮める。幅だけを止めると紙の上下が空く。縮める前の高さは `DocumentViewModel` が覚えて、形が入るようになると戻す（利用者が窓の大きさを変えたら忘れる）。
+- `setFrame(_:display:animate:)` のアニメーションは、呼び出しから戻ったあとにライブリサイズの終了を通知する。アプリが窓の大きさを変えるときは `ViewerWindow` を通し、利用者のリサイズと区別する。
+- PDFView の `displaysAsBook` は単独の表紙を中央に置くため使わない。表示用コピーに白紙を足し、`ViewPageLayout` で表示ページと論理ページを対応づける。ページを送る見開きで表紙だけを見ている間は、既定（`LoneCoverWidth.onePage`）で PDFView を単ページにして表紙を出し、窓を 1 ページの幅にする（`PaperPDFView.narrowsLoneCover`・`DocumentViewModel.showsNarrowCover`。綴じ側の端を動かさない）。テーマを試している間も、幅は表示中のページ（`shownPageIndex`）で決める。単ページの縦の連続スクロールは `joinsPages`（既定オン）でテーマ付き文書の既知の上下の余白だけを詰める（`ViewOptions.canJoinPages`）。方眼などの模様の紙は一様でないので、`PaperComposer` が敷いた紙を文書に覚えさせ（`PDFDocument.paperUnderlay`）、紙だけを描いた絵と比べて本文の下端を測る（余白が紙と完全に一致しないページは詰めない）。最初の行がそのページで最も多い字の大きさの 1.3 倍以上（太字なら 1.15 倍以上）のページ（改ページで上の空きが落ちた見出しの推定。`ViewPageDocument.headingStarts`）は、継ぎ目で上の余白を継ぎ目の空きの 2 倍だけ残して切る。縦の連続スクロールで 1 ページ目の上端が見えている（横にも外れていない）間は、PDFKit がより大きく見える次のページを選んでも 1 ページ目と報告する（`PaperPDFView.readingPage`）。上端の出入りはスクロールのあと次のメインループで 1 回だけ知らせ、測定・倍率変更・見開きの切り替え・文書の差し替えの間は知らせず、終わってから見直す。HTML は `@page` による余白変更を表示側で保証できないため切り取らない。表示用 PDF は、元の PDF・白紙の位置・切り取る辺と量・番号が同じなら再利用する。表示番号は `AppPreferences.viewPageNumbers`（既定オフ）で印刷番号と別に描き、単ページの連続スクロールと白紙には出さない。元の論理 PDF と印刷・書き出しには影響させない。
+- メニュー行の `.disabled` は随時公開するスナップショットから作る。メニューを開く前の再割り当てキーはローカルイベントモニターが先に受け、現在の文書で実行可否を再確認する。SwiftUI の表示更新をキー配送の前提にしない。
+- SF Symbols の `textformat` は日本語では「あぁ」のような文字で描かれ、帯の線のアイコンと並ぶと浮く（言語で字が変わる）。帯のスタイルのアイコンは `paintpalette`。`Menu` の `.borderlessButton` は label から画像 1 つと題 1 つしか描かず、自前の矢印を並べても落とす。矢印つきの label は `.menuStyle(.button)` と `.buttonStyle(.plain)`（刷り台のスタイルのメニューと同じ）にし、`.menuIndicator(.hidden)` で標準の矢印を消す。帯から引き継ぐ `.borderless` のままだと矢印が出なかった。
+- 文書と画像の束の窓では、印刷画面と見比べ台の信号機を上のバーにそろえるためにツールバーの高さが要る。macOS 26 以降はホストの `sceneBridgingOptions = [.toolbars]` と隠した SwiftUI 項目（`PrintModeToolbarPlaceholder`）を使う。SwiftUI が管理中のツールバーを自前のものに差し替えるとクラッシュする。見える項目は中身が透明な 1×1 でも幅 44 pt の項目ビューができ、左から 92〜136 pt の押下を奪った。macOS 15.6.1 では隠した項目を使っても、幅 760 pt の窓の左から 100 pt で「表示に戻る」が反応しないことがあった。15 ではホストを窓に付ける前からツールバーの連携を外し、印刷画面と見比べ台にだけ項目のない AppKit のツールバーを置く。`PrintTopBarHitTests` は信号機の位置、バー全体へのイベント配送、左寄りの実ボタンで表示に戻ることを確かめる。
+- SwiftUI がビューを組み直している最中に、SwiftUI が KVO で監視する窓のプロパティ（`isMovableByWindowBackground` など）を設定すると落ちる（同じ値でも通知される）。`WindowReader` は更新が終わってから窓を渡し、`ViewerWindow.configure` は値が違うときだけ設定する。
+- 印刷モードとの切り替えで、表示モードのビュー（`PaperPDFView` を含む）は作り直される。戻したい状態はビューの中だけに持たず、モデルから渡す（読んでいたページは `DocumentViewModel.currentPageIndex` から `PaperView.initialPageIndex` で戻す）。
+- PDFKit のアクセシビリティのノードは `CGPDFPage` を保持せずに読むので、画面を読むアプリがノードを持ったままページが解放されると、CoreGraphics の中で落ちる（`CGPDFTaggedNodeGetStringRange` から `CGPDFContentStreamCreate` の `0x10`）。文書を残す対策は紙の寿命の外（刷り台への切り替え、窓を閉じる）で破られたので、ノードを渡さない。`PDFView` は直接使わず `PageTextPDFView` を継承する（子はページの文字の `PageTextElement` だけで、OCR の文字と段落の構造は出ない）。紙をクリックするとファーストレスポンダは PDFKit の内側のビューになるので、塞ぐのは `PDFScrollView` の子で、`PDFDocumentView` の子を空にしてはいけない（PDFKit 自身が読むらしく、テストのホストが終了しなくなった）。描いた PDF の一時的な `PDFDocument` からページだけを取り出すときは `StandalonePage.first(of:)` を使う。読み上げ要素は公開時の本文と位置の情報を持つ。紙（`PaperPDFView`）は元文書と表示用文書を組にして、表示中と直前の組を残す。同じ原稿で単ページと見開きを往復すると両方を再利用する。切り替えのあとに再読み込みが重なると、タイルの描画が遅れてもページの親が残るよう、レイアウト変更に関わった組は表示から外れて少なくとも1秒、ページ送りに使った組はそのアニメーション中も残す。確かめるときは、要素を持ち続けて読み直す AX の読み手を動かしたまま、最適化したビルドをアクティブにして紙をクリックし、画像を含む文書で刷り台へ入る。キーは非アクティブのプロセスに届かないので、操作は AX の押下で行う。
+- `List` の行に `TapGesture` を付けると（`simultaneousGesture` でも）、`onMove` のドラッグが始まらなくなる。リストは押している間の追跡の中で mouseUp を外へ出さないので、ローカルのイベントモニタでも離したことは分からない。選ばれている行をもう一度押したことは、押下だけをモニタで見て、その後のボタンと位置を確かめる `SelectedRowClicks` が知らせる。
+- ホスト付きテストで `NSWindow` を直接作って閉じるときは `isReleasedWhenClosed = false` にする。既定のまま閉じると解放が重なり、あとのアニメーションの後始末で落ちる（テストの本体が再起動し、`Test run with` が 2 回出る）。
+- ページ送りの `CATransition` は紙の枠の外へも描く。紙の隣に部品を置くので、`PaperArea` の `.clipped()` を外さない。
+- 紙（ページ）はダークでも白い。紙の上に浮かべるパネルにマテリアルだけを敷くと、白い紙の上で中間のグレーになり補足の文字が読めない。`paperOverlayBackground` を使う。
+- アドホック署名には Team ID がないため、Hardened Runtime の Library Validation が、埋め込んだ Sparkle.framework を拒んで Release 版が起動時に落ちる（`different Team IDs`）。`Configs/Surimono.entitlements` の `com.apple.security.cs.disable-library-validation` で外している。Developer ID で署名するようになったら消す。Debug は Hardened Runtime が無効なので気づけない。署名や依存を変えたら、`make package` で作ったアプリを起動して確かめる。
+- xcconfig では `//` から後ろがコメントになる。URL は `https:/$()/…` と書く（`SURIMONO_UPDATE_FEED_URL`）。
+- Xcode 26.6（2026-11 まで CI で使っていた）は、Xcode 27 で通るコードを通さないことがあった。SwiftUI の `body` に修飾子を長くつなぐと型の検査が終わらない（`ViewModifier` に分ける）。Release ビルドでは、総称型の中のクラスの `isolated deinit` と、総称型の `NSView` のサブクラスの暗黙の deinit で swift-frontend が落ちた（総称型にしない）。どちらも手元の `make check-appstore` では再現しない。
+- `WKContentWorld.world(name:)` は、誰も保持していないと解放され、同じ名前の次の世界は空で始まる。呼び出しをまたいで世界の中の JavaScript の状態を残すときは、世界を保持する（`ThemeSampler.world`）。
+- エージェントのサンドボックス（Codex など）では、LaunchServices（UTType の準拠関係）、testmanagerd（ホスト付きテスト）、WebKit の子プロセス、ホーム配下のキャッシュへの書き込みが拒否されることがある。ビルドだけなら `CFFIXED_USER_HOME` などを `build/` 配下に向ける回避策があるが、Makefile には入れない。テストと起動の最終確認は通常の環境で `make test` / `make run` を実行して行う。
