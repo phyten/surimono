@@ -55,6 +55,9 @@ struct LaTeXBookMatterTests {
         arguments: [
             ("{book}", "right"), ("[openright]{book}", "right"), ("[openany]{book}", "page"),
             ("[oneside]{book}", "page"), ("{memoir}", "right"), ("[openany]{memoir}", "page"),
+            // memoir's openleft opens chapters on the left; \backmatter still follows \if@openright.
+            ("[openleft]{memoir}", "right"), ("[openleft,openany]{memoir}", "page"),
+            ("[article]{memoir}", "page"), ("[oneside]{memoir}", "page"),
             ("{amsbook}", "right"), ("[openany]{amsbook}", "page"),
         ])
     func backMatterOpening(_ declaration: String, _ side: String) {
@@ -96,6 +99,8 @@ struct LaTeXBookMatterTests {
         #expect(text.contains("Chapter 1Preface"))
         #expect(text.contains("See chapter 2 and 1."))
         #expect(text.contains("Notes follow 3."))
+        // amsbook's \backmatter sets \chaptername to \relax: the back matter chapter keeps only its number.
+        #expect(text.contains("3Notes") && !text.contains("Chapter 3"))
     }
 
     @Test("前付と後付の章は目次に載り、本文章と付録だけに番号が付く", arguments: ["ltjsbook", "scrbook", "ltjbook"])

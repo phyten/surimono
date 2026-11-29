@@ -345,7 +345,12 @@ enum LaTeXClassRegistry {
     private static func memoir(_ builder: Builder) {
         builder.structure.offersCompositionChoice = true
         builder.structure.hasChapters = true
-        builder.defineBookMatter(unnumbersChapters: true)
+        // memoir's \backmatter: \clearpage under the article option, otherwise \cleardoublepage while
+        // \if@openright holds. openleft only changes where chapters open and leaves \if@openright set.
+        let openRight = builder.options.last { $0 == "openright" || $0 == "openany" } != "openany"
+        let back: LaTeXClassProfile.OpeningSide =
+            builder.options.contains("article") || !openRight ? .any : builder.effectiveOpening(.right)
+        builder.defineBookMatter(unnumbersChapters: true, backOpening: back)
         builder.setBookSides(true)
         builder.classCommands = Commands.memoir
         builder.page.layoutRule = .ruledBook
@@ -604,9 +609,10 @@ enum LaTeXClassRegistry {
         }
 
         /// book.cls, memoir, amsbook and ctexbook default to twoside and openright.
-        func defineBookMatter(unnumbersChapters: Bool) {
+        func defineBookMatter(unnumbersChapters: Bool, backOpening: LaTeXClassProfile.OpeningSide? = nil) {
             structure.bookMatter = .init(
-                backOpening: effectiveOpening(openingOption ?? .right), unnumbersChapters: unnumbersChapters)
+                backOpening: backOpening ?? effectiveOpening(openingOption ?? .right),
+                unnumbersChapters: unnumbersChapters)
         }
 
         func setBookOpening(numberInHead: Bool, ruled: Bool = false) {

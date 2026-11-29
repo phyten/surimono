@@ -1485,6 +1485,8 @@ final class LaTeXReader {
         appendBlock("<template data-latex-break=\"\(side.rawValue)\"></template>")
         if structure.bookOpening != nil || structure.bookMatter?.unnumbersChapters == true {
             document.numbersChapters = name == "mainmatter"
+        } else if structure.bookMatter != nil {
+            document.omitsChapterName = name == "backmatter"
         }
         let options = structure.readsMatterOptions
         let starred = options && star()
@@ -1546,6 +1548,7 @@ final class LaTeXReader {
             if level == 0, let chapter = number {
                 display =
                     headings.chapterLabel == .bareNumber || document.classInfo.bookStyle.chapterStyle != "default"
+                        || document.omitsChapterName
                     ? HTML.escape(chapter)
                     : numberedHeading(document.isAppendix ? "appendix" : "chapter", number: chapter)
             } else if level == first, document.isAppendix, document.classInfo.isVertical, let section = number {

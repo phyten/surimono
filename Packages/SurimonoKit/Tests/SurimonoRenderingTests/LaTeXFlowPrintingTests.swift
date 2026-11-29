@@ -9,6 +9,28 @@ import WebKit
 
 @MainActor
 struct LaTeXFlowPrintingTests {
+    @Test(
+        "既定の book の後付は白ページを挟んで右ページから、openany では次のページから始まる",
+        .timeLimit(.minutes(1)), arguments: [("", 2), ("[openany]", 1)])
+    func bookBackMatterPage(_ options: String, _ page: Int) async throws {
+        let tex =
+            "\\documentclass\(options){book}\n\\begin{document}\n\\mainmatter\n\\chapter{Bench}Body text.\n"
+            + "\\backmatter\nClosing note of the back matter.\n\\end{document}\n"
+        let info = LaTeXConverter.documentClassInfo(tex)
+        let theme = try #require(
+            PrintThemeLibrary.load().first { $0.id == PrintThemeLibrary.defaultLaTeXStyle(for: info) })
+        var settings = RenderSettings(
+            layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""),
+            options: PrintOptions().defaults(for: .latex))
+        settings.applyLaTeXPage(info)
+        let pdf = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings
+        ).logicalDocument
+        let texts = (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" }
+        #expect(texts.firstIndex { $0.contains("Body text") } == 0)
+        #expect(texts.firstIndex { $0.contains("Closing note") } == page)
+    }
+
     @Test("2 段組の目次の項目は、右の段の節も組んだページで見つかる", .timeLimit(.minutes(1)))
     func twoColumnOutlineFindsEveryHeading() async throws {
         let paragraph = String(
