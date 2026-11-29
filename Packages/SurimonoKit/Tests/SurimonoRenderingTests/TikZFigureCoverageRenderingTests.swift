@@ -23,6 +23,18 @@ struct TikZFigureCoverageRenderingTests {
         return root.split(separator: " ").compactMap { Double($0) }
     }
 
+    @Test("描けない図の札は、resizebox で列の幅に広げず、札の大きさのまま置く", .timeLimit(.minutes(1)))
+    func standInIsNotResized() async throws {
+        let picture = #"\resizebox{\columnwidth}{!}{\begin{tikzpicture}\surimonoUnknownDrawing\end{tikzpicture}}"#
+        let source =
+            "\\documentclass{article}\\usepackage{tikz}\n\\begin{document}\n"
+            + (1...8).map { "Figure \($0) follows.\n\n\(picture)\n\n" }.joined()
+            + "End of the figures.\n\\end{document}\n"
+        let result = try await render(source)
+        // Eight labels the size of a line of text and their sentences fit on the first page.
+        #expect(result.logicalDocument.pageCount == 1)
+    }
+
     @Test("ノードから同じノードへ戻る to は looseness に応じて大きな輪を描く", .timeLimit(.minutes(1)))
     func loopLooseness() async throws {
         let source = #"""

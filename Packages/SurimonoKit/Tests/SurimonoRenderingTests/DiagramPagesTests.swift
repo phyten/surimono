@@ -103,6 +103,53 @@ struct DiagramPagesTests {
         #expect(report.heights.allSatisfy { $0 <= bodyHeight }, "\(report)")
     }
 
+    /// For each strip cut, the clusters whose title lies above it while the first node under the title lies below.
+    private static let orphanedClusterTitles = """
+        const strips = Array.from(document.querySelectorAll('.graphviz-block > svg'));
+        const whole = strips[0].surimonoWhole ?? strips[0];
+        document.body.append(whole);
+        const frame = whole.getBoundingClientRect(), box = whole.viewBox.baseVal, unit = box.height / frame.height;
+        const y = r => box.y + (r - frame.top) * unit;
+        const nodes = Array.from(whole.querySelectorAll('g.node'), n => n.getBoundingClientRect());
+        const cuts = strips.slice(1).map(s => s.viewBox.baseVal.y);
+        let orphaned = 0;
+        for (const cluster of whole.querySelectorAll('g.cluster')) {
+          const title = cluster.querySelector('text')?.getBoundingClientRect();
+          const edge = cluster.querySelector('polygon,path')?.getBoundingClientRect();
+          if (!title || !edge) continue;
+          const below = nodes.filter(n => n.left >= edge.left && n.right <= edge.right && n.top >= title.bottom
+            && n.bottom <= edge.bottom).sort((a, b) => a.top - b.top)[0];
+          if (!below) continue;
+          if (cuts.some(cut => cut > y(title.bottom) && cut < y(below.bottom))) orphaned++;
+        }
+        whole.remove();
+        return JSON.stringify({strips: strips.length, orphaned});
+        """
+
+    @Test(
+        "分けた図の切れ目にクラスタの題だけを残さず、題の下の最初の節点と同じ帯に置く", .timeLimit(.minutes(1)),
+        arguments: 3...8)
+    func clusterTitleStaysWithItsFirstNode(_ length: Int) async throws {
+        // Clusters of different lengths, so that some cut falls right under a title whatever the line heights.
+        let clusters = (0..<16).map { c in
+            "subgraph cluster_\(c) { label=\"Group \(c)\"; "
+                + (0..<(length + c % 3)).map { "c\(c)n\($0)" }.joined(separator: " -> ") + " }"
+        }.joined(separator: " ")
+        let chain = (0..<15).map { "c\($0)n\(length + $0 % 3 - 1) -> c\($0 + 1)n0;" }.joined(separator: " ")
+        _ = NSApplication.shared
+        let html = HTMLDocumentBuilder.build(
+            fragment: MarkdownConverter.convert("```dot\ndigraph { \(clusters) \(chain) }\n```\n"), format: .markdown,
+            theme: PrintTheme(id: "test", name: "Test", css: ""))
+        let result = try await WebPaginator().paginateWithResult(
+            .html(html, baseURL: nil), pageSize: Self.pageSize, margins: .uniform(millimeters: 15),
+            allowsJavaScript: false, preparationScript: Self.orphanedClusterTitles, rendersMermaid: true,
+            rendersDiagrams: true)
+        struct Found: Decodable { let strips: Int, orphaned: Int }
+        let found = try JSONDecoder().decode(Found.self, from: Data(try #require(result.preparationResult).utf8))
+        #expect(found.strips > 1, "\(found)")
+        #expect(found.orphaned == 0, "\(found)")
+    }
+
     @Test("見出しと短い導入文のすぐ後の図は、それらと同じページに収まる大きさまで縮める", .timeLimit(.minutes(1)))
     func diagramAfterHeadingSharesItsPage() async throws {
         let lines = (0..<120).map { "line \($0)" }.joined(separator: "\\n")

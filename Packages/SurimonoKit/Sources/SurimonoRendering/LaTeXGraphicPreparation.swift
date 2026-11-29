@@ -261,6 +261,12 @@ enum LaTeXGraphicPreparation {
         for (const box of boxes.reverse()) {
           const ink = box.firstElementChild;
           if (!ink) continue;
+          // A picture Surimono could not draw stands as a label of a line of text. Scaled to the size asked for the
+          // picture, it took the room of a figure and printed nothing in it: its label keeps the size of its text.
+          if (ink.querySelector('.latex-unsupported[data-latex-picture]') && !ink.querySelector('img,svg,canvas')) {
+            Object.assign(box.style, {width:'auto', height:'auto'});
+            continue;
+          }
           let w, h;
           const crop = box.dataset.latexCrop;
           if (crop) {

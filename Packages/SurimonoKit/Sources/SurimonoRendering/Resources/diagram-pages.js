@@ -171,6 +171,19 @@ function stripPlan(svg, box, limit) {
     ...Array.from(svg.querySelectorAll('rect,ellipse,polygon,circle'), span)
       .filter(found => found && found[1] - found[0] < limit / 3),
   ];
+  // A cluster's title belongs with the first node under it: a cut between them leaves the title alone at the foot
+  // of a strip. Graphviz draws the nodes outside the cluster's group, so they are found inside its frame.
+  const nodeBoxes = Array.from(svg.querySelectorAll('g.node'), node => node.getBoundingClientRect());
+  for (const cluster of svg.querySelectorAll('g.cluster')) {
+    const title = cluster.querySelector('text')?.getBoundingClientRect();
+    const edge = cluster.querySelector('polygon,path,rect')?.getBoundingClientRect();
+    if (!title || !edge || !(title.height > 0)) continue;
+    const first = nodeBoxes.filter(node => node.left >= edge.left && node.right <= edge.right &&
+      node.top >= title.bottom && node.bottom <= edge.bottom).sort((a, b) => a.top - b.top)[0];
+    if (!first) continue;
+    const together = [box.y + (title.top - frame.top) * unit, box.y + (first.bottom - frame.top) * unit];
+    if (together[1] - together[0] < limit / 3) shapes.push(together);
+  }
   // Merged once into sorted, disjoint intervals; a cut is any place outside them.
   const blocked = [];
   for (const [top, bottom] of [...labels, ...shapes].sort((a, b) => a[0] - b[0])) {
