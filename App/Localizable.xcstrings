@@ -66687,19 +66687,19 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "페이지 배치"
+            "value": "페이지 배치도"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "页面排列"
+            "value": "页面排列图"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "頁面排列"
+            "value": "頁面排列圖"
           }
         }
       }
@@ -81729,7 +81729,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gilt, wenn der Seitenwechsel „Scrollen“ ist."
+            "value": "Gilt, wenn „Seitenwechsel“ auf „Scrollen“ steht."
           }
         },
         "en": {
@@ -81741,13 +81741,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se usa cuando el cambio de página es Desplazar."
+            "value": "Se usa cuando el cambio de página es «Desplazar»."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "S’applique lorsque la transition des pages est Défilement."
+            "value": "S’applique lorsque la transition des pages est sur « Défilement »."
           }
         },
         "ja": {
@@ -81900,13 +81900,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reducir las imágenes altas a una página"
+            "value": "Ajustar las imágenes altas a una página"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Réduire les images hautes à une page"
+            "value": "Ajuster les images hautes à une page"
           }
         },
         "ja": {
@@ -81918,7 +81918,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "세로로 긴 이미지를 한 페이지로 줄이기"
+            "value": "세로로 긴 이미지를 한 페이지에 맞게 줄이기"
           }
         },
         "zh-Hans": {
@@ -81941,37 +81941,37 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine ungeteilte Tabelle kann auf der Seite davor eine Lücke lassen. Ein hohes Bild, das nicht verkleinert wird, läuft in Textbreite über mehrere Seiten."
+            "value": "Ungeteilte Tabellen können auf der Seite davor Leerraum lassen. Nicht verkleinerte hohe Bilder laufen in Textbreite über mehrere Seiten."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A table kept whole can leave the page before it partly blank. A tall image not fitted runs on over pages at the text’s width."
+            "value": "Keeping a table whole can leave blank space on the previous page. Tall images span pages at text width unless fit to one page."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una tabla sin dividir puede dejar un hueco en la página anterior. Una imagen alta sin reducir continúa en varias páginas al ancho del texto."
+            "value": "Una tabla sin dividir puede dejar un hueco en la página anterior. Una imagen alta sin ajustar se divide en varias páginas al ancho del texto."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un tableau non coupé peut laisser un blanc sur la page précédente. Une image haute non réduite se poursuit sur plusieurs pages à la largeur du texte."
+            "value": "Un tableau non coupé peut laisser un blanc sur la page précédente. Une image haute non ajustée s’étend sur plusieurs pages à la largeur du texte."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "表を分けないと、表の前のページに空白が残ることがあります。縦に長い画像を縮めないときは、本文の幅で何ページかに分けて刷ります。"
+            "value": "表を分けないと、前のページに空白が残ることがあります。縦に長い画像を縮めないときは、本文の幅で何ページかに分けて刷ります。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "표를 나누지 않으면 앞 페이지에 빈 곳이 남을 수 있습니다. 세로로 긴 이미지를 줄이지 않으면 본문 너비로 여러 페이지에 나누어 인쇄합니다."
+            "value": "표를 나누지 않으면 앞 페이지에 빈 공간이 남을 수 있습니다. 줄이지 않은 긴 이미지는 본문 너비로 여러 페이지에 나누어 인쇄합니다."
           }
         },
         "zh-Hans": {
