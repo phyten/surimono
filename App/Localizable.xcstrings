@@ -49975,54 +49975,54 @@
         }
       }
     },
-    "The title, authors and text are read from the document (%@) and shown in a generic layout." : {
+    "The title, authors and text are read and shown in a generic layout, not as the document specifies (%@)." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The title, authors and text are read from the document (%@) and shown in a generic layout."
+            "value" : "The title, authors and text are read and shown in a generic layout, not as the document specifies (%@)."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原稿（%@）から表題・著者・本文を読み取り、汎用の体裁で表示しています。"
+            "value" : "原稿の指定（%@）の体裁は再現せず、表題・著者・本文を読み取って汎用の体裁で表示しています。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从原稿（%@）读取标题、作者和正文，并以通用版式显示。"
+            "value" : "不还原原稿的指定（%@），读取标题、作者和正文，以通用版式显示。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從原稿（%@）讀取標題、作者與內文，並以通用版面顯示。"
+            "value" : "不還原原稿的指定（%@），讀取標題、作者與內文，以通用版面顯示。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "원고(%@)에서 제목·저자·본문을 읽어 일반 레이아웃으로 표시합니다."
+            "value" : "원고의 지정 사항(%@)은 재현하지 않고, 제목·저자·본문을 읽어 범용 레이아웃으로 표시합니다."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le titre, les auteurs et le texte sont lus dans le document (%@) et affichés dans une mise en page générique."
+            "value" : "Affichage dans une mise en page générique\u00a0: le titre, les auteurs et le texte sont lus, sans reproduire la déclaration du document (%@)."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Titel, Autoren und Text werden aus dem Dokument (%@) gelesen und in einem allgemeinen Layout angezeigt."
+            "value" : "Titel, Autoren und Text werden gelesen und in einem allgemeinen Layout angezeigt – nicht gemäß der Angabe im Dokument (%@)."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El título, los autores y el texto se leen del documento (%@) y se muestran con un diseño genérico."
+            "value" : "El título, los autores y el texto se leen y se muestran con un diseño genérico, no según lo indicado en el documento (%@)."
           }
         }
       }

@@ -33,9 +33,11 @@ struct LaTeXBadgeTests {
             LaTeXConverter.documentClassInfo(#"\documentclass{mnras}\begin{document}"#).recognition)
         let japanese = LaTeXBadgeText(recognition, language: "ja")
         #expect(japanese.label == "MNRAS")
-        #expect(japanese.explanation == "原稿（\\documentclass{mnras}）から表題・著者・本文を読み取り、汎用の体裁で表示しています。")
+        #expect(
+            japanese.explanation
+                == "原稿の指定（\\documentclass{mnras}）の体裁は再現せず、表題・著者・本文を読み取って汎用の体裁で表示しています。")
         let english = LaTeXBadgeText(recognition, language: "en")
-        #expect(english.explanation.hasSuffix("and shown in a generic layout."))
+        #expect(english.explanation.hasSuffix("not as the document specifies (\\documentclass{mnras})."))
     }
 
     @Test("スライドの札は指定テーマと該当する枚数だけを説明する")
