@@ -167,7 +167,7 @@ Sample documents in `Samples/` cover reStructuredText (`sample.rst`), Djot (`sam
 
 ## Contributing
 
-Contributors can compare rendered documents and UI against an approved local baseline with `make snapshots && make snapshots-report`. Open the reported HTML to review page images, text and layout shifts before approving selected cases. See [the snapshot workflow](AGENTS.md#スナップショット見た目の回帰).
+Contributors can compare rendered documents and UI against an approved local baseline with `make snapshots && make snapshots-report`. Open the reported HTML to review page images, text and layout shifts before approving selected cases. See [the snapshot workflow](docs/agent-guide/development.md#スナップショット見た目の回帰).
 
 Issues and pull requests are welcome, in English or Japanese. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
