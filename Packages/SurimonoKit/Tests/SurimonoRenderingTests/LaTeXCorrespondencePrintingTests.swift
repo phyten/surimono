@@ -99,6 +99,33 @@ struct LaTeXCorrespondencePrintingTests {
         #expect(sentenceMarks(in: document) == marks(1, sentences: 60))
     }
 
+    @Test("履歴書の節見出しは、見出しと同じ題の項目と同じページに置き、ページの末尾に残さない", .timeLimit(.minutes(2)))
+    func sectionStaysWithEntry() async throws {
+        var apart: [Int] = []
+        var footPages: Set<Int> = []
+        // Each count of short rows moves the section by one line, so some count puts it at the foot of the page.
+        for count in 28...40 {
+            let filler = (0..<count).map { "\\cvitem{Row \($0)}{One short filler line.}\n" }.joined()
+            let tex = #"""
+                \documentclass[11pt,a4paper]{moderncv}
+                \moderncvstyle{classic}\name{Model}{Workshop}
+                \begin{document}
+                """# + filler + #"""
+                    \section{Stage Hd}
+                    \cventry{2014}{Stage Hd}{Bench group}{Fictional workshop}{}{Bd \#(paragraph(1, sentences: 3))}
+                    \end{document}
+                    """#
+            let document = try await printed(tex)
+            let heading = document.findString("Stage Hd", withOptions: []).first?.pages.first.map(document.index(for:))
+            let entry = document.findString("Bd Ka1", withOptions: []).first?.pages.first.map(document.index(for:))
+            if let heading { footPages.insert(heading) }
+            if heading == nil || heading != entry { apart.append(count) }
+        }
+        // The rows reach the next page, so the section was at the foot of the first page for some count.
+        #expect(footPages.count > 1)
+        #expect(apart == [])
+    }
+
     /// A long synthetic paragraph opened by `Ka<n>` and closed by `Zu<n>` so its lines can be found again.
     /// Each sentence starts with a mark such as `Q0103` so lost or repeated text shows up.
     private func paragraph(_ index: Int, sentences count: Int? = nil) -> String {

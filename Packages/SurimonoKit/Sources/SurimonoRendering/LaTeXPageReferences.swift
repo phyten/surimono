@@ -374,7 +374,15 @@ enum LaTeXPageReferences {
               return [row.height, cell.width, cell.height].join(',');
             };
             const before = updates.map(({field}) => metric(field));
-            for (const {field, label} of updates) field.textContent = label;
+            for (const {field, label} of updates) {
+              field.textContent = label;
+              // In vertical text a contents number is set as the text's own numbers are: one digit upright, two
+              // across the line (tategaki.css). The fragment's numbers were marked before these were known.
+              if (field.classList.contains('latex-page-label') && field.closest('.surimono-vertical')) {
+                if (/^[0-9]{1,2}$/.test(label)) field.dataset.latexDigits = String(label.length);
+                else delete field.dataset.latexDigits;
+              }
+            }
             // Inline references can wrap differently on paper. TOC columns reserve space for two digits.
             return !changedBackRefs && !scores.length && updates.every(({field}, i) => field.classList.contains('latex-page-label') &&
               metric(field) === before[i]) ? 'stable' : 'remeasure';

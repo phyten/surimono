@@ -36,7 +36,10 @@ enum LaTeXFileLookup {
         switch kind {
         case .input: return texSuffixes.contains(suffix) ? [name] : [name + ".tex", name]
         case .include: return suffix == "tex" ? [name] : [name + ".tex"]
-        case .bibliography: return suffix == "bib" ? [name] : [name + ".bib", name]
+        // BibTeX adds `.bib` to `refs.bbl` as well; a `.bbl` is never a database, but the list the job wrote.
+        case .bibliography:
+            if suffix == "bib" { return [name] }
+            return suffix == "bbl" ? [name + ".bib"] : [name + ".bib", name]
         case .listing: return [name]
         case .graphic:
             if graphicSuffixes.contains(suffix) { return [name] }

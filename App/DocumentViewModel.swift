@@ -2837,10 +2837,12 @@ final class DocumentViewModel {
             guard !Task.isCancelled, let read else { return }
             self?.readStructure = (source, proof, org, read.headings, read.statistics, read.contents, read.title)
             self?.documentStatistics = read.statistics
-            // Vertical pages carry their headings' measured pages; their text does not read in order.
+            // Vertical pages carry their headings' measured pages; their text does not read in order. Columns carry
+            // them too, but a heading without an id (a title) is still found in the text.
             let measured = prepared.facts.flatMap { $0.headingPages.isEmpty ? nil : $0 }
+            let readsText = measured.map(\.searchesUnmeasuredHeadings) ?? true
             var texts: [String] = []
-            for index in 0..<(read.headings.isEmpty || measured != nil ? 0 : document.pageCount) {
+            for index in 0..<(read.headings.isEmpty || !readsText ? 0 : document.pageCount) {
                 texts.append(document.page(at: index)?.string ?? "")
                 await Task.yield()
                 guard !Task.isCancelled else { return }

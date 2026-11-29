@@ -29,6 +29,14 @@ package struct LaTeXClassProfile: Equatable, Sendable {
         case right, left
     }
 
+    struct BookMatter: Equatable, Sendable {
+        /// Where \backmatter starts: \cleardoublepage under openright in two-sided print, \clearpage otherwise.
+        var backOpening: OpeningSide
+        /// Whether \frontmatter and \backmatter stop numbering chapters (book.cls's \@mainmatterfalse). amsbook's
+        /// matter commands leave its chapter counter alone.
+        var unnumbersChapters: Bool
+    }
+
     struct ContentsMeasure: Equatable, Sendable {
         var dotSeparationMu: Double? = 4.5
         var pageNumberWidth = "1.55em"
@@ -55,6 +63,9 @@ package struct LaTeXClassProfile: Equatable, Sendable {
         var offersCompositionChoice = false
         var hasChapters = false
         var bookOpening: OpeningSide?
+        // \frontmatter, \mainmatter and \backmatter of a class whose chapters are not opened on a chosen side
+        // here (book, memoir, amsbook, ctexbook): they clear to a new page and renumber it.
+        var bookMatter: BookMatter?
         var backMatterOpensRight = false
         var readsMatterOptions = false
         var contentsMeasure = ContentsMeasure()
@@ -131,6 +142,8 @@ package struct LaTeXClassProfile: Equatable, Sendable {
         // IEEE options may disable the journal style alone; kept apart until each consumer is checked against real LaTeX.
         var defaultKeywordLabel = "Keywords:"
         var usesAffiliationLabels = false
+        /// AASTeX sets the title, authors and affiliations when the abstract begins, without `\maketitle`.
+        var printsAtAbstract = false
         /// LIPIcs takes each author as five groups: name, affiliation, email, ORCID and funding.
         var fiveFieldAuthors = false
         var readsShortInstitute = false

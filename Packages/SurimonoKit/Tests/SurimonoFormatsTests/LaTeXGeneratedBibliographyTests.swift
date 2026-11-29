@@ -60,6 +60,40 @@ struct LaTeXGeneratedBibliographyTests {
         #expect(!result.html.contains("Quiet things."))
     }
 
+    @Test("\\bibliography に拡張子 .bbl を付けて書いても、主ファイルと同じ名前の .bbl で引用を解く")
+    func bblNamedWithExtension() {
+        let source = manuscript.replacingOccurrences(of: #"\bibliography{refs}"#, with: #"\bibliography{main.bbl}"#)
+        let result = read(source, files: ["main.bbl": Self.bbl])
+        #expect(result.issues.isEmpty)
+        #expect(!result.html.contains("latex-missing"))
+        #expect(result.html.contains("Quiet things."))
+    }
+
+    @Test("harvard 形式の \\harvarditem を、natbib と同じく著者と年の項目として読む")
+    func harvardItems() {
+        let list = #"""
+            \begin{thebibliography}{xx}
+            \harvarditem{Writer \harvardand\ Teller}{2020}{writer}
+            Writer, A. \harvardand\ Teller, C. \harvardyearleft 2020\harvardyearright, Quiet things.
+            \harvarditem[Reader et~al.]{Reader, Teller \harvardand\ Writer}{2021}{reader}
+            Reader, B. \harvardyearleft 2021\harvardyearright, Loud things.
+            \end{thebibliography}
+            """#
+        // A journal's own `.bst`, whose name says nothing about how it cites.
+        let source = manuscript.replacingOccurrences(of: "{plainnat}", with: "{journal_own}")
+        let result = read(source, files: ["main.bbl": list])
+        #expect(result.issues.isEmpty)
+        #expect(result.unknown.isEmpty)
+        #expect(!result.html.contains("latex-missing"))
+        #expect(!result.html.contains("harvard"))
+        #expect(result.html.contains("Writer and Teller"))
+        #expect(result.html.contains("Reader et"))
+        #expect(result.html.contains("(2020)"))
+        #expect(result.html.contains("Loud things."))
+        // Every entry carries an author-year label, so natbib cites by name and year, not by number.
+        #expect(result.html.contains("latex-author-year"))
+    }
+
     @Test("biblatex が書いた .bbl は文献表として読まない")
     func ignoresBiblatexData() {
         let data =
@@ -86,5 +120,15 @@ struct LaTeXGeneratedBibliographyTests {
         #expect(result.html.contains("2020"))
         #expect(result.html.contains("doi:"))
         #expect(!result.html.contains("citeauthoryear"))
+    }
+}
+
+extension LaTeXGeneratedBibliographyTests {
+    @Test("同じ著者の繰り返しを示す \\bysame を罫として出し、未知の命令にしない")
+    func bysame() {
+        let result = LaTeXConverter.convertWithReport(
+            #"\begin{thebibliography}{1}\bibitem{a}A.~Writer, One.\bibitem{b}\bysame, Two.\end{thebibliography}"#)
+        #expect(result.1.diagnostics.isEmpty)
+        #expect(result.0.body.contains("\u{2014}\u{2014}\u{2014}, Two."))
     }
 }

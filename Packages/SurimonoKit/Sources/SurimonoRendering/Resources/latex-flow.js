@@ -303,7 +303,8 @@ for (const seg of segments) {
 const noticeText = original.querySelector('template[data-latex-first-notice]')?.dataset.latexFirstNotice;
 let columnNoticeBox;
 const firstColumns = segments.find(s => s.columns === 2 && s.items.length);
-if (columnNotice && (firstColumns || publicationGrid)) {
+// A paper set in one column throughout (ICML's \onecolumn) keeps the notice at the foot of its first page.
+if (columnNotice) {
     columnNoticeBox = strip(firstColumns ? (width - firstColumns.gap) / 2 : width);
     const notice = document.createElement('div');
     notice.className = 'latex-first-notice latex-column-notice';
@@ -824,6 +825,12 @@ if (body.hasAttribute('data-latex-style')) {
 // including when a separate strip is needed to capture overhanging formula ink.
 for (const block of body.querySelectorAll('.math-block')) {
     if ((block.previousElementSibling || previous.get(block))?.matches('p')) block.dataset.flowAfterText = '';
+}
+// exam's answer space is \penalty0\vspace*{…}: TeX may break before it, but a break between list items costs
+// -\@lowpenalty, so after parts TeX ends the page before the last part and the space never stands alone at the
+// top of a page (where a following \newpage would leave that page empty).
+for (const space of body.querySelectorAll('.latex-exam-space.latex-exam-blank')) {
+    if (space.previousElementSibling?.matches('ol.latex-exam-list')) space.dataset.flowAfterText = '';
 }
 if (fineGrid) measureJapaneseDisplays();
 
@@ -1550,6 +1557,6 @@ return JSON.stringify({mathProof:globalThis.surimonoMathProofs?.length ? true : 
     // These grids choose the left column break before the right column's length is known.
     comparesColumnBreakBadness:publicationGrid || undefined,
     reviewBanner:body.dataset.latexReviewBanner, reviewCorner:body.dataset.latexReviewCorner,
-    columnNotice:columnNoticeSlice, singleColumnNotice:publicationGrid && !firstColumns || undefined,
+    columnNotice:columnNoticeSlice, singleColumnNotice:!firstColumns || undefined,
     columnNoticeLast:columnNotice?.dataset.latexColumnNotice === 'last',
     firstNotice:noticeBox ? whole(noticeBox) : undefined, firstPageExtension:noticeBox ? 2 * baseline : undefined});

@@ -28,7 +28,15 @@ extension LaTeXReader {
             let name = argument() ?? ""
             front.correspondingAuthors.append((name, argument() ?? ""))
         case "icmlkeywords": _ = argument()
-        case "printAffiliationsAndNotice": printAffiliationNotice(argument() ?? "")
+        case "printAffiliationsAndNotice":
+            // ICML's \icmltitle and author list print where they stand; a manuscript that does not wrap them in
+            // `\twocolumn[...]` has its title block here, before the notice that closes it.
+            if !document.readingConferenceTitle, !front.printed, front.title != nil,
+                document.classInfo.resolvedStyle?.usesAffiliationList == true
+            {
+                makeTitle()
+            }
+            printAffiliationNotice(argument() ?? "")
         case "vskip" where document.readingConferenceTitle:
             skipSpaces()
             let start = index

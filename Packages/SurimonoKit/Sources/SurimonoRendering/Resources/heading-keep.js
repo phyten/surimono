@@ -53,7 +53,8 @@ function afterSubtree(element) {
 }
 const forcedBreaks = new Set(['page', 'left', 'right', 'recto', 'verso']);
 const graphic = 'img,svg,canvas,video,picture,iframe,object,embed';
-const keepItems = 'h1,h2,h3,h4,h5,h6,dt';
+// A listing's file name or caption opens its code as a heading opens its text.
+const keepItems = 'h1,h2,h3,h4,h5,h6,dt,.code-filename';
 const leadIns = 'p.org-planning,pre.org-drawer';
 function holdsText(element) {
     for (const child of element.childNodes) {
@@ -76,6 +77,17 @@ function eligible(heading) {
     }
     return true;
 }
+const diagrams = '.mermaid-block,.graphviz-block,.plantuml-block';
+// A short paragraph whose next block is a picture without text of its own.
+function introducesGraphic(paragraph) {
+    if (!paragraph.matches('p')) return false;
+    const text = span(paragraph, 161);
+    if (!text || text[1] - text[0] > 160) return false;
+    let next = afterSubtree(paragraph);
+    while (next && getComputedStyle(next).display === 'none') next = afterSubtree(next);
+    if (!next || next.getBoundingClientRect().height <= 0) return false;
+    return (next.matches(diagrams) || next.matches(graphic) || !!next.querySelector(graphic)) && !span(next, 1);
+}
 // What after the group has to share its page: [kind, start, end, lines].
 function follow(cursor, group, items) {
     while (cursor) {
@@ -93,6 +105,13 @@ function follow(cursor, group, items) {
             continue;
         }
         if (cursor.matches(leadIns) && span(cursor, 1)) {
+            group.push(cursor);
+            cursor = afterSubtree(cursor);
+            continue;
+        }
+        // A sentence or two that only introduces the picture after it ("Figure 2", one line, then the diagram)
+        // travels with the heading to the picture's page instead of standing as the heading's text.
+        if (items.has(group[group.length - 1]) && introducesGraphic(cursor)) {
             group.push(cursor);
             cursor = afterSubtree(cursor);
             continue;
@@ -117,7 +136,15 @@ function follow(cursor, group, items) {
         }
         if (cursor.matches('pre,figure,blockquote,.math-block,.mermaid-block,.graphviz-block,.plantuml-block') ||
             style.breakInside.startsWith('avoid') || /^(table|flex|grid|inline-)/.test(style.display)) {
-            return ['block', text[0], text[0] + 1];
+            // A block that moves whole is on one page, so any of its first characters tells which: its very first
+            // may be printed out of order (a floated label is painted before the text around it) or repeat the
+            // heading above it, and then cannot be placed.
+            // pre, blockquote and figures carry break-inside: avoid in the shared CSS but still split when long.
+            const whole = !cursor.matches('pre,figure,blockquote,.math-block,' + diagrams) &&
+                (style.breakInside.startsWith('avoid') || /^(flex|grid|inline-)/.test(style.display));
+            // A block that can split names only its start, long enough (32) to tell it from other copies of its
+            // first character.
+            return ['block', text[0], Math.min(text[1], text[0] + (whole ? 256 : 32))];
         }
         if (holdsText(cursor) || cursor.matches('p,li,dd')) {
             const lines = Math.min(5, Math.max(2, parseInt(style.orphans, 10) || 2));

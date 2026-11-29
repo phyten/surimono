@@ -30,10 +30,19 @@ public enum ReadingPDFExporter {
         }
         if let facts, !facts.headingPages.isEmpty {
             // Vertical pages do not read back in order; their headings carry the pages they were laid out on.
-            return (
-                facts.outlineEntries(inPageTexts: [], contentsEntries: facts.visibleContentsEntries), facts.title,
-                facts.headings
-            )
+            // Columns carry them too, but a heading without an id (a title) is still found in the text.
+            var texts: [String] = []
+            if facts.searchesUnmeasuredHeadings {
+                for index in 0..<document.pageCount {
+                    texts.append(document.page(at: index)?.string ?? "")
+                    await Task.yield()
+                    if Task.isCancelled { return ([], nil, []) }
+                }
+            }
+            let entries = await Task.detached(priority: .utility) { [texts] in
+                facts.outlineEntries(inPageTexts: texts, contentsEntries: facts.visibleContentsEntries)
+            }.value
+            return (entries, facts.title, facts.headings)
         }
         let structure = await Task.detached(priority: .utility) {
             if let facts { return (facts.headings, facts.visibleContentsEntries, facts.title) }

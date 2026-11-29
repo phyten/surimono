@@ -76,6 +76,54 @@ struct VerticalLaTeXPagesTests {
         #expect(jlreq.viewFurniture[0]?.lines.top == ["", "1", ""])
     }
 
+    @Test("縦組みの目次のページ番号は、2 桁を縦中横で刷り、横に倒さない", .timeLimit(.minutes(1)))
+    func contentsNumbersAcrossTheLine() async throws {
+        let prepared = try await prepare(
+            #"""
+            \documentclass{tarticle}
+            \begin{document}
+            \tableofcontents
+            \newpage
+            \setcounter{page}{47}
+            \section{春}本文。
+            \end{document}
+            """#)
+        let pdf = prepared.logicalDocument
+        let contents = try #require(pdf.page(at: 0))
+        let four = try #require(pdf.findString("4", withOptions: []).first { $0.pages.first == contents })
+        let seven = try #require(pdf.findString("7", withOptions: []).first { $0.pages.first == contents })
+        let (a, b) = (four.bounds(for: contents), seven.bounds(for: contents))
+        // Across the line the digits sit side by side; turned sideways one would follow the other down the line.
+        #expect(b.midX - a.midX > a.width * 0.5)
+        #expect(abs(b.midY - a.midY) < a.height * 0.2)
+    }
+
+    @Test("縦組みの本の独立した扉は、表題の一式を紙面の左右の中ほどに置き、各行を行の中央にそろえる", .timeLimit(.minutes(1)))
+    func titlePageCentred() async throws {
+        let prepared = try await prepare(
+            #"""
+            \documentclass{tbook}
+            \title{海辺の記録を読み継ぐための文書設計}\author{潮崎}\date{二〇二六年}
+            \begin{document}
+            \maketitle
+            \chapter{春}本文。
+            \end{document}
+            """#)
+        let pdf = prepared.logicalDocument
+        let page = try #require(pdf.page(at: 0))
+        let box = page.bounds(for: .mediaBox)
+        func bounds(_ text: String) throws -> CGRect {
+            try #require(pdf.findString(text, withOptions: []).first { $0.pages.first == page }).bounds(for: page)
+        }
+        let t = try bounds("海").union(try bounds("計"))
+        let a = try bounds("潮").union(try bounds("崎"))
+        // pTeX's titlepage: \vfil\vskip 60pt … \vfil across the columns, the center environment along each line.
+        let middle = (t.maxX + a.minX) / 2
+        #expect(abs(middle - box.midX) < box.width * 0.15, "title block at \(t), \(a)")
+        #expect(abs(t.midY - box.midY) < box.height * 0.1)
+        #expect(abs(a.midY - box.midY) < box.height * 0.1)
+    }
+
     @Test("縦組みの本は表題と目次を別のページに置き、目次にページ番号を入れ、見出しのページを組版から知る", .timeLimit(.minutes(1)))
     func titleAndContents() async throws {
         let prepared = try await prepare(
