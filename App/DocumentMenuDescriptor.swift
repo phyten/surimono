@@ -6,7 +6,7 @@ enum DocumentMenuAction: Hashable {
     case operation(ShortcutOperationID)
     case history(ContentHash)
     case recentBinder(RecentBinder.ID)
-    case clearClipboard, clearBinders, openSample, checkWriting
+    case clearClipboard, clearBinders, openSample, checkWriting, allowFolderAccess
     case composition(LaTeXComposition)
     case typeface(Typeface)
     case setting(UUID)
@@ -25,6 +25,7 @@ enum DocumentMenuAction: Hashable {
         case .clearClipboard: preferences.clearClosedClipboardDocuments()
         case .clearBinders: preferences.clearRecentBinders()
         case .checkWriting: model()?.openProse()
+        case .allowFolderAccess: model()?.allowFolderAccessFromMenu()
         case .openSample: OpenRouter.shared.openSampleDocument()
         case .composition(let value): model()?.selectComposition(value)
         case .typeface(let value):
@@ -260,10 +261,13 @@ struct DocumentMenuDescriptor: Identifiable {
             ]
             rows.append(menu(state.visibility.hasBinder ? "Binder" : "Images", list))
         }
-        return rows + [
+        rows += [
             divider("reset"), command("Reset Document Settings", .documentResetSettings),
             command("Reload", .documentReload),
         ]
+        // Only while choosing a folder could let the window read what it could not; no shortcut is offered for it.
+        if state.visibility.needsFolderAccess { rows.append(button("Allow Folder Access…", .allowFolderAccess)) }
+        return rows
     }
 
     static func settingRows(builtIns: [MenuSnapshot.SettingEntry], saved: [MenuSnapshot.SettingEntry]) -> [Self] {

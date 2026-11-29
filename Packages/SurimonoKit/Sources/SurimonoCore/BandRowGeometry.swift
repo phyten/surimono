@@ -10,16 +10,20 @@ public struct BandMeasurementsValue: Equatable, Sendable {
     public var chapterTitle: CGFloat?
     /// What the chapter part adds around its title.
     public var chapterChrome: CGFloat
+    /// A notice the top band shows right before "…" while the window needs something of the reader (the folder
+    /// to allow), its gap included: not a part the reader places, but room the band keeps. Nil without one.
+    public var status: BandLayout.Widths?
 
     public init(
         items: [BandLayout.Item: BandLayout.Widths], name: CGFloat, scrubber: CGFloat? = nil,
-        chapterTitle: CGFloat? = nil, chapterChrome: CGFloat = 0
+        chapterTitle: CGFloat? = nil, chapterChrome: CGFloat = 0, status: BandLayout.Widths? = nil
     ) {
         self.items = items
         self.name = name
         self.scrubber = scrubber
         self.chapterTitle = chapterTitle
         self.chapterChrome = chapterChrome
+        self.status = status
     }
 }
 
@@ -78,6 +82,8 @@ public struct BandRowPlan: Equatable, Sendable {
     /// The frame of the chapter title on a bottom band, where it shares the room with the slider. Nil elsewhere: there
     /// the chapter part keeps the room its widest title needs.
     public var chapterTitleWidth: CGFloat? = nil
+    /// The form of the top band's notice (`BandMeasurementsValue.status`), nil without one.
+    public var statusForm: BandLayout.Form? = nil
 
     public var showsName: Bool { nameWidth >= BandLayout.nameHidingWidth }
 }

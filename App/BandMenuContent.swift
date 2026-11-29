@@ -9,7 +9,7 @@ struct BandMenuContent {
         case readingSettings, readingDirection, scrollDirection, cover, selectText
         case textFormat, composition, style, paperOrientation, paperSeries, margins, ignoreSlides
         case floatOnTop, showOnAllSpaces, alwaysShowToolbar, viewOptions
-        case printSettings, beforePrinting, print, saveAsFile
+        case printSettings, allowFolderAccess, beforePrinting, print, saveAsFile
         case keysAndGestures
     }
 
@@ -23,7 +23,7 @@ struct BandMenuContent {
             case .reading: [.readingSettings, .readingDirection, .scrollDirection, .cover, .selectText]
             case .paper: [.textFormat, .style, .composition, .paperOrientation, .paperSeries, .margins, .ignoreSlides]
             case .window: [.floatOnTop, .showOnAllSpaces, .alwaysShowToolbar, .viewOptions]
-            case .output: [.printSettings, .beforePrinting, .print, .saveAsFile]
+            case .output: [.printSettings, .allowFolderAccess, .beforePrinting, .print, .saveAsFile]
             case .help: [.keysAndGestures]
             }
         }
@@ -134,6 +134,7 @@ struct BandMenuContent {
         case .margins: return parts.contains(.margins)
         case .ignoreSlides: return parts.contains(.ignoreSlides)
         case .beforePrinting: return model.readingPreview == nil && model.printIssueCount > 0
+        case .allowFolderAccess: return model.needsFolderAccess
         case .saveAsFile: return parts.contains(.saveAsFile)
         case .floatOnTop, .showOnAllSpaces, .alwaysShowToolbar, .viewOptions, .printSettings, .print, .keysAndGestures:
             return true
@@ -223,6 +224,7 @@ struct BandMenuContent {
             checked = model.isBandAlwaysVisible
         case .viewOptions: title = String(localized: "View Options…")
         case .printSettings: title = String(localized: "Print Settings…")
+        case .allowFolderAccess: title = String(localized: "Allow Folder Access…")
         case .beforePrinting: title = String(localized: "Before Printing (\(model.printIssueCount))…")
         case .print:
             title =
@@ -251,7 +253,7 @@ struct BandMenuContent {
             .zoom,
             .readingDirection, .scrollDirection, .textFormat, .composition, .style, .paperOrientation, .paperSeries,
             .margins,
-            .viewOptions, .printSettings, .beforePrinting, .print, .saveAsFile, .keysAndGestures:
+            .viewOptions, .printSettings, .allowFolderAccess, .beforePrinting, .print, .saveAsFile, .keysAndGestures:
             return
         case .readingSettings: model.isReadingPanelOpen = checked
         case .thumbnails: model.setSideListOpen(checked)
@@ -284,6 +286,7 @@ struct BandMenuContent {
         case .alwaysShowToolbar: model.isBandAlwaysVisible.toggle()
         case .viewOptions: model.isViewOptionsPresented = true
         case .printSettings: model.presentPrintSettings()
+        case .allowFolderAccess: model.allowFolderAccessFromMenu()
         case .beforePrinting: model.reviewPrintIssues()
         case .print:
             // The index belongs to the viewing screen. A stale item must never submit from the print screen.

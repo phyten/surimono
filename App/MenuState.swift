@@ -33,6 +33,7 @@ struct MenuSnapshot: Equatable {
         let canOpenBinder: Bool
         let hasBinder: Bool
         let hasImages: Bool
+        let needsFolderAccess: Bool
 
         init(model: DocumentViewModel?, preferences: AppPreferences?) {
             hasHistory = preferences?.closedClipboardDocuments.entries.isEmpty == false
@@ -41,6 +42,7 @@ struct MenuSnapshot: Equatable {
             canOpenBinder = model?.includePlan != nil
             hasBinder = model?.binder != nil
             hasImages = model?.imageBundle != nil
+            needsFolderAccess = model?.needsFolderAccess == true
         }
 
         func contains(_ operation: ShortcutOperationID) -> Bool {

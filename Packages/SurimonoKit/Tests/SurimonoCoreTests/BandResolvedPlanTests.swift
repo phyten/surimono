@@ -373,4 +373,38 @@ struct BandResolvedPlanTests {
         #expect(
             layout.bottomLeft.compactMap(\.item) == [.presentation, .style, .layout, .zoom, .thumbnails])
     }
+
+    @Test("上の帯の知らせは、ほかの部品とファイル名が譲ってから名前を外し、そのあとで印刷が絵だけになる")
+    func statusFoldsAfterPartsAndName() throws {
+        let layout = BandArrangement.standard(for: .top)
+        let widths: [BandLayout.Item: BandLayout.Widths] = [
+            .style: .init(full: 90, compact: 22), .layout: .init(full: 56), .print: .init(full: 80, compact: 40),
+        ]
+        func plan(at width: CGFloat, names: BandLayout.Names = .shown, status: Bool = true) -> BandRowPlan {
+            BandLayout.resolve(
+                arrangement: layout, mode: .top, availableItems: Set(widths.keys),
+                measurements: .init(
+                    items: widths, name: 200, status: status ? .init(full: 120, compact: 30) : nil),
+                metrics: .init(topFixed: 100, bottomFixed: 0, separator: 0, titleGap: 0, toolGap: 0, outerGap: 0),
+                availableWidth: width, names: names
+            ).top
+        }
+        // 100 fixed + 120 notice + 90 style + 56 layout + 80 print + 200 name.
+        let wide = plan(at: 646)
+        #expect(wide.statusForm == .full && wide.forms[.style] == .full && wide.nameWidth == 200)
+        // The other parts give way first.
+        let parts = plan(at: 500)
+        #expect(parts.statusForm == .full && parts.forms[.print] == .full && parts.forms[.style] == .compact)
+        // Then the file name, down to 80 points.
+        let named = plan(at: 380)
+        #expect(named.statusForm == .full && named.forms[.print] == .full && named.nameWidth == 80)
+        // Then the notice drops its name; Print keeps its own.
+        let icon = plan(at: 300)
+        #expect(icon.statusForm == .compact && icon.forms[.print] == .full)
+        // Print becomes an icon last.
+        #expect(plan(at: 230).statusForm == .compact && plan(at: 230).forms[.print] == .compact)
+        #expect(plan(at: 646, names: .hidden).statusForm == .compact)
+        #expect(plan(at: 646, status: false).statusForm == nil)
+        #expect(plan(at: 300).requiredWidth <= 300)
+    }
 }

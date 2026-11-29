@@ -68,11 +68,16 @@ struct Toast: Equatable, Identifiable {
     }
 
     /// For text the document names outside its folder, as a bibliography in a parent folder.
-    static var outsideFolderAccess: Toast {
-        Toast(
-            systemImage: "folder",
-            title: String(localized: "Reading files outside the document’s folder needs permission"),
-            action: .allowFolderAccess)
+    static var outsideFolderAccess: Toast { outsideFolderAccess(naming: nil) }
+
+    /// Names the file when it is certainly the only one (`FolderAccessFiles.single`).
+    static func outsideFolderAccess(naming name: String?) -> Toast {
+        Toast(systemImage: "folder", title: outsideFolderAccessTitle(naming: name), action: .allowFolderAccess)
+    }
+
+    static func outsideFolderAccessTitle(naming name: String?) -> String {
+        guard let name else { return String(localized: "Reading files outside the document’s folder needs permission") }
+        return String(localized: "Loading “\(name)” needs permission to read its folder")
     }
 }
 
@@ -952,7 +957,10 @@ final class DocumentViewModel {
         find.onOpen = { [weak self] in self?.cancelReservedPrint() }
         paper.onReadingJump = windowAction { $0.recordReadingJump(to: $1) }
         paper.onToast = windowAction { $0.showToast($1) }
-        web.onFolderAccessRequired = windowAction { model, _ in model.requestFolderAccess() }
+        web.onFolderAccessRequired = windowAction { model, _ in
+            model.liveFolderAccessRefused = true
+            model.requestFolderAccess()
+        }
         #if DEBUG
             DebugSnapshot.configure(self)
         #endif
@@ -2151,6 +2159,7 @@ final class DocumentViewModel {
                 resolvePrintIssueNavigation()
                 retriedChangedImages = false
                 if currentPages == nil, prepared.requiredFolderAccess != nil { requestFolderAccess() }
+                followFolderAccessNotice()
                 showVerticalWritingNoteIfNeeded()
                 // A render that a later change made stale leaves the output to the render that follows it.
                 if pendingPrint != nil, settings == renderSettings { resumePendingPrint() }
@@ -4237,10 +4246,48 @@ final class DocumentViewModel {
     /// its own folder does, so the same toast, list entry and panel serve both.
     func requestFolderAccess() {
         guard fileURL != nil || binder != nil, !closedFolderAccessNotice, folderAccessNotice == nil else { return }
-        showToast(outsideFiles.isEmpty ? .folderAccess : .outsideFolderAccess)
+        showToast(outsideFiles.isEmpty ? .folderAccess : .outsideFolderAccess(naming: refusedFileName))
     }
 
     var fileNeedingFolderAccess: URL? { fileURL ?? binder?.fileRequiringAccess(result?.requiredFolderAccess) }
+
+    /// Whether the live page asked for a folder it could not read: the menu and the band offer the folder then too.
+    private var liveFolderAccessRefused = false
+
+    /// Whether choosing a folder could let this window read what it could not: the last layout as a whole (not the
+    /// pages a range prints) refused a file for want of a folder, or the live page did. A missing file asks for no
+    /// folder, and an image bundle (a ZIP too) has no document folder to choose.
+    var needsFolderAccess: Bool {
+        guard imageBundle == nil, fileNeedingFolderAccess != nil else { return false }
+        return result?.requiredFolderAccess != nil || liveFolderAccessRefused
+    }
+
+    /// The one file the window could not read, when that is certain, for the notice and the band's explanation.
+    var refusedFileName: String? {
+        guard !liveFolderAccessRefused, let issues = result?.issues else { return nil }
+        return FolderAccessFiles.single(in: issues, isBinder: binder != nil)
+    }
+
+    /// The menu bar's and the "…" menu's way to the folder panel: checked again when chosen, as the menu may have
+    /// been built for another state, window or sheet.
+    func allowFolderAccessFromMenu() {
+        guard needsFolderAccess, let window, window.isKeyWindow, window.attachedSheet == nil else { return }
+        allowFolderAccess()
+    }
+
+    /// The band shows the folder notice on the viewing screen only: the print screen lists it under "Check".
+    var showsFolderAccessOnBand: Bool { needsFolderAccess && mode == .view }
+
+    func allowFolderAccessFromBand() {
+        guard showsFolderAccessOnBand, window?.attachedSheet == nil else { return }
+        allowFolderAccess()
+    }
+
+    /// A notice on show follows the layout: it names the file once that is certain, and stops naming it when not.
+    private func followFolderAccessNotice() {
+        guard folderAccessNotice != nil, !outsideFiles.isEmpty else { return }
+        folderAccessNotice?.title = Toast.outsideFolderAccessTitle(naming: refusedFileName)
+    }
 
     /// The files, as the document names them, that the last layout could not read for lying outside its folder.
     private var outsideFiles: [String] { result?.issues.compactMap(\.outsideFile) ?? [] }
@@ -4283,6 +4330,7 @@ final class DocumentViewModel {
                 }
                 folderAccessNotice = nil
                 closedFolderAccessNotice = false
+                liveFolderAccessRefused = false
                 dismissToast()
                 if let binder {
                     lease.close()
