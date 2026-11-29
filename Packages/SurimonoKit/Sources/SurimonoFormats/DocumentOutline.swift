@@ -73,6 +73,9 @@ public enum DocumentOutline {
         // The spans still open in a section number, and whether the title after it needs a space.
         private var number: Int?
         private var spaceAfterNumber = false
+        // A superscript being read: its depth and its text, which goes into the title unless it turns out to be a
+        // note's mark written by hand, such as `<sup>※1</sup>` or `<sup>*</sup>`.
+        private var superscript: (depth: Int, text: String)?
 
         mutating func begin() {
             self = Self()
@@ -85,7 +88,12 @@ public enum DocumentOutline {
             func finished(_ text: String) -> String {
                 HTMLScanner.decodingEntities(text).trimmingCharacters(in: .whitespacesAndNewlines)
             }
-            let result = (finished(title), finished(printed))
+            if let open = superscript { closeSuperscript(open.text) }
+            // A title reads at a glance: the space left where a task's keyword or priority stood is one space.
+            // A no-break space is the writer's choice and stays.
+            let title = finished(title).split(whereSeparator: { $0.isWhitespace && $0 != "\u{A0}" })
+                .joined(separator: " ")
+            let result = (title, finished(printed))
             self = Self()
             return result
         }
@@ -100,8 +108,23 @@ public enum DocumentOutline {
         }
 
         private mutating func append(_ text: String) {
+            if extra == nil, let open = superscript {
+                superscript = (open.depth, open.text + text)
+                return
+            }
             printed += text
             if extra == nil { title += text }
+        }
+
+        /// Marks that stand for a note when a superscript begins with them.
+        private static let noteMarks: Set<Character> = ["※", "*", "＊", "†", "‡", "§", "¶"]
+
+        private mutating func closeSuperscript(_ text: String) {
+            superscript = nil
+            printed += text
+            let first = HTMLScanner.decodingEntities(text).trimmingCharacters(in: .whitespaces).first
+            if let first, Self.noteMarks.contains(first) { return }
+            title += text
         }
 
         /// Whether the tag belongs to what is not read as the heading's text. A closing tag named `boundary`, which
@@ -128,7 +151,7 @@ public enum DocumentOutline {
                     printed +=
                         String(DocumentHeading.formulaStart) + HTML.escape(source)
                         + String(DocumentHeading.formulaEnd)
-                    if extra == nil { title += label }
+                    if extra == nil { title += HTML.escape(MathPlainText.text(ofSource: source)) }
                 }
                 hidden = (tag.name, 1)
                 return true
@@ -154,6 +177,14 @@ public enum DocumentOutline {
                 if names.contains(where: { printedExtras.contains(String($0)) }) {
                     extra = (tag.name, 1, true)
                     return true
+                }
+            }
+            if tag.name == "sup", !tag.isSelfClosing, extra == nil {
+                if let open = superscript {
+                    let depth = open.depth + (tag.isClosing ? -1 : 1)
+                    if depth == 0 { closeSuperscript(open.text) } else { superscript = (depth, open.text) }
+                } else if !tag.isClosing {
+                    superscript = (1, "")
                 }
             }
             if tag.name == "span", !tag.isSelfClosing {
@@ -276,7 +307,81 @@ public enum DocumentOutline {
             if startsTable && !entries.isEmpty { entries.append("") }
             entries.append(entry.printedText)
         }
+        for list in headingLists(in: html) {
+            if !entries.isEmpty { entries.append("") }
+            entries += list
+        }
         return entries
+    }
+
+    /// The fewest items of a plain list that make it a table of contents written by hand.
+    private static let leastListedHeadings = 3
+
+    /// Plain lists that a document writes as its own table of contents, such as a Word document's "contents of this
+    /// book": every item says what a later heading says, in the headings' order, with no link to it. Their lines
+    /// stand on the page before the headings, so the search for the headings' pages must not take them.
+    package static func headingLists(in html: String) -> [[String]] {
+        guard html.contains("<li") else { return [] }
+        func key(_ text: String) -> String { text.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+        let scanned = scan(html)
+        guard scanned.count >= leastListedHeadings else { return [] }
+        // Each heading's place among the headings, by what it says as printed.
+        var places: [String: [Int]] = [:]
+        for (index, item) in scanned.enumerated() { places[key(item.heading.printedText), default: []].append(index) }
+        var lists: [[String]] = []
+        var items: [String] = []
+        var depth = 0
+        var navDepth = 0
+        var reader: HeadingTextReader?
+        var headingsSeen = 0
+        var listStart = 0
+        func finishItem() {
+            guard var current = reader else { return }
+            reader = nil
+            let text = current.end().printed
+            if !text.isEmpty { items.append(text) }
+        }
+        func finishList() {
+            finishItem()
+            defer { items = [] }
+            guard items.count >= leastListedHeadings else { return }
+            var last = -1
+            for item in items {
+                guard let next = places[key(item)]?.first(where: { $0 > last && $0 >= listStart }) else { return }
+                last = next
+            }
+            lists.append(items)
+        }
+        for token in HTMLScanner.tokens(html) {
+            switch token {
+            case .text(let text): reader?.text(text)
+            case .opaque: break
+            case .tag(let tag):
+                if reader?.tag(tag, boundary: nil) == true { continue }
+                if tag.name == "nav", !tag.isSelfClosing { navDepth = max(0, navDepth + (tag.isClosing ? -1 : 1)) }
+                if headingLevel(tag.name) != nil, tag.isClosing { headingsSeen += 1 }
+                guard navDepth == 0 else { continue }
+                switch tag.name {
+                case "ul", "ol":
+                    if tag.isClosing {
+                        depth = max(0, depth - 1)
+                        if depth == 0 { finishList() } else { finishItem() }
+                    } else {
+                        finishItem()
+                        if depth == 0 { listStart = headingsSeen }
+                        depth += 1
+                    }
+                case "li" where depth > 0:
+                    finishItem()
+                    if !tag.isClosing {
+                        reader = HeadingTextReader()
+                        reader?.begin()
+                    }
+                default: break
+                }
+            }
+        }
+        return lists
     }
 
     /// A native list controls its own selection, order, labels and nesting. Its links identify the

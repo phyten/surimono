@@ -104,7 +104,11 @@ public enum OrgConverter {
         }
         if !titleBlock.isEmpty { titleBlock = "<header class=\"org-title-block\">\(titleBlock)</header>\n" }
         let content = parser.render()
-        let japanese = context.metadata["LANGUAGE"]?.lowercased().hasPrefix("ja") == true
+        // Without `#+LANGUAGE`, the title follows the text: Org itself would say English, which a Japanese document
+        // never asked for. Kana tell Japanese from Chinese, as the other readers' contents titles do.
+        let japanese =
+            context.metadata["LANGUAGE"].map { $0.lowercased().hasPrefix("ja") }
+            ?? (text.prefix(8192).range(of: #"[ぁ-ヿ]"#, options: .regularExpression) != nil)
         var contents = OrgContents(
             entries: context.outline.entries, headlineLevels: context.reading.headlineLevels,
             title: japanese ? "目次" : "Table of Contents")

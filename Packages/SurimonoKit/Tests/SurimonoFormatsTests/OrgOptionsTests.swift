@@ -107,7 +107,7 @@ struct OrgOptionsTests {
         let result = OrgConverter.convert(source)
         let heading = "<h1 id=\"\(title)\">\(title)</h1>\n"
         let table =
-            "<nav class=\"toc\" role=\"doc-toc\"><p class=\"toc-title\">Table of Contents</p>"
+            "<nav class=\"toc\" role=\"doc-toc\"><p class=\"toc-title\">目次</p>"
             + "<ul><li><a href=\"#\(title)\">\(title)</a></li></ul></nav>\n"
         let bytes = result.body.utf8.count - heading.utf8.count
         #expect(bytes == (8_000_000 / table.utf8.count) * table.utf8.count)
@@ -293,6 +293,39 @@ struct OrgOptionsTests {
     }
 
     // MARK: - Table of contents
+
+    @Test("prop と d の名前は Emacs と同じく文字列で書いたものだけを読み、引用符のない名前では何も刷らない")
+    func namedPropertiesAndDrawers() {
+        func printed(_ names: String) -> String {
+            body(
+                """
+                #+OPTIONS: \(names)
+                * A
+                :PROPERTIES:
+                :OWNER: Kohane
+                :PRIVATE_MARK: HIDDEN-ONE
+                :END:
+                Text.
+                :NOTES:
+                NOTES-VISIBLE kept.
+                :END:
+                """)
+        }
+        let quoted = printed(#"prop:("OWNER") d:("NOTES")"#)
+        #expect(quoted.contains("Kohane") && quoted.contains("NOTES-VISIBLE") && !quoted.contains("HIDDEN-ONE"))
+        // Emacs reads (OWNER) as a list of symbols, which name no property or drawer.
+        let bare = printed("prop:(OWNER) d:(NOTES)")
+        #expect(!bare.contains("Kohane") && !bare.contains("NOTES-VISIBLE"))
+    }
+
+    @Test("#+LANGUAGE のない和文の目次の題は「目次」、英文と #+LANGUAGE: en は「Table of Contents」")
+    func contentsTitleFollowsText() {
+        #expect(body("#+OPTIONS: toc:t\n* 準備\n本文です。").contains("<p class=\"toc-title\">目次</p>"))
+        #expect(body("#+OPTIONS: toc:t\n* Setup\nText.").contains("<p class=\"toc-title\">Table of Contents</p>"))
+        #expect(
+            body("#+LANGUAGE: en\n#+OPTIONS: toc:t\n* 準備\nです。").contains(
+                "<p class=\"toc-title\">Table of Contents</p>"))
+    }
 
     @Test("toc:t は題のあと本文の前に、3 階層までの目次を出す")
     func contents() {

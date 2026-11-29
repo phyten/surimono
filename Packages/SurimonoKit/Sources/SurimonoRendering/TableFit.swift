@@ -34,6 +34,10 @@ enum TableFit {
 
     /// A column is short when none of its cells needs more than this share of the table's room on one line.
     static let shortColumnShare = 0.30
+    /// A column whose every cell is one path, file name or identifier (a run Surimono itself lets break anywhere,
+    /// `LongTokenMarks`) is kept on one line up to this share: such a name cut in two reads as two names, where a
+    /// phrase of the same width wraps between its words.
+    static let tokenColumnShare = 0.45
     /// What the long columns keep together beside short columns kept whole: this share of the room, never more
     /// than they had. How the table shares it among them is its own, as it was before.
     static let longColumnsShare = 0.30
@@ -62,8 +66,8 @@ enum TableFit {
     /// text (0 for a short or free column), and whether the short columns may be kept whole: not when that would
     /// narrow the table past `minimumNarrowing`.
     static let planFunctions = """
-        function isShortColumn(width, room) {
-            return width <= \(shortColumnShare) * room;
+        function isShortColumn(width, room, token) {
+            return width <= (token ? \(tokenColumnShare) : \(shortColumnShare)) * room;
         }
         function keepsShortColumns(narrowing) {
             return narrowing >= \(minimumNarrowing);
@@ -307,10 +311,17 @@ enum TableFit {
                 const changes = own.map(wholeLine);
                 const whole = changes.every(Boolean);
                 const estimate = whole ? own.reduce((most, cell) => Math.max(most, oneLine(cell)), 0) * zoom : 0;
-                const short = whole && isShortColumn(estimate, limit);
+                // The heading of the column is a word of its own; the values under it decide.
+                const values = own.filter(cell => cell.tagName !== 'TH');
+                const token = values.length > 0 && values.every(cell => {
+                    const text = cell.textContent.trim();
+                    return text && !/\s/.test(text) && [...cell.querySelectorAll('.long-token')]
+                        .some(mark => mark.textContent.trim() === text);
+                });
+                const short = whole && isShortColumn(estimate, limit, token);
                 const styles = shown.map(styleOf);
                 columns.push({
-                    cells: own, shown, short, free: false, estimate, changes: short ? changes.flat() : [],
+                    cells: own, shown, short, token, free: false, estimate, changes: short ? changes.flat() : [],
                     wraps: short && own.some(wraps),
                     width: columnWidth({ cells: own }, zoom),
                     padding: Math.max(...styles.map(css => sides(css, 'padding') + borders(css))) * zoom,
@@ -448,7 +459,7 @@ enum TableFit {
                 const zoom = zoomOf(item.table);
                 for (const column of shortOf(item)) {
                     const width = columnWidth(column, zoom);
-                    if (isShortColumn(width - 0.5, limitOf(item)) && !spills(column)) column.width = width;
+                    if (isShortColumn(width - 0.5, limitOf(item), column.token) && !spills(column)) column.width = width;
                     else given.push(column);
                 }
             }

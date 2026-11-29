@@ -172,4 +172,16 @@ extension AsciiDocTests {
         let english = try AsciiDocConverter.convert("= Title\n:toc:\n\n== Part\n\nText.").body
         #expect(english.contains("Table of Contents"))
     }
+
+    @Test("lang が ja の文書の囲みの札は日本語にし、原稿の note-caption と英語の文書の札は変えない")
+    func japaneseAdmonitionLabels() throws {
+        let source = "NOTE: 一。\n\nTIP: 二。\n\nIMPORTANT: 三。\n\nWARNING: 四。\n\nCAUTION: 五。\n"
+        let japanese = try AsciiDocConverter.convert("= 題\n:lang: ja\n\n" + source).body
+        for word in ["メモ", "ヒント", "重要", "警告", "注意"] { #expect(japanese.contains(">\(word)<"), "\(word)") }
+        #expect(!japanese.contains(">Note<"))
+        let written = try AsciiDocConverter.convert("= 題\n:lang: ja\n:note-caption: 覚え書き\n\n" + source).body
+        #expect(written.contains(">覚え書き<"))
+        let english = try AsciiDocConverter.convert("= Title\n\nNOTE: Text.\n").body
+        #expect(english.contains(">Note<"))
+    }
 }

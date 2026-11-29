@@ -51,11 +51,11 @@ struct OutlineTitleTests {
         #expect(titles("<h2 id=\"a\"><a href=\"#b\">付録</a>へ戻る</h2>") == ["付録へ戻る"])
     }
 
-    @Test("見出しの数式は題では原文の式になり、照らす文字では式の所を印にする")
+    @Test("見出しの数式は題では読める文字になり、照らす文字では式の所を印にする")
     func formulaInTitle() {
         let body = MarkdownConverter.convert("## 収録条件 $n\\neq0$ の確認\n\n本文").body
         let heading = DocumentOutline.headings(inHTML: body).first
-        #expect(heading?.text == "収録条件 n\\neq0 の確認")
+        #expect(heading?.text == "収録条件 n≠0 の確認")
         #expect(heading?.printedText == "収録条件 \u{FFF9}n\\neq0\u{FFFB} の確認")
     }
 
@@ -159,5 +159,30 @@ struct OutlineTitleTests {
             "\\documentclass{\(documentClass)}\\begin{document}\\chapter{はじめに}本文\\end{document}"
         ).body
         #expect(titles(body).first == expected)
+    }
+
+    @Test(
+        "しおりの数式は TeX の原文でなく、記号と添字の文字で読める",
+        arguments: [
+            ("n \\ne 0", "n≠0"), ("\\alpha+\\beta", "α+β"), ("x_1\\ne x_2", "x₁≠x₂"), ("x^{2}", "x²"),
+            ("\\frac{a}{b}", "a/b"), ("\\sin x", "sin x"), ("\\text{if } a \\le b", "if a≤b"),
+            ("\\mathrm{d}t_{ij}", "dtᵢⱼ"), ("\\left( a \\right)", "(a)"), ("x_{\\max}", "xₘₐₓ"), ("a_{\\beta}", "a_β"),
+        ])
+    func formulaReadable(source: String, expected: String) {
+        #expect(MathPlainText.text(ofSource: source) == expected)
+    }
+
+    @Test("HTML の見出しに手で書いた注の印（※1 の上付き）は題に入れず、ほかの上付きは残す")
+    func handWrittenNoteMarkLeftOut() {
+        let html = "<h2 id=\"b\">1 見出し x<sup>2</sup> <a href=\"#c\">付録へ</a><sup>※1</sup></h2>"
+        let heading = DocumentOutline.headings(inHTML: html).first
+        #expect(heading?.text == "1 見出し x2 付録へ")
+        #expect(heading?.printedText == "1 見出し x2 付録へ※1")
+    }
+
+    @Test("Org の番号つき見出しで作業の語と優先度を外した跡は、空白 1 つになる")
+    func orgKeywordGapCollapsed() {
+        let source = "#+TODO: 準備 | 完了\n#+OPTIONS: num:t\n* 準備 [#A] 移動前の照合 :棚:\n本文"
+        #expect(titles(OrgConverter.convert(source).body) == ["1. 移動前の照合"])
     }
 }

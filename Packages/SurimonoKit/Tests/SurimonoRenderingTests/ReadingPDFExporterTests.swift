@@ -205,7 +205,7 @@ struct ReadingPDFExporterTests {
             of: source, in: prepared.logicalDocument, proof: .shown, includesSourceContents: true)
         #expect(
             outline.entries.map(\.title) == [
-                "第 1 章 返却と予約", "1.1 開室の識別", "1.2 x_1 = x_2 と札の確認", "1.3 注を含む見出し", "第 2 章 所在を探す",
+                "第 1 章 返却と予約", "1.1 開室の識別", "1.2 x₁=x₂ と札の確認", "1.3 注を含む見出し", "第 2 章 所在を探す",
             ])
         // Every heading points at the body after the contents, in order, each chapter on a page of its own.
         let pages = outline.entries.compactMap(\.pageIndex)

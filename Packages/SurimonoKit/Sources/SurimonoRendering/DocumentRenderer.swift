@@ -1813,7 +1813,8 @@ public final class DocumentRenderer {
         let original = settings.finish.preparingLead(in: fragment, facts: &facts, format: source.format, lead: lead)
         fragment.body = settings.finish.placedBody(original, format: source.format, lead: lead)
         facts.visibleContentsEntries =
-            settings.finish.legacyTOC?.showsSourceContents != false && fragment.body.contains("<nav")
+            settings.finish.legacyTOC?.showsSourceContents != false
+                && (fragment.body.contains("<nav") || fragment.body.contains("<li"))
             ? DocumentOutline.sourceContentsEntries(inHTML: fragment.body) : []
         if source.format == .latex, fragment.body != original.body, facts.beamerPageSize == nil {
             facts.headings = DocumentOutline.headings(inHTML: fragment.body)
