@@ -4,7 +4,6 @@
     "HiraKakuProN-W3",
     "HiraKakuProN-W6",
     "HiraginoSans-W3",
-    "HiraginoSans-W4",
     "Menlo-Bold",
     "Menlo-Italic",
     "Menlo-Regular"
@@ -68,8 +67,8 @@
         },
         {
           "height" : 19.4,
-          "text" : "Note",
-          "width" : 28.7,
+          "text" : "メモ",
+          "width" : 22.1,
           "x" : 75,
           "y" : 254
         },
@@ -82,8 +81,8 @@
         },
         {
           "height" : 19.4,
-          "text" : "Tip",
-          "width" : 18.9,
+          "text" : "ヒント",
+          "width" : 33.6,
           "x" : 75,
           "y" : 314
         },
@@ -96,8 +95,8 @@
         },
         {
           "height" : 19.4,
-          "text" : "Important",
-          "width" : 59.9,
+          "text" : "重要",
+          "width" : 22.4,
           "x" : 75,
           "y" : 374.1
         },
@@ -110,8 +109,8 @@
         },
         {
           "height" : 19.4,
-          "text" : "Warning",
-          "width" : 50.4,
+          "text" : "警告",
+          "width" : 22.4,
           "x" : 75,
           "y" : 430.9
         },
@@ -124,8 +123,8 @@
         },
         {
           "height" : 19.4,
-          "text" : "Caution",
-          "width" : 46.5,
+          "text" : "注意",
+          "width" : 22.4,
           "x" : 75,
           "y" : 487.4
         },
@@ -401,18 +400,18 @@
           "y" : 176.3
         },
         {
-          "height" : 18.5,
+          "height" : 11.2,
           "text" : "A B",
-          "width" : 34.8,
+          "width" : 34.2,
           "x" : 280.3,
-          "y" : 210.1
+          "y" : 215.7
         },
         {
-          "height" : 18.5,
+          "height" : 11.2,
           "text" : "A B",
-          "width" : 34.8,
+          "width" : 34.2,
           "x" : 280.3,
-          "y" : 258.9
+          "y" : 264.5
         },
         {
           "height" : 14.9,
@@ -526,5 +525,5 @@
       "width" : 595.3
     }
   ],
-  "textSHA256" : "4c9cb7a4f2d3d17dae655c0894de994a0b5e528d3a9aa1b711b747ec069014cd"
+  "textSHA256" : "99269778a849c643479a9a366c5c79d2ecfa8224355926da8d0038c6d88ec2ba"
 }

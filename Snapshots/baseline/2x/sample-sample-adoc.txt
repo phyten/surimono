@@ -5,15 +5,15 @@ Print Team, Sample Editor
 1. 準備 / Setup
 2. 図と数式 / Figures
 1. 準備 / Setup
-Note
+メモ
 余白を確かめます。1
-Tip
+ヒント
 Ctrl+P、Print、File › Print。
-Important
+重要
 原文を保存します。
-Warning
+警告
 用紙の向きに注意。
-Caution
+注意
 裏面も確認してください。
 let sheets = 2 // (1)
 計算
