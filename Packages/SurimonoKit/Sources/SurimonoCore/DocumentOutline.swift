@@ -866,11 +866,15 @@ public struct DocumentFacts: Equatable, Sendable {
     /// The logical page of each heading, by id, where the layout measured it. Vertical pages cannot be read back
     /// in reading order, so their headings are placed by where they were laid out rather than found in the text.
     public var headingPages: [String: Int] = [:]
+    /// Whether the headings without a measured page are still found in the pages' text. Columns composed by the
+    /// LaTeX flow are measured, but a title without an id is not, and its page reads in order.
+    public var searchesUnmeasuredHeadings = false
 
     /// The headings' entries, placed by their measured pages and otherwise found in the pages' text.
     public func outlineEntries(inPageTexts pages: [String], contentsEntries: [String] = []) -> [OutlineEntry] {
         var entries = DocumentOutline.entries(
-            of: headings, inPageTexts: headingPages.isEmpty ? pages : [], contentsEntries: contentsEntries)
+            of: headings, inPageTexts: headingPages.isEmpty || searchesUnmeasuredHeadings ? pages : [],
+            contentsEntries: contentsEntries)
         for index in entries.indices {
             if let id = headings[index].id, let page = headingPages[id] { entries[index].pageIndex = page }
         }

@@ -1469,12 +1469,13 @@ final class LaTeXReader {
     // MARK: - Structure
 
     private func bookMatter(_ name: String) {
-        guard let opening = document.classInfo.profile.structure.bookOpening else {
+        let structure = document.classInfo.profile.structure
+        // A class whose chapters open on any page here still clears the page for its matter (book.cls).
+        guard let opening = structure.bookOpening ?? structure.bookMatter?.backOpening else {
             generic(name)
             return
         }
         // Front and main matter start an odd numbered sequence even in an openany book.
-        let structure = document.classInfo.profile.structure
         let side: LaTeXClassProfile.OpeningSide
         if name == "backmatter" {
             side = structure.backMatterOpensRight ? .right : opening
@@ -1482,7 +1483,11 @@ final class LaTeXReader {
             side = document.classInfo.profile.pageStyle.twoSidedNumbers ? .right : .any
         }
         appendBlock("<template data-latex-break=\"\(side.rawValue)\"></template>")
-        document.numbersChapters = name == "mainmatter"
+        if structure.bookOpening != nil || structure.bookMatter?.unnumbersChapters == true {
+            document.numbersChapters = name == "mainmatter"
+        } else if structure.bookMatter != nil {
+            document.omitsChapterName = name == "backmatter"
+        }
         let options = structure.readsMatterOptions
         let starred = options && star()
         let format =
@@ -1543,6 +1548,7 @@ final class LaTeXReader {
             if level == 0, let chapter = number {
                 display =
                     headings.chapterLabel == .bareNumber || document.classInfo.bookStyle.chapterStyle != "default"
+                        || document.omitsChapterName
                     ? HTML.escape(chapter)
                     : numberedHeading(document.isAppendix ? "appendix" : "chapter", number: chapter)
             } else if level == first, document.isAppendix, document.classInfo.isVertical, let section = number {

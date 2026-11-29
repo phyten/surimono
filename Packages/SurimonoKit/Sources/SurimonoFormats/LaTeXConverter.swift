@@ -364,6 +364,8 @@ final class LaTeXDocument {
     }
     var isAppendix = false
     var numbersChapters = true
+    /// amsbook's \backmatter (\let\chaptername\relax): chapters keep their number without the name.
+    var omitsChapterName = false
     var hasNonArabicHeading = false
     var headingEndDot: String {
         switch classInfo.profile.headings.endDots {

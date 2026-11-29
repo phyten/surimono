@@ -128,7 +128,7 @@ public enum HeadingKeep {
 
     public struct Limits: Equatable, Sendable {
         /// Prints after the first that the headings may ask for.
-        public var extraPasses = 2
+        public var extraPasses = 4
         /// The most a correction may move to the next page, as a fraction of the text area. A larger move leaves
         /// more paper empty than a heading at the foot of a page costs.
         public var maximumMove = 0.25

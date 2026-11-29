@@ -148,7 +148,9 @@ enum HeadingKeepProbe {
                 previousPage: start > 0 ? lastPage(in: max(0, start - 64)..<start) : nil, hasPreviousText: start > 0,
                 follow: follow)
             if let range = group.f, range.count == 2, range[0] < range[1] {
-                facts.followFirstPage = index.certainPage(of: range[0]..<min(range[1], range[0] + 64))
+                // A block that moves whole names a longer start (heading-keep.js), any character of which gives its page.
+                let window = follow == .block ? 256 : 64
+                facts.followFirstPage = index.certainPage(of: range[0]..<min(range[1], range[0] + window))
                 facts.followLastPage = lastPage(in: max(range[0], range[1] - 64)..<range[1])
             }
             guard let headingPage = facts.headingLastPage else { return (HeadingKeep.placement(of: facts), facts) }
