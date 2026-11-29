@@ -1,0 +1,123 @@
+import Foundation
+import ImageIO
+import UniformTypeIdentifiers
+import WebKit
+
+/// Puts a smaller copy of each very large local raster image in its place before the page is printed.
+///
+/// WebKit sometimes leaves such an image out of the PDF it draws (`createPDF` and the print), without an error: the
+/// box keeps its room and the paper shows nothing there. A figure of 10655 × 3809 pixels went missing in about one
+/// print in three; the same figure at 15 million pixels or fewer printed every time. The copy keeps the image's
+/// shape and the room it takes, and holds enough pixels for paper (8 million, about 570 dpi across a 7 inch figure).
+@MainActor
+enum LargeImages {
+    /// Images with more pixels than this (4096 × 4096) are replaced.
+    nonisolated static let pixelLimit = 16_777_216
+    /// The most pixels the copy has.
+    nonisolated static let pixelTarget = 8_000_000
+    /// Bytes read from an image at most, as the sandbox scheme serves (`LocalResourceSchemeHandler`).
+    nonisolated static let byteLimit = 50 * 1024 * 1024
+
+    /// The addresses of the loaded local images past the limit. An image chosen by `srcset` or `<picture>` is left
+    /// alone: setting `src` would not change what it shows.
+    static let listScript = """
+        return Array.from(document.images).flatMap(image => {
+          const url = image.currentSrc || image.src;
+          if (!image.complete || !(image.naturalWidth * image.naturalHeight > limit)) return [];
+          if (image.hasAttribute('srcset') || image.closest('picture')) return [];
+          if (!/^(file|\(LocalResourceSchemeHandler.scheme)):/i.test(url)) return [];
+          return [url];
+        });
+        """
+
+    /// Swaps each image for its copy. The copy comes in `srcset` with a density below 1x, so that its intrinsic size
+    /// is still the original's: an image whose size came from its pixels takes the same room, and the style sheet
+    /// sizes the rest as before. (Width and height attributes would also set the CSS height.)
+    static let replaceScript = """
+        const waits = [];
+        for (const image of Array.from(document.images)) {
+          const copy = copies[image.currentSrc || image.src];
+          if (!copy || image.hasAttribute('srcset') || image.closest('picture') || !image.naturalWidth) continue;
+          const density = copy.width / image.naturalWidth;
+          if (!(density > 0 && density < 1)) continue;
+          // The copy's whole pixels give a shape a hair off the original's, which would move the lines after it.
+          if (getComputedStyle(image).aspectRatio === 'auto')
+            image.style.aspectRatio = image.naturalWidth + ' / ' + image.naturalHeight;
+          // The src would stay a 1x candidate, which a screen of any density prefers to a smaller one.
+          image.srcset = copy.url + ' ' + density + 'x';
+          image.removeAttribute('src');
+          waits.push(image.decode().catch(() => {}));
+        }
+        await Promise.all(waits);
+        return waits.length;
+        """
+
+    /// Replaces the page's very large local images. An image that cannot be read or reduced stays as it was.
+    static func reduce(
+        in webView: WKWebView, handler: LocalResourceSchemeHandler?, until deadline: ContinuousClock.Instant
+    ) async throws {
+        let addresses =
+            try await webView.evaluateForPrinting(
+                listScript, arguments: ["limit": pixelLimit], world: .defaultClient, until: deadline) as? [String] ?? []
+        guard !addresses.isEmpty else { return }
+        var copies: [String: [String: Any]] = [:]
+        for address in Set(addresses) {
+            guard let url = URL(string: address) else { continue }
+            let bytes: Data
+            if let handler, url.scheme == LocalResourceSchemeHandler.scheme {
+                guard let resource = try? handler.resource(at: url) else { continue }
+                bytes = resource.data
+            } else if url.isFileURL, handler == nil {
+                guard let read = try? readFile(url) else { continue }
+                bytes = read
+            } else {
+                continue
+            }
+            let copy = await Task.detached(priority: Task.currentPriority) { reducedCopy(of: bytes) }.value
+            try Task.checkCancellation()
+            if let copy { copies[address] = ["url": copy.url, "width": copy.width] }
+        }
+        guard !copies.isEmpty else { return }
+        _ = try await webView.evaluateForPrinting(
+            replaceScript, arguments: ["copies": copies], world: .defaultClient, until: deadline)
+    }
+
+    nonisolated private static func readFile(_ url: URL) throws -> Data {
+        let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+        guard values.isRegularFile == true, let size = values.fileSize, size <= byteLimit else {
+            throw CocoaError(.fileReadTooLarge)
+        }
+        return try Data(contentsOf: url)
+    }
+
+    /// A data URL of the image reduced to `pixelTarget` pixels at most, oriented as it is shown, and its width in
+    /// pixels: JPEG for a JPEG, PNG otherwise (which keeps transparency).
+    nonisolated static func reducedCopy(of bytes: Data) -> (url: String, width: Int)? {
+        guard let source = CGImageSourceCreateWithData(bytes as CFData, nil),
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+            let width = properties[kCGImagePropertyPixelWidth] as? Double,
+            let height = properties[kCGImagePropertyPixelHeight] as? Double,
+            width > 0, height > 0, width * height > Double(pixelLimit)
+        else { return nil }
+        let scale = (Double(pixelTarget) / (width * height)).squareRoot()
+        let longest = Int((max(width, height) * scale).rounded(.down))
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: longest,
+        ]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        let jpeg = (CGImageSourceGetType(source) as String?) == UTType.jpeg.identifier
+        let type = jpeg ? UTType.jpeg : UTType.png
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil) else {
+            return nil
+        }
+        let encoding: [CFString: Any] = jpeg ? [kCGImageDestinationLossyCompressionQuality: 0.92] : [:]
+        CGImageDestinationAddImage(destination, image, encoding as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else { return nil }
+        let url = "data:\(jpeg ? "image/jpeg" : "image/png");base64," + (data as Data).base64EncodedString()
+        return (url, image.width)
+    }
+}

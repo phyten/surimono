@@ -428,6 +428,17 @@ public final class WebPaginator: NSObject {
             return try await retrySingleColumn(after: error, usedFlow: latexFlow)
         }
         try Task.checkCancellation()
+        if exportHTMLTitle == nil {
+            // After the preparation, which reads the images' own pixel sizes (graphicx trims). HTML export and rich
+            // text keep the original bytes.
+            do {
+                try await LargeImages.reduce(
+                    in: session.webView, handler: session.localHandler, until: .now + timeout)
+            } catch {
+                // The originals stay; printing them is what happened before.
+                try Task.checkCancellation()
+            }
+        }
         if let exportHTMLTitle {
             let adjusted = try await Self.useHorizontalRootForOutput(in: session.webView, timeout: timeout)
             if let htmlComposition {
