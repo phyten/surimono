@@ -130,7 +130,11 @@ enum VerticalPaginator {
         in webView: WKWebView, pageSize: CGSize, margins: WebPaginator.Margins, timeout: Duration,
         booklet: Bool = false, textScale: Double = 1,
         samplePosition: (@MainActor (ContinuousClock.Instant) async throws -> CGFloat?)? = nil,
-        recordSlice: (@MainActor (Int, PrintedFragmentLinks.VerticalLayout.Slice) -> Void)? = nil
+        recordSlice: (@MainActor (Int, PrintedFragmentLinks.VerticalLayout.Slice) -> Void)? = nil,
+        beforeCapture: (
+            @MainActor (_ pageOfSource: [Int: Int], _ pageCount: Int, _ pass: ReferencePass, ContinuousClock.Instant)
+                async throws -> Bool
+        )? = nil
     ) async throws -> Data {
         try Task.checkCancellation()
         guard PDFDrawing.validGeometry(pageSize: pageSize, margins: margins), let measurement else {
@@ -163,10 +167,32 @@ enum VerticalPaginator {
             let frame = Frame(pageSize: pageSize, margins: margins, textScale: textScale, manuscript: manuscript)
             let width = frame.width * pixelsPerPoint
             let height = frame.height * pixelsPerPoint
-            let (plan, originY) = try await measure(
+            var (plan, originY) = try await measure(
                 in: webView, script: measurement, width: width, height: height, font: frame.font,
                 booklet: booklet, rows: frame.rows, until: deadline)
             try Task.checkCancellation()
+            if let beforeCapture {
+                // Filling page references can rewrap lines. Measure, cut and index the strip again until the
+                // pages it assigns stop changing, within a fixed number of passes.
+                for pass in 0...Self.referencePasses {
+                    // The first page that shows any part of a source band owns the elements that start in it.
+                    var pageOfSource: [Int: Int] = [:]
+                    for (page, slices) in plan.pages.enumerated() {
+                        for slice in slices where pageOfSource[slice.index] == nil { pageOfSource[slice.index] = page }
+                    }
+                    // Once the passes run out, the last cuts are only read: the numbers already printed stay.
+                    let remeasures = try await beforeCapture(
+                        pageOfSource, max(1, plan.pages.count), pass == Self.referencePasses ? .settle : .fill,
+                        deadline)
+                    try Task.checkCancellation()
+                    guard remeasures else { break }
+                    (plan, originY) = try await measure(
+                        in: webView, script: "return surimonoRemeasureVertical(trace)", width: width, height: height,
+                        font: frame.font, booklet: booklet, rows: frame.rows, until: deadline,
+                        stage: "remeasure after page references")
+                    try Task.checkCancellation()
+                }
+            }
             let pages = plan.pages
             var selected = pages.startIndex..<pages.endIndex
             if let samplePosition, !pages.isEmpty {
@@ -263,12 +289,17 @@ enum VerticalPaginator {
         return try result.get()
     }
 
+    /// Page references are filled in at most this many times; a final read of the cuts follows the last one.
+    static var referencePasses = 3
+
+    enum ReferencePass { case fill, settle }
+
     private static func measure(
         in webView: WKWebView, script: String, width: CGFloat, height: CGFloat, font: CGFloat,
-        booklet: Bool, rows: Int, until deadline: ContinuousClock.Instant
+        booklet: Bool, rows: Int, until deadline: ContinuousClock.Instant, stage: String = "prepare vertical strip"
     ) async throws -> (VerticalCapturePlan, CGFloat) {
         let value = try await webView.evaluateForPrinting(
-            diagnosed(script, stage: "prepare vertical strip"),
+            diagnosed(script, stage: stage),
             arguments: [
                 "width": width, "height": height, "font": font, "booklet": booklet, "inkEdges": punctuationEdges,
             ],

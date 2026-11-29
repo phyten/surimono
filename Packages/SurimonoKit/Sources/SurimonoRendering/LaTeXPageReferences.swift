@@ -2,6 +2,7 @@ import Foundation
 import PDFKit
 import SurimonoCore
 import SurimonoFormats
+import WebKit
 
 /// Source headings and float captions can have identical text. Read their actual destinations
 /// from a disposable print rather than guessing which occurrence of a title starts a section.
@@ -400,6 +401,117 @@ enum LaTeXPageReferences {
               next?.nodeType === 1 && (next.matches('.latex-pagebreak') || forced(getComputedStyle(next).breakBefore)) ||
               prior?.nodeType === 1 && forced(getComputedStyle(prior).breakAfter)) marker.hidden = true;
         }
+        """
+
+    /// Reads the targets' pages from a measured vertical strip and fills the fields before its capture. It returns
+    /// whether the strip must be measured again: filling moved the text, and the pages may still change. After the
+    /// passes run out, a settling read takes the final cuts' pages without filling, and reports printed numbers
+    /// that no longer match them.
+    @MainActor final class VerticalMeasurement {
+        private(set) var pages: [Page] = []
+        private(set) var incomplete = false
+        private var previous: (locations: [Int: Int], references: [String: String])?
+
+        func resolver(
+            _ numbers: LaTeXPageNumbers, installation: Installation, restartsAfterTitle: Bool, in webView: WKWebView
+        ) -> @MainActor ([Int: Int], Int, VerticalPaginator.ReferencePass, ContinuousClock.Instant) async throws -> Bool
+        {
+            { [self] pageOfSource, pageCount, pass, deadline in
+                let json = try await webView.evaluateForPrinting(verticalTargets, until: deadline) as? String
+                let sources = json.flatMap { try? JSONDecoder().decode([String: Int].self, from: Data($0.utf8)) } ?? [:]
+                var locations: [Int: Int] = [:]
+                for (key, source) in sources {
+                    if let index = Int(key), let page = pageOfSource[source] { locations[index] = page }
+                }
+                let map = LaTeXPageReferences.map(
+                    numbers, targets: installation.targets, locations: locations, pageCount: pageCount,
+                    restartsAfterTitle: restartsAfterTitle)
+                pages = map.pages
+                incomplete = installation.missing != 0 || installation.targets.indices.contains { locations[$0] == nil }
+                // The strip already holds these numbers when the last measurement placed everything as before.
+                let settled = previous.map { $0.locations == locations && $0.references == map.references } ?? false
+                if pass == .settle {
+                    if !settled { incomplete = true }
+                    _ = try await webView.evaluateForPrinting(removeProbes, until: deadline)
+                    return false
+                }
+                var layout = "stable"
+                if !settled {
+                    layout =
+                        try await webView.evaluateForPrinting(
+                            try fill(map.references, physicalPages: locations, examScores: map.examScores),
+                            until: deadline) as? String ?? "remeasure"
+                    previous = (locations, map.references)
+                }
+                guard layout == "stable" else { return true }
+                _ = try await webView.evaluateForPrinting(removeProbes, until: deadline)
+                return false
+            }
+        }
+    }
+
+    /// The source band of each target in the measured vertical strip. A vertical line starts at its right edge.
+    /// A heading's box also holds the space before it, which can lie in the previous band, so its first line counts.
+    static let verticalTargets = """
+        const sources = {};
+        const range = document.createRange();
+        const probes = [...document.querySelectorAll('a[data-latex-probe]')];
+        // A probe is an absolute 1px box whose static place says little (macOS 15's WebKit puts it at the far end
+        // of the strip), and probes can sit side by side. Take them out of the reading while measuring.
+        for (const probe of probes) probe.style.setProperty('display', 'none', 'important');
+        const visible = r => r.width && r.height;
+        // One rule places a probe: inside the block that holds it, with its own place fixed, the first line after
+        // it, or else the last line before it. Only a block without any text sends it out: to the last line of the
+        // block before, or else the first line of the block after.
+        const lineIn = (node, last) => {
+          range.selectNodeContents(node);
+          const lines = [...range.getClientRects()].filter(visible);
+          return last ? lines.at(-1) : lines[0];
+        };
+        function blockOf(node) {
+          for (let el = node.parentElement; el && el !== document.body; el = el.parentElement) {
+            // The command's own span is made absolute while measuring, which computes it as a block. It is inline.
+            if (el.matches('span[data-latex-page-action]')) continue;
+            const display = getComputedStyle(el).display;
+            if (!display.startsWith('inline') && display !== 'contents') return el;
+          }
+          return document.body;
+        }
+        function neighbour(block, previous) {
+          for (let el = block; el && el !== document.body; el = el.parentElement) {
+            for (let sibling = previous ? el.previousElementSibling : el.nextElementSibling; sibling;
+                sibling = previous ? sibling.previousElementSibling : sibling.nextElementSibling) {
+              const line = lineIn(sibling, previous);
+              if (line) return line;
+            }
+          }
+          return null;
+        }
+        function locate(probe) {
+          const block = blockOf(probe);
+          range.selectNodeContents(block);
+          range.setStartBefore(probe);
+          const after = [...range.getClientRects()].filter(visible)[0];
+          if (after) return after;
+          range.selectNodeContents(block);
+          range.setEndAfter(probe);
+          const before = [...range.getClientRects()].filter(visible).at(-1);
+          return before ?? neighbour(block, true) ?? neighbour(block, false);
+        }
+        for (const el of document.querySelectorAll('[data-latex-page-target],a[data-latex-probe]')) {
+          const index = el.dataset.latexPageTarget ?? el.dataset.latexProbe;
+          let box;
+          if (el.matches('a[data-latex-probe]')) {
+            box = locate(el);
+          } else {
+            range.selectNodeContents(el);
+            box = [...range.getClientRects()].find(visible) ?? el.getBoundingClientRect();
+          }
+          if (!box || !box.width && !box.height) continue;
+          sources[index] = surimonoVerticalFragment(new DOMRect(box.right - 1, box.top, 1, box.height)).slice;
+        }
+        for (const probe of probes) probe.style.removeProperty('display');
+        return JSON.stringify(sources);
         """
 
     static let removeProbes = """
