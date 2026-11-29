@@ -851,4 +851,51 @@ struct DocumentOutlineTests {
         }
     }
 
+    @Test("見出しと同じ語を同じ順に並べた手書きの箇条書きは目次とみなし、しおりは本文の見出しのページを指す")
+    func handWrittenContentsListSkipped() {
+        let html = """
+            <h1>本書の構成</h1><ul><li>01 役割</li><li>02 受け入れ</li><li>03 番号</li></ul>\
+            <h1>01 役割</h1><p>本文。</p><h1>02 受け入れ</h1><p>本文。</p><h1>03 番号</h1><p>本文。</p>
+            """
+        let headings = DocumentOutline.headings(inHTML: html)
+        let entries = DocumentOutline.sourceContentsEntries(inHTML: html, readsHandWrittenLists: true)
+        #expect(entries == ["01 役割", "02 受け入れ", "03 番号"])
+        let pages = ["本書の構成\n• 01 役割\n• 02 受け入れ\n• 03 番号", "01 役割\n本文。\n02 受け入れ\n本文。", "03 番号\n本文。"]
+        #expect(
+            DocumentOutline.pages(of: headings, inPageTexts: pages, contentsEntries: entries) == [0, 1, 1, 2])
+    }
+
+    @Test("見出しと順が違う箇条書きや、見出しより後ろの箇条書きは目次とみなさない")
+    func ordinaryListsKept() {
+        let shuffled = "<ul><li>B</li><li>A</li><li>C</li></ul><h2>A</h2><h2>B</h2><h2>C</h2>"
+        #expect(DocumentOutline.sourceContentsEntries(inHTML: shuffled, readsHandWrittenLists: true).isEmpty)
+        let after = "<h2>A</h2><h2>B</h2><h2>C</h2><ul><li>A</li><li>B</li><li>C</li></ul>"
+        #expect(DocumentOutline.sourceContentsEntries(inHTML: after, readsHandWrittenLists: true).isEmpty)
+        let two = "<ul><li>A</li><li>B</li></ul><h2>A</h2><h2>B</h2><h2>C</h2>"
+        #expect(DocumentOutline.sourceContentsEntries(inHTML: two, readsHandWrittenLists: true).isEmpty)
+    }
+
+    @Test("手書きの目次の箇条書きは Word の文書だけで読み、隠した箇条書きは読まない")
+    func handWrittenListsOnlyForWordAndShown() {
+        let list = "<ul><li>A</li><li>B</li><li>C</li></ul><h2>A</h2><h2>B</h2><h2>C</h2>"
+        #expect(DocumentOutline.sourceContentsEntries(inHTML: list).isEmpty)
+        for hidden in [
+            "<ul hidden><li>A</li><li>B</li><li>C</li></ul>",
+            "<div style=\"display: none\"><ul><li>A</li><li>B</li><li>C</li></ul></div>",
+        ] {
+            let html = hidden + "<h2>A</h2><h2>B</h2><h2>C</h2>"
+            #expect(DocumentOutline.sourceContentsEntries(inHTML: html, readsHandWrittenLists: true).isEmpty)
+        }
+    }
+
+    @Test("同じ題の見出しが多くても、手書きの目次の照合は見出しの数にほぼ比例する時間で終わる")
+    func handWrittenListsLinear() {
+        let count = 20_000
+        let items = String(repeating: "<li>A</li>", count: count)
+        let headings = String(repeating: "<h2>A</h2>", count: count)
+        let html = "<ul>" + items + "</ul>" + headings
+        let start = ContinuousClock.now
+        #expect(DocumentOutline.sourceContentsEntries(inHTML: html, readsHandWrittenLists: true).count == count)
+        #expect(ContinuousClock.now - start < .seconds(5))
+    }
 }

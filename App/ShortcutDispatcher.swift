@@ -312,6 +312,7 @@ final class ShortcutDispatcher {
             return Self.operations.contains(operation) && isPresentedWhileTracking(operation)
                 && Self.isAvailable(operation, model: model, visibility: .init(model: model, preferences: preferences))
         case .checkWriting: return model?.offersProse == true
+        case .allowFolderAccess: return model?.needsFolderAccess == true
         case .composition: return model?.offersLaTeXComposition == true
         case .typeface: return model?.offersTypeface == true
         case .setting(let id): return model != nil && preferences?.printSettingSet(id: id) != nil

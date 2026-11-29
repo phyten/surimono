@@ -1294,4 +1294,14 @@ struct TableFitTests {
         let rightEdge = (page.bounds(for: .mediaBox).width - 15 * 72 / 25.4) * 2
         #expect(border.maxX <= ceil(rightEdge))
     }
+
+    @Test("ファイル名だけの列は、表の幅の3割を少し超えても1行で刷り、名前を途中で割らない", .timeLimit(.minutes(1)))
+    func fileNameColumnKeptWhole() async throws {
+        let rows = (1...6).map { index in
+            "| `02_0\(index)_patchwork_allocation_plan.dot` | patchwork | 値に基づく区画の配置と、担当ごとの読み方の手がかりを並べて書く |"
+        }
+        let page = try await printPage("| ファイル | 配置 | 説明 |\n|---|---|---|\n" + rows.joined(separator: "\n") + "\n")
+        let text = try #require(page.string)
+        for index in 1...6 { #expect(text.contains("02_0\(index)_patchwork_allocation_plan.dot"), "\(text)") }
+    }
 }

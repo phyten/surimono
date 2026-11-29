@@ -196,7 +196,12 @@ struct BandPlans {
                 // While the slider is held, the title keeps the width it had, so the slider stays under the pointer.
                 chapterTitle: (model.scrubber.dragging ? menu.heldChapterTitle : nil)
                     ?? measured[.chapterTitle].map { $0.rounded(.up) },
-                chapterChrome: measured[.chapterChrome] ?? 0),
+                chapterChrome: measured[.chapterChrome] ?? 0,
+                // The folder notice sits before "…" with a tool gap of its own, on the viewing screen only.
+                status: model.showsFolderAccessOnBand
+                    ? BandLayout.Widths(
+                        full: (measured[.folderAccess] ?? 0) + OverlayBand.toolSpacing,
+                        compact: (measured[.folderAccessIcon] ?? 0) + OverlayBand.toolSpacing) : nil),
             metrics: metrics,
             availableWidth: availableWidth ?? (menu.bandWidth > 0 ? menu.bandWidth : .greatestFiniteMagnitude),
             names: model.preferences.bandNames)
@@ -593,6 +598,14 @@ struct OverlayBand: View {
         let spacing = row.geometry.usesStandardSpacing ? Self.toolSpacing : 0
         return HStack(spacing: spacing) {
             HStack(spacing: spacing) { bandParts(items, row: row, model: model) }.fixedSize()
+            if let form = row.statusForm {
+                let hint = FolderAccessBandButton.hint(for: model)
+                FolderAccessBandButton(model: model, compact: form == .compact)
+                    .bandHint("folderAccess", hint)
+                    .accessibilityValue(Text(verbatim: hint.accessibilityValue ?? ""))
+                    .accessibilityHint(Text(verbatim: String(localized: "Click to choose the folder")))
+                    .padding(.leading, Self.toolSpacing - spacing)
+            }
             BandMoreMenu(model: model)
                 .bandHint("more", .more)
                 // The hosted menu button reads AXHelp from the control, even when its icon label has a hint.

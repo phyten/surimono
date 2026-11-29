@@ -98,6 +98,8 @@ public enum BandLayout {
     public enum Step: Equatable, Sendable {
         case compact(Item)
         case remove(Item)
+        /// The notice on the top band (`BandMeasurementsValue.status`) keeps its icon alone.
+        case compactStatus
     }
 
     /// The order in which the band gives up room. Labels go before tools, and a tool leaves earlier the less often it
@@ -137,6 +139,8 @@ public enum BandLayout {
         public var overflow: [Item]
         /// The room for the file name, at most its natural width.
         public var nameWidth: CGFloat
+        /// The form of the top band's notice, nil without one.
+        public var statusForm: Form? = nil
 
         public var showsName: Bool { nameWidth >= BandLayout.nameHidingWidth }
     }
@@ -175,21 +179,29 @@ public enum BandLayout {
 
     private static func collapse(
         forms: [Item: Form], widths: [Item: Widths], name: CGFloat, available: CGFloat, steps: [Step],
-        compactBeforeName: [Item] = [],
+        compactBeforeName: [Item] = [], status: Widths? = nil, statusStartsCompact: Bool = false,
         spacing: ([Item: Form]) -> CGFloat
     ) -> Plan {
         var forms = forms
+        // The notice is not a part the reader places: it is counted as room beside "…", in its own form.
+        var statusForm: Form? = status.map { statusStartsCompact && $0.compact != nil ? .compact : .full }
+        func statusWidth() -> CGFloat {
+            guard let status, let form = statusForm else { return 0 }
+            return form == .compact ? status.compact ?? status.full : status.full
+        }
+        func spacingWithStatus(_ forms: [Item: Form]) -> CGFloat { spacing(forms) + statusWidth() }
         let reservesProgress = widths[.pageIndicator]?.withoutSuffix != nil
-        if reservesProgress, itemWidth(forms, widths: widths) + spacing(forms) + name > available {
+        if reservesProgress, itemWidth(forms, widths: widths) + spacingWithStatus(forms) + name > available {
             forms[.pageIndicator] = .withoutSuffix
         }
         // Additional labels yield before the document name. Legacy callers keep their original collapse order.
-        for item in compactBeforeName where itemWidth(forms, widths: widths) + spacing(forms) + name > available {
+        for item in compactBeforeName
+        where itemWidth(forms, widths: widths) + spacingWithStatus(forms) + name > available {
             if forms[item] == .full, widths[item]?.compact != nil { forms[item] = .compact }
         }
         var removed = Set<Item>()
         let reservedName = min(name, nameMinimum)
-        func required() -> CGFloat { itemWidth(forms, widths: widths) + spacing(forms) + reservedName }
+        func required() -> CGFloat { itemWidth(forms, widths: widths) + spacingWithStatus(forms) + reservedName }
         for step in steps where required() > available {
             switch step {
             case .compact(let item):
@@ -201,11 +213,16 @@ public enum BandLayout {
             case .remove(let item):
                 if item == .pageIndicator && reservesProgress { continue }
                 if forms.removeValue(forKey: item) != nil { removed.insert(item) }
+            case .compactStatus:
+                if statusForm != nil, status?.compact != nil { statusForm = .compact }
             }
         }
+        // Past every step, the notice leaves the band too rather than widen the window: "…" still offers it.
+        if required() > available { statusForm = nil }
         let room = available - (required() - reservedName)
         return Plan(
-            forms: forms, overflow: Item.allCases.filter(removed.contains), nameWidth: max(min(name, room), 0))
+            forms: forms, overflow: Item.allCases.filter(removed.contains), nameWidth: max(min(name, room), 0),
+            statusForm: statusForm)
     }
 
     public static func resolve(
@@ -272,6 +289,7 @@ public enum BandLayout {
                 ($0, measurements.items[$0] ?? Widths(full: 0))
             })
         let name = position == .top ? measurements.name : 0
+        let status = position == .top ? measurements.status : nil
         // The recovery anchor must not jump across Print when its last neighbour overflows.
         let moreDock: BandRowGeometry.MoreDock =
             position == .bottom
@@ -328,13 +346,20 @@ public enum BandLayout {
             ? Plan(forms: preferredForms, overflow: [], nameWidth: 0)
             : collapse(
                 forms: preferredForms, widths: folding, name: name, available: availableWidth,
-                steps: physicalSteps(at: position), compactBeforeName: additionalCompactOrder
+                steps: physicalSteps(at: position), compactBeforeName: additionalCompactOrder, status: status,
+                statusStartsCompact: names == .hidden
             ) { geometry($0).spacingWidth }
         var minimumForms: [Item: Form] = widths[.print].map { [.print: $0.compact == nil ? .full : .compact] } ?? [:]
         if widths[.pageIndicator]?.withoutSuffix != nil { minimumForms[.pageIndicator] = .withoutSuffix }
         // The ordinary spacer minimum remains as clearance for the controls.
         let resolvedGeometry = geometry(plan.forms)
-        let required = itemWidth(plan.forms, widths: shown) + resolvedGeometry.spacingWidth + plan.nameWidth
+        func statusWidth(_ form: Form?) -> CGFloat {
+            guard let status, let form else { return 0 }
+            return form == .compact ? status.compact ?? status.full : status.full
+        }
+        let required =
+            itemWidth(plan.forms, widths: shown) + resolvedGeometry.spacingWidth + plan.nameWidth
+            + statusWidth(plan.statusForm)
         // Only the surplus of the *unfolded* row belongs to the slider. A label folding must never make it reappear.
         let scrubberWidth: CGFloat
         if sharesChapter {
@@ -350,7 +375,7 @@ public enum BandLayout {
             forms: plan.forms, nameWidth: plan.nameWidth,
             minimumWidth: itemWidth(minimumForms, widths: widths) + geometry(minimumForms).spacingWidth,
             geometry: resolvedGeometry, requiredWidth: required + scrubberWidth, showsScrubber: scrubberWidth > 0,
-            chapterTitleWidth: share.titleWidth)
+            chapterTitleWidth: share.titleWidth, statusForm: plan.statusForm)
     }
 
     /// The narrowest frame worth a chapter title: below it the title leaves the band rather than show a few letters.
@@ -411,8 +436,9 @@ public enum BandLayout {
                 .presentation, .thumbnails, .zoom, .floatOnTop, .showOnAllSpaces, .pageIndicator,
             ]
         let added = additionalCompactOrder
+        // The top band's notice keeps its name until the other parts and then the file name have given way.
         return added.map { .compact($0) } + compact + [.remove(.chapter)] + added.map { .remove($0) }
-            + removed.map { .remove($0) } + [.compact(.print)]
+            + removed.map { .remove($0) } + (position == .top ? [.compactStatus] : []) + [.compact(.print)]
     }
 
     private static let additionalCompactOrder: [Item] = [

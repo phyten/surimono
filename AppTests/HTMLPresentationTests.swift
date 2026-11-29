@@ -665,6 +665,23 @@ struct WebCaptureTests {
         #expect(fixture.snapshots.requestCount == 2)
     }
 
+    @Test("ライブ表示の読み取りの拒否はその読み込みにだけ付き、読み込み直すと許可の入口が消える")
+    func liveRefusalBelongsToItsLoad() async throws {
+        let fixture = try await fixture()
+        defer { fixture.close() }
+        let model = fixture.model
+        model.web.startNavigation = { _, _, _ in NSObject() }
+        model.web.show(fixture.directory.appendingPathComponent("page.html"), allowsJavaScript: false)
+        defer { model.web.close() }
+        model.web.onFolderAccessRequired?(fixture.directory)
+        #expect(model.needsFolderAccess)
+        #expect(model.toast?.action == .allowFolderAccess)
+        model.web.reload()
+        #expect(!model.needsFolderAccess)
+        // Nothing is refused any more, so the notice asks for no folder either.
+        #expect(model.toast?.action != .allowFolderAccess)
+    }
+
     @Test("プロセスが終わったページは、失敗の通知の「もう一度試す」で一度だけ読み込み直す")
     func retryReloadsAnEndedPage() async throws {
         let fixture = try await fixture()

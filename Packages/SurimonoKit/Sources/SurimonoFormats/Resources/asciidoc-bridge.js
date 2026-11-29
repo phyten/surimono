@@ -164,12 +164,24 @@ Document.prototype.finalizeHeader = function(...args) {
     // toc2 and explicit placement can supersede the spelling of toc itself.
     if ('toc2' in attrs || attrs['toc-placement'] !== 'auto' || attrs['toc-position']) delete positions.toc;
     const values = Object.fromEntries(readingFields.filter(key => key in attrs).map(key => [key, attrs[key]]));
+    const japanese = /^ja(?:-|$)/i.test(String(attrs.lang ?? ''));
     if (this._attributesModified.has('toc-title')) {
         contentsTitle = attrs['toc-title'];
-    } else if (/^ja(?:-|$)/i.test(String(attrs.lang ?? ''))) {
+    } else if (japanese) {
         // Asciidoctor's default title is English whatever the language; a Japanese document gets the
         // word the other formats print. A title the author wrote, or a translation file set, is kept.
         for (const snapshot of [attrs, this._headerAttributes]) if (snapshot) snapshot['toc-title'] = '目次';
+    }
+    if (japanese) {
+        // The same holds for the admonition labels, which take the words of Markdown's callouts.
+        const captions = {
+            'note-caption': 'メモ', 'tip-caption': 'ヒント', 'important-caption': '重要',
+            'warning-caption': '警告', 'caution-caption': '注意',
+        };
+        for (const [key, word] of Object.entries(captions)) {
+            if (this._attributesModified.has(key)) continue;
+            for (const snapshot of [attrs, this._headerAttributes]) if (snapshot) snapshot[key] = word;
+        }
     }
     const result = finishHeader.apply(this, args);
     const lead = 'toc' in attrs && attrs['toc-placement'] !== 'macro';

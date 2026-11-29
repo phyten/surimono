@@ -2,6 +2,9 @@ html, body { background: white; color: #111; }
 body { margin: 0; overflow-wrap: anywhere; }
 /* Keeps a long path from leaving the rest of its line empty; see LongTokenMarks. */
 .long-token { word-break: break-all; }
+/* A table cell is not justified, so a path there breaks where it may (after a slash, before a word), and only a piece
+   longer than the cell breaks anywhere: "revision-2091-05-12" is not cut into "revision-209" and "1-05-12". */
+:is(td, th) .long-token { word-break: normal; overflow-wrap: anywhere; }
 /* The page margin already frames the text, so the first block adds no space of its own above it. An Org title block or
    a quote has no top border or padding, so its first child's margin would show through it. */
 body > :first-child,

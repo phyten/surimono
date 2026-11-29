@@ -153,7 +153,7 @@ struct PrintIssueTests {
         defer { model.stop() }
         model.render()
         try await waitUntil { model.isUpToDate && model.toast != nil }
-        #expect(model.toast?.title == Toast.outsideFolderAccess.title)
+        #expect(model.toast?.title == Toast.outsideFolderAccess(naming: "s.bib").title)
         #expect(model.toast?.action == .allowFolderAccess)
         let issue = try #require(model.printIssues.first)
         #expect(model.printIssues.count == 1)
@@ -170,6 +170,93 @@ struct PrintIssueTests {
         try await waitUntil { model.isUpToDate && model.printIssues.isEmpty }
         #expect(model.result?.requiredFolderAccess == nil)
         #expect(try Data(contentsOf: file) == markdown)
+    }
+
+    @Test(
+        "フォルダの許可が要る間だけ、メニューバーと「…」と上の帯に入口が出て、通知は 1 件のファイルを名指す",
+        .timeLimit(.minutes(1)))
+    func folderAccessEntrances() async throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            .resolvingSymlinksInPath()
+        defer { try? FileManager.default.removeItem(at: root) }
+        for folder in ["doc", "assets"] {
+            try FileManager.default.createDirectory(
+                at: root.appendingPathComponent(folder), withIntermediateDirectories: true)
+        }
+        try Data("@book{key, title={Outside edition}}".utf8).write(to: root.appendingPathComponent("assets/s.bib"))
+        let markdown = Data("---\nbibliography: ../assets/s.bib\n---\n[@key] and [@key]\n".utf8)
+        let file = root.appendingPathComponent("doc/a.md")
+        try markdown.write(to: file)
+        let renderer = DocumentRenderer(
+            isSandboxed: { false },
+            paginateWithResult: { _ in
+                WebPaginator.Result(document: try #require(PDFDocument(data: TestFixtures.pdf("Text"))))
+            })
+        let preferences = AppPreferences(defaults: suite.defaults)
+        let model = DocumentViewModel(
+            data: markdown, fileURL: file, format: .markdown, preferences: preferences,
+            library: UserLibrary(root: root), renderer: renderer)
+        defer { model.stop() }
+        func documentRows() -> [DocumentMenuDescriptor.ID] {
+            let snapshot = MenuSnapshot(version: 0, content: .init(model: model, preferences: preferences))
+            return DocumentMenuDescriptor.rows(for: .document, in: snapshot).map(\.id)
+        }
+        func indexEntries() -> [BandMenuContent.ID] {
+            BandMenuContent(model: model).groups.flatMap { $0.entries.map(\.id) }
+        }
+        model.render()
+        try await waitUntil { model.isUpToDate && model.toast != nil }
+        #expect(model.needsFolderAccess && model.showsFolderAccessOnBand)
+        #expect(model.refusedFileName == "s.bib")
+        #expect(model.toast?.title == Toast.outsideFolderAccess(naming: "s.bib").title)
+        // The menu item follows Reload; the "…" item comes right before Before Printing.
+        let rows = documentRows()
+        let reload = try #require(rows.firstIndex(of: .action(.operation(.documentReload))))
+        #expect(rows.firstIndex(of: .action(.allowFolderAccess)) == reload + 1)
+        let entries = indexEntries()
+        let allow = try #require(entries.firstIndex(of: .allowFolderAccess))
+        #expect(entries[allow + 1] == .beforePrinting)
+        // Closing the notice leaves the ways in.
+        model.dismissToast(closingFolderNotice: true)
+        #expect(documentRows().contains(.action(.allowFolderAccess)))
+        #expect(model.showsFolderAccessOnBand)
+
+        model.useDocumentFolder(FolderAccess.Lease(url: root, release: {}))
+        model.renderer.clearCache()
+        model.render()
+        try await waitUntil { model.isUpToDate && model.printIssues.isEmpty }
+        #expect(!model.needsFolderAccess && !model.showsFolderAccessOnBand)
+        #expect(!documentRows().contains(.action(.allowFolderAccess)))
+        #expect(!indexEntries().contains(.allowFolderAccess))
+    }
+
+    @Test("文書のフォルダの中で見つからないだけのファイルでは、フォルダの許可の入口を出さない", .timeLimit(.minutes(1)))
+    func missingFileOffersNoFolder() async throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            .resolvingSymlinksInPath()
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let markdown = Data("---\nbibliography: missing.bib\n---\n[@key]\n".utf8)
+        let file = root.appendingPathComponent("a.md")
+        try markdown.write(to: file)
+        let renderer = DocumentRenderer(
+            isSandboxed: { false },
+            paginateWithResult: { _ in
+                WebPaginator.Result(document: try #require(PDFDocument(data: TestFixtures.pdf("Text"))))
+            })
+        let model = DocumentViewModel(
+            data: markdown, fileURL: file, format: .markdown,
+            preferences: AppPreferences(defaults: suite.defaults), library: UserLibrary(root: root),
+            renderer: renderer)
+        defer { model.stop() }
+        model.render()
+        try await waitUntil { model.isUpToDate }
+        #expect(!model.needsFolderAccess)
+        #expect(!BandMenuContent(model: model).groups.flatMap(\.entries).contains { $0.id == .allowFolderAccess })
     }
 
     @Test("縦書きの注記は組版をやり直しても一覧に残り、通知は開いたときの一度だけ", .timeLimit(.minutes(1)))

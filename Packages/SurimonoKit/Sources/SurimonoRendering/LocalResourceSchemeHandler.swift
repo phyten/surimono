@@ -62,10 +62,21 @@ public final class LocalResourceSchemeHandler: NSObject, WKURLSchemeHandler {
         do {
             return try Self.read(url, access: access, html: html, afterValidation: afterValidation)
         } catch {
-            deny()
+            if Self.allowingFolderMayRead(error) { deny() }
             throw error
         }
     }
+
+    /// A file outside the folders allowed, or one the sandbox refused to open, which a folder the reader allows may
+    /// let the page read. A missing file, one too large or not a regular file, or a malformed address asks for none.
+    nonisolated static func allowingFolderMayRead(_ error: any Error) -> Bool {
+        if error is OutsideAllowedFolders { return true }
+        let posix = (error as NSError).domain == NSPOSIXErrorDomain ? (error as NSError).code : nil
+        return posix == Int(EPERM) || posix == Int(EACCES)
+    }
+
+    /// The file lies outside the document and every folder allowed.
+    struct OutsideAllowedFolders: Error {}
 
     nonisolated private static func read(
         _ url: URL, access: LocalResourceAccess, html: String?, afterValidation: (() throws -> Void)? = nil
@@ -81,16 +92,17 @@ public final class LocalResourceSchemeHandler: NSObject, WKURLSchemeHandler {
         let descriptor = try ConfinedFile.open(named)
         defer { Darwin.close(descriptor) }
         let path = try ConfinedFile.openedPath(descriptor)
-        guard
-            path == documentPath
-                || roots.contains(where: { path.hasPrefix($0.hasSuffix("/") ? $0 : $0 + "/") })
-        else { throw CocoaError(.fileReadNoPermission) }
+        // What could never be served is told apart first: allowing a folder would not make it readable.
         var info = stat()
         guard Darwin.fstat(descriptor, &info) == 0 else { throw ConfinedFile.posixError() }
         let maximumSize = 50 * 1024 * 1024
         guard (info.st_mode & S_IFMT) == S_IFREG, info.st_size >= 0, info.st_size <= maximumSize else {
             throw CocoaError(.fileReadNoPermission)
         }
+        guard
+            path == documentPath
+                || roots.contains(where: { path.hasPrefix($0.hasSuffix("/") ? $0 : $0 + "/") })
+        else { throw OutsideAllowedFolders() }
         try afterValidation?()
         // The checked descriptor survives replacement of the file or any directory in its original path.
         let data = try ConfinedFile.readBytes(descriptor, size: Int(info.st_size), maximumSize: maximumSize)
@@ -133,7 +145,7 @@ public final class LocalResourceSchemeHandler: NSObject, WKURLSchemeHandler {
                 pending.task.didReceive(resource.data)
                 pending.task.didFinish()
             case .failure(let error):
-                deny()
+                if Self.allowingFolderMayRead(error) { deny() }
                 pending.task.didFailWithError(error)
             }
         }

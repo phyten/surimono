@@ -5,6 +5,8 @@ import SwiftUI
 enum BandSlot: Hashable {
     case item(BandLayout.Item, BandLayout.Form)
     case name, more, scrubber
+    /// The folder notice before "…" (`FolderAccessBandButton`), with its name and as its icon alone.
+    case folderAccess, folderAccessIcon
     /// The current chapter's whole title, and the chapter part around a title of no width.
     case chapterTitle, chapterChrome
 }
@@ -436,6 +438,10 @@ struct BandMeasurements: View {
                 }
             }
             measure(.more) { BandMoreButton { EmptyView() } }
+            if model.needsFolderAccess {
+                measure(.folderAccess) { FolderAccessBandButton(model: model, compact: false) }
+                measure(.folderAccessIcon) { FolderAccessBandButton(model: model, compact: true) }
+            }
             if items.contains(.chapter) {
                 // The widest whole title, however long, rather than the current page's: the plan decides the frame
                 // it gets, the same on every page.

@@ -51,11 +51,11 @@ struct OutlineTitleTests {
         #expect(titles("<h2 id=\"a\"><a href=\"#b\">付録</a>へ戻る</h2>") == ["付録へ戻る"])
     }
 
-    @Test("見出しの数式は題では原文の式になり、照らす文字では式の所を印にする")
+    @Test("見出しの数式は題では読める文字になり、照らす文字では式の所を印にする")
     func formulaInTitle() {
         let body = MarkdownConverter.convert("## 収録条件 $n\\neq0$ の確認\n\n本文").body
         let heading = DocumentOutline.headings(inHTML: body).first
-        #expect(heading?.text == "収録条件 n\\neq0 の確認")
+        #expect(heading?.text == "収録条件 n≠0 の確認")
         #expect(heading?.printedText == "収録条件 \u{FFF9}n\\neq0\u{FFFB} の確認")
     }
 
@@ -159,5 +159,79 @@ struct OutlineTitleTests {
             "\\documentclass{\(documentClass)}\\begin{document}\\chapter{はじめに}本文\\end{document}"
         ).body
         #expect(titles(body).first == expected)
+    }
+
+    @Test(
+        "しおりの数式は TeX の原文でなく、記号と添字の文字で読める",
+        arguments: [
+            ("n \\ne 0", "n≠0"), ("\\alpha+\\beta", "α+β"), ("x_1\\ne x_2", "x₁≠x₂"), ("x^{2}", "x²"),
+            ("\\frac{a}{b}", "a/b"), ("\\sin x", "sin x"), ("\\text{if } a \\le b", "if a≤b"),
+            ("\\mathrm{d}t_{ij}", "dtᵢⱼ"), ("\\left( a \\right)", "(a)"), ("x_{\\max}", "xₘₐₓ"), ("a_{\\beta}", "a_β"),
+        ])
+    func formulaReadable(source: String, expected: String) {
+        #expect(MathPlainText.text(ofSource: source) == expected)
+    }
+
+    @Test("HTML の見出しに手で書いた注の印（※1 の上付き）は題に入れず、ほかの上付きは残す")
+    func handWrittenNoteMarkLeftOut() {
+        let html = "<h2 id=\"b\">1 見出し x<sup>2</sup> <a href=\"#c\">付録へ</a><sup>※1</sup></h2>"
+        let heading = DocumentOutline.headings(inHTML: html).first
+        #expect(heading?.text == "1 見出し x2 付録へ")
+        #expect(heading?.printedText == "1 見出し x2 付録へ※1")
+    }
+
+    @Test("Org の番号つき見出しで作業の語と優先度を外した跡は、空白 1 つになる")
+    func orgKeywordGapCollapsed() {
+        let source = "#+TODO: 準備 | 完了\n#+OPTIONS: num:t\n* 準備 [#A] 移動前の照合 :棚:\n本文"
+        #expect(titles(OrgConverter.convert(source).body) == ["1. 移動前の照合"])
+    }
+
+    @Test("長すぎる・入れ子の深すぎる・閉じていない数式は読める文字にせず、原文のまま題にする")
+    func formulaLimits() {
+        let long = String(repeating: "x+", count: 5_000) + "x"
+        #expect(MathPlainText.text(ofSource: long) == nil)
+        let deep = String(repeating: "{", count: 2_000) + "x" + String(repeating: "}", count: 2_000)
+        #expect(MathPlainText.text(ofSource: deep) == nil)
+        #expect(MathPlainText.text(ofSource: "{x") == nil)
+        // Few characters, many bytes: one letter with ten thousand combining marks.
+        #expect(MathPlainText.text(ofSource: "x" + String(repeating: "\u{301}", count: 10_000)) == nil)
+        let html = "<h2>式 <span class=\"math math-inline\"><svg aria-label=\"\(long)\"></svg></span></h2>"
+        #expect(titles(html) == ["式 " + long])
+    }
+
+    @Test(
+        "意味の変わる数式（根指数・アクセント・書体で別の記号になるもの）は原文のまま題にする",
+        arguments: ["\\sqrt[3]{x}", "\\hat{x}", "\\mathbb{R}", "\\vec{v}", "\\overline{z}", "\\unknowncommand x"])
+    func formulaMeaningKept(source: String) {
+        #expect(MathPlainText.text(ofSource: source) == nil)
+    }
+
+    @Test("数式でない SVG の代替の文字は、そのまま題にする")
+    func plainSVGLabelKept() {
+        #expect(titles("<h2>図 <svg role=\"img\" aria-label=\"x_1 chart\"></svg></h2>") == ["図 x_1 chart"])
+    }
+
+    @Test("上付きの * や † は記号として題に残し、※ と番号の注の印だけを外す")
+    func onlyNoteMarksLeftOut() {
+        #expect(titles("<h2>A<sup>*</sup> search</h2>") == ["A* search"])
+        #expect(titles("<h2>Adjoint A<sup>†</sup></h2>") == ["Adjoint A†"])
+        #expect(titles("<h2>題<sup>※1</sup></h2><h2>題二<sup>*2</sup></h2>") == ["題", "題二"])
+    }
+
+    @Test(
+        "根号と分数の引数が 2 字以上なら括弧で囲み、範囲を変えない",
+        arguments: [
+            ("\\sqrt{2x}", "√(2x)"), ("\\frac{1}{2x}", "1/(2x)"), ("\\frac{ab}{c}", "(ab)/c"),
+            ("\\sqrt{x}", "√x"), ("\\frac{a}{b}", "a/b"),
+        ])
+    func rootAndFractionScope(source: String, expected: String) {
+        #expect(MathPlainText.text(ofSource: source) == expected)
+    }
+
+    @Test("見出しの全角空白は題に残し、まとめるのは半角の空白・タブ・改行だけ")
+    func ideographicSpaceKept() {
+        #expect(titles("<h2>第一章\u{3000}\u{3000}始まり</h2>") == ["第一章\u{3000}\u{3000}始まり"])
+        #expect(titles("<h2>A \t\n B</h2>") == ["A B"])
+        #expect(titles(OrgConverter.convert("* TODO 準備\u{3000}照合").body) == ["準備\u{3000}照合"])
     }
 }

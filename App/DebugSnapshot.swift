@@ -861,7 +861,10 @@
                     await runPointerScript(script, in: window, log: argument("SurimonoPointerLog"))
                 }
                 // A slide deck is measured once the page has loaded, and the window then takes its shape.
-                if model.showsWeb { try? await Task.sleep(for: .milliseconds(1200)) }
+                if model.showsWeb {
+                    try? await Task.sleep(for: .milliseconds(1200))
+                    await waitForLivePage(model.web)
+                }
                 if let slides = argument("SurimonoSlides"), ["on", "off"].contains(slides) {
                     model.setIgnoresSlides(slides == "off")
                     try? await Task.sleep(for: .milliseconds(800))
@@ -1486,5 +1489,17 @@
                 around: window, children: includeChildren, requiresChild: argument("SurimonoPopover") == "view",
                 trackingMenu: trackedMenu != nil, surface: surface, ready: ready)
         }
+    }
+
+    /// The live page is captured once its navigation has finished, not after a fixed pause alone: on a busy machine
+    /// the pause ran out first and the capture showed a blank page. A window behind other windows stays blank either
+    /// way, since WebKit does not draw a page nobody can see; the capture cannot wait for a frame there.
+    @MainActor
+    func waitForLivePage(_ web: WebPageController) async {
+        let deadline = ContinuousClock.now + .seconds(30)
+        while web.state == .loading || web.state == .reloading, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        try? await Task.sleep(for: .milliseconds(300))
     }
 #endif

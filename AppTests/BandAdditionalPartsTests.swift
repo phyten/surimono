@@ -41,7 +41,8 @@ struct BandAdditionalPartsTests {
 
         init(
             parts: [BandLayout.Item], compact: Bool = false, measurementsOnly: Bool = false,
-            documentContent: Bool = false, width: CGFloat = 1800, accessibilityEnabled: Bool = false
+            documentContent: Bool = false, width: CGFloat = 1800, accessibilityEnabled: Bool = false,
+            folderAccess: Bool = false
         ) throws {
             preferences = AppPreferences(defaults: defaults.defaults)
             preferences.menuArrangement = .split
@@ -52,14 +53,26 @@ struct BandAdditionalPartsTests {
             }
             try preferences.saveBandArrangement(.init(name: "Chips", layouts: layouts))
             let html = !documentContent && parts.contains(.ignoreSlides)
+            // A bibliography outside the document's folder makes the window ask for a folder.
             let data =
-                documentContent
-                ? Data("# Toolbar\n\nA paragraph to paginate.\n".utf8)
-                : html ? Data("<h1>Slides</h1>".utf8) : TestFixtures.textPDF(["First", "Second"])
-            let url = html ? directory.appendingPathComponent("slides.html") : nil
+                folderAccess
+                ? Data("---\nbibliography: ../assets/s.bib\n---\n# Toolbar\n\nA paragraph [@key].\n".utf8)
+                : documentContent
+                    ? Data("# Toolbar\n\nA paragraph to paginate.\n".utf8)
+                    : html ? Data("<h1>Slides</h1>".utf8) : TestFixtures.textPDF(["First", "Second"])
+            let url =
+                folderAccess
+                ? directory.appendingPathComponent("doc/a.md")
+                : html ? directory.appendingPathComponent("slides.html") : nil
             if let url {
-                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                try FileManager.default.createDirectory(
+                    at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try data.write(to: url)
+            }
+            if folderAccess {
+                let assets = directory.appendingPathComponent("assets")
+                try FileManager.default.createDirectory(at: assets, withIntermediateDirectories: true)
+                try Data("@book{key, title={Outside}}".utf8).write(to: assets.appendingPathComponent("s.bib"))
             }
             model = DocumentViewModel(
                 data: data, fileURL: url, format: documentContent ? .markdown : html ? .html : .pdf,
@@ -368,7 +381,18 @@ struct BandAdditionalPartsTests {
             [.paperOrientation, .paperSeries, .cover, .alwaysShowToolbar, .printSettings, .keysAndGestures],
         ], [CGFloat(707), 1800])
     func allPartsSettle(parts: [BandLayout.Item], width: CGFloat) async throws {
-        let fixture = try Fixture(parts: parts, documentContent: true, width: width)
+        try await settle(parts: parts, width: width, folderAccess: false)
+    }
+
+    @Test(
+        "フォルダの許可の知らせが「…」の前に出ても、実文書の帯と組版が安定する",
+        arguments: [CGFloat(707), 1800])
+    func folderNoticeSettles(width: CGFloat) async throws {
+        try await settle(parts: BandTestCatalog.addedItems, width: width, folderAccess: true)
+    }
+
+    private func settle(parts: [BandLayout.Item], width: CGFloat, folderAccess: Bool) async throws {
+        let fixture = try Fixture(parts: parts, documentContent: true, width: width, folderAccess: folderAccess)
         defer { fixture.close() }
         try await waitUntil("\(parts): 実文書の組版完了と帯の計画", fixture: fixture) {
             fixture.model.isUpToDate && fixture.model.bandAnchors.plan != nil
@@ -436,6 +460,8 @@ struct BandAdditionalPartsTests {
         }
         #expect(changes.count <= 2, "帯の計画が変わり続けた: \(changes)")
         #expect(quietPasses >= 8, "帯の計画が最後まで落ち着かなかった: \(changes)")
+        #expect((plan.top.statusForm != nil) == folderAccess)
+        if folderAccess { #expect(fixture.menu.bandWidths[.folderAccess] != nil) }
     }
 
     /// What differs between two plans, short enough to read in a CI log.
