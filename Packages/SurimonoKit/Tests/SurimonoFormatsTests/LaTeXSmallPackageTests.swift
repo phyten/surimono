@@ -129,5 +129,6 @@ struct LaTeXSmallPackageTests {
         #expect(result.unknown.isEmpty)
         #expect(!result.html.contains("f:a"))
         #expect(result.html.contains(">a</a>."))
+        #expect(!result.html.contains("[t]"))
     }
 }

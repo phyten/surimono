@@ -53,7 +53,7 @@ enum LaTeXCompatibility {
         "copyrightyear": .init(groups: 1),
         "acmYear": .init(groups: 1), "acmISBN": .init(groups: 1),
         "boldmath": .init(groups: 0), "unboldmath": .init(groups: 0), "doublespace": .init(groups: 0),
-        "IEEEpubidadjcol": .init(groups: 0), "suppressfloats": .init(groups: 0),
+        "IEEEpubidadjcol": .init(groups: 0), "suppressfloats": .init(groups: 0, leadingOption: true),
     ]
 
     /// Commands that print their last argument and drop the ones before it: the markup that BibTeX styles
