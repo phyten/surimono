@@ -34,6 +34,8 @@ struct LaTeXPseudocode {
     static let maximumDepth = 32
     /// A listing longer than this is a runaway expansion: the rest prints as its source.
     static let maximumLines = 10_000
+    /// Blocks open at once. Unclosed blocks beyond this are a runaway listing, read no further.
+    static let maximumOpenBlocks = 256
 }
 
 /// What the algorithm packages loaded in the preamble, and the definitions made with their commands.
@@ -59,6 +61,8 @@ struct LaTeXPseudocodeSettings {
         case input(String)
         case block(opening: String, middle: String, closing: String)
         case program(opening: String, middle: String, closing: String)
+        case repeatBlock(opening: String, closing: String)
+        case comment(opening: String, closing: String)
     }
 
     static let packageNames: Set<String> = [
@@ -80,6 +84,8 @@ struct LaTeXPseudocodeSettings {
     var printsEnds = true
     /// algorithmicx texts replaced with `\algrenewtext`, by block name.
     var renamedTexts: [String: String] = [:]
+    /// algorithm2e's built-in words given new source with `\SetKwIF` or `\SetKwRepeat`, by the default word.
+    var renamedWords: [String: String] = [:]
     /// The algorithm package's float style: ruled (its default), plain or boxed.
     var floatStyle = "ruled"
     /// What follows the number in the caption label of the algorithm being read, and the macro for its name.

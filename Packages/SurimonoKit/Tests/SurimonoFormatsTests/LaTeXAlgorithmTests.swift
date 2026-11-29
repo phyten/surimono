@@ -369,4 +369,98 @@ struct LaTeXAlgorithmTests {
         #expect(lines(result.html).count <= 10_001)
         #expect(result.html.contains("After."))
     }
+
+    @Test("algorithmic を閉じた後の float の label は、最後の行ではなくアルゴリズムの番号を指す")
+    func labelAfterNumberedListing() {
+        let result = read(
+            document(
+                #"""
+                \begin{algorithm}
+                \caption{Search}
+                \begin{algorithmic}[1]
+                \State first
+                \State second\label{line:second}
+                \end{algorithmic}
+                \label{alg:search}
+                \end{algorithm}
+                Algorithm~\ref{alg:search} and line~\ref{line:second}.
+                """#, preamble: #"\usepackage{algorithm}\usepackage{algpseudocode}"#))
+        #expect(result.html.contains("Algorithm&nbsp;<a class=\"latex-number-ref\" href=\"#alg-1\">1</a>"))
+        #expect(result.html.contains("line&nbsp;<a class=\"latex-number-ref\" href=\"#alg-line-2\">2</a>"))
+    }
+
+    @Test("自分を呼ぶ SetKw 系の定義は、展開の予算で止めて原文を示す")
+    func selfReferringDefinitions() {
+        let start = ContinuousClock.now
+        let result = read(
+            document(
+                #"\begin{algorithm}\D\;\K\;\I{x}\;\end{algorithm}After."#,
+                preamble: #"""
+                    \usepackage{algorithm2e}
+                    \SetKwData{D}{\D\D\D\D}\SetKw{K}{\K\K\K\K}\SetKwInput{I}{\I{y}\I{z}}
+                    """#))
+        #expect(ContinuousClock.now - start < .seconds(5))
+        #expect(result.html.contains("After."))
+        #expect(result.html.contains("\\D"))
+    }
+
+    @Test("BlankLine と閉じないブロックも行とブロックの上限で止め、残りを原文で示す")
+    func blankLinesAndOpenBlocksAreLimited() {
+        let start = ContinuousClock.now
+        let blanks = String(repeating: "\\BlankLine", count: 30_000)
+        let first = read(
+            document(
+                "\\begin{algorithm}" + blanks + "\\end{algorithm}After.", preamble: #"\usepackage{algorithm2e}"#))
+        #expect(lines(first.html).count <= 10_001)
+        #expect(first.html.contains("After."))
+        let opens = String(repeating: "\\Loop ", count: 3_000) + String(repeating: "\\EndIf ", count: 200_000)
+        let second = read(
+            document(
+                "\\begin{algorithmic}" + opens + "\\end{algorithmic}Later.",
+                preamble: #"\usepackage[noend]{algpseudocode}"#))
+        #expect(second.html.contains("Later."))
+        #expect(ContinuousClock.now - start < .seconds(10))
+    }
+
+    @Test("algorithm2e の数式の中の \\; は行の終わりにしない")
+    func semicolonInsideMath() {
+        let result = read(
+            document(
+                #"\begin{algorithm}set $a \; b$ and \(c \; d\)\;\end{algorithm}"#,
+                preamble: #"\usepackage{algorithm2e}"#))
+        #expect(lines(result.html).map(\.text) == ["set ∑ and ∑;"])
+    }
+
+    @Test("構文を定義する algorithm2e の命令は、読まずに知らせる")
+    func syntaxDefinitionsAreReported() {
+        let result = read(
+            document(
+                #"\begin{algorithm}x\;\end{algorithm}"#,
+                preamble: #"\usepackage{algorithm2e}\SetKwSwitch{Sw}{Cs}{Ot}{switch}{do}{case}{other}{end}{end}"#))
+        #expect(result.unknown.contains("\\SetKwSwitch"))
+    }
+
+    @Test("algorithm2e の SetKwIF・SetKwRepeat・SetKwComment で組み込みの語を付け替える")
+    func renamedAlgorithm2eKeywords() {
+        let result = read(
+            document(
+                #"""
+                \begin{algorithm}
+                \eIf{c}{a\;}{b\;}
+                \Repeat{u}{r\;}
+                \Note{look}
+                \end{algorithm}
+                """#,
+                preamble: #"""
+                    \usepackage{algorithm2e}
+                    \SetKwIF{If}{ElseIf}{Else}{si}{alors}{sinon si}{sinon}{fin si}
+                    \SetKwRepeat{Repeat}{répéter}{jusqu'à}
+                    \SetKwComment{Note}{(* }{ *)}
+                    """#))
+        #expect(result.unknown.isEmpty)
+        #expect(
+            lines(result.html).map(\.text) == [
+                "si c alors", "a;", "sinon", "b;", "fin si", "répéter", "r;", "jusqu’à u", "(* look *)",
+            ])
+    }
 }

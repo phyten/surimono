@@ -76,8 +76,8 @@ extension LaTeXReader {
         "SetNlSty": 3, "SetNlSkip": 1, "IncMargin": 1, "DecMargin": 1, "SetInd": 2, "SetAlgoSkip": 1,
         "SetAlgoInsideSkip": 1, "SetSideCommentLeft": 0, "SetSideCommentRight": 0, "SetFillComment": 0,
         "SetNoFillComment": 0, "RestyleAlgo": 1, "SetAlgoRefName": 1, "ResetInOut": 1, "SetAlgoHangIndent": 1,
-        "SetAlgoSkipFirstLine": 0, "SetAlgoNoSkipFirstLine": 0, "SetKwComment": 3,
-        "SetKwRepeat": 3, "SetKwIF": 8, "SetKwSwitch": 9, "SetKwBlock": 3, "SetKwHangingKw": 2,
+        "SetAlgoSkipFirstLine": 0, "SetAlgoNoSkipFirstLine": 0,
+
         "SetStartEndCondition": 3, "algsetup": 1, "SetAlgoFuncName": 2, "SetAlgoProcName": 2,
     ]
 
@@ -134,6 +134,9 @@ extension LaTeXReader {
         let every = reader.optionalOnLine().flatMap { Int($0.trimmingCharacters(in: .whitespaces)) } ?? 0
         let builder = PseudocodeBuilder()
         builder.every = max(every, 0)
+        // Line numbers are counters local to the environment: after it, \label names the float again.
+        let outerTarget = document.labelTarget
+        defer { document.labelTarget = outerTarget }
         let dialect = document.pseudocode.dialect(of: body)
         document.readingPseudocode += 1
         defer { document.readingPseudocode -= 1 }
@@ -170,7 +173,7 @@ extension LaTeXReader {
         func open(_ kind: String, _ parts: [LaTeXPseudocode.Line.Part]) {
             finishPseudocodeLine(builder)
             pseudocodeLine(builder, parts, numbered: true)
-            builder.push(kind)
+            pushPseudocodeBlock(builder, kind)
         }
         func close(_ kind: String, _ text: String, _ parts: [LaTeXPseudocode.Line.Part]) {
             finishPseudocodeLine(builder)
@@ -238,7 +241,7 @@ extension LaTeXReader {
             let note = comment()
             let header = parts(nil)
             pseudocodeLine(builder, header, numbered: true, comment: note)
-            builder.push(kind)
+            pushPseudocodeBlock(builder, kind)
         }
         func close(_ kind: String, _ parts: [LaTeXPseudocode.Line.Part]) {
             finishPseudocodeLine(builder)
@@ -377,11 +380,11 @@ extension LaTeXReader {
             }
             builder.depth = outer
         }
-        func block(_ header: [LaTeXPseudocode.Line.Part], end: Bool) {
+        func block(_ header: [LaTeXPseudocode.Line.Part], end: Bool, endWord: String = "end") {
             let source = reader.argument() ?? ""
             pseudocodeLine(builder, header, numbered: true)
             body(source)
-            if end, printsEnds { pseudocodeLine(builder, [keyword2e("end")], numbered: true) }
+            if end, printsEnds { pseudocodeLine(builder, [keyword2e(endWord)], numbered: true) }
         }
         func oneLine(_ header: [LaTeXPseudocode.Line.Part]) {
             let source = reader.argument() ?? ""
@@ -395,6 +398,23 @@ extension LaTeXReader {
             case .keyword(let text): builder.pending += markerSource(keywordMarker, text)
             case .function(let text): builder.pending += functionSource(text, reader)
             case .data(let text): builder.pending += "{" + text + "}"
+            case .comment(let opening, let closing):
+                let side = reader.star()
+                _ = reader.optional()
+                let html = remarkHTML(opening, reader.argument() ?? "", closing)
+                if side || !builder.pending.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    attachPseudocodeComment(builder, html)
+                } else {
+                    finishPseudocodeLine(builder)
+                    pseudocodeLine(builder, [.text(html)], numbered: true)
+                }
+            case .repeatBlock(let opening, let closing):
+                finishPseudocodeLine(builder)
+                let condition = arg()
+                let source = reader.argument() ?? ""
+                pseudocodeLine(builder, [keywordHTMLPart(opening)], numbered: true)
+                body(source)
+                pseudocodeLine(builder, [keywordHTMLPart(closing), condition], numbered: true)
             case .input(let text):
                 finishPseudocodeLine(builder)
                 startPseudocodeStatement(builder, .labelled(keywordHTML2e(text + ":")))
@@ -418,8 +438,8 @@ extension LaTeXReader {
             return true
         }
         if Self.algorithm2eSettings[name] != nil || handlesAlgorithm2eSetting(name) {
-            _ = reader.handleAlgorithmCommand(name)
-            return true
+            // A definition this reader does not take stays in the text, where it is reported.
+            return reader.handleAlgorithmCommand(name)
         }
         switch name {
         case ";":
@@ -440,7 +460,7 @@ extension LaTeXReader {
         case "KwTo": builder.pending += markerSource(keywordMarker, "to")
         case "If", "uIf":
             finishPseudocodeLine(builder)
-            block([keyword2e("if"), arg(), keyword2e("then")], end: name == "If")
+            block([keyword2e("if"), arg(), keyword2e("then")], end: name == "If", endWord: "end if")
         case "eIf":
             finishPseudocodeLine(builder)
             let condition = arg()
@@ -450,13 +470,13 @@ extension LaTeXReader {
             body(first)
             pseudocodeLine(builder, [keyword2e("else")], numbered: true)
             body(second)
-            if printsEnds { pseudocodeLine(builder, [keyword2e("end")], numbered: true) }
+            if printsEnds { pseudocodeLine(builder, [keyword2e("end if")], numbered: true) }
         case "ElseIf", "uElseIf":
             finishPseudocodeLine(builder)
-            block([keyword2e("else if"), arg(), keyword2e("then")], end: name == "ElseIf")
+            block([keyword2e("else if"), arg(), keyword2e("then")], end: name == "ElseIf", endWord: "end if")
         case "Else", "uElse":
             finishPseudocodeLine(builder)
-            block([keyword2e("else")], end: name == "Else")
+            block([keyword2e("else")], end: name == "Else", endWord: "end if")
         case "For", "ForEach", "ForAll", "While":
             finishPseudocodeLine(builder)
             let word = ["For": "for", "ForEach": "foreach", "ForAll": "forall", "While": "while"][name] ?? ""
@@ -491,8 +511,7 @@ extension LaTeXReader {
             let side = reader.star()
             _ = reader.optional()
             let text = reader.argument() ?? ""
-            let words = name == "tcp" ? "// " + inline(text) : "/* " + inline(text) + " */"
-            let html = "<span class=\"latex-pseudocode-remark\">\(words)</span>"
+            let html = name == "tcp" ? remarkHTML("//", text, "") : remarkHTML("/*", text, "*/")
             if side || !builder.pending.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 attachPseudocodeComment(builder, html)
             } else {
@@ -509,7 +528,7 @@ extension LaTeXReader {
             _ = inline("\\label{" + (reader.argument() ?? "") + "}")
         case "BlankLine":
             finishPseudocodeLine(builder)
-            builder.code.lines.append(.init(depth: builder.depth, parts: [], number: nil, id: nil, comment: nil))
+            pseudocodeLine(builder, [], numbered: false)
         case "Indp": builder.depth = min(builder.depth + 1, LaTeXPseudocode.maximumDepth)
         case "Indm": builder.depth = max(builder.depth - 1, 0)
         case "nl": builder.forceNumber = true
@@ -534,7 +553,7 @@ extension LaTeXReader {
             "DontPrintSemicolon", "PrintSemicolon", "LinesNumbered", "LinesNotNumbered", "LinesNumberedHidden",
             "SetAlgoLined", "SetAlgoVlined", "SetAlgoNoLine", "SetNoline", "SetAlgoNoEnd", "SetAlgoLongEnd",
             "SetAlgoShortEnd", "SetKw", "SetKwFunction", "SetKwData", "SetKwInput", "SetKwInOut", "SetKwFor",
-            "SetKwProg", "SetAlgorithmName",
+            "SetKwProg", "SetAlgorithmName", "SetKwComment", "SetKwRepeat", "SetKwIF",
         ].contains(name)
     }
 
@@ -568,14 +587,26 @@ extension LaTeXReader {
         }
         if let definition = document.pseudocode.definitions[name] {
             switch definition {
-            case .keyword(let text): appendHTML(keywordHTMLPart(text).html)
+            case .keyword(let text):
+                appendHTML(expandingDefinition(name, text) { keywordHTMLPart(text).html })
             case .function(let text):
                 skipSpaces()
                 let arguments = peek() == "{" ? argument() : nil
-                appendHTML(procedureName(text, arguments: arguments ?? "", parentheses: arguments != nil))
-            case .data(let text): appendHTML(inline(text))
-            case .input(let text): appendHTML(keywordHTML2e(text + ":") + " " + inline(argument() ?? ""))
-            case .block, .program: return false
+                appendHTML(
+                    expandingDefinition(name, text + (arguments ?? "")) {
+                        procedureName(text, arguments: arguments ?? "", parentheses: arguments != nil)
+                    })
+            case .data(let text): appendHTML(expandingDefinition(name, text) { inline(text) })
+            case .input(let text):
+                let value = argument() ?? ""
+                appendHTML(
+                    expandingDefinition(name, text + value) { keywordHTML2e(text + ":") + " " + inline(value) })
+            case .comment(let opening, let closing):
+                _ = star()
+                _ = optional()
+                let text = argument() ?? ""
+                appendHTML(expandingDefinition(name, opening + text + closing) { remarkHTML(opening, text, closing) })
+            case .block, .program, .repeatBlock: return false
             }
             return true
         }
@@ -604,6 +635,33 @@ extension LaTeXReader {
                 case "SetKwData": .data(text)
                 default: .input(text)
                 }
+        case "SetKwComment":
+            let command = argument()?.trimmingCharacters(in: .whitespaces) ?? ""
+            let opening = argument() ?? ""
+            let closing = argument() ?? ""
+            guard !command.isEmpty, command.allSatisfy({ $0.isASCII && $0.isLetter }) else { return true }
+            document.pseudocode.definitions[command] = .comment(opening: opening, closing: closing)
+        case "SetKwRepeat":
+            let command = argument()?.trimmingCharacters(in: .whitespaces) ?? ""
+            let opening = argument() ?? ""
+            let closing = argument() ?? ""
+            if command == "Repeat" {
+                document.pseudocode.renamedWords["repeat"] = opening
+                document.pseudocode.renamedWords["until"] = closing
+            } else if !command.isEmpty, command.allSatisfy({ $0.isASCII && $0.isLetter }) {
+                document.pseudocode.definitions[command] = .repeatBlock(opening: opening, closing: closing)
+            }
+        case "SetKwIF":
+            // Only new words for the built-in commands are read. New names would need every u, e and l form.
+            let start = index
+            let names = (0..<3).map { _ in argument()?.trimmingCharacters(in: .whitespaces) ?? "" }
+            guard names == ["If", "ElseIf", "Else"] else {
+                index = start
+                return false
+            }
+            for key in ["if", "then", "else if", "else", "end if"] {
+                document.pseudocode.renamedWords[key] = argument() ?? ""
+            }
         case "SetKwFor", "SetKwProg":
             let command = argument()?.trimmingCharacters(in: .whitespaces) ?? ""
             let opening = argument() ?? ""
@@ -692,6 +750,12 @@ extension LaTeXReader {
             switch character {
             case "%":
                 reader.skipComment()
+            case "$":
+                // `\;` is a thin space inside a formula, not algorithm2e's statement end.
+                reader.index += 1
+                let display = reader.peek() == "$"
+                if display { reader.index += 1 }
+                builder.pending += (display ? "$$" : "$") + Self.mathSource(reader, closing: display ? "$$" : "$")
             case "{":
                 reader.index += 1
                 let group = reader.balanced()
@@ -720,7 +784,19 @@ extension LaTeXReader {
                     document.depth -= 1
                     continue
                 }
-                if isStructural(name), handle(name, reader) { continue }
+                if isStructural(name) {
+                    // Each structural command charges the document's allowance, as a macro expansion does.
+                    guard document.reserveExpansion() else {
+                        builder.pending += token
+                        builder.exhausted = true
+                        continue
+                    }
+                    if handle(name, reader) { continue }
+                }
+                if token == "\\(" || token == "\\[" {
+                    builder.pending += token + Self.mathSource(reader, closing: token == "\\(" ? ")" : "]")
+                    continue
+                }
                 reader.index = after
                 if name.first?.isLetter == true, expandsToPseudocode(name, isStructural: isStructural) {
                     reader.skipSpacesAfterControlWord()
@@ -783,6 +859,58 @@ extension LaTeXReader {
         }
         if inName, !word.isEmpty { words.insert(word) }
         return words
+    }
+
+    /// Read an algorithm2e definition's text against the document's allowance. A definition that reaches itself
+    /// again would branch without end, as it would in TeX: it stops there and prints its name.
+    private func expandingDefinition(_ name: String, _ source: String, _ html: () -> String) -> String {
+        guard !document.expandingPseudocodeDefinitions.contains(name) else {
+            document.stopExpanding(.depth)
+            return HTML.escape("\\" + name)
+        }
+        guard document.reserveExpansion(characters: source.utf8.count) else { return HTML.escape("\\" + name) }
+        document.expandingPseudocodeDefinitions.insert(name)
+        defer { document.expandingPseudocodeDefinitions.remove(name) }
+        return html()
+    }
+
+    private func pushPseudocodeBlock(_ builder: PseudocodeBuilder, _ kind: String) {
+        guard builder.open.count < LaTeXPseudocode.maximumOpenBlocks else {
+            document.stopExpanding(.depth)
+            builder.exhausted = true
+            return
+        }
+        builder.push(kind)
+    }
+
+    /// The source of a formula up to its closing delimiter, which is consumed too. Escaped characters stay paired.
+    static func mathSource(_ reader: LaTeXReader, closing: String) -> String {
+        var text = ""
+        let close = Array(closing)
+        while let character = reader.peek() {
+            if character == "\\" {
+                reader.index += 1
+                guard let next = reader.peek() else {
+                    text.append(character)
+                    break
+                }
+                reader.index += 1
+                if close.count == 1, close[0] != "$", next == close[0] { return text + "\\" + String(next) }
+                text += "\\" + String(next)
+                continue
+            }
+            if close == ["$"], character == "$" {
+                reader.index += 1
+                return text + "$"
+            }
+            if close == ["$", "$"], character == "$", reader.peek(1) == "$" {
+                reader.index += 2
+                return text + "$$"
+            }
+            text.append(character)
+            reader.index += 1
+        }
+        return text
     }
 
     private func startPseudocodeStatement(_ builder: PseudocodeBuilder, _ kind: PseudocodeBuilder.Pending) {
@@ -909,7 +1037,14 @@ extension LaTeXReader {
     }
 
     private func keyword2e(_ word: String) -> LaTeXPseudocode.Line.Part {
-        .keyword(boldKeyword(word))
+        if let source = document.pseudocode.renamedWords[word] { return keywordHTMLPart(source) }
+        // algorithm2e ends every block with the same word unless \SetKwIF names the end of a condition.
+        return .keyword(boldKeyword(word == "end if" ? "end" : word))
+    }
+
+    private func remarkHTML(_ opening: String, _ text: String, _ closing: String) -> String {
+        let words = [inline(opening), inline(text), inline(closing)].filter { !$0.isEmpty }.joined(separator: " ")
+        return "<span class=\"latex-pseudocode-remark\">\(words)</span>"
     }
 
     private func keywordHTML2e(_ text: String) -> String {
