@@ -185,4 +185,34 @@ struct OutlineTitleTests {
         let source = "#+TODO: 準備 | 完了\n#+OPTIONS: num:t\n* 準備 [#A] 移動前の照合 :棚:\n本文"
         #expect(titles(OrgConverter.convert(source).body) == ["1. 移動前の照合"])
     }
+
+    @Test("長すぎる・入れ子の深すぎる・閉じていない数式は読める文字にせず、原文のまま題にする")
+    func formulaLimits() {
+        let long = String(repeating: "x+", count: 5_000) + "x"
+        #expect(MathPlainText.text(ofSource: long) == nil)
+        let deep = String(repeating: "{", count: 2_000) + "x" + String(repeating: "}", count: 2_000)
+        #expect(MathPlainText.text(ofSource: deep) == nil)
+        #expect(MathPlainText.text(ofSource: "{x") == nil)
+        let html = "<h2>式 <span class=\"math math-inline\"><svg aria-label=\"\(long)\"></svg></span></h2>"
+        #expect(titles(html) == ["式 " + long])
+    }
+
+    @Test(
+        "意味の変わる数式（根指数・アクセント・書体で別の記号になるもの）は原文のまま題にする",
+        arguments: ["\\sqrt[3]{x}", "\\hat{x}", "\\mathbb{R}", "\\vec{v}", "\\overline{z}", "\\unknowncommand x"])
+    func formulaMeaningKept(source: String) {
+        #expect(MathPlainText.text(ofSource: source) == nil)
+    }
+
+    @Test("数式でない SVG の代替の文字は、そのまま題にする")
+    func plainSVGLabelKept() {
+        #expect(titles("<h2>図 <svg role=\"img\" aria-label=\"x_1 chart\"></svg></h2>") == ["図 x_1 chart"])
+    }
+
+    @Test("上付きの * や † は記号として題に残し、※ と番号の注の印だけを外す")
+    func onlyNoteMarksLeftOut() {
+        #expect(titles("<h2>A<sup>*</sup> search</h2>") == ["A* search"])
+        #expect(titles("<h2>Adjoint A<sup>†</sup></h2>") == ["Adjoint A†"])
+        #expect(titles("<h2>題<sup>※1</sup></h2><h2>題二<sup>*2</sup></h2>") == ["題", "題二"])
+    }
 }

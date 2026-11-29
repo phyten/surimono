@@ -16,6 +16,10 @@ final class WebPageController: NSObject {
     var allowedResourceFolders: [URL] = []
     var isSandboxed: () -> Bool = { SandboxEnvironment.isSandboxed }
     var onFolderAccessRequired: ((URL) -> Void)?
+    /// A new load begins: what an earlier load was refused no longer stands.
+    var onLoadStart: (() -> Void)?
+    /// The resource reader of the current web view; a refusal reported by an earlier view's reader is dropped.
+    private var resourceHandler: LocalResourceSchemeHandler?
     var onZoomChange: ((Double) -> Void)?
     /// Opens a link outside the app; replaced in tests.
     var openExternally: (URL) -> Void = { NSWorkspace.shared.open($0) }
@@ -76,7 +80,11 @@ final class WebPageController: NSObject {
         if isSandboxed() {
             let handler = LocalResourceSchemeHandler(
                 access: LocalResourceAccess(documentURL: fileURL, folders: allowedResourceFolders))
-            handler.onDenied = { [weak self] folder in self?.onFolderAccessRequired?(folder) }
+            handler.onDenied = { [weak self, weak handler] folder in
+                guard let self, let handler, resourceHandler === handler else { return }
+                onFolderAccessRequired?(folder)
+            }
+            resourceHandler = handler
             configuration.setURLSchemeHandler(handler, forURLScheme: LocalResourceSchemeHandler.scheme)
         }
         configuration.defaultWebpagePreferences.allowsContentJavaScript = allowsJavaScript
@@ -140,6 +148,7 @@ final class WebPageController: NSObject {
 
     private func beginLoad(_ navigation: AnyObject?, as started: PageState, ifUnidentified failure: CaptureFailure) {
         pageGeneration += 1
+        onLoadStart?()
         loadCount += 1
         clearLoadDeadlines()
         guard let navigation else { return end(failure) }
@@ -277,6 +286,7 @@ final class WebPageController: NSObject {
         webView?.uiDelegate = nil
         webView?.removeFromSuperview()
         webView = nil
+        resourceHandler = nil
         // A copy still waiting for this page's answer gets none.
         pageGeneration += 1
         navigation = nil

@@ -437,9 +437,17 @@ enum TableFit {
             }
             for (const item of touched) {
                 const type = typeOf(item);
-                const estimated = (item.columns ?? []).map(column =>
-                    column.short ? Object.assign({}, column, { width: column.estimate }) : column);
-                item.plan = tablePlan(limitOf(item), type.size, type.laidOut, estimated);
+                const estimate = () => tablePlan(limitOf(item), type.size, type.laidOut, (item.columns ?? []).map(
+                    column => column.short ? Object.assign({}, column, { width: column.estimate }) : column));
+                item.plan = estimate();
+                // Names kept whole beyond the ordinary share must not cost the table its size: when they would, they
+                // wrap with the long columns as before.
+                const named = (item.columns ?? []).filter(column =>
+                    column.short && column.token && !isShortColumn(column.estimate, limitOf(item), false));
+                if (item.plan.scale < 1 && named.length) {
+                    for (const column of named) Object.assign(column, { short: false, changes: [] });
+                    item.plan = estimate();
+                }
             }
             for (const item of touched.filter(item => !item.plan.keepsShort)) shortOf(item).forEach(letWrap);
 

@@ -1814,8 +1814,9 @@ public final class DocumentRenderer {
         fragment.body = settings.finish.placedBody(original, format: source.format, lead: lead)
         facts.visibleContentsEntries =
             settings.finish.legacyTOC?.showsSourceContents != false
-                && (fragment.body.contains("<nav") || fragment.body.contains("<li"))
-            ? DocumentOutline.sourceContentsEntries(inHTML: fragment.body) : []
+                && (fragment.body.contains("<nav") || (source.format == .docx && fragment.body.contains("<li")))
+            ? DocumentOutline.sourceContentsEntries(
+                inHTML: fragment.body, readsHandWrittenLists: source.format == .docx) : []
         if source.format == .latex, fragment.body != original.body, facts.beamerPageSize == nil {
             facts.headings = DocumentOutline.headings(inHTML: fragment.body)
         }

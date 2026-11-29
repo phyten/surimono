@@ -232,7 +232,28 @@ struct SandboxResourceTests {
                 if growsAfterValidation { try writer.truncate(atOffset: 50 * 1024 * 1024 + 1) }
             }
         }
-        #expect(handler.requiredFolderAccess?.path == folder.path)
+        // A size the reader cannot change by allowing a folder asks for none.
+        #expect(handler.requiredFolderAccess == nil)
     }
 
+    @Test("見つからないファイルは許可を求めず、許可のないフォルダのファイルだけが許可を求める")
+    func missingFileAsksForNoFolder() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let folder = root.appending(path: "docs")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let document = folder.appending(path: "report.html")
+        try Data("fixture".utf8).write(to: document)
+        let handler = LocalResourceSchemeHandler(access: LocalResourceAccess(documentURL: document, folders: [folder]))
+        var denied = 0
+        handler.onDenied = { _ in denied += 1 }
+        #expect(throws: (any Error).self) {
+            try handler.resource(at: LocalResourceSchemeHandler.url(for: folder.appending(path: "gone.png")))
+        }
+        #expect(handler.requiredFolderAccess == nil && denied == 0)
+        let outside = root.appending(path: "other.png")
+        try Data("fixture".utf8).write(to: outside)
+        #expect(throws: (any Error).self) { try handler.resource(at: LocalResourceSchemeHandler.url(for: outside)) }
+        #expect(handler.requiredFolderAccess?.path == folder.path && denied == 1)
+    }
 }

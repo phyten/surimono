@@ -40,7 +40,9 @@ public enum ReadingPDFExporter {
             let html = DocumentRenderer.structureHTML(of: source, proof: proof, orgReading: orgReading) ?? ""
             return (
                 DocumentOutline.headings(inHTML: html),
-                includesSourceContents ? DocumentOutline.sourceContentsEntries(inHTML: html) : [],
+                includesSourceContents
+                    ? DocumentOutline.sourceContentsEntries(
+                        inHTML: html, readsHandWrittenLists: source.format == .docx) : [],
                 DocumentOutline.title(ofHTML: html)
             )
         }.value

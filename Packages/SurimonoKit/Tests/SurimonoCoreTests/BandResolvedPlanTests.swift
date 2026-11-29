@@ -402,9 +402,12 @@ struct BandResolvedPlanTests {
         let icon = plan(at: 300)
         #expect(icon.statusForm == .compact && icon.forms[.print] == .full)
         // Print becomes an icon last.
-        #expect(plan(at: 230).statusForm == .compact && plan(at: 230).forms[.print] == .compact)
+        #expect(plan(at: 260).statusForm == .compact && plan(at: 260).forms[.print] == .compact)
         #expect(plan(at: 646, names: .hidden).statusForm == .compact)
         #expect(plan(at: 646, status: false).statusForm == nil)
         #expect(plan(at: 300).requiredWidth <= 300)
+        // Too narrow even then: the notice leaves the band and does not widen the window.
+        #expect(plan(at: 150).statusForm == nil)
+        #expect(plan(at: 646).minimumWidth == plan(at: 646, status: false).minimumWidth)
     }
 }

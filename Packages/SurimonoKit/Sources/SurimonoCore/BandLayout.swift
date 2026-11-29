@@ -217,6 +217,8 @@ public enum BandLayout {
                 if statusForm != nil, status?.compact != nil { statusForm = .compact }
             }
         }
+        // Past every step, the notice leaves the band too rather than widen the window: "…" still offers it.
+        if required() > available { statusForm = nil }
         let room = available - (required() - reservedName)
         return Plan(
             forms: forms, overflow: Item.allCases.filter(removed.contains), nameWidth: max(min(name, room), 0),
@@ -371,8 +373,7 @@ public enum BandLayout {
             leading: leading.compactMap(\.item).filter { plan.forms[$0] != nil },
             trailing: trailing.compactMap(\.item).filter { plan.forms[$0] != nil },
             forms: plan.forms, nameWidth: plan.nameWidth,
-            minimumWidth: itemWidth(minimumForms, widths: widths) + geometry(minimumForms).spacingWidth
-                + statusWidth(status.map { $0.compact == nil ? .full : .compact }),
+            minimumWidth: itemWidth(minimumForms, widths: widths) + geometry(minimumForms).spacingWidth,
             geometry: resolvedGeometry, requiredWidth: required + scrubberWidth, showsScrubber: scrubberWidth > 0,
             chapterTitleWidth: share.titleWidth, statusForm: plan.statusForm)
     }

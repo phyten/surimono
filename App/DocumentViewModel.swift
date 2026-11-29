@@ -961,6 +961,8 @@ final class DocumentViewModel {
             model.liveFolderAccessRefused = true
             model.requestFolderAccess()
         }
+        // A refusal belongs to the load that met it: loading again (after the reference was removed, say) starts over.
+        web.onLoadStart = { [weak self] in self?.liveFolderAccessRefused = false }
         #if DEBUG
             DebugSnapshot.configure(self)
         #endif
@@ -4252,7 +4254,7 @@ final class DocumentViewModel {
     var fileNeedingFolderAccess: URL? { fileURL ?? binder?.fileRequiringAccess(result?.requiredFolderAccess) }
 
     /// Whether the live page asked for a folder it could not read: the menu and the band offer the folder then too.
-    private var liveFolderAccessRefused = false
+    private(set) var liveFolderAccessRefused = false
 
     /// Whether choosing a folder could let this window read what it could not: the last layout as a whole (not the
     /// pages a range prints) refused a file for want of a folder, or the live page did. A missing file asks for no

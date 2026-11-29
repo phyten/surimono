@@ -3,7 +3,8 @@ import Foundation
 public struct DocumentHeading: Equatable, Sendable {
     public var level: Int
     /// The title shown in contents, bookmarks and the band: what the heading says, without the marks the paper sets
-    /// beside it, with a link's words and a formula's source.
+    /// beside it, with a link's words and a formula spelled as plain text (`MathPlainText`), or its source where it
+    /// cannot be spelled without changing what it says. `printed` keeps the source for finding the heading's page.
     public var text: String
     /// The heading's anchor, when the converter gave it one.
     public var id: String?
@@ -76,6 +77,8 @@ public enum DocumentOutline {
         // A superscript being read: its depth and its text, which goes into the title unless it turns out to be a
         // note's mark written by hand, such as `<sup>※1</sup>` or `<sup>*</sup>`.
         private var superscript: (depth: Int, text: String)?
+        // The spans still open in a formula Surimono drew (`span.math`), whose picture's label is TeX source.
+        private var formula: Int?
 
         mutating func begin() {
             self = Self()
@@ -116,15 +119,24 @@ public enum DocumentOutline {
             if extra == nil { title += text }
         }
 
-        /// Marks that stand for a note when a superscript begins with them.
-        private static let noteMarks: Set<Character> = ["※", "*", "＊", "†", "‡", "§", "¶"]
-
         private mutating func closeSuperscript(_ text: String) {
             superscript = nil
             printed += text
-            let first = HTMLScanner.decodingEntities(text).trimmingCharacters(in: .whitespaces).first
-            if let first, Self.noteMarks.contains(first) { return }
+            if Self.isNoteMark(HTMLScanner.decodingEntities(text).trimmingCharacters(in: .whitespaces)) { return }
             title += text
+        }
+
+        /// A note's mark written by hand: ※ alone or with a number, or an asterisk with a number. A lone `*` or `†`
+        /// is kept: in `A*` or `A†` it is part of what the heading names.
+        static func isNoteMark(_ text: String) -> Bool {
+            guard let first = text.first else { return false }
+            let number = text.dropFirst().drop(while: \.isWhitespace)
+            let isNumber = !number.isEmpty && number.allSatisfy { $0.isNumber }
+            switch first {
+            case "※": return number.isEmpty || isNumber
+            case "*", "＊": return isNumber
+            default: return false
+            }
         }
 
         /// Whether the tag belongs to what is not read as the heading's text. A closing tag named `boundary`, which
@@ -151,7 +163,9 @@ public enum DocumentOutline {
                     printed +=
                         String(DocumentHeading.formulaStart) + HTML.escape(source)
                         + String(DocumentHeading.formulaEnd)
-                    if extra == nil { title += HTML.escape(MathPlainText.text(ofSource: source)) }
+                    // Only a formula's source is spelled as text; another picture's label is the author's words.
+                    let readable = tag.name == "math" || formula != nil ? MathPlainText.text(ofSource: source) : nil
+                    if extra == nil { title += HTML.escape(readable ?? source) }
                 }
                 hidden = (tag.name, 1)
                 return true
@@ -188,6 +202,12 @@ public enum DocumentOutline {
                 }
             }
             if tag.name == "span", !tag.isSelfClosing {
+                if let depth = formula {
+                    formula = depth + (tag.isClosing ? -1 : 1)
+                    if formula == 0 { formula = nil }
+                } else if !tag.isClosing, classes(of: tag).contains(where: { $0 == "math" }) {
+                    formula = 1
+                }
                 if let depth = number {
                     number = depth + (tag.isClosing ? -1 : 1)
                     if number == 0 {
@@ -301,12 +321,14 @@ public enum DocumentOutline {
     }
 
     /// Link labels in print order, with an empty string between separate tables of contents.
-    public static func sourceContentsEntries(inHTML html: String) -> [String] {
+    /// `readsHandWrittenLists` adds a Word document's own contents written as a plain list (`headingLists`).
+    public static func sourceContentsEntries(inHTML html: String, readsHandWrittenLists: Bool = false) -> [String] {
         var entries: [String] = []
         visitContentsLinks(in: html, navIndex: nil) { entry, startsTable in
             if startsTable && !entries.isEmpty { entries.append("") }
             entries.append(entry.printedText)
         }
+        guard readsHandWrittenLists else { return entries }
         for list in headingLists(in: html) {
             if !entries.isEmpty { entries.append("") }
             entries += list
@@ -332,6 +354,20 @@ public enum DocumentOutline {
         var items: [String] = []
         var depth = 0
         var navDepth = 0
+        // The elements still open that hide what they hold (`hidden`, `display: none`), by name and depth: a list
+        // the page does not print is no contents the reader sees.
+        var hiddenElement: (name: String, depth: Int)?
+        var listHidden = false
+        /// The first of the sorted places after `last`.
+        func place(after last: Int, in sorted: [Int]) -> Int? {
+            var low = 0
+            var high = sorted.count
+            while low < high {
+                let middle = (low + high) / 2
+                if sorted[middle] > last { high = middle } else { low = middle + 1 }
+            }
+            return low < sorted.count ? sorted[low] : nil
+        }
         var reader: HeadingTextReader?
         var headingsSeen = 0
         var listStart = 0
@@ -344,10 +380,10 @@ public enum DocumentOutline {
         func finishList() {
             finishItem()
             defer { items = [] }
-            guard items.count >= leastListedHeadings else { return }
-            var last = -1
+            guard items.count >= leastListedHeadings, !listHidden else { return }
+            var last = listStart - 1
             for item in items {
-                guard let next = places[key(item)]?.first(where: { $0 > last && $0 >= listStart }) else { return }
+                guard let sorted = places[key(item)], let next = place(after: last, in: sorted) else { return }
                 last = next
             }
             lists.append(items)
@@ -357,6 +393,16 @@ public enum DocumentOutline {
             case .text(let text): reader?.text(text)
             case .opaque: break
             case .tag(let tag):
+                if let hidden = hiddenElement, tag.name == hidden.name, !tag.isSelfClosing {
+                    let next = hidden.depth + (tag.isClosing ? -1 : 1)
+                    hiddenElement = next == 0 ? nil : (hidden.name, next)
+                } else if hiddenElement == nil, !tag.isClosing, !tag.isSelfClosing, !voidElements.contains(tag.name),
+                    tag.attribute("hidden") != nil
+                        || tag.attribute("style")?.replacingOccurrences(of: " ", with: "").lowercased()
+                            .contains("display:none") == true
+                {
+                    hiddenElement = (tag.name, 1)
+                }
                 if reader?.tag(tag, boundary: nil) == true { continue }
                 if tag.name == "nav", !tag.isSelfClosing { navDepth = max(0, navDepth + (tag.isClosing ? -1 : 1)) }
                 if headingLevel(tag.name) != nil, tag.isClosing { headingsSeen += 1 }
@@ -368,7 +414,10 @@ public enum DocumentOutline {
                         if depth == 0 { finishList() } else { finishItem() }
                     } else {
                         finishItem()
-                        if depth == 0 { listStart = headingsSeen }
+                        if depth == 0 {
+                            listStart = headingsSeen
+                            listHidden = hiddenElement != nil
+                        }
                         depth += 1
                     }
                 case "li" where depth > 0:
