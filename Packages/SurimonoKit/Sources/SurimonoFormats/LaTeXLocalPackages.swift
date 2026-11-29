@@ -84,8 +84,8 @@ extension LaTeXReader {
             document.localPackageDepth < LaTeXLocalPackages.maximumDepth,
             let names = LaTeXFileLookup.names(name + ".sty", kind: .input)
         else { return }
-        // Each name is looked for once, found or not, and the lookup is charged before any file is touched.
-        document.localPackages.insert(name)
+        // A lookup is charged before any file is touched. A name not found here may still be found from another
+        // package's folder; each place that failed is remembered, not the name.
         guard document.reserveExpansion() else { return }
         // Most packages are the distribution's and are not next to the document. Looking for one must not ask for a
         // folder or leave a note that a file could not be read.
@@ -97,6 +97,8 @@ extension LaTeXReader {
                 document.unreadLocalPackageFiles.insert(url)
                 continue
             }
+            // Recorded when reading starts, so packages that load each other stop.
+            document.localPackages.insert(name)
             let text = TextDecoding.decode(data).text
             guard document.reserveExpansion(characters: text.unicodeScalars.count) else { return }
             guard StackSpace.hasRoom else {
@@ -141,7 +143,8 @@ extension LaTeXReader {
             insertExpansion(isDefinedCommand(tested) ? no : yes)
             return true
         default:
-            return !(LaTeXLocalPackages.commands.contains(name) || isControlCommand(name))
+            if LaTeXLocalPackages.commands.contains(name) { return false }
+            return localPackageControl(name) ?? true
         }
     }
 
@@ -158,17 +161,47 @@ extension LaTeXReader {
         }
     }
 
+    /// Whether a package's text definition is still free of assignments, with the meanings its names have now.
+    func isStatelessNow(_ macro: LaTeXDocument.Macro) -> Bool {
+        let text = macro.prefix + macro.body + Self.defaults(macro.specification)
+        guard isLocalStateless(text) else { return false }
+        let characters = Array(text)
+        var index = 0
+        while index < characters.count {
+            guard characters[index] == "\\" else {
+                index += 1
+                continue
+            }
+            index += 1
+            var word = ""
+            while index < characters.count, characters[index].isASCII, characters[index].isLetter {
+                word.append(characters[index])
+                index += 1
+            }
+            if let primitive = document.macros[word]?.primitive, !LaTeXLocalPackages.isStateless("\\" + primitive + " ")
+            {
+                return false
+            }
+        }
+        return true
+    }
+
     /// A package file declares a theorem only under a name no environment or theorem has yet.
     func admitsLocalTheorem(_ name: String) -> Bool {
         !localPackage
             || (document.theorems[name] == nil && document.environments[name] == nil
-                && document.localEnvironments[name] == nil)
+                && document.localEnvironments[name] == nil && document.localTheorems[name] == nil)
     }
 
     /// A package file may define a name the reader does not know, or one it defined itself. A math command
     /// SwaTex draws (`\right`, `\ket`) keeps SwaTex's meaning: a package's version is often built on a package
     /// Surimono lacks (`\leftidx`, `\aftergroup`), and every formula using the name would stop drawing.
     func admitsLocalDefinition(_ name: String) -> Bool {
+        // Reference and caption words (\figureautorefname, \figurename) are how the paper reads, not definitions a
+        // formula needs.
+        if name.hasSuffix("autorefname") || LaTeXLanguage.captions["en"]?[name] != nil || name == "today" {
+            return false
+        }
         if document.localPackageNames.contains(name) { return true }
         return !isDefinedCommand(name) && !SwaTexCatalog.isLaTeXCommand("\\" + name)
     }

@@ -272,7 +272,11 @@ extension LaTeXReader {
             if let parent { document.counters.within(counter, parent: parent, prefix: true) }
         }
         let style = ["plain", "definition", "remark"].contains(style) ? style : "plain"
-        document.theorems[name] = .init(title: title, counter: counter, style: style)
+        if localPackage {
+            document.localTheorems[name] = .init(title: title, counter: counter, style: style)
+        } else {
+            document.theorems[name] = .init(title: title, counter: counter, style: style)
+        }
         document.theoremHeadings[name] = nil
     }
 

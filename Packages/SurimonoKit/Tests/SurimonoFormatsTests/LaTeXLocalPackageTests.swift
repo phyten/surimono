@@ -388,4 +388,161 @@ struct LaTeXLocalPackageTests {
             files: ["mymacros.sty": sty])
         #expect(body.contains("Alpha") && body.contains("Beta"))
     }
+
+    @Test(".sty の条件式・繰り返しから本文の処理に入らず、評価できない式は読み飛ばして後の定義は読む")
+    func packageConditionsHaveNoEffects() {
+        let sty = #"""
+            \ifthenelse{\equal{\title{Changed}}{x}}{\title{Yes}}{\title{No}}
+            \ifnum\title{Num}=1 \title{NumYes}\else\title{NumNo}\fi
+            \ifodd\title{Odd}1 \fi
+            \ifcase\title{Case}0 \title{C0}\or\title{C1}\fi
+            \if\title{If}A\title{IfYes}\fi
+            \ifnumequal{\title{NE}}{1}{\title{NEY}}{\title{NEN}}
+            \foreach \x in {1,2}{\title{Loop}}
+            \@for\x:=a,b\do{\title{For}}
+            \loop\title{Repeat}\iffalse\repeat
+            \whiledo{\equal{\title{W}}{x}}{\title{While}}
+            \@ifundefined{cU}{\title{Undefined}\newcommand{\cU}{\mathcal{U}}}{}
+            \newcommand{\cO}{\mathcal{O}}
+            """#
+        let (body, report) = convert(
+            #"\documentclass{article}\title{Real Title}\usepackage{mymacros}\begin{document}\maketitle $\cO\cU$\end{document}"#,
+            files: ["mymacros.sty": sty])
+        #expect(body.contains("Real Title"))
+        for word in [
+            "Changed", "Yes", "Num", "Odd", "Case", "C0", "C1", "If", "NE", "Loop", "For", "Repeat", "While",
+            "Undefined",
+        ] {
+            #expect(!body.contains(">" + word + "<") && !body.contains(word + "</h1>"), "\(word)")
+        }
+        #expect(formulaFailures(report).isEmpty)
+    }
+
+    @Test(".sty は残りの予算を上限にして読む（readFileUpTo）")
+    func packageReadIsBounded() {
+        final class Limits: @unchecked Sendable {
+            // Written on the converter's thread while the test waits.
+            var limits: [Int] = []
+            var plainReads: [URL] = []
+        }
+        let limits = Limits()
+        let result = LaTeXConverter.convertWithReport(
+            #"\documentclass{article}\usepackage{mymacros}\begin{document}$\cO$\end{document}"#,
+            documentURL: Self.folder.appending(path: "main.tex"),
+            readFile: { url in
+                limits.plainReads.append(url)
+                return nil
+            },
+            readFileUpTo: { url, limit in
+                guard url.lastPathComponent == "mymacros.sty" else { return nil }
+                limits.limits.append(limit)
+                return Data(#"\newcommand{\cO}{\mathcal{O}}"#.utf8)
+            })
+        #expect(limits.limits.count == 1 && (limits.limits.first ?? .max) <= 8_000_004)
+        #expect(!limits.plainReads.contains { $0.pathExtension == "sty" })
+        #expect(formulaFailures(result.report).isEmpty)
+    }
+
+    @Test(".sty の定理の宣言は組み込みの環境（algorithm）を定理にしない")
+    func packageTheoremKeepsBuiltInEnvironment() {
+        let (body, _) = convert(
+            #"\documentclass{article}\usepackage{mymacros}\begin{document}\begin{algorithm}\caption{Search}x\end{algorithm}\end{document}"#,
+            files: ["mymacros.sty": #"\newtheorem{algorithm}{Package Algorithm}"#])
+        #expect(!body.contains("Package Algorithm"))
+        #expect(body.contains("Search"))
+    }
+
+    @Test("注のある \\citelist は、並べ替えるクラスでも注をその文献から離さない")
+    func citeListWithNoteIsReadCiteByCite() {
+        let (body, _) = convert(
+            #"\documentclass{ipsj}\usepackage{amsrefs}\begin{document}X\citelist{\cite{b}\cite{a}*{p. 7}}."#
+                + #"\begin{thebibliography}{9}\bibitem{a} A.\bibitem{b} B.\end{thebibliography}\end{document}"#,
+            files: [:])
+        #expect(!body.contains(##"<a href="#bib-1-2">2</a>, p. 7"##))
+        #expect(body.contains(##"<a href="#bib-1-1">1</a>, p. 7"##))
+    }
+
+    @Test(".sty の環境は引数を \\begin の直後から読み、条件式から定義済みに見える")
+    func packageEnvironmentArguments() {
+        let sty = #"""
+            \newenvironment{paperbox}[1]{[#1]}{}
+            \ifdefined\paperbox\newcommand{\cY}{\mathcal{Y}}\fi
+            """#
+        let (body, report) = convert(
+            #"\documentclass{article}\usepackage{mymacros}\begin{document}\begin{paperbox}{Inside}Body\end{paperbox}{After} $\cY$\end{document}"#,
+            files: ["mymacros.sty": sty])
+        #expect(body.contains("[Inside]Body"))
+        #expect(!body.contains("[After]"))
+        #expect(formulaFailures(report).isEmpty)
+    }
+
+    @Test("別のフォルダーの .sty が読む同じ名前の .sty を、最初の空振りで諦めない")
+    func lookupPerFolder() {
+        let (_, report) = convert(
+            #"\documentclass{article}\usepackage{a/entry}\usepackage{b/entry}\begin{document}$\cH$\end{document}"#,
+            files: [
+                "a/entry.sty": #"\RequirePackage{helpers}"#, "b/entry.sty": #"\RequirePackage{helpers}"#,
+                "b/helpers.sty": #"\newcommand{\cH}{\mathcal{H}}"#,
+            ])
+        #expect(formulaFailures(report).isEmpty)
+    }
+
+    @Test("名前を読めない \\let・\\def も右辺と本体まで読み、後の定義を落とさない")
+    func refusedNamesConsumeTheirDefinition() {
+        let sty = #"""
+            \def\stem{paperalias}
+            \expandafter\let\csname\stem\endcsname\endinput
+            \expandafter\def\csname\stem x\endcsname#1{\endinput}
+            \newcommand{\cZ}{\mathcal{Z}}
+            """#
+        let (_, report) = convert(
+            #"\documentclass{article}\usepackage{mymacros}\begin{document}$\cZ$\end{document}"#,
+            files: ["mymacros.sty": sty])
+        #expect(formulaFailures(report).isEmpty)
+    }
+
+    @Test("読まない .sty には読み取りの呼び出しもしない")
+    func excludedPackagesAreNotOpened() {
+        let reads = Reads()
+        _ = convert(
+            #"\documentclass{article}\usepackage{amsrefs,jheppub,jcappub,newtxmath}\begin{document}x\end{document}"#,
+            files: ["amsrefs.sty": "", "jheppub.sty": "", "jcappub.sty": "", "newtxmath.sty": ""], reads: reads)
+        #expect(!reads.urls.contains { $0.pathExtension == "sty" })
+    }
+
+    @Test("定義の後で \\let が代入の別名にした命令を使う .sty の定義も、本文の引数を消さない")
+    func laterAliasMakesDefinitionStateful() {
+        let sty = #"""
+            \newcommand{\keywords}[1]{\store\kw{#1}}
+            \let\store\def
+            """#
+        let (body, _) = convert(
+            #"\documentclass{article}\usepackage{mymacros}\begin{document}\keywords{Alpha}\end{document}"#,
+            files: ["mymacros.sty": sty])
+        #expect(body.contains("Alpha"))
+    }
+
+    @Test(".sty の命令の定義から柱の罫などの版面の設定を読まない")
+    func packageDefinitionsDoNotSetThePage() {
+        func rule(_ files: [String: String]) -> Double? {
+            let result = LaTeXConverter.convertWithReport(
+                #"\documentclass{article}\usepackage{fancyhdr,mymacros}\pagestyle{fancy}\begin{document}x\end{document}"#,
+                documentURL: Self.folder.appending(path: "main.tex"),
+                readFile: { url in files[url.lastPathComponent].map { Data($0.utf8) } })
+            return result.fragment.latexClass.map { Double($0.pageNumbers.ruleWidth("headrulewidth")) }
+        }
+        #expect(rule(["mymacros.sty": #"\renewcommand{\headrulewidth}{3pt}\newcommand{\cO}{O}"#]) == rule([:]))
+    }
+
+    @Test(".sty は参照の語や図表の名前を変えない")
+    func packageDoesNotRenameReferences() {
+        let sty = #"\newcommand{\figureautorefname}{PkgFig}\newcommand{\tablename}{PkgTable}"#
+        let (body, _) = convert(
+            #"""
+            \documentclass{article}\usepackage{hyperref,mymacros}\begin{document}
+            \begin{figure}\caption{c}\label{f}\end{figure}\begin{table}\caption{t}\end{table}\autoref{f}\end{document}
+            """#,
+            files: ["mymacros.sty": sty])
+        #expect(!body.contains("PkgFig") && !body.contains("PkgTable"))
+    }
 }

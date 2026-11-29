@@ -94,9 +94,88 @@ extension LaTeXReader {
         }
     }
 
+    /// In a package file, the conditions are read only where deciding them has no effect: constant and definition
+    /// tests, booleans, toggles and string comparisons of literal text. Any other test (`\ifnum`, `\if`, an
+    /// `\ifthenelse` with commands in it) and every loop is skipped whole, choosing no branch, so nothing in it
+    /// reaches the prose reader. Nil: not a control command; true: done here; false: read as usual.
+    func localPackageControl(_ name: String) -> Bool? {
+        if Self.localPrimitives.contains(name)
+            || (name.hasPrefix("if") && document.booleans[String(name.dropFirst(2))] != nil)
+            || Self.localTests.contains(name) || Self.assignments.contains(name) || booleanSetter(name) != nil
+        {
+            return false
+        }
+        if ["if", "ifnum", "ifdim", "ifodd", "ifcase"].contains(name) {
+            choosePrimitiveBranch(0, cases: name == "ifcase", selecting: false)
+            return true
+        }
+        if name == "ifthenelse" {
+            let test = argument() ?? ""
+            let yes = argument() ?? ""
+            let no = argument() ?? ""
+            if Self.literalCondition(test) { insertExpansion(condition(test) ? yes : no) }
+            return true
+        }
+        if ["ifnumequal", "ifnumgreater", "ifnumless"].contains(name) {
+            for _ in 0..<4 { _ = argument() }
+            return true
+        }
+        if name == "loop" {
+            // `\loop … \if… \repeat`: the test inside is closed by \repeat, not by \fi.
+            guard let end = LaTeXLexer.find("repeat", in: characters, from: index) else {
+                index = characters.count
+                return true
+            }
+            index = end + "\\repeat".count
+            return true
+        }
+        if Self.loopNames.contains(name) || isControlCommand(name) {
+            // A loop runs its body through other readers; its arguments are skipped as groups by the caller.
+            return true
+        }
+        return nil
+    }
+
+    /// Tests that read their operands as written, without expanding them.
+    private static let localPrimitives: Set<String> = [
+        "iftrue", "iffalse", "ifx", "ifdefined", "ifcsname", "ifpdf", "ifxetex", "ifluatex", "ifPDFTeX", "ifXeTeX",
+        "ifLuaTeX", "ifmmode",
+    ]
+    private static let localTests: Set<String> = [
+        "ifbool", "notbool", "iftoggle", "nottoggle", "ifcsdef", "ifdef", "ifundef", "ifdefempty", "ifstrequal",
+        "ifstrempty", "ifblank",
+    ]
+
+    /// An ifthenelse test with no commands beyond its own connectives, whose \equal operands are literal text.
+    static func literalCondition(_ text: String) -> Bool {
+        let allowed: Set<String> = ["equal", "boolean", "isodd", "AND", "OR", "NOT", "and", "or", "not", "(", ")"]
+        let characters = Array(text)
+        var index = 0
+        while index < characters.count {
+            let character = characters[index]
+            if "$#%&~^_".contains(character) { return false }
+            guard character == "\\" else {
+                index += 1
+                continue
+            }
+            index += 1
+            var word = ""
+            while index < characters.count, characters[index].isASCII, characters[index].isLetter {
+                word.append(characters[index])
+                index += 1
+            }
+            if word.isEmpty, index < characters.count {
+                word = String(characters[index])
+                index += 1
+            }
+            guard allowed.contains(word) else { return false }
+        }
+        return true
+    }
+
     /// Scanning an unselected branch never expands a token. In particular its counter assignments,
     /// definitions, unknown commands, and loops have no effects.
-    private func choosePrimitiveBranch(_ choice: Int, cases: Bool) {
+    private func choosePrimitiveBranch(_ choice: Int, cases: Bool, selecting: Bool = true) {
         var level = 0
         var branch = 0
         var selected: Range<Int>?
@@ -127,7 +206,7 @@ extension LaTeXReader {
             guard level == 0, token.name == "fi" || token.name == "else" || (cases && token.name == "or") else {
                 continue
             }
-            if selected == nil, fallback || branch == choice { selected = begin..<token.start }
+            if selecting, selected == nil, fallback || branch == choice { selected = begin..<token.start }
             if token.name == "fi" {
                 closed = true
                 break

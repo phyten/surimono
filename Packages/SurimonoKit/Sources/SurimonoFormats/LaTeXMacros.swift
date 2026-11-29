@@ -54,6 +54,11 @@ extension LaTeXReader {
 
     /// Definitions, including a saved meaning from \let, take precedence over the reader's own commands.
     func handleMacro(_ name: String) -> Bool {
+        // A package's text definition is checked again where it is used: a later \let can make a name it uses an
+        // assignment. Then it is read as an unknown command, keeping its arguments as text.
+        if document.localTextMacros.contains(name), let macro = document.macros[name], !isStatelessNow(macro) {
+            return false
+        }
         if let macro = document.macros[name], macro.captionLanguage == nil || macro.captionLanguage == document.language
         {
             if let primitive = macro.primitive {
@@ -141,13 +146,14 @@ extension LaTeXReader {
 
     /// Copy the current meaning so a later redefinition of the source leaves the \let target intact.
     private func letCommand() {
-        guard let name = definitionName() else { return }
+        guard let name = definitionName() else {
+            // The source is part of the assignment even when its target cannot be named.
+            skipLetSource()
+            return
+        }
         if localPackage {
             guard admitsLocalDefinition(name) else {
-                // Skip the source as well, so it is not read as a command of its own.
-                skipSpaces()
-                if peek() == "=" { index += 1 }
-                _ = argument()
+                skipLetSource()
                 return
             }
             document.localPackageNames.insert(name)
@@ -187,6 +193,19 @@ extension LaTeXReader {
             } else {
                 addMathDefinition("\\def\\\(name){\(value)}")
             }
+        }
+    }
+
+    /// `\let`'s optional equals sign and the one token it copies.
+    private func skipLetSource() {
+        skipSpaces()
+        if peek() == "=" { index += 1 }
+        skipSpaces()
+        if peek() == "\\" {
+            _ = controlToken()
+            skipSpacesAfterControlWord()
+        } else if peek() != nil {
+            index += 1
         }
     }
 
@@ -268,6 +287,7 @@ extension LaTeXReader {
                 return
             }
             document.macros[name] = macro
+            if localPackage { document.localTextMacros.insert(name) } else { document.localTextMacros.remove(name) }
             if parameters.isEmpty { readFancyRule(name, value: body) }
             document.didDefineMacro(name)
             if document.mathDefinitions.preview != nil {
@@ -341,7 +361,14 @@ extension LaTeXReader {
     /// Text before #1 must match at the call site. Text after each parameter specifies where that argument ends.
     private func defineTeXMacro() {
         let start = index
-        guard let name = definitionName() else { return }
+        guard let name = definitionName() else {
+            // A target that cannot be named still owns its parameter text and replacement.
+            while let character = peek(), character != "{" {
+                if character == "\\" { _ = controlToken() } else { index += 1 }
+            }
+            _ = argument()
+            return
+        }
         let admitted = !localPackage || admitsLocalDefinition(name)
         if localPackage, admitted { document.localPackageNames.insert(name) }
         if !localPackage { document.localPackageNames.remove(name) }
@@ -373,6 +400,7 @@ extension LaTeXReader {
         let parameters = delimiters.dropFirst().map { $0.isEmpty ? Macro.Parameter.mandatory : .delimited($0) }
         if !localPackage || isLocalStateless(body + delimiters.joined()) {
             document.macros[name] = .init(prefix: delimiters[0], specification: parameters, body: body)
+            if localPackage { document.localTextMacros.insert(name) } else { document.localTextMacros.remove(name) }
             if parameters.isEmpty { readFancyRule(name, value: body) }
         }
         let signature = delimiters.enumerated().map { ($0.offset == 0 ? "" : "#\($0.offset)") + $0.element }.joined()
@@ -520,8 +548,18 @@ extension LaTeXReader {
     func expandEnvironment(
         _ name: String, _ environment: (begin: LaTeXDocument.Macro, end: String), body read: String? = nil
     ) {
-        let begin = replacement(environment.begin)
-        let body = read ?? environmentBody(name)
+        let begin: String?
+        let body: String
+        if let read {
+            // The body was taken from the source first; the opening's arguments are at its start.
+            let reader = LaTeXReader(read, document: document, isBlock: false)
+            reader.localPackage = localPackage
+            begin = reader.replacement(environment.begin)
+            body = String(reader.characters[min(reader.index, reader.characters.count)...])
+        } else {
+            begin = replacement(environment.begin)
+            body = environmentBody(name)
+        }
         guard let begin else { return }
         let size = begin.utf8.count + body.utf8.count + environment.end.utf8.count
         // Two token separators and the font-switch group can add up to four ASCII bytes.
@@ -598,7 +636,11 @@ extension LaTeXReader {
         {
             return true
         }
-        if document.environments[name] != nil || document.theorems[name] != nil { return true }
+        if document.environments[name] != nil || document.theorems[name] != nil
+            || document.localEnvironments[name] != nil || document.localTheorems[name] != nil
+        {
+            return true
+        }
         return document.defaultCaption(name) != nil || document.macros[name] != nil
             || LaTeXSymbols.wrappers[name] != nil
             || LaTeXSymbols.declarations[name] != nil

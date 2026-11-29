@@ -1195,6 +1195,8 @@ final class LaTeXReader {
     }
 
     func readFancyRule(_ name: String, value: String) {
+        // A package file's definitions never set the page.
+        guard !localPackage else { return }
         if ["headrulewidth", "footrulewidth"].contains(name), LaTeXPageSettings.millimetres(value) != nil {
             pageAction(name, value)
         }
@@ -2477,6 +2479,8 @@ final class LaTeXReader {
                 appendHTML(picture(environment: name, body: body))
             } else if let local = document.localEnvironments[name] {
                 expandEnvironment(name, local, body: body)
+            } else if let theorem = document.localTheorems[name] {
+                self.theorem(name, theorem, body: body)
             } else {
                 document.recordUnknown(name)
                 let reader = LaTeXReader(body, document: document, isBlock: true)
@@ -2967,16 +2971,14 @@ final class LaTeXReader {
         return argument()
     }
 
-    /// `\citelist{\cite{a}\cite{b}*{note}}`: one citation of the keys. A list with a note on another cite than the
-    /// last, or with several notes, is read cite by cite instead, so each note stays with its key.
+    /// `\citelist{\cite{a}\cite{b}}`: one citation of the keys. A list with a note is read cite by cite instead, so
+    /// each note stays with its key.
     private func citeList() {
         let source = argument() ?? ""
         let reader = LaTeXReader(source, document: document, isBlock: false)
         var keys: [String] = []
         var note: String?
         var notes = 0
-        var cites = 0
-        var notedCite = 0
         while let character = reader.peek() {
             if character.isWhitespace {
                 reader.index += 1
@@ -2989,15 +2991,14 @@ final class LaTeXReader {
             keys += (reader.argument() ?? "").split(separator: ",").map {
                 $0.trimmingCharacters(in: .whitespacesAndNewlines)
             }.filter { !$0.isEmpty }
-            cites += 1
             if let found = reader.amsrefsNote() {
                 note = found
                 notes += 1
-                notedCite = cites
             }
         }
-        // One citation puts its note after the last key; a note on an earlier cite belongs to that key alone.
-        guard notes == 0 || (notes == 1 && notedCite == cites) else {
+        // A citation's keys may be sorted when it is drawn; a note belongs to its own key, so a list with a note is
+        // read cite by cite.
+        guard notes == 0 else {
             appendHTML(inline(source))
             return
         }

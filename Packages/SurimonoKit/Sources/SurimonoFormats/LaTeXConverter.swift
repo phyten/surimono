@@ -181,8 +181,12 @@ final class LaTeXDocument {
     var unreadLocalPackageFiles: Set<URL> = []
     /// Package environments, read only where the reader has no environment of the name.
     var localEnvironments: [String: (begin: Macro, end: String)] = [:]
+    /// Package theorems, read like package environments: only where the reader has no environment of the name.
+    var localTheorems: [String: Theorem] = [:]
     /// Names a package made aliases of an assignment, such as `\let\store\def`.
     var localStatefulAliases: Set<String> = []
+    /// Package definitions entered as text macros, checked again where they are used.
+    var localTextMacros: Set<String> = []
     /// amsrefs' citation commands: `\cite{key}*{note}`, `\cites`, `\citelist`.
     var usesAmsrefs = false
     var includeOnly: Set<String>?
