@@ -24,7 +24,18 @@ public struct PageCounts: Codable, Equatable, Sendable {
         picturesDrawn = Self.count(#"class="tikz-block""#, in: body)
         formulasAsSource = Self.count(#"class="math-error""#, in: body)
         citationsMissing = Self.count(#"class="latex-missing""#, in: body)
+        // A drawn picture keeps its fallback frame inside the block in case the page cannot lay it out. The
+        // reader meets that frame only when drawing fails, which a count of the source cannot see; it is not a note.
+        var drawn = Self.matches(
+            #"class="tikz-block" data-scene="[^"]*"><span class="latex-unsupported" data-latex-picture data-issue="([^"]*)""#,
+            in: body
+        ).map(Self.unescape)
         pictureReasons = Self.matches(#"data-latex-picture data-issue="([^"]*)""#, in: body).map(Self.unescape)
+            .filter { reason in
+                guard let index = drawn.firstIndex(of: reason) else { return true }
+                drawn.remove(at: index)
+                return false
+            }
         let root = paperFolder.standardizedFileURL.resolvingSymlinksInPath().path + "/"
         for source in Self.matches(#"<img[^>]*\ssrc="([^"]*)""#, in: body).map(Self.unescape) {
             if source.hasPrefix("data:") { continue }

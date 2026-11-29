@@ -655,9 +655,14 @@ extension LaTeXReader {
         case "setlength":
             let register = argument() ?? ""
             let value = evaluatedLength(argument() ?? "")
-            if register.hasPrefix("\\") {
+            if register == "\\unitlength" {
+                document.unitLength = value
+            } else if register.hasPrefix("\\") {
                 assignLength(String(register.dropFirst()), value)
             }
+        case "unitlength":
+            let value = glueAssignment()
+            if !value.isEmpty { document.unitLength = value }
         case "pdfpagewidth", "pdfpageheight":
             skipAssignmentSign()
             let register = assignment(#"\\paper(?:width|height)(?![a-zA-Z])"#)

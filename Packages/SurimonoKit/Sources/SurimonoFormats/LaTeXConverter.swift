@@ -162,6 +162,8 @@ final class LaTeXDocument {
     var mainURL: URL?
     var readFile: (URL) -> Data? = { _ in nil }
     var modificationDate: (URL) -> Date? = { _ in nil }
+    /// The unit of a picture environment's coordinates, as written: LaTeX's default is 1pt.
+    var unitLength = "1pt"
     var fileIdentity: (URL) -> URL = { $0.standardizedFileURL }
     var inputChain: [URL] = []
     var includeOnly: Set<String>?
@@ -366,6 +368,8 @@ final class LaTeXDocument {
     let counters = LaTeXCounters()
     var figureCaptions: LaTeXFigureCaptions?
     var insideSubfigure = false
+    /// Set by `\ContinuedFloat` until the next caption.
+    var continuesFloat = false
     var beamer = BeamerDocumentState()
     var insideBeamerFrame = false
     var numberedBeamerCaptions = false
@@ -897,7 +901,18 @@ final class LaTeXDocument {
         let names = LaTeXFileLookup.names(file, kind: .graphic) ?? [file]
         for url in lookupCandidates(([""] + graphicsPaths).flatMap { folder in names.map { folder + $0 } })
         where imageExists(url) {
-            return (resourceSource(url, relativeTo: directory), url)
+            let chosen = postScriptAlternative(for: url) ?? url
+            return (resourceSource(chosen, relativeTo: directory), chosen)
+        }
+        // Without a suffix, pdfLaTeX with epstopdf finds `name.eps` and draws its converted PDF.
+        if (file as NSString).pathExtension.isEmpty {
+            let postScript = EPSAssetResolver.suffixes.sorted().map { file + "." + $0 }
+            for url in lookupCandidates(([""] + graphicsPaths).flatMap { folder in postScript.map { folder + $0 } })
+            where imageExists(url) {
+                if let chosen = postScriptAlternative(for: url) {
+                    return (resourceSource(chosen, relativeTo: directory), chosen)
+                }
+            }
         }
         if let base = inputChain.last?.deletingLastPathComponent() {
             return (resourceSource(base.appending(path: file), relativeTo: directory), nil)

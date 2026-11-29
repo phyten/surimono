@@ -14,6 +14,7 @@ extension TikZParser {
     ]
     static let anchors = [
         "center", "base", "east", "west", "south", "north", "north east", "north west", "south east", "south west",
+        "base west", "base east",
     ]
     static let widths = [
         "ultra thin": "0.1pt", "very thin": "0.2pt", "thin": "0.4pt", "semithick": "0.6pt",
@@ -75,6 +76,9 @@ extension TikZParser {
                 state.values[key] = "none"
             }
         }
+        if !["path", "draw", "fill", "filldraw", "clip"].contains(kind) {
+            state.values.removeValue(forKey: Self.toOptionsKey)
+        }
         return state.values
     }
 
@@ -103,7 +107,7 @@ extension TikZParser {
                 "text width", "midway", "near start", "near end", "pos", "sloped",
             ]
             if nodeOnly.contains(key), kind != "node", kind != "scope" { throw TikZError(key) }
-            if kind == "to", !["in", "out", "bend left", "bend right"].contains(key) { throw TikZError(key) }
+            if kind == "to", !Self.toKeys.contains(key) { throw TikZError(key) }
             if kind == "coordinate", key != "x", key != "y",
                 !["xshift", "yshift", "shift", "rotate", "scale", "xscale", "yscale"].contains(key)
             {
@@ -112,7 +116,14 @@ extension TikZParser {
             if kind == "node", ["scale", "xscale", "yscale", "shift", "xshift", "yshift"].contains(key) {
                 throw TikZError(key)
             }
-            if let suffix = ["/.append style", "/.style"].first(where: { key.hasSuffix($0) }) {
+            if let suffix = Self.codeHandlers.first(where: { key.hasSuffix($0) }) {
+                // A code key runs arbitrary TeX. Defining one draws nothing, so a picture may carry the
+                // definition; using it refuses the whole picture.
+                guard kind == "scope", assigned else { throw TikZError(key) }
+                let name = String(key.dropLast(suffix.count)).tikzTrimmed
+                guard !name.isEmpty, !name.contains("/") else { throw TikZError(key) }
+                state.definitions[name] = Self.codeDefinition
+            } else if let suffix = ["/.append style", "/.style"].first(where: { key.hasSuffix($0) }) {
                 guard kind == "scope", assigned else { throw TikZError(key) }
                 let name = String(key.dropLast(suffix.count)).tikzTrimmed
                 guard !name.isEmpty, !name.contains("/") else { throw TikZError(key) }
@@ -123,7 +134,9 @@ extension TikZParser {
                     state.definitions[name] = value
                 }
             } else if let definition = state.definitions[key] {
-                guard assigned == definition.contains("#1") else { throw TikZError(key) }
+                guard definition != Self.codeDefinition, assigned == definition.contains("#1") else {
+                    throw TikZError(key)
+                }
                 let occurrences = definition.components(separatedBy: "#1").count - 1
                 guard occurrences == 0 || value.utf8.count <= work / occurrences else { throw TikZError("style limit") }
                 try apply(
@@ -143,6 +156,17 @@ extension TikZParser {
                 if !tokens.isEmpty { try distances(tokens.joined(separator: " ")) }
                 for direction in Self.directions { state.values.removeValue(forKey: direction) }
                 state.values[key] = value
+            } else if let angle = Self.legacyPlacements[key] {
+                guard kind == "node", assigned, state.values["anchor"] == nil,
+                    !Self.directions.contains(where: { state.values[$0] != nil })
+                else { throw TikZError(key) }
+                _ = try named(value)
+                state.values[Self.legacyPlacementKey] = [value, angle] as [Any]
+            } else if kind != "to", kind != "node", Self.toKeys.contains(key) {
+                // On a path these keys configure each `to` operation of that path, as in TikZ.
+                var options = state.values[Self.toOptionsKey] as? [String: Any] ?? [:]
+                options[key] = try toValue(key, value, assigned: assigned)
+                state.values[Self.toOptionsKey] = options
             } else if !assigned, let color = LaTeXSymbols.cssColor(key, defined: colors) {
                 setColor(color, in: &state)
             } else if ["->", "<-", "<->", "|-|", "-"].contains(key) || key.hasPrefix("-{") || key == "-Latex"
@@ -232,10 +256,9 @@ extension TikZParser {
                 case "level distance", "sibling distance":
                     guard kind == "scope", assigned else { throw TikZError(key) }
                     state.tree[key] = try length(value)
-                case "in", "out", "bend left", "bend right":
+                case "in", "out", "bend left", "bend right", "looseness":
                     guard kind == "to" else { throw TikZError(key) }
-                    guard assigned || key.hasPrefix("bend ") else { throw TikZError(key) }
-                    state.values[key] = assigned ? try scalar(value) : 30
+                    state.values[key] = try toValue(key, value, assigned: assigned)
                 default:
                     // No unknown cosmetic key is ignored. Only keys handled above can change a picture.
                     if unsupported.count < 12 { unsupported.append(key) }
@@ -243,6 +266,28 @@ extension TikZParser {
             }
         }
         if !unsupported.isEmpty { throw TikZError(unsupported.joined(separator: ", ")) }
+    }
+
+    static let toKeys: Set<String> = ["in", "out", "bend left", "bend right", "looseness"]
+    static let toOptionsKey = "to options"
+    static let legacyPlacementKey = "legacy placement"
+    /// TikZ's old `<direction> of=<node>` keys put the node's center at this polar angle from the other's center.
+    static let legacyPlacements: [String: Double] = [
+        "above of": 90, "below of": -90, "left of": 180, "right of": 0,
+        "above left of": 135, "above right of": 45, "below left of": -135, "below right of": -45,
+    ]
+    static let codeHandlers = ["/.code args", "/.code 2 args", "/.code", "/.ecode"]
+    static let codeDefinition = "\u{0}code"
+
+    private func toValue(_ key: String, _ value: String, assigned: Bool) throws -> Double {
+        if key == "looseness" {
+            guard assigned else { throw TikZError(key) }
+            let factor = try scalar(value)
+            guard factor > 0, factor <= 100 else { throw TikZError(key) }
+            return factor
+        }
+        guard assigned || key.hasPrefix("bend ") else { throw TikZError(key) }
+        return assigned ? try scalar(value) : 30
     }
 
     /// A later color replaces active ink, including explicit draw/fill colors. It never enables a
@@ -269,12 +314,18 @@ extension TikZParser {
         guard ["Latex", "Stealth", "To", "latex", "stealth", "to"].contains(name) else { throw TikZError(value) }
         state.values[">"] = name
         state.values.removeValue(forKey: "tip length")
+        state.values.removeValue(forKey: "tip width")
         let options = try scanner.options()
-        if !options.isEmpty {
+        for option in try TikZScanner.split(options, at: ",") where !option.isEmpty {
             guard ["Latex", "Stealth", "To"].contains(name) else { throw TikZError(value) }
-            let values = try TikZScanner.split(options, at: "=")
-            guard values.count == 2, values[0] == "length" else { throw TikZError(value) }
-            state.values["tip length"] = try length(values[1])
+            let values = try TikZScanner.split(option, at: "=")
+            guard values.count == 2 else { throw TikZError(value) }
+            switch values[0] {
+            case "length": state.values["tip length"] = try length(values[1])
+            // The To tip has a fixed shape; only the two filled tips take a width of their own.
+            case "width" where name != "To": state.values["tip width"] = try length(values[1])
+            default: throw TikZError(value)
+            }
         }
         scanner.space()
         guard scanner.tail.isEmpty else { throw TikZError(value) }

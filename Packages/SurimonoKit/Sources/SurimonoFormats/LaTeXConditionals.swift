@@ -3,7 +3,7 @@ import Foundation
 extension LaTeXReader {
     private static let primitiveNames: Set<String> = [
         "if", "iftrue", "iffalse", "ifx", "ifdefined", "ifcsname", "ifnum", "ifdim", "ifodd", "ifcase",
-        "ifpdf", "ifxetex", "ifluatex", "ifPDFTeX", "ifXeTeX", "ifLuaTeX",
+        "ifpdf", "ifxetex", "ifluatex", "ifPDFTeX", "ifXeTeX", "ifLuaTeX", "ifmmode",
     ]
     private static let testNames: Set<String> = [
         "ifthenelse", "ifbool", "notbool", "iftoggle", "nottoggle", "ifdef", "ifundef", "ifcsdef",
@@ -192,6 +192,8 @@ extension LaTeXReader {
         // Keep pdfTeX and XeTeX false so separate engine checks cannot select conflicting alternatives.
         case "ifluatex", "ifLuaTeX", "iftrue": return true
         case "ifpdf", "ifPDFTeX", "ifxetex", "ifXeTeX", "iffalse": return false
+        // The reader expands text; a formula's macros are expanded for the math typesetter separately.
+        case "ifmmode": return false
         case "ifdefined": return isDefinedCommand(commandName())
         case "ifcsname": return isDefinedCommand(readCSName())
         case "ifodd": return integerOperand().map { !$0.isMultiple(of: 2) } ?? false

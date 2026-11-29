@@ -962,6 +962,14 @@ final class LaTeXReader {
         case "color": colorDeclaration()
         case "colorbox", "fcolorbox": colorBox(framed: name == "fcolorbox")
         case "fbox": appendBox(cssClass: "latex-fbox", style: "")
+        case "shortstack":
+            // The box's baseline is its last line's, as an inline block's is.
+            let position = optional()?.trimmingCharacters(in: .whitespaces)
+            let align = position == "l" ? "start" : position == "r" ? "end" : "center"
+            let lines = inline(argument() ?? "")
+            appendHTML(
+                "<span class=\"latex-shortstack\" style=\"display: inline-block; text-indent: 0; text-align: \(align)\">"
+                    + lines + "</span>")
         case "newline", "linebreak":
             _ = optional()
             appendHTML("<br>")
@@ -1022,6 +1030,16 @@ final class LaTeXReader {
         case "scalebox", "resizebox": scaledBox(name)
         case "rule": appendRule()
         case "caption": caption()
+        case "captionof":
+            // caption and capt-of: a numbered caption of the named kind outside a float, as in a minipage.
+            let starred = star()
+            let saved = floatKind
+            floatKind = argument()?.trimmingCharacters(in: .whitespaces)
+            caption(starred: starred)
+            floatKind = saved
+        case "ContinuedFloat": document.continuesFloat = true
+        // balance evens the columns of the last page; the column flow already decides where the page ends.
+        case "balance", "nobalance": break
         case "c", "k", "d", "b", "r", "t", "u", "v", "H":
             if let mark = LaTeXSymbols.accents[Character(name)] { accent(mark) }
         default: generic(name)
@@ -2362,8 +2380,9 @@ final class LaTeXReader {
             appendBlock("<h2 class=\"latex-index-heading\">\(captionName("indexname"))</h2>\n" + blocks(body))
         case "abstract", "frontmatter", "CCSXML", "IEEEkeywords", "keyword", "keywords":
             readFrontEnvironment(base, body: body)
-        case "figure", "table", "SCfigure":
-            float(base == "table" ? "table" : "figure", body: body, floats: true, wide: name.hasSuffix("*"))
+        case "figure", "table", "SCfigure", "sidewaysfigure", "sidewaystable":
+            // rotating turns a sideways float with its page; Surimono sets it upright, as it does landscape.
+            float(base.hasSuffix("table") ? "table" : "figure", body: body, floats: true, wide: name.hasSuffix("*"))
         case "listing": float("listing", body: body)
         case "wrapfigure", "wraptable":
             let reader = LaTeXReader(body, document: document, isBlock: false)
@@ -2910,8 +2929,8 @@ final class LaTeXReader {
         )
     }
 
-    private func caption(sub: Bool = false) {
-        let unnumbered = star()
+    private func caption(sub: Bool = false, starred: Bool? = nil) {
+        let unnumbered = starred ?? star()
         let short = optional()
         let source = argument() ?? ""
         let info = document.classInfo
@@ -2938,13 +2957,17 @@ final class LaTeXReader {
             return
         }
         let number: String
+        // After \ContinuedFloat the caption keeps the number of the float it continues.
+        let continues = document.continuesFloat
+        document.continuesFloat = false
+        func next() -> String { continues ? formattedCounter(kind) : stepCounter(kind) }
         if kind == "figure", let figure = document.figureCaptions {
-            number = figure.mainCaptionPrinted ? stepCounter(kind) : figure.number ?? stepCounter(kind)
+            number = figure.mainCaptionPrinted ? next() : figure.number ?? next()
             if figure.mainCaptionPrinted { figure.children = 0 }
             figure.number = number
             figure.mainCaptionPrinted = true
         } else {
-            number = longtableCaption?.number ?? stepCounter(kind)
+            number = longtableCaption?.number ?? next()
             longtableCaption?.number = number
         }
         let prefix: String
