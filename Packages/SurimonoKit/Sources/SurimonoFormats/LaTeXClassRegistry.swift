@@ -275,6 +275,8 @@ enum LaTeXClassRegistry {
         builder.titleBlock.usesAffiliationLabels = true
         builder.body.naturalRuleHeight = true
         builder.pageStyle.hidesTitlePageNumber = true
+        // elsarticle.cls: \DeclareOption{times}{…\RequirePackage{txfonts}…} (Times for the body).
+        builder.typography.loadsTimes = builder.options.contains("times")
         switch builder.options.last(where: { ["1p", "3p", "5p", "preprint"].contains($0) }) {
         case "1p": builder.page.publication = .elsevierOne
         case "3p": builder.page.publication = .elsevierThree

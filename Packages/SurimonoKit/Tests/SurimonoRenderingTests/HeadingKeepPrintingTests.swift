@@ -143,6 +143,38 @@ struct HeadingKeepPrintingTests {
         #expect(apart == [])
     }
 
+    @Test("Notebook の短いコードのセルは、その出力と同じページに置く", .timeLimit(.minutes(1)))
+    func notebookInputStaysWithItsOutput() async throws {
+        func cell(_ type: String, _ source: String, outputs: String? = nil) -> String {
+            let text = source.replacingOccurrences(of: "\"", with: "\\\"")
+            let tail =
+                outputs.map {
+                    #", "execution_count": 1, "outputs": [{"output_type": "stream", "name": "stdout", "text": ["\#($0)\n"]}]"#
+                } ?? ""
+            return #"{"cell_type": "\#(type)", "metadata": {}, "source": ["\#(text)"]\#(tail)}"#
+        }
+        var cells: [String] = []
+        for k in lines {
+            let filler = (0..<k).map { "Filler line \($0) of variant \(k)." }.joined(separator: "\\n\\n")
+            cells.append(cell("markdown", filler))
+            cells.append(cell("code", "print('HKC\(k)x')", outputs: "HKO\(k)x"))
+            cells.append(cell("markdown", "\\\\newpage"))
+        }
+        let notebook =
+            #"{"nbformat": 4, "nbformat_minor": 5, "metadata": {"language_info": {"name": "python"}}, "cells": ["#
+            + cells.joined(separator: ",") + "]}"
+        let paginator = WebPaginator()
+        let renderer = DocumentRenderer(paginateWithResult: { try await paginator.paginate($0) })
+        let document = try await renderer.prepare(
+            DocumentSource(data: Data(notebook.utf8), format: .notebook), settings: try settings()
+        ).logicalDocument
+        let apart = lines.filter { k in
+            let input = page(of: "HKC\(k)x", in: document)
+            return input == nil || input != page(of: "HKO\(k)x", in: document)
+        }
+        #expect(apart == [], "\(apart.count) / \(lines.count) pages \(document.pageCount)")
+    }
+
     @Test("見出しのための組み直しは、最初の印刷と同じ期限の中で組み、組むたびに時間を延ばさない", .timeLimit(.minutes(1)))
     func correctionsShareOneDeadline() async throws {
         let text = variants(lines) { "## Heading HKH\($0)x" }

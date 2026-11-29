@@ -385,6 +385,23 @@ enum MermaidScript {
             fitPlainLabels(rendered);
             balanceLabels(rendered, source.textContent);
             dropHyphens(rendered, source.textContent);
+            // Some diagrams (radar) set their title or labels a little outside their own view box. The print moves
+            // a whole drawing to the next page by its box, which would leave that overflow on the page before.
+            try {
+              const view = rendered.viewBox.baseVal;
+              const ink = rendered.getBBox();
+              if (view && view.width > 0 && view.height > 0 && ink.width > 0 && ink.height > 0) {
+                const left = Math.min(view.x, ink.x), top = Math.min(view.y, ink.y);
+                const right = Math.max(view.x + view.width, ink.x + ink.width);
+                const bottom = Math.max(view.y + view.height, ink.y + ink.height);
+                if (left < view.x - 0.5 || top < view.y - 0.5 || right > view.x + view.width + 0.5 ||
+                    bottom > view.y + view.height + 0.5) {
+                  const scale = (right - left) / view.width;
+                  rendered.setAttribute('viewBox', `${left} ${top} ${right - left} ${bottom - top}`);
+                  if (rendered.style.width) rendered.style.width = parseFloat(rendered.style.width) * scale + 'px';
+                }
+              }
+            } catch {}
             // Gantt lets d3 choose its date ticks regardless of label width; keep every n-th label so none overlap,
             // down to the first label alone. Measured once, with every label shown, then hidden once.
             if (rendered.getAttribute('aria-roledescription') === 'gantt') {

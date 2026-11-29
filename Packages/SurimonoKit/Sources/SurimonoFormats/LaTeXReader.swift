@@ -1423,6 +1423,7 @@ final class LaTeXReader {
         document.classInfo.journalStyle?.defineCounters(in: document)
         if let depth = document.classInfo.profile.headings.numberingDepth { document.counters["secnumdepth"] = depth }
         document.pageSettings.readClassOptions(options ?? "", info: document.classInfo)
+        if document.classInfo.profile.typography.loadsTimes { document.pageSettings.fonts.readPackage("times") }
         document.classLanguageOptions = (options ?? "").components(separatedBy: ",").map {
             $0.trimmingCharacters(in: .whitespacesAndNewlines)
         }

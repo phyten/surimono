@@ -254,6 +254,34 @@ struct MermaidRenderingTests {
         return try #require(result.preparationResult)
     }
 
+    @Test("図の題や軸の文字が描画の枠の外にはみ出す図は、枠をそこまで広げ、ページの切れ目で題だけが前に残らない", .timeLimit(.minutes(1)))
+    func drawingKeepsItsOverflowInsideItsBox() async throws {
+        let radar = """
+            radar-beta
+              title Editorial check profile
+              axis content["Content"], figures["Figures"], sources["Sources"]
+              axis labels["Labels"], paper["Paper"], edition["Edition"]
+              curve first["First pass"]{4,3,4,2,3,4}
+              max 5
+              min 0
+            """
+        let json = try await inspect(
+            [radar],
+            """
+            const svg = document.querySelector('.mermaid-block > svg');
+            const frame = svg.getBoundingClientRect();
+            let top = Infinity, bottom = -Infinity;
+            for (const node of svg.querySelectorAll('text')) {
+              const r = node.getBoundingClientRect();
+              if (r.height > 0) { top = Math.min(top, r.top); bottom = Math.max(bottom, r.bottom); }
+            }
+            return JSON.stringify({above: frame.top - top, below: bottom - frame.bottom});
+            """)
+        let values = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Double])
+        #expect((values["above"] ?? 99) <= 0.5, "\(values)")
+        #expect((values["below"] ?? 99) <= 0.5, "\(values)")
+    }
+
     @Test("ジャーニー図は原文の枠ではなくSVGの図になる", .timeLimit(.minutes(1)))
     func journeyDraws() async throws {
         let journey = """

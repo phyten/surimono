@@ -100,3 +100,14 @@ struct LaTeXOverlongMultirowTests {
         #expect(body.contains(#"rowspan="2">First"#))
     }
 }
+
+struct LaTeXElsevierTimesTests {
+    @Test("elsarticle の times オプションは、クラスと同じく本文を Times で組む")
+    func timesOption() {
+        let times = LaTeXConverter.convert(
+            #"\documentclass[preprint,times]{elsarticle}\begin{document}x\end{document}"#)
+        let plain = LaTeXConverter.convert(#"\documentclass[preprint]{elsarticle}\begin{document}x\end{document}"#)
+        #expect(times.latexClass?.mainFontName == "Times New Roman")
+        #expect(plain.latexClass?.mainFontName != "Times New Roman")
+    }
+}
