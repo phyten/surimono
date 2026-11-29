@@ -99,13 +99,20 @@ struct HeadingKeepPasses {
                 collected = nil
             }
         }
-        let observation =
+        var observation =
             if let collected {
                 try await HeadingKeepProbe.observe(
                     bytes, collected: collected, textArea: textArea, budget: min(remaining(), Self.measureBudget))
             } else {
                 HeadingKeepProbe.Observation(unmeasured: .ambiguous)
             }
+        // A group this print broke before may be placed by the text around it when its own cannot be found.
+        for group in planner.forced {
+            guard case .unmeasured = observation.placements[group], let facts = observation.facts[group] else {
+                continue
+            }
+            observation.placements[group] = HeadingKeep.placement(of: facts, afterAddedBreak: true)
+        }
         var record = Record(
             summary: HeadingKeep.Summary(observation.placements, limits: planner.limits),
             unmeasured: observation.unmeasured)

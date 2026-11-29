@@ -232,6 +232,8 @@ public struct RenderSettings: Equatable, Sendable {
     public var changeTextHex: String?
     /// Where a text breaks and how it shows its table of contents.
     public var finish = PrintFinish()
+    /// An image file far taller than its page runs on over pages at the text's width, rather than shrinking to one.
+    public var splitsTallImages = true
     /// Pages to write on among the document's own; only a document of its own takes them, not a binder.
     public var notes = NotePages()
     /// The name the header and footer call the document by; without one, the name of its file.
@@ -583,6 +585,7 @@ public final class DocumentRenderer {
         let opensDetails: Bool
         let slides: SlidePrintRequest?
         let binderStartsOnFront: Bool
+        let splitsTallImages: Bool
         let binderOrientation: PaperOrientation?
         let binderLayout: PrintLayout?
         let finish: PrintFinish?
@@ -812,6 +815,8 @@ public final class DocumentRenderer {
                 opensDetails: source.format == .html && settings.opensDetails,
                 slides: source.format == .html ? settings.slides : nil,
                 binderStartsOnFront: source.children != nil && settings.binderStartsOnFront,
+                // A binder hands the choice to its image children, so its own pages depend on it too.
+                splitsTallImages: settings.splitsTallImages && source.documentFormats.contains(.image),
                 binderOrientation: source.children == nil ? nil : settings.paperOrientation,
                 binderLayout: source.children == nil ? nil : settings.layout,
                 finish: isThemed ? settings.finish : nil,
@@ -1451,7 +1456,7 @@ public final class DocumentRenderer {
                 document: try await ImagePageRenderer().render(
                     source.data, pageSize: imagePageSize(settings),
                     margins: settings.layout.logicalMargins(options: settings.options),
-                    autoRotatesPage: settings.usesPerPageOrientation))
+                    autoRotatesPage: settings.usesPerPageOrientation, splitsTallImages: settings.splitsTallImages))
         case .html:
             let input: WebPaginator.Source
             if source.isLiveSnapshot {
@@ -1616,8 +1621,10 @@ public final class DocumentRenderer {
                         checksVerticalLaTeXInk: checksVerticalLaTeXInk,
                         verticalBooklet: settings.layout.kind == .booklet,
                         verticalTextScale: settings.textScale, flow: flow, contentsHeadingIDs: page.contentsHeadingIDs,
-                        keepsHeadingsWithText: flow == .horizontal && !latexFlow
-                            && settings.finish.breaks.keepsHeadingsWithText),
+                        // The column compositor keeps its own headings and the paginator skips these passes for
+                        // it, but a LaTeX page it cannot compose is printed again in one column by WebKit, whose
+                        // headings need them as any other print does.
+                        keepsHeadingsWithText: flow == .horizontal && settings.finish.breaks.keepsHeadingsWithText),
                     source: source
                 )
             }

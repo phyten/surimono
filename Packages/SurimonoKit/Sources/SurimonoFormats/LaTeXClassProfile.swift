@@ -270,6 +270,8 @@ package struct LaTeXClassProfile: Equatable, Sendable {
 
     struct Typography: Equatable, Sendable {
         var defaultMainFont: String?
+        /// The class loads a Times text package itself, as the `times` package would (elsarticle's `times`).
+        var loadsTimes = false
         var usesJapaneseStyle = false
         var mainLanguage = "en"
         var pointSize = 10

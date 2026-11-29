@@ -15,6 +15,19 @@ struct OutlineTitleTests {
         return rest[..<(try #require(rest.range(of: "</nav>"))).lowerBound]
     }
 
+    @Test("LaTeX の tocdepth より深い見出しは、hyperref のしおりと同じく目次の見出しに入れない")
+    func latexHeadingsPastContentsDepth() {
+        let source = """
+            \\documentclass{article}
+            \\begin{document}
+            \\section{Alpha}\\paragraph{Question.} Body.
+            \\setcounter{tocdepth}{1}
+            \\section{Beta}\\subsection{Gamma} Body.
+            \\end{document}
+            """
+        #expect(titles(LaTeXConverter.convert(source).body) == ["1 Alpha", "2 Beta"])
+    }
+
     @Test("Org の見出しのタグ・作業の語・優先度は題に入れず、進み具合は残す")
     func orgTagsLeftOut() {
         let source = """
@@ -172,12 +185,26 @@ struct OutlineTitleTests {
         #expect(MathPlainText.text(ofSource: source) == expected)
     }
 
-    @Test("HTML の見出しに手で書いた注の印（※1 の上付き）は題に入れず、ほかの上付きは残す")
+    @Test("HTML の見出しに手で書いた注の印（※1 の上付き）は題に入れず、ほかの上付きは上付きの文字で残す")
     func handWrittenNoteMarkLeftOut() {
         let html = "<h2 id=\"b\">1 見出し x<sup>2</sup> <a href=\"#c\">付録へ</a><sup>※1</sup></h2>"
         let heading = DocumentOutline.headings(inHTML: html).first
-        #expect(heading?.text == "1 見出し x2 付録へ")
+        #expect(heading?.text == "1 見出し x² 付録へ")
         #expect(heading?.printedText == "1 見出し x2 付録へ※1")
+    }
+
+    @Test("字間を空けて組む番号（縦組みの「付 録」）は、題では空けずに読む")
+    func spacedJapaneseNumberJoined() {
+        let html = #"<h2 id="a"><span class="secnum">付 録<span class="explicit-tcy">A</span></span>照合に使う付録</h2>"#
+        let heading = DocumentOutline.headings(inHTML: html).first
+        #expect(heading?.text == "付録A 照合に使う付録")
+        #expect(heading?.printedText.hasPrefix("付 録A") == true)
+    }
+
+    @Test("上付きの文字に置き換えられない上付きは、もとの文字のまま題に残す")
+    func superscriptWithoutUnicodeForm() {
+        let heading = DocumentOutline.headings(inHTML: "<h2>Area<sup>(n)</sup> and m<sup>th</sup></h2>").first
+        #expect(heading?.text == "Area⁽ⁿ⁾ and mth")
     }
 
     @Test("Org の番号つき見出しで作業の語と優先度を外した跡は、空白 1 つになる")

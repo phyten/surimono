@@ -28,6 +28,22 @@ struct PrintFinishRenderingTests {
 
     private let chapters = "# 第一章\n\n本文一\n\n# 第二章\n\n本文二\n\n# 第三章\n\n本文三\n"
 
+    @Test("既定では表を行の間で分けてページを詰め、表を分けない設定なら次のページへ送る", .timeLimit(.minutes(1)))
+    func tablesBreakBetweenRows() async throws {
+        let filler = (1...22).map { "段落 \($0) の文です。" }.joined(separator: "\n\n")
+        let rows = (1...16).map { String(format: "| 行%02d | 値 |", $0) }.joined(separator: "\n")
+        let source = markdown(filler + "\n\n| 項目 | 値 |\n| --- | --- |\n" + rows + "\n")
+        func page(of text: String, in pages: [String]) -> Int? { pages.firstIndex { $0.contains(text) } }
+        var settings = try settings()
+        let split = texts(try await logicalPages(source, settings))
+        #expect(page(of: "行01", in: split) == page(of: "段落 22", in: split))
+        #expect(page(of: "行16", in: split) != page(of: "段落 22", in: split))
+        settings.finish.breaks.keepsTablesWhole = true
+        let whole = texts(try await logicalPages(source, settings))
+        #expect(page(of: "行01", in: whole) != page(of: "段落 22", in: whole))
+        #expect(page(of: "行01", in: whole) == page(of: "行16", in: whole))
+    }
+
     @Test("既定では見出しで改ページしない", .timeLimit(.minutes(1)))
     func noBreakByDefault() async throws {
         #expect(try await logicalPages(markdown(chapters), try settings()).pageCount == 1)

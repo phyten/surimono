@@ -34,13 +34,16 @@ enum DiagramScript {
     /// After every engine has drawn: bounds each Mermaid, Graphviz and PlantUML drawing to the page height `height`
     /// in a column measured at the printed width `width` (both CSS px). With `strips`, a diagram that would shrink a
     /// lot is printed full size in strips instead (`diagram-pages.js`); the vertical and LaTeX flows place each block
-    /// whole, and exported HTML is not paged, so they only reduce.
+    /// whole, and exported HTML is not paged, so they only reduce. With `leads`, a print whose headings are kept with
+    /// their text, a diagram after a heading is reduced to the room the heading leaves on the page.
     static func fitPages(
-        height: Double, width: Double, strips: Bool, evaluate: (String) async throws -> String?
+        height: Double, width: Double, strips: Bool, leads: Bool = false,
+        evaluate: (String) async throws -> String?
     ) async throws {
         guard !pages.isEmpty else { return }
         _ = try await evaluate(
             "const pageHeight = \(max(1, height)); const printWidth = \(max(0, width)); const slices = \(strips);\n"
+                + "const keepsLeads = \(leads);\n"
                 + "const copyBudget = \(max(0, copyBudget));\n" + pages)
     }
 

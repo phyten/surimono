@@ -128,6 +128,19 @@ public enum NotebookConverter {
             case "raw":
                 if !hidesInput { pieces.append("<pre class=\"notebook-raw\">\(HTML.escape(source))</pre>\n") }
             case "code":
+                var outputs: [String] = []
+                if !hidden("output"), jupyter["outputs_hidden"] as? Bool != true, metadata["collapsed"] as? Bool != true
+                {
+                    if let cellOutputs = cell["outputs"] as? [[String: Any]] {
+                        for output in cellOutputs {
+                            try PreviewConversion.check()
+                            outputs.append(context.output(output))
+                        }
+                    } else if cell["outputs"] != nil {
+                        throw NotebookError.invalidStructure
+                    }
+                }
+                outputs.removeAll { $0.isEmpty }
                 if !hidesInput {
                     let prompt = (cell["execution_count"] as? NSNumber).map { $0.stringValue } ?? ""
                     let highlighted = codeLanguage.flatMap { SyntaxHighlighter.highlight(source, language: $0) }
@@ -136,22 +149,16 @@ public enum NotebookConverter {
                             " class=\"language-\(HTML.escape($0))\(highlighted == nil ? "" : " hl")\""
                         } ?? ""
                     let short = source.utf8.count <= 2_000 && source.filter { $0 == "\n" }.count < 12
+                    // The print keeps a short input on the page of its own output, whatever that output starts with;
+                    // the mark tells it the next block is this cell's output and not the next cell.
+                    // An empty stream prints an empty box, which gives the input nothing to keep it company.
+                    let ownsOutput = outputs.contains(where: Self.showsContent) ? " data-notebook-output" : ""
                     pieces.append(
-                        "<div class=\"notebook-input\(short ? " notebook-short" : "")\">"
+                        "<div class=\"notebook-input\(short ? " notebook-short" : "")\"\(ownsOutput)>"
                             + "<div class=\"notebook-prompt\">[\(HTML.escape(prompt))]</div>"
                             + "<pre><code\(attribute)>\(highlighted ?? HTML.escape(source))</code></pre></div>\n")
                 }
-                if !hidden("output"), jupyter["outputs_hidden"] as? Bool != true, metadata["collapsed"] as? Bool != true
-                {
-                    if let outputs = cell["outputs"] as? [[String: Any]] {
-                        for output in outputs {
-                            try PreviewConversion.check()
-                            pieces.append(context.output(output))
-                        }
-                    } else if cell["outputs"] != nil {
-                        throw NotebookError.invalidStructure
-                    }
-                }
+                pieces.append(contentsOf: outputs)
             default:
                 pieces.append(context.note("Unsupported notebook cell: \(type)", japanese: "未対応のセル: \(type)"))
             }
@@ -175,6 +182,13 @@ public enum NotebookConverter {
             number.doubleValue.rounded() == number.doubleValue
         else { return nil }
         return number.intValue
+    }
+
+    /// Whether an output's HTML shows text or a picture.
+    static func showsContent(_ html: String) -> Bool {
+        if html.contains("<img") || html.contains("<svg") { return true }
+        let text = html.replacingOccurrences(of: "<[^>]*>", with: "", options: .regularExpression)
+        return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     static func string(_ value: Any?) -> String {

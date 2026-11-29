@@ -81,6 +81,7 @@ struct HeadlessExport {
         if format == .org { settings.orgReading.defaults = preferences.orgReadingDefaults ?? .surimono }
         settings.documentName = name
         settings.pageLanguage = language
+        settings.splitsTallImages = !preferences.fitsTallImagesOnOnePage
         if format.usesPrintTheme {
             settings.finish = preferences.headlessPrintFinish(for: format)
             settings.formatReadingDefaults = preferences.formatReadingDefaults

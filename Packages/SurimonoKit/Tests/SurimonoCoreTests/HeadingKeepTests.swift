@@ -15,6 +15,21 @@ struct HeadingKeepTests {
                 linesOnHeadingPage: lines, move: move, precedingSpace: space))
     }
 
+    @Test("改ページを足した見出しが紙の文字から見つからなくても、前の文字の次のページに本文があれば一緒にある")
+    func headingAfterAddedBreakIsPlacedByItsNeighbours() {
+        let facts = Facts(
+            headingFirstPage: nil, headingLastPage: nil, previousPage: 0, follow: .block, followFirstPage: 1)
+        #expect(HeadingKeep.placement(of: facts) == .unmeasured(.ambiguous))
+        #expect(HeadingKeep.placement(of: facts, afterAddedBreak: true) == .together(precedingSpace: nil))
+    }
+
+    @Test("改ページを足した見出しでも、前の文字と本文の間に 2 ページ以上あれば未判定のまま")
+    func headingAfterAddedBreakWithAGapStaysUnmeasured() {
+        let facts = Facts(
+            headingFirstPage: nil, headingLastPage: nil, previousPage: 0, follow: .block, followFirstPage: 2)
+        #expect(HeadingKeep.placement(of: facts, afterAddedBreak: true) == .unmeasured(.ambiguous))
+    }
+
     @Test("本文の最初の行が次のページにある見出しは離れている")
     func textOnNextPageIsSeparated() {
         #expect(text(follow: 4) == .separated(move: 0.05, startsPage: false))

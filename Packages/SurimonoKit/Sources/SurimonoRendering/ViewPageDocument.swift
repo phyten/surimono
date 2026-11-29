@@ -12,6 +12,14 @@ extension PDFDocument {
     private static var viewPageOriginKey: UInt8 = 0
     private static var contentBottomCacheKey: UInt8 = 0
     private static var headingStartCacheKey: UInt8 = 0
+    private static var paperUnderlayKey: UInt8 = 0
+
+    /// The theme's paper drawn under every page of this document (`PaperComposer`). A patterned paper is not uniform,
+    /// so a page's content is told apart from it by comparing the page with the paper alone.
+    var paperUnderlay: PDFPage? {
+        get { objc_getAssociatedObject(self, &Self.paperUnderlayKey) as? PDFPage }
+        set { objc_setAssociatedObject(self, &Self.paperUnderlayKey, newValue, .OBJC_ASSOCIATION_RETAIN_NONATOMIC) }
+    }
 
     var viewPageOrigin: ViewPageOrigin? {
         get { objc_getAssociatedObject(self, &Self.viewPageOriginKey) as? ViewPageOrigin }
@@ -292,7 +300,8 @@ public enum ViewPageDocument {
     ///
     /// Conservative by design: blank pages, rotated pages, oversized pages, pages without a verifiable margin band
     /// (`margin < 4` pt), and pages whose background varies vertically (grids, dot grids, gradients) are omitted so they
-    /// keep their normal margin crop. A `ChangeMark` can only extend the protected area downward; it never causes an
+    /// keep their normal margin crop, unless the document carries the theme paper drawn under its pages
+    /// (`paperUnderlay`), against which the content of a patterned page is measured instead. A `ChangeMark` can only extend the protected area downward; it never causes an
     /// unmeasured page to be trimmed.
     ///
     /// Results for the underlying PDF pages are cached on `source` under the contract that `source` is a read-only
@@ -318,7 +327,9 @@ public enum ViewPageDocument {
             if let entry = cache.entries[index], entry.page === page, entry.cropBox == box, entry.rotation == rotation {
                 measured = entry.bottom
             } else {
-                let value = measureContentBottom(of: page, margin: margin, scratchPixels: &scratchPixels)
+                let value =
+                    measureContentBottom(of: page, margin: margin, scratchPixels: &scratchPixels)
+                    ?? source.paperUnderlay.flatMap { measureContentBottom(of: page, over: $0, margin: margin) }
                 cache.entries[index] = .init(page: page, cropBox: box, rotation: rotation, bottom: value)
                 measured = value
             }
@@ -461,6 +472,73 @@ public enum ViewPageDocument {
                 if !matches(rowOffset(y), startColumn: 0, columnCount: scanWidth) { return CGFloat(y) }
             }
             return nil
+        }
+    }
+
+    /// The lowest row of `page` above its bottom margin that differs from `paper` drawn alone the way `PaperComposer`
+    /// drew it under the page. The margins must match the paper exactly, as on a uniform paper, or nothing is trimmed.
+    private static func measureContentBottom(of page: PDFPage, over paper: PDFPage, margin: CGFloat) -> CGFloat? {
+        guard page.rotation == 0, let pageRef = page.pageRef, let paperRef = paper.pageRef else { return nil }
+        let box = page.bounds(for: .cropBox)
+        let paperBox = paper.bounds(for: .cropBox).intersection(paper.bounds(for: .mediaBox))
+        guard box.width >= 1, box.height >= 1, box.width <= 8192, box.height <= 8192, paperBox.width > 0,
+            paperBox.height > 0, margin.isFinite, margin >= 4,
+            let width = Int(exactly: box.width.rounded(.up)), let height = Int(exactly: box.height.rounded(.up)),
+            let scanWidth = Int(exactly: box.width.rounded(.down)),
+            let scanHeight = Int(exactly: box.height.rounded(.down)),
+            let marginPoints = Int(exactly: margin.rounded(.down)),
+            width * height <= 16_000_000, marginPoints * 2 < scanHeight, marginPoints * 2 < scanWidth
+        else { return nil }
+        let bytesPerRow = width * 4
+        func render(_ drawing: (CGContext) -> Void) -> [UInt8]? {
+            var pixels = [UInt8](repeating: 255, count: bytesPerRow * height)
+            let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+                guard
+                    let context = CGContext(
+                        data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                        bytesPerRow: bytesPerRow, space: CGColorSpaceCreateDeviceRGB(),
+                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+                else { return false }
+                context.setFillColor(CGColor(gray: 1, alpha: 1))
+                context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+                drawing(context)
+                return true
+            }
+            return drawn ? pixels : nil
+        }
+        guard
+            let pagePixels = render({ context in
+                context.translateBy(x: -box.minX, y: -box.minY)
+                context.drawPDFPage(pageRef)
+            }),
+            let paperPixels = render({ context in
+                context.scaleBy(x: box.width / paperBox.width, y: box.height / paperBox.height)
+                context.translateBy(x: -paperBox.minX, y: -paperBox.minY)
+                context.drawPDFPage(paperRef)
+            })
+        else { return nil }
+        return pagePixels.withUnsafeBufferPointer { pageBuffer -> CGFloat? in
+            paperPixels.withUnsafeBufferPointer { paperBuffer -> CGFloat? in
+                guard let pageBase = pageBuffer.baseAddress, let paperBase = paperBuffer.baseAddress else { return nil }
+                @inline(__always) func rowOffset(_ y: Int) -> Int { (height - 1 - y) * bytesPerRow }
+                @inline(__always) func matches(_ y: Int, startColumn: Int = 0, columnCount: Int = scanWidth) -> Bool {
+                    let offset = rowOffset(y) + startColumn * 4
+                    return memcmp(pageBase + offset, paperBase + offset, columnCount * 4) == 0
+                }
+                // The margins hold nothing but the paper, as `measureContentBottom(of:margin:scratchPixels:)` checks
+                // on a uniform paper; a header, a footer or a mark there leaves the page as it is.
+                for y in 1..<(marginPoints - 1) where !matches(y) { return nil }
+                for y in (scanHeight - marginPoints + 1)..<scanHeight where !matches(y) { return nil }
+                let edgeWidth = min(marginPoints - 1, 8)
+                for y in (marginPoints - 1)...(scanHeight - marginPoints)
+                where !matches(y, columnCount: edgeWidth)
+                    || !matches(y, startColumn: scanWidth - edgeWidth, columnCount: edgeWidth)
+                {
+                    return nil
+                }
+                for y in marginPoints..<scanHeight where !matches(y) { return CGFloat(y) }
+                return nil
+            }
         }
     }
 
