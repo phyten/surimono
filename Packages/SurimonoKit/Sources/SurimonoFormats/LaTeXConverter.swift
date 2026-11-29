@@ -173,6 +173,9 @@ final class LaTeXDocument {
     var preambleFileNotes = ""
     var deferredBeginDocument: [String] = []
     var usesAuthblk = false
+    var pseudocode = LaTeXPseudocodeSettings()
+    /// Inside pseudocode, algorithmic's operators such as `\AND` and algpseudocode's `\Return` are keywords.
+    var readingPseudocode = 0
     var usesJournalMacros = false
     var pictureCaptions: LaTeXPictureCaptions?
     var pictureHeadings: [Int: String] = [:]

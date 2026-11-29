@@ -60,7 +60,7 @@ final class LaTeXReader {
         var number: String?
     }
     private var longtableCaption: LongtableCaption?
-    private var floatKind: String?
+    var floatKind: String?
 
     init(_ text: String, document: LaTeXDocument, isBlock: Bool) {
         self.document = document
@@ -1246,7 +1246,7 @@ final class LaTeXReader {
         } else if let count = LaTeXSymbols.ignored[name] {
             _ = star()
             dropArguments(count)
-        } else if handleCompatibility(name) {
+        } else if handleAlgorithmCommand(name) || handleCompatibility(name) {
             return
         } else {
             // Report any other command by name. Drop its options and keep mandatory groups for the prose they may hold.
@@ -2293,6 +2293,7 @@ final class LaTeXReader {
             return
         }
         if document.classInfo.profile.body.readsFrames, readBeamerEnvironment(base, body: body) { return }
+        if document.theorems[name] == nil, readAlgorithmEnvironment(name, body: body) { return }
         switch base {
         case "math":
             appendInlineFormula(body, source: "\\begin{math}\(body)\\end{math}")
@@ -2882,7 +2883,10 @@ final class LaTeXReader {
 
     // MARK: - Floats, images and tables
 
-    private func float(_ kind: String, body: String, floats: Bool = false, wide: Bool = false) {
+    func float(
+        _ kind: String, body: String, floats: Bool = false, wide: Bool = false, classes: String? = nil,
+        captionFirst: Bool? = nil
+    ) {
         let reader = LaTeXReader(body, document: document, isBlock: true)
         let spec = reader.optionalOnLine()?.filter { "htbp!H".contains($0) }
         reader.floatKind = kind
@@ -2893,7 +2897,8 @@ final class LaTeXReader {
         let previous = document.figureCaptions
         if kind == "figure" { document.figureCaptions = LaTeXFigureCaptions() }
         defer { document.figureCaptions = previous }
-        let inside = reader.read()
+        var inside = reader.read()
+        if let captionFirst { inside = Self.placingCaption(in: inside, first: captionFirst) }
         captions.assign(captions.last, in: document)
         let placement = document.insideBeamerFrame ? "H" : spec.flatMap { $0.isEmpty ? nil : $0 } ?? "tbp"
         var attributes = floats ? " data-latex-float=\"\(kind)\" data-latex-placement=\"\(placement)\"" : ""
@@ -2901,7 +2906,7 @@ final class LaTeXReader {
             attributes += " data-latex-float-size=\"\(size.rawValue)\""
         }
         appendBlock(
-            "<figure class=\"latex-\(kind)\"\(attributes)\(wide && !document.insideBeamerFrame ? " data-latex-wide" : "")>\n\(inside)</figure>\n"
+            "<figure class=\"\(classes ?? "latex-" + kind)\"\(attributes)\(wide && !document.insideBeamerFrame ? " data-latex-wide" : "")>\n\(inside)</figure>\n"
         )
     }
 
@@ -2947,6 +2952,7 @@ final class LaTeXReader {
         switch kind {
         case "table": (prefix, name) = ("tab", captionName("tablename"))
         case "listing": (prefix, name) = ("listing", captionName("lstlistingname"))
+        case "algorithm": (prefix, name) = ("alg", captionName(document.pseudocode.captionMacro))
         default: (prefix, name) = ("fig", captionName("figurename"))
         }
         document.pictureCaptions?.assign(
@@ -2989,6 +2995,10 @@ final class LaTeXReader {
                 text.contains("<br>") && separator.hasSuffix(" ") ? String(separator.dropLast()) + space : separator
             contents =
                 "<span class=\"latex-caption-label\">\(label)\(separator)</span><span>\(shortHeadingBox(text))</span>"
+        } else if kind == "algorithm" {
+            // The algorithm packages print the label in bold, then the title; algorithm2e adds a colon.
+            contents =
+                "<span class=\"latex-caption-label\">\(label)\(document.pseudocode.captionSuffix)</span> \(text)"
         } else if document.insideBeamerFrame, separator == ": " {
             contents = "<span class=\"latex-caption-label\">\(label):</span> \(text)"
         } else if info.resolvedStyle?.captionSeparator != nil, separator == ". " {

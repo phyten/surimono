@@ -260,6 +260,24 @@ package enum HostileInputs {
                 HostileCase(format, "recursive-environment") {
                     text("\\newenvironment{e}{\\begin{e}}{\\end{e}}\\begin{document}\\begin{e}x\\end{e}\\end{document}")
                 },
+                HostileCase(format, "nested-pseudocode-blocks") {
+                    text("\\documentclass{article}\\usepackage{algpseudocode}\\begin{document}\\begin{algorithmic}[1]")
+                        + repeated("\\If{c}\\State x ", n) + repeated("\\EndFor\\Else", n)
+                },
+                HostileCase(format, "nested-pseudocode-bodies") {
+                    text("\\documentclass{article}\\usepackage{algorithm2e}\\begin{document}\\begin{algorithm}")
+                        + repeated("\\eIf{c}{x\\;", n) + repeated("}{", n) + repeated("}", n)
+                },
+                HostileCase(format, "nested-pseudocode-groups") {
+                    text("\\usepackage{algorithmic}\\begin{document}\\begin{algorithmic}")
+                        + repeated("{\\STATE \\begin{small}", n) + repeated("\\end{small}}", n)
+                },
+                HostileCase(format, "self-expanding-statement") {
+                    text(
+                        "\\usepackage{algpseudocode}\\newcommand{\\s}{\\State\\s}\\begin{document}"
+                            + "\\begin{algorithmic}\\s\\end{algorithmic}\\SetKwFor{F}{f}{d}{e}\\begin{algorithm}\\F{\\F}{\\F}"
+                            + "\\end{algorithm}\\end{document}")
+                },
                 HostileCase(format, "loop-without-exit") {
                     text("\\begin{document}\\loop x\\iftrue\\repeat\\end{document}")
                 },
