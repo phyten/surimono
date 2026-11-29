@@ -98,6 +98,27 @@ extension LaTeXReader {
         }
     }
 
+    private static let distributionInputs: Set<String> = [
+        "xypic.tex", "xy.tex", "epsf.tex", "pictex.tex", "psfig.tex", "amssym.tex", "amssym.def",
+    ]
+
+    /// Plain TeX's `\input name`: the name runs to the next space or control sequence, not one character.
+    private func plainFileName() -> String? {
+        let start = index
+        skipSpaces()
+        guard let first = peek(), first != "{", first != "\\" else {
+            index = start
+            return nil
+        }
+        var name = ""
+        while let character = peek(), !character.isWhitespace, !"{}\\%".contains(character) {
+            name.append(character)
+            index += 1
+        }
+        if peek() == " " { index += 1 }
+        return name
+    }
+
     func handleFileCommand(_ name: String) -> Bool {
         switch name {
         case "includeonly":
@@ -106,7 +127,7 @@ extension LaTeXReader {
                     LaTeXFileLookup.names(String($0), kind: .include)?.first
                 })
         case "input", "include", "subfile", "import":
-            var path = argument() ?? ""
+            var path = name == "input" ? (plainFileName() ?? argument() ?? "") : (argument() ?? "")
             if name == "import" {
                 let file = argument() ?? ""
                 path = path.isEmpty || path.hasSuffix("/") ? path + file : path + "/" + file
@@ -117,6 +138,11 @@ extension LaTeXReader {
             guard document.inputChain.count < 20,
                 let (url, source) = localText(path, kind: kind, asInput: true)
             else {
+                // Macro files every TeX distribution has, read as a package is: nothing of them is set as text.
+                if name == "input", Self.distributionInputs.contains(filename) {
+                    document.lastFileAttempt = nil
+                    return true
+                }
                 keepFileNote(fileNote(filename))
                 return true
             }

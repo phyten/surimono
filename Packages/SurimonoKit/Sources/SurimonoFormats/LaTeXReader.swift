@@ -810,6 +810,10 @@ final class LaTeXReader {
             appendHTML("&nbsp;")
         case "(": inlineMath(closing: "\\)")
         case "[": displayMath(closing: "\\]")
+        case "@" where startsInternalTest:
+            // `\@ifundefined` read under `\makeatletter`, as in the files gnuplot's epslatex terminal writes; its
+            // name is not text. Other `\@` before a letter keeps its old reading.
+            readInternalCommand()
         default:
             if let mark = LaTeXSymbols.accents[symbol] {
                 accent(mark)
@@ -940,8 +944,13 @@ final class LaTeXReader {
                 (before.map { LaTeXUnits.unitHTML($0) + "\u{202F}" } ?? "") + LaTeXUnits.numberHTML(value)
                     + "\u{202F}" + LaTeXUnits.unitHTML(unit))
         case "unit", "si":
-            _ = optional()
-            appendHTML(LaTeXUnits.unitHTML(argument() ?? ""))
+            let value = optional()
+            let unit = LaTeXUnits.unitHTML(argument() ?? "")
+            if name == "unit", document.loadsUnitsPackage, let value {
+                appendHTML(inline(value) + "\u{202F}" + unit)
+            } else {
+                appendHTML(unit)
+            }
         case "ang":
             _ = optional()
             appendHTML(LaTeXUnits.angleHTML(argument() ?? ""))
@@ -1890,7 +1899,8 @@ final class LaTeXReader {
         }
         let (clean, labels) = Self.removingLabels(resolved)
         let anchor = mathAnchor(labels, tag: Self.explicitTag(clean))
-        let units = LaTeXUnits.expandingInMath(clean.replacingOccurrences(of: "\\qedhere", with: ""))
+        let units = LaTeXUnits.expandingInMath(
+            clean.replacingOccurrences(of: "\\qedhere", with: ""), unitsPackage: document.loadsUnitsPackage)
         guard let math = mathWithLoopVariables(units) else { return anchor }
         if math.contains("\\ref") || math.contains("\\eqref") {
             document.deferredMath.append(
@@ -2403,6 +2413,17 @@ final class LaTeXReader {
             // rotating turns a sideways float with its page; Surimono sets it upright, as it does landscape.
             float(base.hasSuffix("table") ? "table" : "figure", body: body, floats: true, wide: name.hasSuffix("*"))
         case "listing": float("listing", body: body)
+        case "deluxetable": deluxeTable(body, wide: name.hasSuffix("*"))
+        case "textblock":
+            // textpos places the block at an absolute position; its text is printed where it stands.
+            let reader = LaTeXReader(body, document: document, isBlock: false)
+            _ = reader.argument()
+            _ = reader.optional()
+            reader.skipSpaces()
+            if reader.peek() == "(", let close = reader.characters[reader.index...].firstIndex(of: ")") {
+                reader.index = close + 1
+            }
+            appendBlock(blocks(reader.rest))
         case "wrapfigure", "wraptable":
             let reader = LaTeXReader(body, document: document, isBlock: false)
             _ = reader.optional()
@@ -2770,7 +2791,7 @@ final class LaTeXReader {
     /// `thebibliography`: a heading and the entries, numbered in order or labeled by `\bibitem[label]`. `\cite`
     /// finds them by key when the document is read to the end.
     func bibliographyList(_ body: String) {
-        let reader = LaTeXReader(body, document: document, isBlock: false)
+        let reader = LaTeXReader(harvardItems(body), document: document, isBlock: false)
         // The widest label; without it the first `\bibitem` would be taken for it.
         let widest = reader.rest.drop(while: \.isWhitespace).first == "{" ? reader.argument() : nil
         let nameMacro = document.hasChapters ? "bibname" : "refname"
@@ -2799,6 +2820,9 @@ final class LaTeXReader {
         let database = document.bibDatabase
         database.hasManualBibliography = true
         if database.natbib && labels.contains(where: { $0 == nil }) { database.authorYearOption = false }
+        // natbib's mode is author-year unless an option chose numbers; entries all labeled that way keep it,
+        // whatever an unknown `.bst` would suggest.
+        if database.natbib, database.authorYearOption == nil, !labels.isEmpty { database.authorYearOption = true }
         let authorYear = database.natbib && database.authorYear
         let previousEntry = document.readsBibliographyEntry
         document.readsBibliographyEntry = true
@@ -3074,6 +3098,16 @@ final class LaTeXReader {
             return "<span class=\"latex-unsupported\">\(HTML.escape(message))</span>"
         }
         let keys = LaTeXPageSettings.options(options ?? "")
+        if let value = keys.last(where: { $0.key == "page" })?.value,
+            let page = Int(value.trimmingCharacters(in: .whitespaces)), page > 1,
+            url?.pathExtension.lowercased() == "pdf"
+        {
+            // The page shows a PDF's first page only; say so once per file rather than print a wrong figure quietly.
+            _ = document.reportFileIssue(
+                document.isJapanese
+                    ? "画像 \(file) は PDF の 1 ページ目だけを表示します（page= の指定には対応していません）"
+                    : "Image \(file) shows only the PDF's first page (page= is not supported)")
+        }
         if clipped || keys.contains(where: { $0.key == "clip" && $0.value != "false" }),
             let trim = keys.last(where: { $0.key == "trim" })?.value,
             let crop = Self.cropPoints(trim)
@@ -3146,7 +3180,9 @@ final class LaTeXReader {
             y = optional().flatMap(Double.init) ?? x
         }
         let source = argument() ?? ""
+        document.scaledBoxDepth += 1
         let body = blocks(source)
+        document.scaledBoxDepth -= 1
         let content = compact(body)
         let block = !body.isEmpty && content == body.trimmingCharacters(in: .whitespacesAndNewlines)
         let html = Self.graphicBox(content, block: block, width: width, height: height, x: x, y: y)
@@ -3167,6 +3203,25 @@ final class LaTeXReader {
             + "<\(tag) class=\"latex-graphic-content\">\(content)</\(tag)></\(tag)>"
     }
 
+    /// Whether `ifundefined`, as a whole name, follows: the one kernel test the body reads after `\@`.
+    private var startsInternalTest: Bool {
+        let name = Array("ifundefined")
+        let characters = self.characters
+        guard index + name.count <= characters.count, Array(characters[index..<(index + name.count)]) == name else {
+            return false
+        }
+        let after = index + name.count
+        return after == characters.count || !(characters[after].isLetter || characters[after] == "@")
+    }
+
+    /// The size the table's group declared, which a block does not inherit from the paragraph's spans.
+    private var tableTextSize: String? {
+        guard let size = declarations.last(where: { $0.size != nil })?.size, size != "normalsize",
+            let factor = LaTeXSymbols.sizes[size]
+        else { return nil }
+        return "var(--latex-size-\(size), \(String(format: "%g", factor))em)"
+    }
+
     private func tabular(_ name: String, body: String) -> String {
         let reader = LaTeXReader(body, document: document, isBlock: false)
         var alignment = name == "xltabular" ? reader.optional() : nil
@@ -3174,6 +3229,12 @@ final class LaTeXReader {
         if ["tabular*", "tabularx", "tabulary", "xltabular", "supertabular*", "tabu"].contains(name) {
             let width = reader.argument()
             if name == "tabularx" || name == "xltabular" { targetWidth = width.flatMap(LaTeXSymbols.printLength) }
+            if document.scaledBoxDepth > 0, let percent = targetWidth, percent.hasSuffix("%"),
+                let value = Double(percent.dropLast())
+            {
+                targetWidth =
+                    "calc(\(LaTeXPageSettings.number(value / 100)) * var(--latex-class-width, 100%))"
+            }
         }
         if let position = reader.optional() { alignment = position }
         let spec = reader.argument() ?? ""
@@ -3201,12 +3262,14 @@ final class LaTeXReader {
             spacing: registers, arrayStretch: stretch, extraRowHeight: document.pageSettings.extraRowHeight,
             japaneseSize: document.classInfo.profile.body.usesScaledTableMetrics
                 ? declarations.last(where: { $0.size != nil })?.size : nil,
+            textSize: tableTextSize,
             japaneseMetrics: document.classInfo.profile.body.usesScaledTableMetrics
                 ? LaTeXLabelMetrics(document.classInfo) : nil
         ).html(
             japanesePunctuation: document.language == "ja"
                 && document.classInfo.profile.body.usesJapanesePunctuationMetrics,
             color: { LaTeXSymbols.cssColor($0, model: $1, defined: document.colors) },
+            reserve: { document.reserveExpansion(characters: $0) },
             inline: reader.inline)
     }
 }

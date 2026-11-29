@@ -230,6 +230,11 @@ final class LaTeXDocument {
     var passedPackageOptions: [String: [String]] = [:]
     var styleMainFontRevision = 0
     var loadsTimesPackage = false
+    /// units.sty, whose `\unit[value]{unit}` takes the value as its optional argument.
+    var loadsUnitsPackage = false
+    /// Inside `\resizebox` or `\scalebox`, whose content is measured at its natural width: a width relative to the
+    /// line there has no line to refer to, and is taken from the text width instead.
+    var scaledBoxDepth = 0
     var breaksURLsAfterHyphens = false
     var readingConferenceTitle = false
     var requestsRaggedBottom: Bool?
