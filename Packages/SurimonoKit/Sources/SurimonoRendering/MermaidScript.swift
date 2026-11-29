@@ -139,6 +139,14 @@ enum MermaidScript {
     /// Bars, lines and points of an xychart, in plot order: a mid grey for the usual first bar series, then a dark line.
     static let plotPalette = ["#A3A3A3", "#3D3D3D", "#CFCFCF", "#6E6E6E", "#8A8A8A", "#262626", "#BDBDBD", "#555555"]
 
+    /// Pie slices and their legend. The neutral theme fills them from the scale above at 70% opacity, which squeezes
+    /// those pale greys together until four slices cannot be told apart in black and white; these are drawn opaque,
+    /// the first four a clear step of lightness apart, all light enough for the near-black slice labels.
+    static let piePalette = [
+        "#F2F2F2", "#8C8C8C", "#CFCFCF", "#ADADAD", "#E0E0E0", "#9C9C9C",
+        "#BEBEBE", "#FFFFFF", "#959595", "#D8D8D8", "#B5B5B5", "#C6C6C6",
+    ]
+
     static let branchColors = ["#999999", "#BBBBBB", "#8C8C8C", "#CCCCCC", "#A6A6A6", "#B3B3B3", "#C4C4C4", "#ADADAD"]
     static let setInks = ["#555555", "#3D3D3D", "#666666", "#4D4D4D", "#5E5E5E", "#444444", "#6B6B6B", "#595959"]
 
@@ -149,6 +157,8 @@ enum MermaidScript {
             entries.append("cScale\(index): '\(color)'")
             entries.append("cScaleLabel\(index): '#222222'")
         }
+        for (index, color) in piePalette.enumerated() { entries.append("pie\(index + 1): '\(color)'") }
+        entries.append(contentsOf: ["pieOpacity: '1'", "pieSectionTextColor: '#111111'"])
         // gitGraph and venn derive their colours from the scale; branch lines and set names need more ink than a ground.
         for (index, color) in branchColors.enumerated() {
             entries.append("git\(index): '\(color)'")
@@ -177,9 +187,144 @@ enum MermaidScript {
     /// takes the box's fill and disappears; HTML labels avoided this, but are refused below.
     static let journeyLabels = "text.journey-section, text.task { fill: #222222; }"
 
+    /// The library wraps a label greedily and breaks a word without spaces (any Japanese phrase) at the last character
+    /// that fits, so a label can end in a line of one or two characters; the sequence diagram also adds a hyphen at
+    /// such a break, which Japanese does not use. Both are evened out after drawing, inside the space already laid out.
+    static let labelRepairs = #"""
+        const graphemes = text => Intl.Segmenter ? [...new Intl.Segmenter().segment(text)].map(s => s.segment)
+          : [...text];
+        // Scripts written without spaces between words: a line break between two of them split one word.
+        const unspaced = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}ー々〆〇・、。「」『』（）]/u;
+        // A line boundary the library made by wrapping, rather than a break or hyphen written in the source: the
+        // characters on either side stand together in the source. When unsure, a label is left as drawn.
+        const joined = (source, before, after) => {
+          // Only the letters at the boundary: the library adds brackets around some labels (sequence loops).
+          const letters = graphemes(before), next = graphemes(after);
+          let from = letters.length;
+          while (from > 0 && letters.length - from < 3 && unspaced.test(letters[from - 1])) from--;
+          let to = 0;
+          while (to < next.length && to < 3 && unspaced.test(next[to])) to++;
+          const tail = letters.slice(from).join(''), head = next.slice(0, to).join('');
+          // The same letters written elsewhere in the source with a break or a hyphen make it unclear which
+          // label this is; leave it.
+          const written = [tail + '-', tail + '<br'].some(form => source.toLowerCase().includes(form.toLowerCase()));
+          return tail.length > 0 && head.length > 0 && source.includes(tail + head) && !written;
+        };
+        function balanceLabels(svg, source) {
+          for (const text of svg.querySelectorAll('text')) {
+            const rows = Array.from(text.children).filter(row => row.classList.contains('text-outer-tspan'));
+            for (let end = rows.length - 1; end > 0; end--) {
+              // A run of rows that each hold one piece of the same word, ending in the row that holds its tail.
+              const pieces = [];
+              let at = end;
+              const part = row => row.children.length === 1 && row.firstElementChild.classList.contains('text-inner-tspan')
+                ? row.firstElementChild : null;
+              while (at >= 0) {
+                const piece = part(rows[at]);
+                if (!piece) break;
+                const value = piece.textContent;
+                if (pieces.length) {
+                  const next = pieces[0].textContent;
+                  if (!unspaced.test(value.slice(-1)) || !unspaced.test(next[0] || '') || /^\s/.test(next) ||
+                    !joined(source, value, next)) break;
+                }
+                pieces.unshift(piece);
+                at--;
+              }
+              if (pieces.length < 2) continue;
+              const characters = graphemes(pieces.map(piece => piece.textContent).join(''));
+              const lengths = pieces.map(piece => graphemes(piece.textContent).length);
+              // Only a short tail is evened out; lines already near equal stay as the library made them.
+              if (lengths[lengths.length - 1] * 2 > lengths[lengths.length - 2]) { end = at + 1; continue; }
+              const each = Math.ceil(characters.length / pieces.length);
+              pieces.forEach((piece, index) => {
+                piece.textContent = characters.slice(index * each, (index + 1) * each).join('');
+              });
+              end = at + 1;
+            }
+          }
+        }
+        // Some diagram types (eventmodeling) lay their labels out in HTML even with HTML labels off. A label that is
+        // only text, in plain inline elements without classes (math labels carry KaTeX classes), becomes SVG text
+        // centred in the box the library reserved for it; anything else keeps the whole diagram refused.
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const plainTags = new Set(['div', 'span', 'b', 'strong', 'i', 'em', 'br', 'p']);
+        function plainLabels(svg) {
+          const objects = Array.from(svg.querySelectorAll('foreignObject'));
+          const plain = object => Array.from(object.querySelectorAll('*'))
+            .every(node => plainTags.has(node.localName) && !node.hasAttribute('class'));
+          if (!objects.every(plain)) return;
+          for (const object of objects) {
+            const lines = [''];
+            let bold = false, italic = false;
+            const walk = node => {
+              for (const child of node.childNodes) {
+                if (child.nodeType === Node.TEXT_NODE) {
+                  lines[lines.length - 1] += child.textContent.replace(/\s+/g, ' ');
+                  bold ||= !!child.parentElement?.closest('b,strong');
+                  italic ||= !!child.parentElement?.closest('i,em');
+                } else if (child.localName === 'br') {
+                  lines.push('');
+                } else {
+                  if (['div', 'p'].includes(child.localName) && lines[lines.length - 1].trim()) lines.push('');
+                  walk(child);
+                }
+              }
+            };
+            walk(object);
+            const kept = lines.map(line => line.trim()).filter(Boolean);
+            const x = parseFloat(object.getAttribute('x')) || 0, y = parseFloat(object.getAttribute('y')) || 0;
+            const width = parseFloat(object.getAttribute('width')) || 0;
+            const height = parseFloat(object.getAttribute('height')) || 0;
+            const text = svg.ownerDocument.createElementNS(svgNS, 'text');
+            text.setAttribute('x', String(x + width / 2));
+            text.setAttribute('y', String(y + height / 2));
+            text.setAttribute('text-anchor', 'middle');
+            text.setAttribute('dominant-baseline', 'central');
+            text.dataset.surimonoBox = String(width);
+            if (bold) text.setAttribute('font-weight', 'bold');
+            if (italic) text.setAttribute('font-style', 'italic');
+            kept.forEach((line, index) => {
+              const row = svg.ownerDocument.createElementNS(svgNS, 'tspan');
+              row.setAttribute('x', String(x + width / 2));
+              row.setAttribute('dy', index ? '1.2em' : `${-0.6 * (kept.length - 1)}em`);
+              row.textContent = line;
+              text.append(row);
+            });
+            object.replaceWith(text);
+          }
+        }
+        // Converted labels were laid out by HTML, which may have wrapped them; reduce a line that is now too long.
+        function fitPlainLabels(svg) {
+          for (const text of svg.querySelectorAll('text[data-surimono-box]')) {
+            const room = parseFloat(text.dataset.surimonoBox);
+            const length = Math.max(...Array.from(text.children, row => row.getComputedTextLength()));
+            if (room > 0 && length > room) {
+              const size = parseFloat(getComputedStyle(text).fontSize) || 16;
+              text.style.fontSize = (size * room / length) + 'px';
+            }
+            delete text.dataset.surimonoBox;
+          }
+        }
+        function dropHyphens(svg, source) {
+          if (svg.getAttribute('aria-roledescription') !== 'sequence') return;
+          const texts = Array.from(svg.querySelectorAll('text'));
+          texts.forEach((text, index) => {
+            const next = texts[index + 1];
+            const value = text.textContent;
+            if (!next || next.getAttribute('class') !== text.getAttribute('class') || !value.endsWith('-')) return;
+            if (!unspaced.test(value.slice(-2, -1)) || !unspaced.test(next.textContent.trimStart()[0] || '')) return;
+            if (!joined(source, value.slice(0, -1), next.textContent.trimStart())) return;
+            const holder = text.querySelector('tspan') ?? text;
+            holder.textContent = holder.textContent.replace(/-$/, '');
+          });
+        }
+        """#
+
     static func rendering(budgetMilliseconds: Int) -> String {
         """
         \(fallback)
+        \(labelRepairs)
         const sources = Array.from(document.querySelectorAll('.mermaid-block > .mermaid-source'));
         const deadline = performance.now() + \(budgetMilliseconds);
         const fontFamily = getComputedStyle(document.body).fontFamily;
@@ -228,6 +373,7 @@ enum MermaidScript {
             // Keep the result static and local, even for diagram types that accept image or link syntax.
             // A diagram whose labels need HTML (math labels use foreignObject even without htmlLabels) or images
             // would lose content once those parts are removed, so it fails as a whole and keeps its source.
+            plainLabels(svg);
             if (svg.querySelector('script,foreignObject,image')) throw new Error('unsupported');
             for (const node of svg.querySelectorAll('a')) node.replaceWith(...node.childNodes);
             const width = svg.viewBox.baseVal.width;
@@ -236,6 +382,9 @@ enum MermaidScript {
             svg.style.height = 'auto';
             const rendered = document.importNode(svg, true);
             block.replaceChildren(rendered);
+            fitPlainLabels(rendered);
+            balanceLabels(rendered, source.textContent);
+            dropHyphens(rendered, source.textContent);
             // Gantt lets d3 choose its date ticks regardless of label width; keep every n-th label so none overlap,
             // down to the first label alone. Measured once, with every label shown, then hidden once.
             if (rendered.getAttribute('aria-roledescription') === 'gantt') {
@@ -249,6 +398,8 @@ enum MermaidScript {
               }
             }
             globalThis.surimonoRenderedDiagrams?.add(rendered);
+            // Only drawings the engine produced and checked are resized or cut later (diagram-pages.js).
+            (globalThis.surimonoCheckedDiagrams ??= new Set()).add(rendered);
             block.classList.remove('mermaid-error', 'mermaid-timeout');
           } catch (error) {
             // Syntax failures keep their individual diagnostics; a diagram that parsed but needs HTML or images says

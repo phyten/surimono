@@ -67,6 +67,7 @@ struct GraphvizLabelFitTests {
               await (async () => {
                 const pageHeight = 800;
                 const budget = \(budget);
+                const edgeLabelSamples = \(DiagramScript.edgeLabelSampleBudget);
                 \(DiagramScript.renderer)
               })();
             } finally {
