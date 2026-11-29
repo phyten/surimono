@@ -224,7 +224,7 @@ enum LaTeXFlowPaginator {
     // page reference from the finished page tree and an explicit zoom operand, even for "keep zoom".
     private static func pageLinks(
         pages: [LaTeXFlowLayout.Page], origins: [Origin], textOrigin: CGPoint
-    ) -> [Int: PageLinks] {
+    ) -> (links: [Int: PageLinks], targets: [String: Int]) {
         var targets: [String: (page: Int, point: CGPoint)] = [:]
         var links: [(page: Int, rect: CGRect, href: String, pageTop: Bool)] = []
         let grouped = origins.map { Dictionary(grouping: $0.linkMarks ?? [], by: \.start) }
@@ -261,7 +261,7 @@ enum LaTeXFlowPaginator {
                 result[link.page, default: PageLinks()].urls.append((url, link.rect))
             }
         }
-        return result
+        return (result, targets.mapValues(\.page))
     }
 
     struct DistributedHeading: Decodable {
@@ -317,6 +317,8 @@ enum LaTeXFlowPaginator {
         var blankPages: Set<Int> = []
         var pageCount: Int
         var locations: [Int: Int]
+        /// The page of each heading and link destination, as composed.
+        var anchorPages: [String: Int] = [:]
     }
 
     typealias Evaluator = @MainActor (WKWebView, String, [String: Any], @escaping WebKitReply<Any>.Completion) -> Void
@@ -404,11 +406,11 @@ enum LaTeXFlowPaginator {
         let origins = try JSONDecoder().decode([Origin].self, from: Data(positions.utf8))
         var index = 0
         var lineNumber = 1
-        let links =
+        let (links, anchorPages) =
             !sample && origins.contains { $0.linkMarks?.isEmpty == false }
             ? pageLinks(
                 pages: pages, origins: origins, textOrigin: CGPoint(x: margins.left, y: pageSize.height - margins.top))
-            : [:]
+            : ([:], [:])
         let pdf = try await PDFDrawing.data(pageSize: pageSize) { context in
             for (pageIndex, page) in pages.enumerated() {
                 if sample && pageIndex != (locations[-1] ?? 0) {
@@ -492,7 +494,7 @@ enum LaTeXFlowPaginator {
         }
         _ = try await run("surimonoRestoreFlow()")
         let linked = try await ReadingPDFNavigationWriter.adding(links.values.flatMap(\.destinations), to: pdf)
-        return Pass(data: linked, pageCount: pages.count, locations: locations)
+        return Pass(data: linked, pageCount: pages.count, locations: locations, anchorPages: anchorPages)
     }
 
     /// Candidate displacements, relative to the first source band. The DOM checks ink ownership

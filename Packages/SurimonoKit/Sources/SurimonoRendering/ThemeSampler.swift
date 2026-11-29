@@ -500,11 +500,15 @@ public final class ThemeSampler {
             throw error
         }
         if format.usesPrintTheme {
-            try await DiagramScript.prepare(in: session.webView, height: printableSize.height) { script in
+            let evaluate: (String) async throws -> String? = { script in
                 try await session.webView.evaluateForPrinting(
                     script, arguments: [:], world: self.world, until: .now + self.timeout)
                     as? String
             }
+            try await DiagramScript.prepare(in: session.webView, height: printableSize.height, evaluate: evaluate)
+            // A sample shows one page; a diagram is reduced to it rather than continued.
+            try await DiagramScript.fitPages(
+                height: printableSize.height, width: 0, strips: false, evaluate: evaluate)
         }
         session.didLoadResources = true
         try session.checkReady()

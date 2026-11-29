@@ -73,6 +73,9 @@ const destinations = new Set();
 const selector = hyperref ? 'a[href^="#"]' : 'nav.toc a[href^="#"]';
 for (const strip of strips) for (const a of strip.querySelectorAll(selector))
     destinations.add(a.getAttribute('href').slice(1));
+// Headings are located as composed for the outline: PDFKit reads two columns out of order.
+for (const strip of strips) for (const h of strip.querySelectorAll('h1[id],h2[id],h3[id],h4[id],h5[id],h6[id]'))
+    destinations.add(h.id);
 const links = hyperref || destinations.size !== 0;
 for (const [id, unique] of byStrip) {
     const entries = [...unique.values()];

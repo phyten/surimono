@@ -726,8 +726,13 @@ extension LaTeXReader {
                 _ = optional()
             }
             let heading = captionName(document.hasChapters ? "bibname" : "refname")
+            // An id lets the outline place the heading where it was laid out (two columns do not read in order).
+            document.bibliographyCount += 1
             document.bibDatabase.printedHeadings.append(
-                (bibliographyHeading(heading), document.contextLineParameterAttribute))
+                (
+                    bibliographyHeading(heading, id: "bibliography-\(document.bibliographyCount)"),
+                    document.contextLineParameterAttribute
+                ))
             appendBlock(styledLinks(document.placeholder("B", document.bibDatabase.printCount), block: true))
             document.bibDatabase.printCount += 1
         }

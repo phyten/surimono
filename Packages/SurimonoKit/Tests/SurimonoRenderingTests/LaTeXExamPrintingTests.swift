@@ -32,6 +32,42 @@ struct LaTeXExamPrintingTests {
         }
     }
 
+    @Test("小問の後の解答の空きがページに入らないときは、最後の小問と一緒に送り、\\newpage の前に空のページを作らない", .timeLimit(.minutes(2)))
+    func solutionSpaceTravelsWithTheLastPart() async throws {
+        var empty: [Int] = []
+        var lastPages: Set<Int> = []
+        // Each count of parts moves the answer space by one line, so some count puts it past the page's foot.
+        for count in 24...34 {
+            let parts = (1...count).map { #"\part Step \#($0) of the folded strip."# }.joined()
+            let tex = #"""
+                \documentclass[a4paper,11pt]{exam}
+                \begin{document}
+                \begin{questions}
+                \question[10] Folding.
+                \begin{parts}
+                """# + parts + #"""
+                    \end{parts}
+                    \begin{solution}[28mm]
+                    Hidden answer.
+                    \end{solution}
+                    \newpage
+                    \question[10] Gluing the rail.
+                    \end{questions}
+                    \end{document}
+                    """#
+            let document = try await printed(tex)
+            if let last = document.findString("Step \(count) of", withOptions: []).first?.pages.first {
+                lastPages.insert(document.index(for: last))
+            }
+            let blank = (0..<document.pageCount).contains { index in
+                (document.page(at: index)?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            }
+            if blank { empty.append(count) }
+        }
+        #expect(lastPages.count > 1)
+        #expect(empty == [])
+    }
+
     /// The plain document uses WebKit's pagination. A footnote or two columns send it through the LaTeX flow.
     enum Route: String, CaseIterable, CustomTestStringConvertible {
         case plain, footnote, twoColumns

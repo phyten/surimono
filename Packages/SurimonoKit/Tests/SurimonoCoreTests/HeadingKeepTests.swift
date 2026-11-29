@@ -165,23 +165,29 @@ struct HeadingKeepTests {
         #expect(planner.next(after: [0: .separated(move: 0.05, startsPage: false)]) == .finish(.settled))
     }
 
-    @Test("見出しのために組み直すのは 2 回までで、それ以上は組んだうちの一番良いものを使う")
+    @Test("見出しのために組み直すのは 4 回までで、それ以上は組んだうちの一番良いものを使う")
     func stopsAtTheBudget() {
         var planner = HeadingKeep.Planner()
         let first: [Int: HeadingKeep.Placement] = [
             0: .separated(move: 0.05, startsPage: false), 1: .separated(move: 0.05, startsPage: false),
             2: .separated(move: 0.05, startsPage: false),
         ]
+        // A break pushes the text after it along, so each print can part a heading further on.
         #expect(planner.next(after: first) == .print([0, 1, 2]))
         #expect(planner.next(after: [3: .separated(move: 0.05, startsPage: false)]) == .print([0, 1, 2, 3]))
-        #expect(planner.next(after: [4: .separated(move: 0.05, startsPage: false)]) == .reuse([0, 1, 2]))
+        #expect(planner.next(after: [4: .separated(move: 0.05, startsPage: false)]) == .print([0, 1, 2, 3, 4]))
+        #expect(planner.next(after: [5: .separated(move: 0.05, startsPage: false)]) == .print([0, 1, 2, 3, 4, 5]))
+        #expect(planner.next(after: [6: .separated(move: 0.05, startsPage: false)]) == .reuse([0, 1, 2]))
         #expect(planner.stop == .budget)
-        #expect(planner.extraPasses == 2)
+        #expect(planner.extraPasses == 4)
     }
 
     @Test("組み直しが尽きたとき、最後の組版が一番良ければそれを使う")
     func budgetKeepsTheBestLastPrint() {
-        var planner = HeadingKeep.Planner()
+        // Two prints after the first reach the end of the budget.
+        var limits = HeadingKeep.Limits()
+        limits.extraPasses = 2
+        var planner = HeadingKeep.Planner(limits: limits)
         let first: [Int: HeadingKeep.Placement] = [
             0: .separated(move: 0.05, startsPage: false), 1: .separated(move: 0.05, startsPage: false),
             2: .separated(move: 0.05, startsPage: false),
@@ -197,7 +203,10 @@ struct HeadingKeepTests {
 
     @Test("最後の組み直しで大きな空きを残す改ページが出たら、それより良かった前の組版に戻る")
     func budgetEndsOnTheBestPrint() {
-        var planner = HeadingKeep.Planner()
+        // Two prints after the first reach the end of the budget.
+        var limits = HeadingKeep.Limits()
+        limits.extraPasses = 2
+        var planner = HeadingKeep.Planner(limits: limits)
         let first: [Int: HeadingKeep.Placement] = [
             0: .separated(move: 0.05, startsPage: false), 3: .separated(move: 0.05, startsPage: false),
         ]

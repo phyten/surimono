@@ -190,7 +190,7 @@ formulas.forEach((svg, i) => {
     svg.style.width = svg.parentElement.style.height = (w * scale) + 'px';
     svg.style.height = (h * scale) + 'px';
 });
-const atomic = '.explicit-tcy,.horizontal-box,.vertical-display-formula,.vertical-inline-formula,.vertical-note-base,.vertical-note-number,ruby,.tcy,svg,canvas,input,hr';
+const atomic = '.vertical-title-space,.explicit-tcy,.horizontal-box,.vertical-display-formula,.vertical-inline-formula,.vertical-note-base,.vertical-note-number,ruby,.tcy,svg,canvas,input,hr';
 const excluded = 'style,script,template,noscript';
 const heading = 'h1,h2,h3,h4,h5,h6';
 // LaTeX titles and sections also use heading tags. Only the reader knows which command opened a chapter.
@@ -206,6 +206,20 @@ const breakAfter = latex
     ? '.latex-pagebreak,[data-latex-break],.latex-titlepage,body[data-latex-title-layout="separate"] .latex-title-block,'
         + 'body[data-latex-chapters="true"]:not([data-latex-title-layout]) .latex-title-block' : null;
 const breakBefore = latex ? '[data-latex-chapter-opening]' : null;
+// A title page of its own is centred across the page (tategaki.css). The page is cut at its first measured band,
+// so the room before the title is held by an empty band of its own, grown by the flex layout.
+if (latex) {
+    const titles = 'body[data-latex-title-layout="separate"] .latex-title-block,'
+        + 'body[data-latex-chapters="true"]:not([data-latex-title-layout]) .latex-title-block';
+    for (const block of strip.querySelectorAll(titles)) {
+        for (const end of ['prepend', 'append']) {
+            const space = document.createElement('div');
+            space.className = 'vertical-title-space';
+            space.setAttribute('aria-hidden', 'true');
+            block[end](space);
+        }
+    }
+}
 const breakKind = element => element.dataset.latexBreak === 'column' ? 'column' : 'page';
 
 const range = document.createRange();

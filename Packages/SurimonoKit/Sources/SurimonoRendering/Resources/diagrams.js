@@ -1,6 +1,8 @@
 // Runs only in the retained surimono world, after resources have been blocked.
 const deadline = performance.now() + budget;
 const times = [];
+// Edge points the dot label correction may still sample in this document (see clearEdgeLabels).
+let edgeSamplesLeft = edgeLabelSamples;
 // WebKit slows the timers of a page that is not on screen to one a second, and PlantUML yields through
 // zero-delay timers: a document with twenty diagrams took a second for each one after the tenth. Timers with no
 // delay go through a message channel instead, in this world only.
@@ -41,6 +43,7 @@ for (const [index, source] of Array.from(sources).entries()) {
   const plant = block.classList.contains('plantuml-block');
   const started = performance.now();
   let timer;
+  let layout = null;
   try {
     const text = source.textContent;
     if (new TextEncoder().encode(text).length > 200000) throw new Error('Diagram too large (200 KB maximum)');
@@ -50,7 +53,11 @@ for (const [index, source] of Array.from(sources).entries()) {
       plant ? new Promise((resolve, reject) => {
         globalThis.surimonoPlantUML.renderToString(text.split(/\r\n|\r|\n/), resolve, reject,
           {dark: false, maxSvgSize: 8192});
-      }) : Promise.resolve().then(() => renderGraphviz(text, block, index)),
+      }) : Promise.resolve().then(() => {
+        const drawn = renderGraphviz(text, block, index);
+        layout = drawn.json;
+        return drawn.svg;
+      }),
       new Promise((_, reject) => { timer = setTimeout(() => {
         stopped = true; reject(new Error('Diagram timed out'));
       }, remaining); })
@@ -62,21 +69,14 @@ for (const [index, source] of Array.from(sources).entries()) {
     const height = svg.height.baseVal.value || svg.viewBox.baseVal.height;
     if (!(width > 0 && height > 0)) throw new Error('Invalid SVG dimensions');
     if (!svg.hasAttribute('viewBox')) svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    // Print themes must not recolour diagrams. Bound height as well as width, without enlarging small diagrams.
-    const zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
-    const style = getComputedStyle(block);
-    const spacing = ['marginTop', 'marginBottom', 'paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth']
-      .reduce((total, property) => total + (parseFloat(style[property]) || 0), 2);
-    const scale = Math.min(1, Math.max(1, pageHeight / zoom - spacing) / height);
-    svg.style.cssText += `;width:${width * scale}px;max-width:100%;height:auto;display:block;margin:auto;background:white;color:black;direction:ltr;letter-spacing:normal;word-spacing:normal;text-transform:none`;
+    // Print themes must not recolour diagrams. The page pass (diagram-pages.js) bounds the height afterwards.
+    svg.style.cssText += `;width:${width}px;max-width:100%;height:auto;display:block;margin:auto;background:white;color:black;direction:ltr;letter-spacing:normal;word-spacing:normal;text-transform:none`;
     const rendered = document.importNode(svg, true);
     block.replaceChildren(rendered);
-    // A diagram reduced below half its size prints text too small to read; the print check says so.
-    // Measured on the drawing itself, in the units of its own width: the block's padding is not the diagram's.
-    const reduced = Math.min(scale, (rendered.clientWidth || width) / width);
-    if (reduced < 0.5) block.dataset.diagramScale = String(Math.max(1, Math.round(reduced * 100)));
-    else delete block.dataset.diagramScale;
+    if (layout) clearEdgeLabels(rendered, layout);
     globalThis.surimonoRenderedDiagrams?.add(rendered);
+    // Only drawings the engine produced and checked are resized or cut later (diagram-pages.js).
+    (globalThis.surimonoCheckedDiagrams ??= new Set()).add(rendered);
     block.classList.remove('diagram-error');
   } catch (error) {
     block.classList.add('diagram-error');
@@ -146,9 +146,12 @@ function checkedSVG(svgText, plant, prefix) {
 function renderGraphviz(text, block, index) {
   // These are defaults: attributes in the user's DOT take precedence, including graph layout= and overlap=.
   // sfdp's default overlap removal needs a triangulation library that Viz is built without.
+  // neato, fdp and sfdp draw straight edges by default, which pass over other nodes' labels; routed splines go
+  // around them. Only those layouts get it: dot routes edges already, and twopi and circo keep their own look.
   const font = {fontname: 'Helvetica'};
-  const options = {engine: 'dot', graphAttributes: {...font, overlap: 'false'}, nodeAttributes: font,
-    edgeAttributes: font};
+  const forceDirected = /\blayout\s*=\s*"?(neato|fdp|sfdp)\b/i.test(text);
+  const options = {engine: 'dot', graphAttributes: {...font, overlap: 'false', ...(forceDirected ? {splines: 'true'} : {})},
+    nodeAttributes: font, edgeAttributes: font};
   const started = performance.now();
   const first = graphvizOutput(text, ['svg', 'json'], options);
   // The second layout takes about as long as the first. Start it only while the budget still holds one, so that a
@@ -157,11 +160,62 @@ function renderGraphviz(text, block, index) {
   const affordable = () => performance.now() + layoutTime < deadline;
   try {
     const widened = affordable() ? widenedGraph(text, first, block, index) : null;
-    if (!widened || !affordable()) return first.svg;
-    const second = graphvizOutput(widened, ['svg'], options).svg;
-    return graphvizShape(second) === graphvizShape(first.svg) ? second : first.svg;
+    if (!widened || !affordable()) return first;
+    const second = graphvizOutput(widened, ['svg', 'json'], options);
+    return graphvizShape(second.svg) === graphvizShape(first.svg) ? second : first;
   } catch {
-    return first.svg;
+    return first;
+  }
+}
+
+// dot sets an edge's label beside the edge, its left end on the line, as wide as Graphviz estimated it. Drawn wider
+// (see renderGraphviz), a centred label can reach back over its own edge. Such a label alone moves right, just clear
+// of the line, and only when it then stays inside the drawing. Other layouts centre labels on the edge and are left
+// alone. The work is synchronous, so it shares the document's deadline and a budget of sampled edge points
+// (`edgeLabelSamples`, for the whole document); once either runs out, the remaining labels stay where Graphviz put
+// them.
+function clearEdgeLabels(svg, json) {
+  let graph;
+  try { graph = JSON.parse(json); } catch { return; }
+  const layout = String(graph.layout || 'dot').toLowerCase();
+  const direction = String(graph.rankdir || 'TB').toUpperCase();
+  if (layout !== 'dot' || !['TB', 'BT'].includes(direction)) return;
+  const frame = svg.getBoundingClientRect();
+  const edges = svg.querySelectorAll('g.edge');
+  for (const edge of graph.edges || []) {
+    const lines = (edge._ldraw_ || []).filter(operation => operation.op === 'T' && operation.align === 'c');
+    const group = edges[edge._gvid];
+    const path = group?.querySelector('path');
+    if (!lines.length || !path) continue;
+    if (performance.now() > deadline) return;
+    const toPage = path.getScreenCTM();
+    if (!toPage) continue;
+    // Sampled once for the edge, in page coordinates, and shared by all of its label lines.
+    const length = path.getTotalLength();
+    const step = Math.max(0.5, length / 400);
+    const needed = Math.floor(length / step) + 1;
+    if (needed > edgeSamplesLeft) return;
+    edgeSamplesLeft -= needed;
+    const points = [];
+    for (let at = 0; at <= length; at += step) {
+      const point = path.getPointAtLength(at);
+      points.push(new DOMPoint(point.x, point.y).matrixTransform(toPage));
+    }
+    for (const line of lines) {
+      const text = Array.from(group.querySelectorAll('text')).find(node => node.textContent === line.text &&
+        Math.abs(parseFloat(node.getAttribute('x')) - line.pt[0]) < 0.01);
+      const matrix = text?.getScreenCTM();
+      if (!text || !matrix || !(matrix.a > 0)) continue;
+      const box = text.getBoundingClientRect();
+      // The rightmost point of the edge alongside the label.
+      let reach = -Infinity;
+      for (const point of points) if (point.y >= box.top && point.y <= box.bottom) reach = Math.max(reach, point.x);
+      const gap = 2 * matrix.a;
+      if (!(reach > box.left - gap) || reach > box.right) continue;
+      const shift = reach + gap - box.left;
+      if (box.right + shift > frame.right) continue;
+      text.setAttribute('x', String(parseFloat(text.getAttribute('x')) + shift / matrix.a));
+    }
   }
 }
 

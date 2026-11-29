@@ -826,6 +826,12 @@ if (body.hasAttribute('data-latex-style')) {
 for (const block of body.querySelectorAll('.math-block')) {
     if ((block.previousElementSibling || previous.get(block))?.matches('p')) block.dataset.flowAfterText = '';
 }
+// exam's answer space is \penalty0\vspace*{…}: TeX may break before it, but a break between list items costs
+// -\@lowpenalty, so after parts TeX ends the page before the last part and the space never stands alone at the
+// top of a page (where a following \newpage would leave that page empty).
+for (const space of body.querySelectorAll('.latex-exam-space.latex-exam-blank')) {
+    if (space.previousElementSibling?.matches('ol.latex-exam-list')) space.dataset.flowAfterText = '';
+}
 if (fineGrid) measureJapaneseDisplays();
 
 function measureJapaneseDisplays() {
