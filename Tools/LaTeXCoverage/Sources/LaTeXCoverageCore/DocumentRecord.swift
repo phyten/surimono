@@ -3,7 +3,9 @@ import Foundation
 /// What reading one paper gave, as the worker writes it. Version it when a count changes meaning, so that runs
 /// counted differently are not compared.
 public struct DocumentRecord: Codable, Equatable, Sendable {
-    public static let format = 1
+    /// 2: unresolved citations or references, and missing titles and tables (counted without comments and verbatim
+    /// environments), are notes.
+    public static let format = 2
 
     public enum Outcome: String, Codable, Sendable {
         case ok, crashed, timeout

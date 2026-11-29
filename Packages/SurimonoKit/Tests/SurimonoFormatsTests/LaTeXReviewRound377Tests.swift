@@ -54,7 +54,7 @@ struct LaTeXReviewRound377Tests {
         #expect(result.body.contains("Text."))
     }
 
-    @Test("natbib の \\harvardand の既定は and で、agsm 形式のときだけ & にする")
+    @Test("natbib の \\harvardand の既定は and で、agsm と kluwer の形式のときだけ & にする")
     func harvardAndDefault() {
         func entry(_ style: String) -> String {
             LaTeXConverter.convert(
@@ -68,6 +68,7 @@ struct LaTeXReviewRound377Tests {
         }
         #expect(entry("plainnat").contains("Writer and Teller"))
         #expect(entry("agsm").contains("Writer &amp; Teller"))
+        #expect(entry("kluwer").contains("Writer &amp; Teller"))
     }
 
     @Test("deluxetable の題の後の \\label は、その表の番号とアンカーを指す。コメントの指定は効かない")
@@ -95,5 +96,32 @@ struct LaTeXReviewRound377Tests {
         let id = anchor.map { String($0.1) }
         #expect(id != nil)
         if let id { #expect(body.contains("href=\"#\(id)\">1</a>")) }
+    }
+}
+
+extension LaTeXReviewRound377Tests {
+    @Test("列型の大きさは UTF-8 のバイト数で確かめ、少ない文字でもバイトで上限を超える引数は断る")
+    func columnTypeBytes() {
+        // One character on screen, about 10,000 bytes: a base letter and its combining marks.
+        let heavy = "a" + String(repeating: "\u{0301}", count: 5000)
+        let uses = String(repeating: "#1", count: 10)
+        let body = LaTeXConverter.convert(
+            "\\newcolumntype{Q}[1]{r\(uses)}\\begin{tabular}{Q{\(heavy)}}x\\\\\\end{tabular}"
+        ).body
+        #expect(!body.contains("text-align: end"))
+        let light = LaTeXConverter.convert(
+            "\\newcolumntype{Q}[1]{r\(uses)}\\begin{tabular}{Q{a}}x\\\\\\end{tabular}"
+        ).body
+        #expect(light.contains("text-align: end"))
+    }
+
+    @Test("列の間の文字から作った HTML（数式の SVG）の量も行ごとに上限に数える", .timeLimit(.minutes(1)))
+    func materialOutputBudget() {
+        let rows = String(repeating: "1&2\\\\\n", count: 3000)
+        let result = LaTeXConverter.convert(
+            "\\documentclass{article}\\begin{document}\\begin{tabular}{l@{$x+y+z$}l}\(rows)\\end{tabular}\\end{document}"
+        )
+        #expect(result.body.utf8.count < 3_000_000)
+        #expect(!result.readingIssues.isEmpty)
     }
 }

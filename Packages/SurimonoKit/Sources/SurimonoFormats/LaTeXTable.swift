@@ -106,15 +106,23 @@ struct LaTeXTable {
         reserve: (Int) -> Bool = { _ in true },
         inline: (String) -> String
     ) -> String {
-        // Material between columns is written once and printed in every row; each printing is charged, and the
-        // rest of the table goes without it once the document's allowance is spent.
+        // Material between columns is written once and printed in every row. It is read once, and each printing
+        // is charged with its source and the HTML it makes (a formula's SVG can be far longer than its source);
+        // the rest of the table goes without it once the document's allowance is spent.
         var printsMaterial = true
+        var convertedMaterial: [String: String] = [:]
         func materialHTML(_ source: String) -> String {
             guard printsMaterial, reserve(source.utf8.count) else {
                 printsMaterial = false
                 return ""
             }
-            return inline(source)
+            let html = convertedMaterial[source] ?? inline(source)
+            convertedMaterial[source] = html
+            guard reserve(html.utf8.count) else {
+                printsMaterial = false
+                return ""
+            }
+            return html
         }
         var budget = Self.maximumColumns
         var aliasBudget = 32_768
@@ -356,8 +364,8 @@ struct LaTeXTable {
                 guard budget > 0, let expanded = type.expansion(arguments, within: aliasBudget - rest - 1) else {
                     continue
                 }
-                aliasBudget -= expanded.count + rest + 1
-                spec = expanded + spec[index...]
+                aliasBudget -= expanded.bytes + rest + 1
+                spec = expanded.characters + spec[index...]
                 index = 0
                 continue
             }
@@ -757,11 +765,13 @@ struct LaTeXColumnType: Equatable, Sendable {
     let specification: String
     let arguments: Int
 
-    /// The specification with `#1`…`#9` replaced, or nil when it would pass `limit` characters. The size is found
-    /// first, in one pass, so a refused type allocates nothing.
-    func expansion(_ values: [[Character]], within limit: Int) -> [Character]? {
+    /// The specification with `#1`…`#9` replaced and its size in UTF-8 bytes, or nil when it would pass `limit`
+    /// bytes. The size is found first, in one pass, so a refused type allocates nothing; it is counted in bytes
+    /// because one character can carry any number of combining marks.
+    func expansion(_ values: [[Character]], within limit: Int) -> (characters: [Character], bytes: Int)? {
         guard limit >= 0 else { return nil }
         let source = Array(specification)
+        let valueBytes = values.map { value in value.reduce(0) { $0 + $1.utf8.count } }
         func argument(at index: Int) -> Int? {
             guard source[index] == "#", index + 1 < source.count, let digit = source[index + 1].wholeNumberValue,
                 digit >= 1, digit <= values.count
@@ -772,16 +782,15 @@ struct LaTeXColumnType: Equatable, Sendable {
         var index = 0
         while index < source.count {
             if let value = argument(at: index) {
-                size += values[value].count
+                size += valueBytes[value]
                 index += 2
             } else {
-                size += 1
+                size += source[index].utf8.count
                 index += 1
             }
             if size > limit { return nil }
         }
         var result: [Character] = []
-        result.reserveCapacity(size)
         index = 0
         while index < source.count {
             if let value = argument(at: index) {
@@ -792,6 +801,6 @@ struct LaTeXColumnType: Equatable, Sendable {
                 index += 1
             }
         }
-        return result
+        return (result, size)
     }
 }
