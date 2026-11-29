@@ -855,8 +855,8 @@ extension DocumentOutline {
     }
 
     /// The lines of a page's text where `titles` stand as headings, in order, each after the one before: a line that
-    /// is the title, with only a number or a few marks in front of it or after it, or the first of the lines a long
-    /// title wraps over. A sentence that only mentions a title ("結論は後述します" for "結論") is not a heading line.
+    /// is the title, with only a number in front of it, or the first of the lines a long title wraps over. A sentence
+    /// that mentions a title or starts with it ("結論は後述します" for "結論") is not a heading line.
     /// Spaces do not count. A title no heading line holds gets nil. The page's text is split once, whatever the count.
     public static func headingLines(of titles: [String], inPageText text: String) -> [NSRange?] {
         let string = text as NSString
@@ -870,8 +870,9 @@ extension DocumentOutline {
         return titles.map { title in
             let wanted = Array(title.utf16.filter { !isSpace($0) })
             guard !wanted.isEmpty, cursor < lines.count else { return nil }
-            for index in cursor..<lines.count where isHeading(lines[index].units, of: wanted) {
-                cursor = index + 1
+            for index in cursor..<lines.count {
+                guard let used = headingLineCount(lines[index...].map(\.units), of: wanted) else { continue }
+                cursor = index + used
                 return lines[index].range
             }
             return nil
@@ -885,15 +886,23 @@ extension DocumentOutline {
             || "第章節部条IVXivx".unicodeScalars.contains(scalar)
     }
 
-    private static func isHeading(_ line: [UInt16], of title: [UInt16]) -> Bool {
-        // The title may come after its number, and a long one may go on past the line.
+    /// How many lines, from the first of `lines`, set `title` as a heading: the title alone on the line, after a
+    /// number at most, or a long title wrapped over the next lines and whole once they are joined. Nil when the first
+    /// line is not a heading of it: a sentence that starts with the title ("結論です。") or with its first words
+    /// ("重要事項" before "は以下のとおりです。" for "重要事項のまとめ") is body text.
+    private static func headingLineCount(_ lines: [[UInt16]], of title: [UInt16]) -> Int? {
+        guard let line = lines.first else { return nil }
         for start in 0..<min(line.count, 8) {
             if start > 0, !isNumbering(line[start - 1]) { break }
-            let rest = line[start...]
-            if rest.starts(with: title) { return rest.count - title.count <= 3 }
-            if rest.count >= 4, title.starts(with: rest) { return true }
+            var joined = Array(line[start...])
+            var used = 1
+            while joined.count < title.count, title.starts(with: joined), used < min(lines.count, 4) {
+                joined += lines[used]
+                used += 1
+            }
+            if joined == title { return used }
         }
-        return false
+        return nil
     }
 
     private static func isSpace(_ unit: UInt16) -> Bool {

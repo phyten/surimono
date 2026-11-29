@@ -814,6 +814,20 @@ struct DocumentOutlineTests {
         #expect(found == ["1 はじめに", "2.1 結論", "長い見出しが二行に", nil, nil])
     }
 
+    @Test("題で始まる本文の行や題の頭だけの行は見出しにせず、同じページの後ろの見出しの行を採る")
+    func headingLinesSkipBodyThatStartsWithTheTitle() {
+        let short = "結論です。\n本文の段落です。\n3 結論\n"
+        #expect(
+            DocumentOutline.headingLines(of: ["結論"], inPageText: short).map {
+                $0.map { (short as NSString).substring(with: $0) }
+            } == ["3 結論"])
+        let wrapped = "重要事項\nは以下のとおりです。\n4 重要事項の\nまとめ\n"
+        #expect(
+            DocumentOutline.headingLines(of: ["重要事項のまとめ"], inPageText: wrapped).map {
+                $0.map { (wrapped as NSString).substring(with: $0) }
+            } == ["4 重要事項の"])
+    }
+
     @Test("同じ題の見出しが続いても、前に見つけた行より後ろから探す")
     func headingLinesMoveForward() {
         let text = "練習\n本文\n練習\n"

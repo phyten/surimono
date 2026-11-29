@@ -80,6 +80,15 @@ struct ImagePageRendererTests {
         #expect(ImagePageRenderer.slices(of: CGSize(width: 1800, height: 10681), in: area, splits: true).count == 4)
     }
 
+    @Test("64 ページにちょうど収まる縦長の画像は、読み込みで縮めても 64 ページに分ける", .timeLimit(.minutes(1)))
+    func splitDecidedOnTheOriginalSize() async throws {
+        // Letter less 15 mm a side: 63.999 pages at the original 650 × 55,809, past 64 at the decoded size.
+        let data = try tallImage(width: 650, height: 55_809)
+        let document = try await ImagePageRenderer().render(
+            data, pageSize: PaperSize.letter.size, splitsTallImages: true)
+        #expect(document.pageCount == 64)
+    }
+
     @Test("ページ数が数えられないほど縦長の画像も止まらず、1 ページに収める")
     func absurdlyTallImageFitsOnePage() {
         let area = CGRect(x: 0, y: 0, width: 500, height: 700)

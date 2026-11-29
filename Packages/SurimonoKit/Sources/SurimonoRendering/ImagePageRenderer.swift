@@ -65,9 +65,11 @@ public struct ImagePageRenderer {
         let size: CGSize
         let shape: CGSize
         switch decoded {
-        case .raster(let image, let paper):
+        case .raster(_, let original, let paper):
+            // The pages are decided on the image's own size, once: the decoded copy may be smaller, and its rounded
+            // size would count the pages again a little differently. The copy only gives each page its rows.
             size = paper
-            shape = CGSize(width: image.width, height: image.height)
+            shape = original
         case .svg(let svgShape, let paper):
             size = paper
             shape = svgShape
@@ -77,7 +79,7 @@ public struct ImagePageRenderer {
         let rect = slices[0].draw
         let ink: Ink
         switch decoded {
-        case .raster(let image, _):
+        case .raster(let image, _, _):
             ink = .raster(image)
         case .svg:
             // An extreme shape can still fit to nothing; it is not placed as a sliver or a point.
@@ -240,7 +242,8 @@ public struct ImagePageRenderer {
     /// What the bytes decode to off the main actor: pixels, or an SVG's shape for WebKit to draw.
     private enum Decoded: @unchecked Sendable {
         // CGImage is immutable once made, so handing it to the main actor is safe.
-        case raster(CGImage, paper: CGSize)
+        /// The decoded pixels, and the image's own size after its EXIF orientation.
+        case raster(CGImage, original: CGSize, paper: CGSize)
         case svg(CGSize, paper: CGSize)
     }
 
@@ -293,6 +296,6 @@ public struct ImagePageRenderer {
         let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
         try Task.checkCancellation()
         guard let image else { throw RenderingError.invalidImage }
-        return .raster(image, paper: size)
+        return .raster(image, original: CGSize(width: imageWidth, height: imageHeight), paper: size)
     }
 }
