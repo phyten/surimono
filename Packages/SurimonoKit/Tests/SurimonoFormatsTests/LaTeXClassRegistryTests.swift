@@ -542,7 +542,8 @@ struct LaTeXClassRegistryTests {
     func classNameLiterals() throws {
         let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .appendingPathComponent("../../Sources").standardizedFileURL
-        let names = LaTeXClassRegistry.registeredNames.map(NSRegularExpression.escapedPattern(for:))
+        let names = (LaTeXClassRegistry.registeredNames + LaTeXClassRegistry.semanticNames).map(
+            NSRegularExpression.escapedPattern(for:))
         let literal = try NSRegularExpression(
             pattern: "\"" + "(?:"
                 + (names + [
@@ -566,7 +567,12 @@ struct LaTeXClassRegistryTests {
             "LaTeXBibliography.swift": [
                 #"["book", "inbook"].contains(type)"#, #"["book", "inbook", "manual""#,
                 #"case "article":"#, #"case "book", "inbook":"#,
+                // natbib's aa bibliography style shares its name with the A&A class.
+                #""kluwer", "aa"]"#, #""agsm", "kluwer", "aa"]"#,
             ],
+            // \aa is the letter å, and \mnras the journal abbreviation; neither compares a class.
+            "LaTeXSymbols.swift": [#""O": "Ø", "aa": "å""#],
+            "LaTeXCompatibility.swift": [#""mnras": "MNRAS""#],
             // The memoir chapterstyle command also accepts a style called article.
             "LaTeXBookStyle.swift": [#""section", "article"].contains(style)"#],
             // The letter environment can only open inside a document supporting correspondence.

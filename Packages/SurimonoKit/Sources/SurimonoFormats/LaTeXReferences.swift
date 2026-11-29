@@ -130,6 +130,10 @@ extension LaTeXDocument {
             if typed && index == 0 && !name.isEmpty { text = (japaneseSection ? "第" : HTML.escape(name)) + " " + text }
             // For the default Japanese heading name, 第 and 節 (or 章) enclose the whole list or range.
             if typed && japaneseSection && index == keys.count - 1 { text += " " + HTML.escape(name) }
+            // subcaption's \subref prints only the subfigure's own letter, without the figure number.
+            if command == "subref", case let letters = number.reversed().prefix(while: \.isLetter), !letters.isEmpty {
+                text = HTML.escape(String(letters.reversed()))
+            }
             if command == "namecref" { text = HTML.escape(name) }
             if command == "nameref" { text = HTML.escape(String((metadata?.title ?? "").prefix(4_000))) }
             if let own = reference.text { text = own }
@@ -214,7 +218,7 @@ extension LaTeXReader {
             }
             document.setReferenceNames(key, names: .init(singular: plain(singular), plural: plain(plural)))
         case "ref", "eqref", "autoref", "cref", "Cref", "pageref", "vref", "nameref", "namecref", "labelcref",
-            "crefrange", "hyperref":
+            "crefrange", "hyperref", "subref":
             var keys: [String]
             var text: String?
             if name == "hyperref" {
@@ -228,7 +232,8 @@ extension LaTeXReader {
             document.sharesReferenceNames = true
             document.references.append(
                 .init(
-                    command: name, keys: keys.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) },
+                    command: name,
+                    keys: keys.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) },
                     names: document.referenceNames, text: text))
             appendHTML(styledLinks(document.placeholder("R", document.references.count - 1)))
         case "hypertarget", "hyperlink":

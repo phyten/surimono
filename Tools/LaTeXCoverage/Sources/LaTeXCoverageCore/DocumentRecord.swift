@@ -108,7 +108,7 @@ public struct DocumentRecord: Codable, Equatable, Sendable {
     public var outcome: Outcome
     public var seconds: Double = 0
     public var documentClass: String?
-    /// `recognised`, `substituted` or `none`.
+    /// `recognised`, `interpreted` (read for its meaning in the generic layout), `substituted` or `none`.
     public var recognition: String?
     public var recognisedName: String?
     public var diagnostics: [Diagnostic] = []

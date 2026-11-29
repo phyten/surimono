@@ -131,6 +131,8 @@ package struct LaTeXClassProfile: Equatable, Sendable {
         // IEEE options may disable the journal style alone; kept apart until each consumer is checked against real LaTeX.
         var defaultKeywordLabel = "Keywords:"
         var usesAffiliationLabels = false
+        /// LIPIcs takes each author as five groups: name, affiliation, email, ORCID and funding.
+        var fiveFieldAuthors = false
         var readsShortInstitute = false
         // REVTeX accepts supplied dates in journal front matter; kept apart until each consumer is checked against real LaTeX.
         var includesDate = true
@@ -207,6 +209,10 @@ package struct LaTeXClassProfile: Equatable, Sendable {
         var alignsDisplayRows = false
         var hangsPlainCaptions = false
         var alignsHangingCaptions = false
+        /// Astronomy classes define `\apj`, `\mnras` and the other journal abbreviations that bibliographies use.
+        var providesJournalAbbreviations = false
+        /// The class loads natbib itself, so its author-year citations work without `\usepackage{natbib}`.
+        var loadsNatbib = false
     }
 
     enum Paper: String, Equatable, Sendable {
@@ -322,4 +328,6 @@ package struct LaTeXClassProfile: Equatable, Sendable {
     let frontMatter: FrontMatter
     let classCommands: Set<String>
     let initialBookStyle: LaTeXBookStyle
+    /// Read for its meaning in the generic layout; see `LaTeXRecognition.interpreted`.
+    var readsMeaningOnly = false
 }
