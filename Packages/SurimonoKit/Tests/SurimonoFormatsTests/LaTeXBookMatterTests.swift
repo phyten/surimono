@@ -50,6 +50,54 @@ struct LaTeXBookMatterTests {
         #expect(html.contains(#"data-latex-page-action="pagenumbering" data-value="arabic""#))
     }
 
+    @Test(
+        "後付は既定の両面の本では右ページから、openany と片面では次のページから始める",
+        arguments: [
+            ("{book}", "right"), ("[openright]{book}", "right"), ("[openany]{book}", "page"),
+            ("[oneside]{book}", "page"), ("{memoir}", "right"), ("[openany]{memoir}", "page"),
+            ("{amsbook}", "right"), ("[openany]{amsbook}", "page"),
+        ])
+    func backMatterOpening(_ declaration: String, _ side: String) {
+        let tex = #"""
+            \documentclass\#(declaration)
+            \begin{document}
+            \mainmatter
+            \chapter{Bench}Body.
+            \backmatter
+            Closing note of the back matter.
+            \end{document}
+            """#
+        let html = LaTeXConverter.convert(tex).body
+        let body = html.range(of: "Body.")
+        let note = html.range(of: "Closing note")
+        #expect(body != nil && note != nil)
+        if let body, let note {
+            #expect(html[body.upperBound..<note.lowerBound].contains(#"<template data-latex-break="\#(side)">"#))
+        }
+    }
+
+    @Test("amsbook の前付と後付の章も番号を進め、本文の章番号と参照の値を変えない")
+    func amsbookKeepsChapterNumbers() {
+        let tex = #"""
+            \documentclass{amsbook}
+            \begin{document}
+            \frontmatter
+            \chapter{Preface}\label{pre}
+            \mainmatter
+            \chapter{Bench}\label{ben}
+            See chapter \ref{ben} and \ref{pre}.
+            \backmatter
+            \chapter{Notes}\label{not}
+            Notes follow \ref{not}.
+            \end{document}
+            """#
+        let text = LaTeXConverter.convert(tex).body.replacing(/<[^>]*>/, with: "")
+        // amsbook's matter commands only clear the page and renumber it; \chapter still steps the counter.
+        #expect(text.contains("Chapter 1Preface"))
+        #expect(text.contains("See chapter 2 and 1."))
+        #expect(text.contains("Notes follow 3."))
+    }
+
     @Test("前付と後付の章は目次に載り、本文章と付録だけに番号が付く", arguments: ["ltjsbook", "scrbook", "ltjbook"])
     func matter(_ name: String) {
         let tex = #"""

@@ -139,8 +139,12 @@ function follow(cursor, group, items) {
             // A block that moves whole is on one page, so any of its first characters tells which: its very first
             // may be printed out of order (a floated label is painted before the text around it) or repeat the
             // heading above it, and then cannot be placed.
-            const whole = style.breakInside.startsWith('avoid') || /^(flex|grid|inline-)/.test(style.display);
-            return ['block', text[0], whole ? Math.min(text[1], text[0] + 256) : text[0] + 1];
+            // pre, blockquote and figures carry break-inside: avoid in the shared CSS but still split when long.
+            const whole = !cursor.matches('pre,figure,blockquote,.math-block,' + diagrams) &&
+                (style.breakInside.startsWith('avoid') || /^(flex|grid|inline-)/.test(style.display));
+            // A block that can split names only its start, long enough (32) to tell it from other copies of its
+            // first character.
+            return ['block', text[0], Math.min(text[1], text[0] + (whole ? 256 : 32))];
         }
         if (holdsText(cursor) || cursor.matches('p,li,dd')) {
             const lines = Math.min(5, Math.max(2, parseInt(style.orphans, 10) || 2));

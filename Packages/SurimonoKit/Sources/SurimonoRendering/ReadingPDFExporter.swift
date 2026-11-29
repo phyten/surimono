@@ -39,10 +39,10 @@ public enum ReadingPDFExporter {
                     if Task.isCancelled { return ([], nil, []) }
                 }
             }
-            return (
-                facts.outlineEntries(inPageTexts: texts, contentsEntries: facts.visibleContentsEntries), facts.title,
-                facts.headings
-            )
+            let entries = await Task.detached(priority: .utility) { [texts] in
+                facts.outlineEntries(inPageTexts: texts, contentsEntries: facts.visibleContentsEntries)
+            }.value
+            return (entries, facts.title, facts.headings)
         }
         let structure = await Task.detached(priority: .utility) {
             if let facts { return (facts.headings, facts.visibleContentsEntries, facts.title) }

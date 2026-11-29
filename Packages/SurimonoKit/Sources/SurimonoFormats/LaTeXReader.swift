@@ -1470,8 +1470,8 @@ final class LaTeXReader {
 
     private func bookMatter(_ name: String) {
         let structure = document.classInfo.profile.structure
-        // A class whose chapters open on any page still clears the page for its matter (book.cls: \cleardoublepage).
-        guard let opening = structure.bookOpening ?? (structure.definesBookMatter ? .any : nil) else {
+        // A class whose chapters open on any page here still clears the page for its matter (book.cls).
+        guard let opening = structure.bookOpening ?? structure.bookMatter?.backOpening else {
             generic(name)
             return
         }
@@ -1483,7 +1483,9 @@ final class LaTeXReader {
             side = document.classInfo.profile.pageStyle.twoSidedNumbers ? .right : .any
         }
         appendBlock("<template data-latex-break=\"\(side.rawValue)\"></template>")
-        document.numbersChapters = name == "mainmatter"
+        if structure.bookOpening != nil || structure.bookMatter?.unnumbersChapters == true {
+            document.numbersChapters = name == "mainmatter"
+        }
         let options = structure.readsMatterOptions
         let starred = options && star()
         let format =

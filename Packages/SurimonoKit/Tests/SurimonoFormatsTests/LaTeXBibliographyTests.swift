@@ -101,6 +101,11 @@ struct LaTeXBibliographyTests {
             + #"\bibliographystyle{plain}\bibliography{refs}\end{document}"#
         let result = try fragment(tex, files: ["refs.bib": "@misc{z,author={Zulu, Zoe}}"])
         #expect(result.body.contains(#"<h2 class="latex-bibliography-heading" id="bibliography-1">References</h2>"#))
+        let biblatex =
+            #"\documentclass{article}\usepackage{biblatex}\addbibresource{refs.bib}\begin{document}\cite{z}"#
+            + #"\printbibliography\end{document}"#
+        let printed = try fragment(biblatex, files: ["refs.bib": "@misc{z,author={Zulu, Zoe}}"])
+        #expect(printed.body.contains(#"class="latex-bibliography-heading" id="bibliography-1""#))
     }
 
     @Test("plain は著者順に番号を振り、nocite の星は引用しなかった文献も加える")
