@@ -255,7 +255,7 @@ struct BandMenuContentTests {
         defer { fixture.cleanUp() }
         let model = try fixture.make(.html)
         let web: [[ID]] = [
-            [.presentation], [.margins], [.floatOnTop, .showOnAllSpaces, .alwaysShowToolbar, .viewOptions],
+            [.presentation], [.style, .margins], [.floatOnTop, .showOnAllSpaces, .alwaysShowToolbar, .viewOptions],
             [.printSettings, .print], [.keysAndGestures],
         ]
         try verifyArrangements(model, expected: web)
@@ -264,7 +264,7 @@ struct BandMenuContentTests {
         try verifyArrangements(
             model,
             expected: [
-                [.presentation], [.margins, .ignoreSlides],
+                [.presentation], [.style, .margins, .ignoreSlides],
                 [.floatOnTop, .showOnAllSpaces, .alwaysShowToolbar, .viewOptions],
                 [.printSettings, .print], [.keysAndGestures],
             ])
@@ -320,7 +320,8 @@ struct BandMenuContentTests {
         try verifyArrangements(
             html,
             expected: [
-                [.presentation, .zoom], [.margins], [.floatOnTop, .showOnAllSpaces, .alwaysShowToolbar, .viewOptions],
+                [.presentation, .zoom], [.style, .margins],
+                [.floatOnTop, .showOnAllSpaces, .alwaysShowToolbar, .viewOptions],
                 [.printSettings, .print], [.keysAndGestures],
             ])
     }

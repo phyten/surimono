@@ -143,6 +143,47 @@ struct HeadingKeepPrintingTests {
         #expect(apart == [])
     }
 
+    @Test("見出しの直後の 1 行の段落の次が下の階層の見出しなら、同じ節の本文として一緒に送る", .timeLimit(.minutes(1)))
+    func oneLineIntroductionGoesWithItsSubsection() async throws {
+        let text = variants(lines) {
+            "## Heading HKH\($0)x\n\nOne line that states the problem HKI\($0)x.\n\n### Sub HKS\($0)x"
+        }
+        let (document, _) = try await render(text, settings: try settings())
+        let apart = lines.filter { k in
+            let heading = page(of: "HKH\(k)x", in: document)
+            return heading == nil || heading != page(of: "HKS\(k)x", in: document)
+                || heading != page(of: "HKB\(k)x", in: document)
+        }
+        #expect(apart == [])
+    }
+
+    @Test("見出しと 1 行の段落がページに収まり、次が同じ節の本文でない（次の見出し・文末の脚注）なら送らない", .timeLimit(.minutes(1)))
+    func oneLineParagraphBeforeOtherSectionStays() async throws {
+        let endings = [
+            "## Next HKN@K@x\n\nThe next section begins here.",
+            #"<section class="footnotes"><ol><li><p>A note of variant @K@.</p></li></ol></section>"#,
+        ]
+        for ending in endings {
+            let text = lines.map { k in
+                let filler = (0..<k).map { "Filler line \($0) of variant \(k)." }.joined(separator: "\\\n")
+                let after = ending.replacingOccurrences(of: "@K@", with: "\(k)")
+                return "\(filler)\n\n## Heading HKH\(k)x\n\nOne line that states the problem HKI\(k)x.\n\n\(after)\n"
+            }.joined(separator: "\n\\newpage\n\n")
+            let (plain, _) = try await render(text, settings: try settings(), mode: .detect)
+            let (kept, _) = try await render(text, settings: try settings())
+            // Where the heading and its line already end the page of the filler above them, the correction leaves
+            // them there.
+            let moved = lines.filter { k in
+                let filler = "line \(k - 1) of variant \(k)."
+                guard let heading = page(of: "HKH\(k)x", in: plain), heading == page(of: "HKI\(k)x", in: plain),
+                    heading == page(of: filler, in: plain)
+                else { return false }
+                return page(of: "HKH\(k)x", in: kept) != page(of: filler, in: kept)
+            }
+            #expect(moved == [], "\(ending.prefix(12))")
+        }
+    }
+
     @Test("Notebook の短いコードのセルは、その出力と同じページに置く", .timeLimit(.minutes(1)))
     func notebookInputStaysWithItsOutput() async throws {
         func cell(_ type: String, _ source: String, outputs: String? = nil) -> String {
@@ -173,6 +214,72 @@ struct HeadingKeepPrintingTests {
             return input == nil || input != page(of: "HKO\(k)x", in: document)
         }
         #expect(apart == [], "\(apart.count) / \(lines.count) pages \(document.pageCount)")
+    }
+
+    /// A notebook of the cells as JSON objects, printed with the standard theme.
+    private func renderNotebook(
+        _ cells: [String], mode: HeadingKeepPasses.Mode = .correct
+    ) async throws -> PDFDocument {
+        let notebook =
+            #"{"nbformat": 4, "nbformat_minor": 5, "metadata": {"language_info": {"name": "python"}}, "cells": ["#
+            + cells.joined(separator: ",") + "]}"
+        let paginator = WebPaginator()
+        paginator.headingKeepMode = mode
+        let renderer = DocumentRenderer(paginateWithResult: { try await paginator.paginate($0) })
+        return try await renderer.prepare(
+            DocumentSource(data: Data(notebook.utf8), format: .notebook), settings: try settings()
+        ).logicalDocument
+    }
+
+    private func markdownCell(_ source: String) -> String {
+        #"{"cell_type": "markdown", "metadata": {}, "source": ["\#(source)"]}"#
+    }
+
+    @Test("Notebook の出力が見出しで始まっても、短いコードのセルはその出力と同じページに置く", .timeLimit(.minutes(1)))
+    func notebookInputStaysWithMarkdownOutput() async throws {
+        var cells: [String] = []
+        for k in lines {
+            let filler = (0..<k).map { "Filler line \($0) of variant \(k)." }.joined(separator: "\\n\\n")
+            cells.append(markdownCell(filler))
+            let output =
+                ###"[{"output_type": "display_data", "metadata": {}, "data": {"text/markdown": ["## Result HKO\###(k)x\n\nThe result reads well."]}}]"###
+            cells.append(
+                #"{"cell_type": "code", "metadata": {}, "execution_count": 1, "source": ["show('HKC\#(k)x')"], "outputs": \#(output)}"#
+            )
+            cells.append(markdownCell("\\\\newpage"))
+        }
+        let document = try await renderNotebook(cells)
+        let apart = lines.filter { k in
+            let input = page(of: "HKC\(k)x", in: document)
+            return input == nil || input != page(of: "HKO\(k)x", in: document)
+        }
+        #expect(apart == [], "\(apart.count) / \(lines.count) pages \(document.pageCount)")
+    }
+
+    @Test("出力のない Notebook のコードのセルは、次の Markdown のセルと組にしない", .timeLimit(.minutes(1)))
+    func notebookInputWithoutOutputStays() async throws {
+        var cells: [String] = []
+        for k in lines {
+            let filler = (0..<k).map { "Filler line \($0) of variant \(k)." }.joined(separator: "\\n\\n")
+            cells.append(markdownCell(filler))
+            cells.append(
+                #"{"cell_type": "code", "metadata": {}, "execution_count": 1, "source": ["setup('HKC\#(k)x')"], "outputs": []}"#
+            )
+            let words = (0..<120).map { "word\($0 % 10)" }.joined(separator: " ")
+            cells.append(markdownCell("Next cell HKN\(k)x \(words)"))
+            cells.append(markdownCell("\\\\newpage"))
+        }
+        let plain = try await renderNotebook(cells, mode: .detect)
+        let kept = try await renderNotebook(cells)
+        // Where the input already shares the page of the filler above it, the correction leaves it there.
+        let moved = lines.filter { k in
+            let filler = "line \(k - 1) of variant \(k)."
+            guard let input = page(of: "HKC\(k)x", in: plain), input == page(of: filler, in: plain) else {
+                return false
+            }
+            return page(of: "HKC\(k)x", in: kept) != page(of: filler, in: kept)
+        }
+        #expect(moved == [])
     }
 
     @Test("見出しのための組み直しは、最初の印刷と同じ期限の中で組み、組むたびに時間を延ばさない", .timeLimit(.minutes(1)))

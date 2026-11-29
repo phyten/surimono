@@ -27,15 +27,21 @@ for (const el of body.querySelectorAll('h1,h2,h3,h4,h5,h6,nav,header,section,div
     const after = ['page','always','left','right'].includes(css.breakAfter);
     if (before || after) breaks.set(el, {before, after});
 }
-// \frontmatter and \mainmatter clear the page, then number from 1: the page after the break is page 1. Read while
-// the break and the numbering are still siblings.
-const restartingBreaks = new Set();
-for (const template of body.querySelectorAll('template[data-latex-break]')) {
-    let next = template.nextSibling;
-    while (next && next.nodeType === Node.TEXT_NODE && !next.data.trim()) next = next.nextSibling;
-    if (next?.nodeType === Node.ELEMENT_NODE && next.matches('[data-latex-page-action="pagenumbering"]')) {
-        restartingBreaks.add(template);
+// \frontmatter and \mainmatter clear the page, then number from 1: the page after the break is page 1. A
+// \setcounter{page} right after the break numbers that page too. Read while the break and the numbering are still
+// siblings.
+const breakFolios = new Map();
+// \clearpage writes a div, the matter commands a template; a column break does not start a page.
+for (const template of body.querySelectorAll('[data-latex-break]:not([data-latex-break="column"])')) {
+    let folio;
+    for (let next = template.nextSibling; next; next = next.nextSibling) {
+        if (next.nodeType === Node.TEXT_NODE && !next.data.trim()) continue;
+        if (next.nodeType !== Node.ELEMENT_NODE || !next.matches('[data-latex-page-action]')) break;
+        const action = next.dataset.latexPageAction;
+        if (action === 'pagenumbering') folio = 1;
+        else if (action === 'page' && /^-?\d{1,6}$/.test(next.dataset.value || '')) folio = +next.dataset.value;
     }
+    if (folio !== undefined) breakFolios.set(template, folio);
 }
 const noteBodies = new Map([...body.querySelectorAll('section.footnotes > ol > li[id]')].map(li => [li.id, li]));
 const seenNotes = new Set();
@@ -158,7 +164,7 @@ function content(node, parents) {
         if (node.matches('section.footnotes')) return;
         if (node.hasAttribute('data-latex-break')) {
             force(node.dataset.latexBreak);
-            if (restartingBreaks.has(node)) segment.items.at(-1).restartsFolio = true;
+            if (breakFolios.has(node)) segment.items.at(-1).folio = breakFolios.get(node);
             return;
         }
         if (node.hasAttribute('data-latex-columns') || node.hasAttribute('data-latex-spacing')) {

@@ -32,34 +32,51 @@ enum LargeImages {
 
     /// Swaps each image for its copy. The copy comes in `srcset` with a density below 1x, so that its intrinsic size
     /// is still the original's: an image whose size came from its pixels takes the same room, and the style sheet
-    /// sizes the rest as before. (Width and height attributes would also set the CSS height.)
+    /// sizes the rest as before. (Width and height attributes would also set the CSS height.) Returns how many images
+    /// were swapped.
     static let replaceScript = """
-        const waits = [];
-        for (const image of Array.from(document.images)) {
+        const swaps = await Promise.all(Array.from(document.images).map(async image => {
           const copy = copies[image.currentSrc || image.src];
-          if (!copy || image.hasAttribute('srcset') || image.closest('picture') || !image.naturalWidth) continue;
+          if (!copy || image.hasAttribute('srcset') || image.closest('picture') || !image.naturalWidth) return 0;
           const density = copy.width / image.naturalWidth;
-          if (!(density > 0 && density < 1)) continue;
+          if (!(density > 0 && density < 1)) return 0;
+          // A page whose policy refuses data URLs never loads the copy; finding that out on the shown image would
+          // already have taken its original away.
+          const trial = new Image();
+          trial.src = copy.url;
+          try { await trial.decode(); } catch { return 0; }
+          const src = image.getAttribute('src');
+          const aspectRatio = image.style.aspectRatio;
           // The copy's whole pixels give a shape a hair off the original's, which would move the lines after it.
           if (getComputedStyle(image).aspectRatio === 'auto')
             image.style.aspectRatio = image.naturalWidth + ' / ' + image.naturalHeight;
           // The src would stay a 1x candidate, which a screen of any density prefers to a smaller one.
           image.srcset = copy.url + ' ' + density + 'x';
           image.removeAttribute('src');
-          waits.push(image.decode().catch(() => {}));
-        }
-        await Promise.all(waits);
-        return waits.length;
+          try {
+            await image.decode();
+            return 1;
+          } catch {
+            image.removeAttribute('srcset');
+            if (src !== null) image.setAttribute('src', src);
+            image.style.aspectRatio = aspectRatio;
+            await image.decode().catch(() => {});
+            return 0;
+          }
+        }));
+        return swaps.reduce((sum, swap) => sum + swap, 0);
         """
 
-    /// Replaces the page's very large local images. An image that cannot be read or reduced stays as it was.
+    /// Replaces the page's very large local images and returns how many it replaced. An image that cannot be read,
+    /// reduced or swapped stays as it was.
+    @discardableResult
     static func reduce(
         in webView: WKWebView, handler: LocalResourceSchemeHandler?, until deadline: ContinuousClock.Instant
-    ) async throws {
+    ) async throws -> Int {
         let addresses =
             try await webView.evaluateForPrinting(
                 listScript, arguments: ["limit": pixelLimit], world: .defaultClient, until: deadline) as? [String] ?? []
-        guard !addresses.isEmpty else { return }
+        guard !addresses.isEmpty else { return 0 }
         var copies: [String: [String: Any]] = [:]
         for address in Set(addresses) {
             guard let url = URL(string: address) else { continue }
@@ -77,9 +94,10 @@ enum LargeImages {
             try Task.checkCancellation()
             if let copy { copies[address] = ["url": copy.url, "width": copy.width] }
         }
-        guard !copies.isEmpty else { return }
-        _ = try await webView.evaluateForPrinting(
+        guard !copies.isEmpty else { return 0 }
+        let swapped = try await webView.evaluateForPrinting(
             replaceScript, arguments: ["copies": copies], world: .defaultClient, until: deadline)
+        return (swapped as? NSNumber)?.intValue ?? 0
     }
 
     nonisolated private static func readFile(_ url: URL) throws -> Data {

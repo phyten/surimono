@@ -10,13 +10,33 @@ import CoreGraphics
 /// 3. A long note in the first slot, such as "Blank (Back Cover)", loses its end; where the short tag would leave it
 ///    less than `noteMinimum`, the tag goes instead.
 struct TrayCaptionFit: Equatable {
-    enum Face: Equatable {
-        case full, short, hidden
+    enum Face: Int, Comparable {
+        case hidden, short, full
+
+        static func < (lhs: Face, rhs: Face) -> Bool { lhs.rawValue < rhs.rawValue }
     }
 
     let face: Face
     /// The room the tag takes at the leading edge, its gap included; 0 without a tag.
     let tagSpace: CGFloat
+
+    /// The form every side of a tray takes: one side's short tag beside another's full one read as two different
+    /// labels (F and Front). A side whose tag had to go does not take the others' with it, only shortens them.
+    static func commonFace(_ faces: [Face]) -> Face {
+        faces.map { max($0, .short) }.min() ?? .full
+    }
+
+    /// This fit with its tag no longer than `limit`.
+    func limited(to limit: Face, faceShort: CGFloat?) -> TrayCaptionFit {
+        guard face > limit else { return self }
+        guard limit == .short, let faceShort else { return TrayCaptionFit(face: .hidden, tagSpace: 0) }
+        return TrayCaptionFit(face: .short, tagSpace: faceShort + Self.gap)
+    }
+
+    private init(face: Face, tagSpace: CGFloat) {
+        self.face = face
+        self.tagSpace = tagSpace
+    }
 
     /// Between the tag and the label after it.
     static let gap: CGFloat = 4

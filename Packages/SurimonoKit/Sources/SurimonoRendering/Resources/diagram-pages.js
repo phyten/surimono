@@ -1,6 +1,6 @@
 // Runs in the retained surimono world after every engine has drawn, with `pageHeight` (CSS px of the printed body),
-// `printWidth` (CSS px the print lays the page out in) and `slices` (whether a diagram may continue over several
-// pages) given by the caller.
+// `printWidth` (CSS px the print lays the page out in), `slices` (whether a diagram may continue over several pages)
+// and `keepsLeads` (whether the print keeps headings with their text) given by the caller.
 //
 // A diagram no taller than a page stays whole: WebKit moves it to the next page rather than break it. A taller one
 // used to be cut wherever the page ended, through a box or a line of text. It is now reduced to the page when that
@@ -57,8 +57,9 @@ function place(svg, zoom) {
   const across = Math.min(1, column > 0 ? column / natural : 1);
   // A heading, with a short sentence that only introduces the diagram, goes to the diagram's page (heading-keep.js).
   // A diagram reduced to a whole page leaves them no room there, so it is reduced to what they leave, when they take
-  // little of the page. Strips are cut to the page as before.
-  const lead = leadHeight(block);
+  // little of the page. Strips are cut to the page as before, and a print that leaves headings where they fall (HTML
+  // export, the correction switched off) gives them no room.
+  const lead = keepsLeads ? leadHeight(block) : 0;
   // 12 px more: offsets are whole pixels, and the block's line box takes a few pixels more than its drawing (a
   // margin of 4 px still left the diagram a page of its own in the tests, 10 px did not).
   const fitted = lead > 0 && lead <= room * leadShare ? room - lead - 12 : room;

@@ -120,7 +120,9 @@ struct PrintPressBar: View {
             // What the first line does not say: what the sheets make, what the pages are, the copies. It wraps rather
             // than being cut, at any width, and never inside a word.
             if let outcome, let detail = outcome.detail(language: model.language) {
-                PrintOutcomeDetail(detail: detail, lines: outcome.detailLines(language: model.language) ?? [])
+                PrintOutcomeDetail(
+                    detail: detail, layouts: outcome.detailLayouts(language: model.language),
+                    lines: outcome.detailLines(language: model.language) ?? [])
             }
             if model.printIssueCount > 0 {
                 Button("Check \(model.printIssueCount)") { model.reviewPrintIssues() }
@@ -666,11 +668,21 @@ struct LayoutPictogram: View {
 /// next line. Wrapping the one string let Japanese break inside a word ("白／紙").
 private struct PrintOutcomeDetail: View {
     let detail: String
+    /// Whole lines that end in no separator, fewest first (`PrintOutcome.detailLayouts`).
+    let layouts: [[String]]
+    /// Pieces for the narrowest bar, where even one part is wider than the bar and wraps between its words.
     let lines: [[String]]
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
             Text(verbatim: detail).lineLimit(1).fixedSize()
+            ForEach(Array(layouts.enumerated()), id: \.offset) { _, layout in
+                VStack(alignment: .leading, spacing: 1) {
+                    ForEach(Array(layout.enumerated()), id: \.offset) { _, line in
+                        Text(verbatim: line).lineLimit(1).fixedSize()
+                    }
+                }
+            }
             VStack(alignment: .leading, spacing: 1) {
                 ForEach(Array(lines.enumerated()), id: \.offset) { _, pieces in
                     FlowLayout(spacing: 0, lineSpacing: 1, constrainsChips: true) {

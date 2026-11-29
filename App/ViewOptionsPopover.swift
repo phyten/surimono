@@ -21,7 +21,8 @@ struct ViewOptionsPopover: View {
     /// The display units the strip of small pages shows at most, around the current one.
     static let spreadMapLimit = 8
     private static let labels: [LocalizedStringKey] = [
-        "Page Arrangement", "Reading Direction", "Scroll Direction", "Show First Page Alone", "Join Pages", "Toolbar",
+        "Page Arrangement", "Page Turn", "Reading Direction", "Scroll Direction", "Show First Page Alone", "Join Pages",
+        "Toolbar",
     ]
 
     /// Labels over their settings, where the longest label beside the widest setting would not fit the popover: a
@@ -55,14 +56,23 @@ struct ViewOptionsPopover: View {
             Grid(alignment: .leading, horizontalSpacing: Self.columnSpacing, verticalSpacing: stacksLabels ? 10 : 12) {
                 // The pages as the options below arrange them: it changes as they do, with the current unit marked.
                 if let map { row("Page Arrangement", fills: true) { map } }
+                row("Page Turn") { transitionPicker(option(\.transition)) }
                 row("Reading Direction") { directionPicker(option(\.direction)) }
                 row("Scroll Direction") {
-                    CornerSegments(
-                        title: "Scroll Direction", selection: option(\.scrollAxis),
-                        values: [ViewOptions.ScrollAxis.vertical, .horizontal],
-                        preset: model.preferences.corners
-                    ) { axis in Text(axis == .vertical ? LocalizedStringKey("Vertical") : "Horizontal") }
-                    .disabled(!model.viewOptions.usesScrollAxis)
+                    VStack(alignment: .leading, spacing: 4) {
+                        CornerSegments(
+                            title: "Scroll Direction", selection: option(\.scrollAxis),
+                            values: [ViewOptions.ScrollAxis.vertical, .horizontal],
+                            preset: model.preferences.corners
+                        ) { axis in Text(axis == .vertical ? LocalizedStringKey("Vertical") : "Horizontal") }
+                        .disabled(!model.viewOptions.usesScrollAxis)
+                        // A dimmed choice with no reason read as broken; the reason is the page turn just above.
+                        if !model.viewOptions.usesScrollAxis {
+                            Text("Used when Page Turn is Scroll.")
+                                .font(.system(size: 11)).foregroundStyle(PrintPalette.ink2)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
                 }
                 row("Show First Page Alone") {
                     CornerSwitch(
@@ -136,6 +146,15 @@ struct ViewOptionsPopover: View {
         .pickerStyle(.menu)
     }
 
+    private func transitionPicker(_ selection: Binding<ViewOptions.Transition>) -> some View {
+        CornerMenuPicker(
+            title: "Page Turn", selection: selection,
+            options: ViewOptions.Transition.allCases.map { PrintChoice($0, $0.title) },
+            preset: model.preferences.corners
+        )
+        .pickerStyle(.menu)
+    }
+
     private func visibilityPicker(_ selection: Binding<BandVisibility>) -> some View {
         CornerSegments(
             title: "Toolbar Visibility", selection: selection, values: [.always, .onHover],
@@ -159,6 +178,7 @@ struct ViewOptionsPopover: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 directionPicker(.constant(.leftToRight)).fixedSize()
+                transitionPicker(.constant(.cover)).fixedSize()
                 NarrowestWidth { visibilityPicker(.constant(.always)) }
                     .fixedSize()
             }

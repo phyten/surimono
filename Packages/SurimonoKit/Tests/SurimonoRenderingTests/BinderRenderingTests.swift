@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 import PDFKit
 import SurimonoCore
 import SurimonoRendering
@@ -22,6 +23,34 @@ struct BinderRenderingTests {
             DocumentSource(
                 data: try RenderingFixtures.image(), fileURL: URL(fileURLWithPath: "/fixture/c.tiff"), format: .image),
         ]
+    }
+
+    @Test("縦長の画像を含む合本は、画像を分けるかを切り替えると組み直す", .timeLimit(.minutes(1)))
+    func binderFollowsTallImageChoice() async throws {
+        let context = try #require(
+            CGContext(
+                data: nil, width: 300, height: 3000, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+        context.setFillColor(gray: 0.3, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 300, height: 3000))
+        let image = try #require(context.makeImage())
+        let data = NSMutableData()
+        let destination = try #require(CGImageDestinationCreateWithData(data, "public.png" as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, image, nil)
+        #expect(CGImageDestinationFinalize(destination))
+        let binder = DocumentSource.binder([
+            DocumentSource(
+                data: try #require(RenderingFixtures.pdf(count: 1).dataRepresentation()),
+                fileURL: URL(fileURLWithPath: "/fixture/a.pdf"), format: .pdf),
+            DocumentSource(data: data as Data, fileURL: URL(fileURLWithPath: "/fixture/tall.png"), format: .image),
+        ])
+        let renderer = DocumentRenderer()
+        var settings = settings
+        let split = try await renderer.prepare(binder, settings: settings).logicalDocument.pageCount
+        settings.splitsTallImages = false
+        let fitted = try await renderer.prepare(binder, settings: settings).logicalDocument.pageCount
+        #expect(split > 2)
+        #expect(fitted == 2)
     }
 
     @Test("合本の子は親の目次設定を引き継がず、その形式の既定を変えた子だけ組み直す")

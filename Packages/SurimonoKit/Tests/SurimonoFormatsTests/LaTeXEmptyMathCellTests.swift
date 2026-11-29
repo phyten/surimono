@@ -21,6 +21,56 @@ struct LaTeXEmptyMathCellTests {
         #expect(!body.contains("math-error"))
         #expect(!body.contains("latex-unsupported"))
     }
+
+    @Test("表のセルの $$ の後に同じセルの文中の数式があっても、別行の数式を始めない")
+    func emptyMathBeforeInlineMathInCell() {
+        let body = LaTeXConverter.convert(
+            #"""
+            \documentclass{article}\begin{document}
+            \begin{tabular}{lc}
+            A & $$ $x$ \\
+            B & C \\
+            \end{tabular}
+            \end{document}
+            """#
+        ).body
+        #expect(body.components(separatedBy: "<tr").count - 1 == 2)
+        #expect(!body.contains("math-block"))
+        #expect(!body.contains("math-error"))
+        #expect(body.contains(">C<"), "\(body)")
+    }
+}
+
+struct LaTeXParagraphCellMathTests {
+    @Test("段落の列（p）のセルの $$…$$ は、TeX と同じく別行の数式として組む")
+    func displayMathInParagraphColumn() {
+        let body = LaTeXConverter.convert(
+            #"""
+            \documentclass{article}\begin{document}
+            \begin{tabular}{p{5cm}}
+            Before $$x^2+1$$ after \\
+            \end{tabular}
+            \end{document}
+            """#
+        ).body
+        #expect(body.contains("math-block"), "\(body)")
+        #expect(!body.contains(">x^2+1"), "\(body)")
+    }
+
+    @Test("\\multicolumn で段落の列にしたセルの $$…$$ も、別行の数式として組む")
+    func displayMathInParagraphMulticolumn() {
+        let body = LaTeXConverter.convert(
+            #"""
+            \documentclass{article}\begin{document}
+            \begin{tabular}{c}
+            \multicolumn{1}{p{5cm}}{Before $$x^2+1$$ after} \\
+            \end{tabular}
+            \end{document}
+            """#
+        ).body
+        #expect(body.contains("math-block"), "\(body)")
+        #expect(!body.contains(">x^2+1"), "\(body)")
+    }
 }
 
 struct LaTeXDeluxeEmptyCellTests {
@@ -76,6 +126,41 @@ struct LaTeXNoalignRuleTests {
         #expect(!body.contains("2*"), "\(body)")
         #expect(body.contains("rowspan=\"2\""))
     }
+
+    @Test("表のセルに書いた \\verb の罫線マクロの名前は、定義の中身に置き換えない")
+    func verbatimRuleMacroNameStays() {
+        let body = LaTeXConverter.convert(
+            #"""
+            \documentclass{article}
+            \newcommand{\whline}{\noalign{\hrule height 1pt}}
+            \begin{document}
+            \begin{tabular}{cc}
+            \whline
+            Write & \verb|\whline| \\
+            \whline
+            \end{tabular}
+            \end{document}
+            """#
+        ).body
+        #expect(body.contains("\\whline"), "\(body)")
+        #expect(!body.contains("hrule"))
+    }
+
+    @Test("行の区切りを含む自前の罫線マクロは、展開した区切りで行を分ける")
+    func ruleMacroWithRowEndSplitsRows() {
+        let body = LaTeXConverter.convert(
+            #"""
+            \documentclass{article}
+            \newcommand{\FirstRow}{\hline A & B \\}
+            \begin{document}
+            \begin{tabular}{cc}
+            \FirstRow C & D \\
+            \end{tabular}
+            \end{document}
+            """#
+        ).body
+        #expect(body.components(separatedBy: "<tr").count - 1 == 2, "\(body)")
+    }
 }
 
 struct LaTeXOverlongMultirowTests {
@@ -98,6 +183,21 @@ struct LaTeXOverlongMultirowTests {
         ).body
         #expect(body.contains("Second"))
         #expect(body.contains(#"rowspan="2">First"#))
+    }
+
+    @Test("\\multicolumn の後の \\multirow は、下の行の同じ列が空なら書いた行数のまま広がる")
+    func multirowAfterMulticolumnKeepsItsSpan() {
+        let body = LaTeXConverter.convert(
+            #"""
+            \documentclass{article}\usepackage{multirow}\begin{document}
+            \begin{tabular}{ccc}
+            \multicolumn{2}{c}{AB} & \multirow{2}{*}{G} \\
+            A & B & \\
+            \end{tabular}
+            \end{document}
+            """#
+        ).body
+        #expect(body.contains(#"rowspan="2">G"#), "\(body)")
     }
 }
 

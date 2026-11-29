@@ -5,6 +5,8 @@ description: Surimono の描画・テーマ・LaTeX 読み取り・UI・撮影�
 
 # Surimono のスナップショット
 
+倍率別の保存先、タイムアウト、再試行ログ、承認の詳細は [開発と検証](../../../docs/agent-guide/development.md#スナップショット見た目の回帰)を参照する。
+
 ## 撮影と比較
 
 1. ログイン中の Mac のリポジトリルートで `make snapshots`、続いて `make snapshots-report` を実行する。調査中は `ONLY="id id"` または `ONLY="tag:latex"` で絞れる。

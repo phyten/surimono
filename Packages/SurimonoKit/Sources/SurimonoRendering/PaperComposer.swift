@@ -23,7 +23,9 @@ enum PaperComposer {
         // Preserve the authored destinations when materializing the tree for Sequoia's text selections.
         do {
             let bytes = try await ReadingPDFExporter.data(from: composed)
-            return reopenedPaper(from: bytes, annotationSources: document) ?? composed
+            let reopened = reopenedPaper(from: bytes, annotationSources: document)
+            reopened?.paperUnderlay = composed.paperUnderlay
+            return reopened ?? composed
         } catch is CancellationError {
             throw CancellationError()
         } catch {
@@ -131,6 +133,8 @@ enum PaperComposer {
         }
         if !bound.isEmpty { composed.binderNavigation = .bound(bound) }
         composed.inheritDisplayFallback(from: document)
+        // The paper stays with the pages, so a seam can tell their content from it (`contentBottoms`).
+        composed.paperUnderlay = paper ?? document.paperUnderlay
         return composed
     }
 

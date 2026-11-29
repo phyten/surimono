@@ -999,6 +999,41 @@ struct ViewBandTests {
         #expect(model.currentOutlineEntry == 1)
     }
 
+    @Test("ページの下の方に顔を出しただけの次の章は、読んでいる章にならない")
+    func chapterAtFootIsNotYetRead() async throws {
+        let environment = Environment()
+        defer { environment.cleanUp() }
+        let model = environment.model(
+            Data("# First Chapter\n\nbody\n\n# Second Chapter\n\nbody".utf8), format: .markdown,
+            pages: TestFixtures.linesPDF([
+                [("First Chapter", 780), ("Body", 600), ("Second Chapter", 60)], [("Body", 780)],
+            ]))
+        defer { model.stop() }
+        try await open(model)
+        try await waitUntil { model.outlineEntries.count == 2 }
+        model.viewOptions.layout = .single
+        model.viewOptions.transition = .instant
+        model.currentPageIndex = 0
+        #expect(model.currentOutlineEntry == 0)
+        #expect(model.currentChapterTitle == "First Chapter")
+        model.currentPageIndex = 1
+        #expect(model.currentChapterTitle == "Second Chapter")
+        model.viewOptions.transition = .scroll
+        model.readingSpot = ReadingSpot(page: 0, fraction: 0.3)
+        #expect(model.currentOutlineEntry == 0)
+        model.readingSpot = ReadingSpot(page: 0, fraction: 0.95)
+        #expect(model.currentOutlineEntry == 1)
+    }
+
+    @Test("空白しかない文書は、紙に空のファイルだと出す", arguments: ["", "\n\n   \n", "# 題"])
+    func blankSourceSaysSo(text: String) async throws {
+        let environment = Environment()
+        defer { environment.cleanUp() }
+        let model = environment.model(Data(text.utf8), format: .markdown, pages: TestFixtures.pdf("Blank", pages: 1))
+        defer { model.stop() }
+        #expect(model.isBlankSource == text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+    }
+
     @Test("見出しのない一ページのMarkdownでも目次の部品から文章を確認できる")
     func singlePageWithoutHeadings() async throws {
         let environment = Environment()

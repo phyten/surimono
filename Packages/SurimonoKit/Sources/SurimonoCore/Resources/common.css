@@ -18,7 +18,10 @@ li > p { margin-block: 0.3em; }
 /* A heading right after a heading keeps only a small top margin, so a title and its first section stay together. */
 :is(h1, h2, h3, h4, h5, h6) + :is(h1, h2, h3, h4, h5, h6) { margin-top: 0.4em; }
 h1, h2, h3, h4, h5, h6 { break-after: avoid; page-break-after: avoid; }
-pre, table, img, blockquote { break-inside: avoid; page-break-inside: avoid; }
+pre, img, blockquote { break-inside: avoid; page-break-inside: avoid; }
+/* A table breaks between its rows rather than leave the rest of the page blank; "Do Not Split Tables" keeps it whole
+   (PrintFinish). */
+tr { break-inside: avoid; page-break-inside: avoid; }
 p { orphans: 3; widows: 3; }
 img { box-sizing: border-box; max-width: 100%; height: auto; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
@@ -185,6 +188,7 @@ body > p:not(.org-planning) > time.org-timestamp-inactive {
 }
 :is(.org-title-block, .latex-title-block) > h1::after { margin-inline: auto; }
 figure.org-figure { margin: 1em 0; break-inside: avoid; page-break-inside: avoid; }
+figure.org-figure:has(> table) { break-inside: auto; page-break-inside: auto; }
 figure.org-table > figcaption { margin: 0 0 0.3em; }
 figure.org-image { text-align: center; }
 figure.org-figure > figcaption { font-size: 0.9em; }

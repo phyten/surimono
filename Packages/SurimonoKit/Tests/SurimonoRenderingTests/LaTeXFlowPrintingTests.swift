@@ -111,6 +111,24 @@ struct LaTeXFlowPrintingTests {
         #expect(output.viewFurniture[4]?.lines.bottom == ["", "", "3"])
     }
 
+    @Test("\\clearpage の後の \\setcounter{page} で付けた番号から、次の章の右ページ起こしを決める", .timeLimit(.minutes(1)))
+    func setPageCounterDecidesOpening() async throws {
+        let tex = #"""
+            \documentclass{scrbook}\begin{document}
+            \mainmatter\chapter{Bench}Set the stop.\clearpage\setcounter{page}{3}Check again.
+            \chapter{Next}Final card.\end{document}
+            """#
+        let theme = try #require(PrintThemeLibrary.load().first { $0.id == "latex-report" })
+        let settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""))
+        let pdf = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings
+        ).logicalDocument
+        let texts = (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" }
+        // Page 3 is followed by page 4, a verso: the chapter opens after a blank page, on page 5.
+        #expect(texts.firstIndex { $0.contains("Check again") } == 1)
+        #expect(texts.firstIndex { $0.contains("Final card") } == 3, "\(texts)")
+    }
+
     @Test("標準書籍の部扉と章扉は組版領域を基準にして番号と題を置く", .timeLimit(.minutes(1)))
     func bookOpeningPositions() async throws {
         let tex =
