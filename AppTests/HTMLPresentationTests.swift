@@ -3,6 +3,7 @@ import Foundation
 import PDFKit
 import SurimonoCore
 import SurimonoRendering
+import SwiftUI
 import Testing
 
 @testable import Surimono
@@ -131,6 +132,47 @@ struct HTMLPresentationTests {
         #expect(environment.store.keys().isEmpty)
     }
 
+    @Test("ウェブ表示でもノイズ除去を帯と「…」から選べ、選ぶと紙の表示に切り替わる", .timeLimit(.minutes(1)))
+    func presetFromTheWeb() async throws {
+        let environment = try environment()
+        defer { environment.cleanUp() }
+        let model = try model(environment)
+        defer { model.stop() }
+        model.start()
+        try await waitUntil { model.contentHash != nil && model.result != nil && !model.isRendering }
+        #expect(model.showsWeb)
+        #expect(BandLayout.Item.applicable(for: model).contains(.style))
+        #expect(BandMenuContent(model: model).groups.flatMap(\.entries).contains { $0.id == .style })
+        model.choosePreset("clean")
+        #expect(model.presetID == "clean")
+        #expect(!model.showsWeb)
+    }
+
+    @Test("スマート削除の確かめるパネルは項目の分の高さにとどまり、窓の下まで伸びない")
+    func smartRemovalPanelHugsItsRows() throws {
+        let environment = try environment()
+        defer { environment.cleanUp() }
+        let model = try model(environment)
+        defer { model.stop() }
+        let host = NSHostingController(rootView: SmartRemovalPanel(model: model))
+        let height = host.sizeThatFits(in: CGSize(width: 340, height: 2000)).height
+        #expect(height < 400, "\(height)")
+    }
+
+    @Test("ウェブ表示でスマート削除をオンにすると、紙の表示で確かめるパネルが開く", .timeLimit(.minutes(1)))
+    func smartRemovalFromTheWeb() async throws {
+        let environment = try environment()
+        defer { environment.cleanUp() }
+        let model = try model(environment)
+        defer { model.stop() }
+        model.start()
+        try await waitUntil { model.contentHash != nil && model.result != nil && !model.isRendering }
+        #expect(model.showsWeb)
+        model.setSmartRemoval(enabled: true)
+        #expect(!model.showsWeb)
+        #expect(model.isReviewingSmartRemoval)
+    }
+
     @Test("紙面にすると内容のハッシュで覚え、次に開くと紙面で開き、既定に戻すとウェブになる", .timeLimit(.minutes(1)))
     func remembersPaper() async throws {
         let environment = try environment()
@@ -157,14 +199,14 @@ struct HTMLPresentationTests {
         reopened.stop()
     }
 
-    @Test("ウェブの帯は紙専用の操作を出さず適用できる部品を返す")
+    @Test("ウェブの帯は紙専用の操作を出さず、ノイズ除去を含む適用できる部品を返す")
     func bandOnTheWeb() throws {
         let environment = try environment()
         defer { environment.cleanUp() }
         let model = try model(environment)
         #expect(
             BandLayout.Item.applicable(for: model) == [
-                .formatBadge, .presentation, .floatOnTop, .showOnAllSpaces, .print,
+                .formatBadge, .presentation, .style, .floatOnTop, .showOnAllSpaces, .print,
                 .alwaysShowToolbar, .margins, .printSettings, .viewOptions, .keysAndGestures,
             ])
         #expect(BandLayout.Item.applicable(for: model).contains(.alwaysShowToolbar))

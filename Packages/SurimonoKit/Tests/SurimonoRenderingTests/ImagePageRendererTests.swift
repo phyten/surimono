@@ -40,6 +40,24 @@ struct ImagePageRendererTests {
         #expect(page.bounds(for: .cropBox) != view.bounds(for: .cropBox))
     }
 
+    @Test("縦に長い画像は本文の幅で何ページかに分け、分けない設定なら 1 ページに縮める")
+    func splitsTallImages() async throws {
+        let data = try tallImage(width: 672, height: 3920)
+        let split = try await ImagePageRenderer().render(data, pageSize: PaperSize.a4.size, splitsTallImages: true)
+        // A4 less 15 mm a side: 510.2 × 756.9 pt; at that width the image is 2976 pt tall.
+        #expect(split.pageCount == 4)
+        let first = try #require(split.page(at: 0))
+        let last = try #require(split.page(at: split.pageCount - 1))
+        #expect(abs(first.bounds(for: .artBox).width - PaperSize.a4.size.width) < 1)
+        #expect(last.bounds(for: .artBox).height < first.bounds(for: .artBox).height)
+        let fitted = try await ImagePageRenderer().render(data, pageSize: PaperSize.a4.size, splitsTallImages: false)
+        #expect(fitted.pageCount == 1)
+        // An image only a little taller than the page keeps to one page either way.
+        let moderate = try await ImagePageRenderer().render(
+            try tallImage(width: 600, height: 1000), pageSize: PaperSize.a4.size, splitsTallImages: true)
+        #expect(moderate.pageCount == 1)
+    }
+
     @Test("8000×6000画像の埋め込み画素数を配置領域の300dpi以下に抑える")
     func limitsLargeImageResolution() async throws {
         let data = try largeImage()
@@ -79,6 +97,21 @@ struct ImagePageRendererTests {
         }
         task.cancel()
         await #expect(throws: CancellationError.self) { try await task.value }
+    }
+
+    private func tallImage(width: Int, height: Int) throws -> Data {
+        let context = try #require(
+            CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+        context.setFillColor(gray: 0.3, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        let image = try #require(context.makeImage())
+        let data = NSMutableData()
+        let destination = try #require(CGImageDestinationCreateWithData(data, "public.png" as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, image, nil)
+        #expect(CGImageDestinationFinalize(destination))
+        return data as Data
     }
 
     private func largeImage(orientation: Int = 1) throws -> Data {

@@ -14,15 +14,24 @@ public struct ImagePageRenderer {
 
     public init() {}
 
+    /// A page fitted to the text area this much narrower than the area, or more, is too small to read on paper; with
+    /// `splitsTallImages`, such an image is set to the area's width and runs on over the pages it needs instead.
+    nonisolated static let splitWidthRatio: CGFloat = 0.5
+    /// More pages than this for one image is a strip no one reads page by page; it is fitted to one page as before.
+    nonisolated static let maximumSplitPages = 64
+
     public func render(
-        _ data: Data, pageSize: CGSize, marginsInMillimeters: Double = 15, autoRotatesPage: Bool = false
+        _ data: Data, pageSize: CGSize, marginsInMillimeters: Double = 15, autoRotatesPage: Bool = false,
+        splitsTallImages: Bool = false
     ) async throws -> PDFDocument {
         try await render(
-            data, pageSize: pageSize, margins: .uniform(marginsInMillimeters), autoRotatesPage: autoRotatesPage)
+            data, pageSize: pageSize, margins: .uniform(marginsInMillimeters), autoRotatesPage: autoRotatesPage,
+            splitsTallImages: splitsTallImages)
     }
 
     public func render(
-        _ data: Data, pageSize: CGSize, margins pageMargins: PageMargins, autoRotatesPage: Bool = false
+        _ data: Data, pageSize: CGSize, margins pageMargins: PageMargins, autoRotatesPage: Bool = false,
+        splitsTallImages: Bool = false
     ) async throws -> PDFDocument {
         try Task.checkCancellation()
         let margins = WebPaginator.Margins(pageMargins)
@@ -34,7 +43,8 @@ public struct ImagePageRenderer {
         // Reading the SVG root and decoding pixels both stay off the main actor.
         let decoding = Task.detached(priority: Task.currentPriority) {
             try Self.decode(
-                data, pageSize: pageSize, margins: margins, autoRotatesPage: autoRotatesPage, until: deadline)
+                data, pageSize: pageSize, margins: margins, autoRotatesPage: autoRotatesPage,
+                splitsTallImages: splitsTallImages, until: deadline)
         }
         let decoded = try await withTaskCancellationHandler {
             do {
@@ -48,18 +58,24 @@ public struct ImagePageRenderer {
         } onCancel: {
             decoding.cancel()
         }
-        let ink: Ink
         let size: CGSize
-        let rect: CGRect
+        let shape: CGSize
         switch decoded {
         case .raster(let image, let paper):
             size = paper
-            rect = PDFDrawing.fittedRect(
-                size: CGSize(width: image.width, height: image.height), in: Self.textArea(size, margins: margins))
-            ink = .raster(image)
-        case .svg(let shape, let paper):
+            shape = CGSize(width: image.width, height: image.height)
+        case .svg(let svgShape, let paper):
             size = paper
-            rect = PDFDrawing.fittedRect(size: shape, in: Self.textArea(size, margins: margins))
+            shape = svgShape
+        }
+        let area = Self.textArea(size, margins: margins)
+        let slices = Self.slices(of: shape, in: area, splits: splitsTallImages)
+        let rect = slices[0].draw
+        let ink: Ink
+        switch decoded {
+        case .raster(let image, _):
+            ink = .raster(image)
+        case .svg:
             // An extreme shape can still fit to nothing; it is not placed as a sliver or a point.
             guard SVGIntrinsicSize.usable(rect.size), rect.width >= 0.01, rect.height >= 0.01,
                 rect.minX.isFinite, rect.minY.isFinite
@@ -67,37 +83,67 @@ public struct ImagePageRenderer {
             ink = .vector(try await SVGImageDrawing.document(data, size: rect.size, until: deadline))
         }
         try Task.checkCancellation()
-        // The art box marks the image and its margins, so the screen can leave out the paper the image's shape does
-        // not fill; printing still places the whole page.
-        var artBox = CGRect(
-            x: rect.minX - margins.left, y: rect.minY - margins.bottom,
-            width: rect.width + margins.left + margins.right, height: rect.height + margins.top + margins.bottom
-        ).intersection(CGRect(origin: .zero, size: size))
-        let pageInfo = [kCGPDFContextArtBox: Data(bytes: &artBox, count: MemoryLayout<CGRect>.size)] as CFDictionary
         do {
             return try await PDFDrawing.document(pageSize: size) { context in
-                try Task.checkCancellation()
-                context.beginPDFPage(pageInfo)
-                switch ink {
-                case .raster(let image):
-                    context.interpolationQuality = .high
-                    context.draw(image, in: rect)
-                case .vector(let document):
-                    guard let page = document.page(at: 1) else { break }
-                    let box = page.getBoxRect(.cropBox)
+                for slice in slices {
+                    try Task.checkCancellation()
+                    // The art box marks the image and its margins, so the screen can leave out the paper the image's
+                    // shape does not fill; printing still places the whole page.
+                    var artBox = CGRect(
+                        x: slice.visible.minX - margins.left, y: slice.visible.minY - margins.bottom,
+                        width: slice.visible.width + margins.left + margins.right,
+                        height: slice.visible.height + margins.top + margins.bottom
+                    ).intersection(CGRect(origin: .zero, size: size))
+                    let pageInfo =
+                        [kCGPDFContextArtBox: Data(bytes: &artBox, count: MemoryLayout<CGRect>.size)] as CFDictionary
+                    context.beginPDFPage(pageInfo)
                     context.saveGState()
-                    context.translateBy(x: rect.minX, y: rect.minY)
-                    context.scaleBy(x: rect.width / box.width, y: rect.height / box.height)
-                    context.translateBy(x: -box.minX, y: -box.minY)
-                    context.drawPDFPage(page)
+                    // A slice of a split image shows only its part of the image, inside the text area.
+                    if slices.count > 1 { context.clip(to: slice.visible) }
+                    Self.draw(ink, in: slice.draw, context: context)
                     context.restoreGState()
+                    context.endPDFPage()
                 }
-                context.endPDFPage()
             }
         } catch is CancellationError {
             throw CancellationError()
         } catch {
             throw RenderingError.pdfCreationFailed
+        }
+    }
+
+    /// Where the image stands on each of its pages, and the part of each page it shows. An image fitted to the page
+    /// stands on one; a tall one, with `splits`, at the area's width, its top on the first page and the rest following
+    /// down the next pages.
+    nonisolated static func slices(of shape: CGSize, in area: CGRect, splits: Bool) -> [(draw: CGRect, visible: CGRect)]
+    {
+        let fitted = PDFDrawing.fittedRect(size: shape, in: area)
+        guard splits, shape.width > 0, shape.height > 0, area.width > 0, area.height > 0,
+            fitted.width < area.width * splitWidthRatio
+        else { return [(fitted, fitted)] }
+        let height = shape.height * area.width / shape.width
+        let count = Int((height / area.height - 0.001).rounded(.up))
+        guard count > 1, count <= maximumSplitPages else { return [(fitted, fitted)] }
+        return (0..<count).map { page in
+            let top = area.maxY + CGFloat(page) * area.height
+            let draw = CGRect(x: area.minX, y: top - height, width: area.width, height: height)
+            let bottom = max(area.minY, draw.minY)
+            return (draw, CGRect(x: area.minX, y: bottom, width: area.width, height: area.maxY - bottom))
+        }
+    }
+
+    private static func draw(_ ink: Ink, in rect: CGRect, context: CGContext) {
+        switch ink {
+        case .raster(let image):
+            context.interpolationQuality = .high
+            context.draw(image, in: rect)
+        case .vector(let document):
+            guard let page = document.page(at: 1) else { return }
+            let box = page.getBoxRect(.cropBox)
+            context.translateBy(x: rect.minX, y: rect.minY)
+            context.scaleBy(x: rect.width / box.width, y: rect.height / box.height)
+            context.translateBy(x: -box.minX, y: -box.minY)
+            context.drawPDFPage(page)
         }
     }
 
@@ -163,7 +209,7 @@ public struct ImagePageRenderer {
 
     private nonisolated static func decode(
         _ data: Data, pageSize: CGSize, margins: WebPaginator.Margins, autoRotatesPage: Bool,
-        until deadline: ContinuousClock.Instant
+        splitsTallImages: Bool = false, until deadline: ContinuousClock.Instant
     ) throws -> Decoded {
         try Task.checkCancellation()
         if let reading = SVGIntrinsicSize.read(data, until: deadline) {
@@ -186,9 +232,11 @@ public struct ImagePageRenderer {
         let imageHeight = CGFloat(swapsAxes ? width.intValue : height.intValue)
         let size = paperSize(
             pageSize, image: CGSize(width: imageWidth, height: imageHeight), autoRotatesPage: autoRotatesPage)
-        let fitScale = min(
-            (size.width - margins.left - margins.right) / imageWidth,
-            (size.height - margins.top - margins.bottom) / imageHeight)
+        let areaWidth = size.width - margins.left - margins.right
+        let shape = CGSize(width: imageWidth, height: imageHeight)
+        let area = CGRect(x: 0, y: 0, width: areaWidth, height: size.height - margins.top - margins.bottom)
+        // A split image prints at the area's width, and is decoded for that size.
+        let fitScale = slices(of: shape, in: area, splits: splitsTallImages)[0].draw.width / imageWidth
         // 300 dpi at the fitted print size preserves print detail without decoding unused native pixels.
         // Capping by the source's long edge also prevents upsampling small images.
         let maximumPixelSize = max(

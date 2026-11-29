@@ -39,6 +39,27 @@ enum TestFixtures {
         return data as Data
     }
 
+    /// A PDF whose pages hold lines of text at the heights given, measured from the page's bottom.
+    static func linesPDF(_ pages: [[(text: String, y: CGFloat)]]) -> Data {
+        let data = NSMutableData()
+        var box = CGRect(x: 0, y: 0, width: 595, height: 842)
+        guard let consumer = CGDataConsumer(data: data as CFMutableData),
+            let context = CGContext(consumer: consumer, mediaBox: &box, nil)
+        else { return Data() }
+        for lines in pages {
+            context.beginPDFPage(nil)
+            for line in lines {
+                let drawn = CTLineCreateWithAttributedString(
+                    NSAttributedString(string: line.text, attributes: [.font: NSFont.systemFont(ofSize: 14)]))
+                context.textPosition = CGPoint(x: 72, y: line.y)
+                CTLineDraw(drawn, context)
+            }
+            context.endPDFPage()
+        }
+        context.closePDF()
+        return data as Data
+    }
+
     /// A tiny PNG in one colour; different colours give different bytes.
     static func png(red: CGFloat, green: CGFloat = 0.5, blue: CGFloat = 0.5) -> Data {
         guard

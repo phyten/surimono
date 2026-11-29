@@ -833,8 +833,15 @@ final class DocumentViewModel {
     @ObservationIgnored private var hasUnannouncedChanges = false
     /// The table of contents, with the page of each entry as laid out for reading.
     private(set) var outlineEntries: [OutlineEntry] = [] {
-        didSet { outlineFilter.reload(entries: outlineEntries) }
+        didSet {
+            headingTops = [:]
+            outlineFilter.reload(entries: outlineEntries)
+        }
     }
+    /// Where on its page each heading starts, as a fraction of the page's height, for the pages looked at so far.
+    @ObservationIgnored private var headingTops: [Int: [Int: Double]] = [:]
+    /// How far down its page the reader is while the paper scrolls; nil when it turns a page or spread at a time.
+    var readingSpot: ReadingSpot?
     /// The amount of text; only documents laid out from text have one.
     private(set) var documentStatistics: DocumentStatistics?
     @ObservationIgnored private var structureTask: Task<Void, Never>?
@@ -1145,6 +1152,7 @@ final class DocumentViewModel {
             settings.latexComposition = latexComposition
         }
         settings.binderStartsOnFront = binder != nil && binderStartsOnFront && settings.layout.hasFacingPages
+        settings.splitsTallImages = !preferences.fitsTallImagesOnOnePage
         if finishAppliesToText {
             settings.finish = printFinish
             settings.formatReading = formatReading
@@ -1428,6 +1436,15 @@ final class DocumentViewModel {
             pageCount: count, layout: viewOptions.layout, showsCoverAlone: viewOptions.showsCoverAlone,
             direction: viewOptions.direction)
     }
+    /// A text with nothing but spaces and line breaks, whose blank paper would look like a page still loading.
+    var isBlankSource: Bool {
+        guard binder == nil, imageBundle == nil, format.isWebRendered, data.count <= 65_536 else { return false }
+        return String(decoding: data, as: UTF8.self).allSatisfy { $0.isWhitespace || $0 == "\u{FEFF}" }
+    }
+
+    /// A beamer deck, laid out one slide to a page.
+    var showsBeamerSlides: Bool { !showsWeb && result?.facts?.beamerPageSize != nil }
+
     /// "3 / 12" for a page, "2–3 / 12" for a spread; "Slide 3 of 6" for a slide deck on the web.
     var pageIndicator: String? {
         if showsWeb || result?.facts?.beamerPageSize != nil {
@@ -2668,10 +2685,19 @@ final class DocumentViewModel {
         windowActiveOverride ?? (window.map { $0.isVisible && $0.isKeyWindow } ?? false)
     }
 
+    /// A preset cleans the paper, not the live page, so choosing one on the web shows the paper it makes.
+    func choosePreset(_ id: String) {
+        presetID = id
+        if showsWeb { setHTMLPresentation(.paper) }
+    }
+
     func setSmartRemoval(enabled: Bool) {
         guard isSmartRemovalEnabled != enabled else { return }
+        let wasWeb = showsWeb
         isSmartRemovalEnabled = enabled
         if !enabled { isReviewingSmartRemoval = false }
+        // Turned on from the live page, where nothing would show what it removes: the paper opens with the review.
+        if enabled, wasWeb { reviewSmartRemoval() }
     }
 
     // Review outlines belong to paper in view mode, even when requested from the print tray.
@@ -2724,8 +2750,48 @@ final class DocumentViewModel {
     }
 
     var currentChapterTitle: String {
-        DocumentOutline.currentChapter(in: outlineEntries, page: lastVisiblePageIndex)
+        let spot = outlineSpot
+        return DocumentOutline.currentChapter(in: outlineEntries, at: spot, tops: tops(onPage: spot.page))
             .map { outlineEntries[$0].title } ?? ""
+    }
+
+    /// Where the reader reads: a third down the view while the paper scrolls, and a third down the last page on
+    /// screen otherwise, so that a heading the page or spread shows only at its foot is not yet the one being read.
+    private var outlineSpot: ReadingSpot {
+        if viewOptions.isContinuous, let readingSpot {
+            // Short pages joined at their seams can bring the next page into the view's upper third; the chapter
+            // never runs ahead of the page the page indicator names.
+            return readingSpot.page > currentPageIndex
+                ? ReadingSpot(page: currentPageIndex, fraction: 1) : readingSpot
+        }
+        return ReadingSpot(page: lastVisiblePageIndex, fraction: 1.0 / 3)
+    }
+
+    /// The headings starting on `page`, found in its text; a heading not found there counts as starting at its top.
+    private func tops(onPage page: Int) -> [Int: Double] {
+        if let known = headingTops[page] { return known }
+        var tops: [Int: Double] = [:]
+        let indices = outlineEntries.indices.filter { outlineEntries[$0].pageIndex == page }
+        if !indices.isEmpty, let pdfPage = structureDocument?.page(at: page), let text = pdfPage.string {
+            let box = pdfPage.bounds(for: .mediaBox)
+            var searched = text
+            var offset = 0
+            for index in indices {
+                // Headings stand on the page in order, so each is looked for after the one before it.
+                guard box.height > 0,
+                    let found = DocumentOutline.range(ofTitle: outlineEntries[index].title, inPageText: searched)
+                else { continue }
+                let range = NSRange(location: found.location + offset, length: found.length)
+                if let selection = pdfPage.selection(for: range) {
+                    let bounds = selection.bounds(for: pdfPage)
+                    tops[index] = min(max((box.maxY - bounds.maxY) / box.height, 0), 1)
+                }
+                offset = NSMaxRange(range)
+                searched = (text as NSString).substring(from: offset)
+            }
+        }
+        headingTops[page] = tops
+        return tops
     }
 
     var isOutlineShown: Bool { isOutlinePresented || showsOutlineDrawer || (imageBundle != nil && showsSideList) }
@@ -2756,7 +2822,10 @@ final class DocumentViewModel {
             .flatMap { units[$0].pages.max() }.map { $0 - 1 } ?? currentPageIndex
     }
 
-    var currentOutlineEntry: Int? { DocumentOutline.currentEntry(in: outlineEntries, page: lastVisiblePageIndex) }
+    var currentOutlineEntry: Int? {
+        let spot = outlineSpot
+        return DocumentOutline.currentEntry(in: outlineEntries, at: spot, tops: tops(onPage: spot.page))
+    }
 
     func goToOutlineEntry(_ entry: OutlineEntry) {
         guard canNavigateReading, let page = entry.pageIndex else { return }

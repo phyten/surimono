@@ -65,5 +65,9 @@ struct CurrentChapterButton: View {
             }
         }
         .buttonStyle(BandStatePlate(on: model.isOutlineShown))
+        // Before the first chapter the part keeps its room, so the slider does not move, but shows no empty plate.
+        .opacity(title.isEmpty ? 0 : 1)
+        .allowsHitTesting(!title.isEmpty)
+        .accessibilityHidden(title.isEmpty)
     }
 }

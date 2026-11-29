@@ -110,6 +110,7 @@ struct PaperView: NSViewRepresentable {
     let controller: PaperController
     var onZoomChange: (Double) -> Void
     var onPageChange: (Int) -> Void
+    var onReadingSpot: (ReadingSpot?) -> Void = { _ in }
     var onTurn: () -> Void
     /// Returns true when the overlay handled a fixed key (Tab or Esc).
     var onKey: (NSEvent) -> Bool
@@ -151,6 +152,7 @@ struct PaperView: NSViewRepresentable {
         view.subviews.first { $0 is PaperSpotFrameView }?.layer?.cornerRadius = spotRadius
         view.onZoomChange = onZoomChange
         view.onPageChange = onPageChange
+        view.onReadingSpot = onReadingSpot
         view.onFindHits = onFindHits
         view.onTurn = onTurn
         view.onKey = onKey
@@ -203,6 +205,8 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
 
     var onZoomChange: ((Double) -> Void)?
     var onPageChange: ((Int) -> Void)?
+    var onReadingSpot: ((ReadingSpot?) -> Void)?
+    private var reportedSpot: ReadingSpot?
     var onTurn: (() -> Void)?
     var onKey: ((NSEvent) -> Bool)?
     var onShortcut: ((ShortcutOperationID) -> Void)?
@@ -543,6 +547,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         onFindHits = nil
         onPaperPress = nil
         onPageChange = nil
+        onReadingSpot = nil
         onZoomChange = nil
         onTurn = nil
         onKey = nil
@@ -680,6 +685,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
 
     private func checkReadingPage(_ check: Int) {
         guard check == readingCheck, document === readingCheckDocument, !holdsPageReports else { return }
+        reportReadingSpot()
         // PDFKit's own notice may have come, and been held back, while the paper was measured or scaled; it does not
         // come again, so the page is read anew rather than trusting that a notice will follow.
         guard currentPageIndex != reportedIndex || document !== reportedDocument else { return }
@@ -691,6 +697,28 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         reportedIndex = index
         reportedDocument = document
         onPageChange?(index)
+        reportReadingSpot()
+    }
+
+    /// The point a third down the view, where the eye reads while the paper scrolls; steps of 2 % of a page keep a
+    /// scroll from telling the model about every point.
+    private func reportReadingSpot() {
+        let spot = readingSpot
+        guard spot != reportedSpot else { return }
+        reportedSpot = spot
+        onReadingSpot?(spot)
+    }
+
+    private var readingSpot: ReadingSpot? {
+        guard options?.isContinuous == true, options?.scrollAxis == .vertical, let document, let plan = pagePlan
+        else { return nil }
+        let point = NSPoint(x: bounds.midX, y: bounds.maxY - bounds.height / 3)
+        guard let page = page(for: point, nearest: true), let index = plan.readingIndex(at: document.index(for: page))
+        else { return nil }
+        let box = page.bounds(for: .mediaBox)
+        guard box.height > 0 else { return nil }
+        let fraction = min(max((box.maxY - convert(point, to: page).y) / box.height, 0), 1)
+        return ReadingSpot(page: index, fraction: (fraction * 50).rounded() / 50)
     }
 
     func show(_ source: PDFDocument, at index: Int, since revision: UInt? = nil) {

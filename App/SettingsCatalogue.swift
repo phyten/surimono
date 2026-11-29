@@ -169,6 +169,8 @@ enum SettingsCatalogue {
             .init(.printing, "Print Layout"),
             .init(.printing, "Paper Orientation"),
             .init(.printing, "Text Margins", words: ["paper"]),
+            .init(.printing, "Do Not Split Tables", heading: "Tables and Images"),
+            .init(.printing, "Fit Tall Images on One Page", heading: "Tables and Images"),
             .init(.printing, "Rotate Back Sides 180°"),
             .init(.printing, "Output Order"),
             .init(.styles, "Try a Style on the Paper When Pointing at It"),

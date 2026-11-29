@@ -1,6 +1,17 @@
 import Foundation
 
 /// One line of a table of contents; a heading that was not found on any page has no page to go to.
+/// A point of the reading: a page, and how far down it the reader's eye is, as a fraction of its height.
+public struct ReadingSpot: Equatable, Sendable {
+    public var page: Int
+    public var fraction: Double
+
+    public init(page: Int, fraction: Double) {
+        self.page = page
+        self.fraction = fraction
+    }
+}
+
 public struct OutlineEntry: Equatable, Sendable {
     public var level: Int
     public var title: String
@@ -819,6 +830,52 @@ extension DocumentOutline {
     /// The entry the reader is in on `page`: the last one that started by then.
     public static func currentEntry(in entries: [OutlineEntry], page: Int) -> Int? {
         entries.lastIndex { entry in entry.pageIndex.map { $0 <= page } ?? false }
+    }
+
+    /// The entry the reader is in at `spot`: the last one that started above it. An entry on the spot's page starts
+    /// at its `tops` fraction of the page, or at the page's top where its place on the page is not known.
+    public static func currentEntry(in entries: [OutlineEntry], at spot: ReadingSpot, tops: [Int: Double]) -> Int? {
+        entries.indices.last { started(entries, $0, at: spot, tops: tops) }
+    }
+
+    public static func currentChapter(in entries: [OutlineEntry], at spot: ReadingSpot, tops: [Int: Double]) -> Int? {
+        guard let level = chapterLevel(of: entries.map(\.level)) else { return nil }
+        return entries.indices.last { entries[$0].level == level && started(entries, $0, at: spot, tops: tops) }
+    }
+
+    private static func started(_ entries: [OutlineEntry], _ index: Int, at spot: ReadingSpot, tops: [Int: Double])
+        -> Bool
+    {
+        guard let page = entries[index].pageIndex else { return false }
+        return page < spot.page || (page == spot.page && (tops[index] ?? 0) <= spot.fraction)
+    }
+
+    /// Where `title` is in a page's text, its spaces and line breaks aside, so that a heading wrapped over two lines is
+    /// found too. Only the title's first words are looked for: a long one can be cut or hyphenated on the page.
+    public static func range(ofTitle title: String, inPageText text: String) -> NSRange? {
+        let wanted = Array(title.utf16.filter { !isSpace($0) }.prefix(24))
+        guard !wanted.isEmpty else { return nil }
+        let units = Array(text.utf16)
+        var kept: [(unit: UInt16, offset: Int)] = []
+        kept.reserveCapacity(units.count)
+        for (offset, unit) in units.enumerated() where !isSpace(unit) { kept.append((unit, offset)) }
+        guard kept.count >= wanted.count else { return nil }
+        for start in 0...(kept.count - wanted.count) where kept[start].unit == wanted[0] {
+            var matches = true
+            for step in 1..<wanted.count where kept[start + step].unit != wanted[step] {
+                matches = false
+                break
+            }
+            if matches {
+                let first = kept[start].offset
+                return NSRange(location: first, length: kept[start + wanted.count - 1].offset - first + 1)
+            }
+        }
+        return nil
+    }
+
+    private static func isSpace(_ unit: UInt16) -> Bool {
+        unit == 0x20 || unit == 0x09 || unit == 0x0A || unit == 0x0D || unit == 0xA0 || unit == 0x3000
     }
 
     public static func currentChapter(in entries: [OutlineEntry], page: Int) -> Int? {

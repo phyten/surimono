@@ -1,3 +1,4 @@
+import Foundation
 import RobustnessSupport
 import Testing
 
@@ -779,6 +780,38 @@ struct DocumentOutlineTests {
         #expect(DocumentOutline.currentEntry(in: entries, page: 2) == 0)
         #expect(DocumentOutline.currentEntry(in: entries, page: 3) == 3)
         #expect(DocumentOutline.currentEntry(in: entries, page: 9) == 3)
+    }
+
+    @Test("同じページの下の方で始まる見出しは、読んでいる所がそこに届くまで今の項目にならない")
+    func currentEntryAtSpot() {
+        let entries = [
+            OutlineEntry(level: 1, title: "題", pageIndex: 0), OutlineEntry(level: 2, title: "節 1", pageIndex: 0),
+            OutlineEntry(level: 2, title: "節 2", pageIndex: 0), OutlineEntry(level: 2, title: "節 3", pageIndex: 1),
+        ]
+        let tops: [Int: Double] = [0: 0.05, 1: 0.15, 2: 0.85, 3: 0.6]
+        #expect(DocumentOutline.currentEntry(in: entries, at: ReadingSpot(page: 0, fraction: 0.33), tops: tops) == 1)
+        #expect(DocumentOutline.currentEntry(in: entries, at: ReadingSpot(page: 0, fraction: 0.9), tops: tops) == 2)
+        #expect(DocumentOutline.currentEntry(in: entries, at: ReadingSpot(page: 1, fraction: 0.33), tops: tops) == 2)
+        #expect(DocumentOutline.currentChapter(in: entries, at: ReadingSpot(page: 0, fraction: 0.33), tops: tops) == 1)
+        #expect(DocumentOutline.currentChapter(in: entries, at: ReadingSpot(page: 1, fraction: 0.7), tops: tops) == 3)
+    }
+
+    @Test("ページの中の位置が分からない見出しは、そのページの上端で始まったとみなす")
+    func currentEntryUnknownTop() {
+        let entries = [
+            OutlineEntry(level: 1, title: "一", pageIndex: 0), OutlineEntry(level: 1, title: "二", pageIndex: 1),
+        ]
+        #expect(DocumentOutline.currentEntry(in: entries, at: ReadingSpot(page: 1, fraction: 0), tops: [:]) == 1)
+        #expect(DocumentOutline.currentEntry(in: entries, at: ReadingSpot(page: 0, fraction: 0.01), tops: [1: 0]) == 0)
+    }
+
+    @Test("ページの文字の中の見出しは、空白や改行をはさんでも見つかる")
+    func titleRangeInPageText() {
+        let text = "前の段落。\n1 はじめ\nに\n本文"
+        let range = DocumentOutline.range(ofTitle: "はじめに", inPageText: text)
+        #expect(range.map { (text as NSString).substring(with: $0) } == "はじめ\nに")
+        #expect(DocumentOutline.range(ofTitle: "ない見出し", inPageText: text) == nil)
+        #expect(DocumentOutline.range(ofTitle: " ", inPageText: text) == nil)
     }
 
     @Test("最初の見出しより前のページでは今の章がない")

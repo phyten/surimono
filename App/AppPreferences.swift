@@ -400,6 +400,13 @@ final class AppPreferences {
     }
     var viewPageNumbers: Bool { didSet { defaults.set(viewPageNumbers, forKey: "viewPageNumbers") } }
     var rotateBack: Bool { didSet { defaults.set(rotateBack, forKey: "rotateBack") } }
+    /// New documents keep a table that fits on a page whole, leaving the rest of the page before it blank. Off, a
+    /// table breaks between its rows to fill the page (`PageBreakRules.keepsTablesWhole`).
+    var keepsTablesWhole: Bool { didSet { defaults.set(keepsTablesWhole, forKey: "keepsTablesWhole") } }
+    /// An image file far taller than its page shrinks to one page, as it once did, rather than running on over pages.
+    var fitsTallImagesOnOnePage: Bool {
+        didSet { defaults.set(fitsTallImagesOnOnePage, forKey: "fitsTallImagesOnOnePage") }
+    }
     var allowsJavaScript: Bool { didSet { defaults.set(allowsJavaScript, forKey: "allowsJavaScript") } }
     /// The printer the tray's Print sends to; nil means the system's default printer.
     var printerName: String? { didSet { defaults.set(printerName, forKey: "printer") } }
@@ -707,6 +714,8 @@ final class AppPreferences {
         finishDefaults = storedFinish
         viewPageNumbers = defaults.bool(forKey: "viewPageNumbers")
         rotateBack = defaults.bool(forKey: "rotateBack")
+        keepsTablesWhole = defaults.bool(forKey: "keepsTablesWhole")
+        fitsTallImagesOnOnePage = defaults.bool(forKey: "fitsTallImagesOnOnePage")
         allowsJavaScript = defaults.object(forKey: "allowsJavaScript") as? Bool ?? Self.shippedHTMLJavaScript
         printerName = defaults.string(forKey: "printer")
         printPageOrder = PrintPageOrder(rawValue: defaults.string(forKey: "printPageOrder") ?? "") ?? .lastSheetFirst
@@ -926,13 +935,20 @@ final class AppPreferences {
         return options
     }
 
-    var printFinish: PrintFinish { finishDefaults?.finish ?? PrintFinish() }
+    var printFinish: PrintFinish { withTableDefault(finishDefaults?.finish ?? PrintFinish()) }
 
     func headlessPrintFinish(for format: DocumentFormat) -> PrintFinish {
-        if let finish = finishDefaults?.finish { return finish }
+        if let finish = finishDefaults?.finish { return withTableDefault(finish) }
         // Preserve the shortcut's manuscript layout until a reading default applies to this format.
         let lead = formatReadingDefaults.resolve(.tableOfContents, for: format)
-        return lead?.isChanged == true ? PrintFinish() : .manuscriptContents
+        return withTableDefault(lead?.isChanged == true ? PrintFinish() : .manuscriptContents)
+    }
+
+    /// The setting in Settings decides how tables break in new documents, whichever way the finish defaults came.
+    private func withTableDefault(_ finish: PrintFinish) -> PrintFinish {
+        var finish = finish
+        finish.breaks.keepsTablesWhole = keepsTablesWhole
+        return finish
     }
 
     /// New documents start with these margins, header and footer, page breaks and contents.
@@ -940,6 +956,7 @@ final class AppPreferences {
         var options = options
         options.rotatesBackSides = false
         finishDefaults = PrintFinishDefaults(options: options, finish: finish.forNewDocuments)
+        keepsTablesWhole = finish.breaks.keepsTablesWhole
         if let margin = options.margins.uniformValue { self.margin = margin }
         defaultFurniture = options.furniture
     }
