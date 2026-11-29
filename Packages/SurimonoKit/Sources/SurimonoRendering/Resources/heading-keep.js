@@ -88,6 +88,18 @@ function introducesGraphic(paragraph) {
     if (!next || next.getBoundingClientRect().height <= 0) return false;
     return (next.matches(diagrams) || next.matches(graphic) || !!next.querySelector(graphic)) && !span(next, 1);
 }
+// A paragraph of one printed line, with text after it: under a heading it reads as the heading's statement of what
+// follows ("The old format is still in use."), and left at the foot of a page with its heading it ends the page on a
+// heading in all but name.
+function introducesText(paragraph) {
+    if (!paragraph.matches('p') || !span(paragraph, 1)) return false;
+    const style = getComputedStyle(paragraph);
+    const line = parseFloat(style.lineHeight) || 1.5 * (parseFloat(style.fontSize) || 16);
+    if (!(paragraph.getBoundingClientRect().height <= 1.5 * line)) return false;
+    let next = afterSubtree(paragraph);
+    while (next && getComputedStyle(next).display === 'none') next = afterSubtree(next);
+    return !!next && !!span(next, 1) && !forcedBreaks.has(getComputedStyle(next).breakBefore);
+}
 // What after the group has to share its page: [kind, start, end, lines].
 function follow(cursor, group, items) {
     while (cursor) {
@@ -109,9 +121,9 @@ function follow(cursor, group, items) {
             cursor = afterSubtree(cursor);
             continue;
         }
-        // A sentence or two that only introduces the picture after it ("Figure 2", one line, then the diagram)
-        // travels with the heading to the picture's page instead of standing as the heading's text.
-        if (items.has(group[group.length - 1]) && introducesGraphic(cursor)) {
+        // A sentence or two that only introduces the picture after it ("Figure 2", one line, then the diagram), or a
+        // one-line paragraph before more text, travels with the heading instead of standing as the heading's text.
+        if (items.has(group[group.length - 1]) && (introducesGraphic(cursor) || introducesText(cursor))) {
             group.push(cursor);
             cursor = afterSubtree(cursor);
             continue;

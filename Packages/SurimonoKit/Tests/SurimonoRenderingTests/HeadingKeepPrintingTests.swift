@@ -131,6 +131,18 @@ struct HeadingKeepPrintingTests {
         #expect(apart == [])
     }
 
+    @Test("見出しの直後の 1 行だけの段落は見出しと一緒に送り、その次の本文の最初の行と同じページに置く", .timeLimit(.minutes(1)))
+    func oneLineIntroductionGoesWithTheTextAfterIt() async throws {
+        let text = variants(lines) { "## Heading HKH\($0)x\n\nOne line that states the problem HKI\($0)x." }
+        let (document, _) = try await render(text, settings: try settings())
+        let apart = lines.filter { k in
+            let heading = page(of: "HKH\(k)x", in: document)
+            return heading == nil || heading != page(of: "HKI\(k)x", in: document)
+                || heading != page(of: "HKB\(k)x", in: document)
+        }
+        #expect(apart == [])
+    }
+
     @Test("見出しのための組み直しは、最初の印刷と同じ期限の中で組み、組むたびに時間を延ばさない", .timeLimit(.minutes(1)))
     func correctionsShareOneDeadline() async throws {
         let text = variants(lines) { "## Heading HKH\($0)x" }

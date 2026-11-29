@@ -103,6 +103,20 @@ struct DiagramPagesTests {
         #expect(report.heights.allSatisfy { $0 <= bodyHeight }, "\(report)")
     }
 
+    @Test("見出しと短い導入文のすぐ後の図は、それらと同じページに収まる大きさまで縮める", .timeLimit(.minutes(1)))
+    func diagramAfterHeadingSharesItsPage() async throws {
+        let lines = (0..<120).map { "line \($0)" }.joined(separator: "\\n")
+        let (document, reports) = try await print(
+            "## LEADHEADING\n\nLEADINTRO one short line.\n\n```dot\ndigraph { n [shape=box, label=\"\(lines)\"]; }\n```\n"
+        )
+        let report = try #require(reports.first)
+        #expect(report.strips == 1, "\(report)")
+        let pages = (0..<document.pageCount).map { document.page(at: $0)?.string ?? "" }
+        #expect(pages.count == 1, "\(pages.count) ページ \(report)")
+        #expect(
+            pages.first.map { $0.contains("LEADHEADING") && $0.contains("line 0") && $0.contains("line 119") } == true)
+    }
+
     @Test("分ける帯が多すぎる巨大な図は、分けずに1ページに縮める", .timeLimit(.minutes(1)))
     func hugeDiagramFitsOnePage() async throws {
         let chain = (0..<600).map { "n\($0) -> n\($0 + 1);" }.joined(separator: " ")

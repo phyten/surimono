@@ -989,3 +989,27 @@ extension LaTeXFlowPrintingTests {
         #expect(entries == Array(1...65))
     }
 }
+
+@MainActor
+struct LaTeXFlowFallbackHeadingTests {
+    @Test("段組みの組版を頼むときも、組めずに一段で刷り直す場合のために、見出しを本文と同じページに送る指定を渡す", .timeLimit(.minutes(1)))
+    func fallbackKeepsHeadings() async throws {
+        let tex =
+            "\\documentclass{article}\n\\begin{document}\n\\section{Opening}Body text.\\footnote{A note.}\n\\end{document}\n"
+        let info = LaTeXConverter.documentClassInfo(tex)
+        let theme = try #require(
+            PrintThemeLibrary.load().first { $0.id == PrintThemeLibrary.defaultLaTeXStyle(for: info) })
+        var settings = RenderSettings(
+            layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""),
+            options: PrintOptions().defaults(for: .latex))
+        settings.applyLaTeXPage(info)
+        var requests: [(flow: Bool, keeps: Bool)] = []
+        let renderer = DocumentRenderer(paginateWithResult: { request in
+            requests.append((request.latexFlow, request.keepsHeadingsWithText))
+            return try await WebPaginator().paginate(request)
+        })
+        _ = try await renderer.prepare(DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings)
+        let flow = try #require(requests.first { $0.flow })
+        #expect(flow.keeps)
+    }
+}

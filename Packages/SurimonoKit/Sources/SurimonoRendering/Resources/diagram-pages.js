@@ -11,6 +11,9 @@
 // Only drawings an engine produced and checked are touched: the engines record them in `surimonoCheckedDiagrams`,
 // which lives in this world only. An SVG written into the document itself is never resized, cut or indexed.
 const maxStrips = 40;
+// The most of a page a heading and its introduction may take for the diagram after them to be reduced to the rest
+// (the share heading-keep.js may move to the next page: `HeadingKeep.Limits.maximumMove`).
+const leadShare = 0.25;
 // Elements this document may still copy for strips: each strip after the first and the saved complete copy count.
 let copyRemaining = copyBudget;
 const rendered = globalThis.surimonoRenderedDiagrams;
@@ -52,7 +55,15 @@ function place(svg, zoom) {
   const column = block.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
   // Never enlarge a drawing.
   const across = Math.min(1, column > 0 ? column / natural : 1);
+  // A heading, with a short sentence that only introduces the diagram, goes to the diagram's page (heading-keep.js).
+  // A diagram reduced to a whole page leaves them no room there, so it is reduced to what they leave, when they take
+  // little of the page. Strips are cut to the page as before.
+  const lead = leadHeight(block);
+  // 12 px more: offsets are whole pixels, and the block's line box takes a few pixels more than its drawing (a
+  // margin of 4 px still left the diagram a page of its own in the tests, 10 px did not).
+  const fitted = lead > 0 && lead <= room * leadShare ? room - lead - 12 : room;
   const whole = Math.min(across, room / (box.height * unit));
+  const wholeAfterLead = Math.min(across, fitted / (box.height * unit));
   const reduced = scale => {
     if (block.classList.contains('graphviz-block') || block.classList.contains('plantuml-block')) {
       // A diagram reduced below half its size prints text too small to read; the print check says so.
@@ -60,9 +71,17 @@ function place(svg, zoom) {
       else delete block.dataset.diagramScale;
     }
   };
-  if (whole >= across) {
+  if (wholeAfterLead >= across) {
     // As tall as a page or less: the engines' natural width, kept within the column by max-width.
     reduced(across);
+    return 1;
+  }
+  if (wholeAfterLead >= across * 0.7) {
+    // A little taller than the room its heading leaves: reduced to it, in one piece.
+    svg.style.width = natural * wholeAfterLead + 'px';
+    svg.style.maxWidth = '100%';
+    svg.style.height = 'auto';
+    reduced(wholeAfterLead);
     return 1;
   }
   // Reducing a tall diagram to the page keeps it in one piece; past 70% of the size it would otherwise have,
@@ -72,10 +91,10 @@ function place(svg, zoom) {
   const copied = plan ? svg.getElementsByTagName('*').length * (plan.cuts.length - 1) : 0;
   if (plan && copied > copyRemaining) plan = null;
   if (!plan) {
-    svg.style.width = natural * whole + 'px';
+    svg.style.width = natural * wholeAfterLead + 'px';
     svg.style.maxWidth = '100%';
     svg.style.height = 'auto';
-    reduced(whole);
+    reduced(wholeAfterLead);
     return 1;
   }
   reduced(across);
@@ -110,6 +129,25 @@ function place(svg, zoom) {
     rendered?.add(part);
   }
   return strips.length;
+}
+
+// The height from the top margin of the heading right before the block (or before the one short paragraph that comes
+// between them) to the top of the block, in the block's own CSS px; 0 when no heading leads to it. Short means at most
+// 160 characters, as heading-keep.js counts an introduction.
+function leadHeight(block) {
+  const visible = element => element && getComputedStyle(element).display !== 'none';
+  let previous = block.previousElementSibling;
+  while (previous && !visible(previous)) previous = previous.previousElementSibling;
+  if (previous && previous.matches('p') && previous.textContent.trim().length <= 160) {
+    let before = previous.previousElementSibling;
+    while (before && !visible(before)) before = before.previousElementSibling;
+    previous = before && before.matches('h1,h2,h3,h4,h5,h6') ? before : null;
+  } else if (!previous || !previous.matches('h1,h2,h3,h4,h5,h6')) {
+    previous = null;
+  }
+  if (!previous || previous.offsetParent !== block.offsetParent) return 0;
+  // With the heading's own top margin, which the print may keep at the head of a page.
+  return Math.max(0, block.offsetTop - previous.offsetTop + (parseFloat(getComputedStyle(previous).marginTop) || 0));
 }
 
 // Where to cut a diagram into strips of at most `limit` units of its view box, and which of its parts each strip
