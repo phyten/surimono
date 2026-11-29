@@ -1147,6 +1147,8 @@ struct DocumentSettingsFlowTests {
         #expect(model.showsBeamerSlides)
         #expect(model.viewOptions.layout == .single)
         #expect(!BandLayout.Item.applicable(for: model).contains(.layout))
+        // "…" still offers it: everything is there whatever the band shows.
+        #expect(BandMenuContent(model: model).groups.flatMap(\.entries).contains { $0.id == .layout })
         // A spread chosen from the menu can still be undone from the band.
         model.setLayout(.spread)
         #expect(BandLayout.Item.applicable(for: model).contains(.layout))

@@ -19,6 +19,10 @@ public struct ImagePageRenderer {
     nonisolated static let splitWidthRatio: CGFloat = 0.5
     /// More pages than this for one image is a strip no one reads page by page; it is fitted to one page as before.
     nonisolated static let maximumSplitPages = 64
+    /// What is left over a whole number of pages and is absorbed by setting the image narrower, as a fraction of a page.
+    nonisolated static let splitAbsorbedFraction: CGFloat = 0.02
+    /// The most pixels an image is decoded to, 128 MiB in RGBA; a larger print size is decoded at a lower resolution.
+    nonisolated static let maximumDecodedPixels: CGFloat = 32_000_000
 
     public func render(
         _ data: Data, pageSize: CGSize, marginsInMillimeters: Double = 15, autoRotatesPage: Bool = false,
@@ -100,7 +104,14 @@ public struct ImagePageRenderer {
                     context.saveGState()
                     // A slice of a split image shows only its part of the image, inside the text area.
                     if slices.count > 1 { context.clip(to: slice.visible) }
-                    Self.draw(ink, in: slice.draw, context: context)
+                    if slices.count > 1, case .raster(let image) = ink,
+                        let part = Self.rows(of: image, shownIn: slice.visible, of: slice.draw)
+                    {
+                        // Each page holds only the rows it shows, not the whole tall image again.
+                        Self.draw(.raster(part.image), in: part.rect, context: context)
+                    } else {
+                        Self.draw(ink, in: slice.draw, context: context)
+                    }
                     context.restoreGState()
                     context.endPDFPage()
                 }
@@ -121,15 +132,41 @@ public struct ImagePageRenderer {
         guard splits, shape.width > 0, shape.height > 0, area.width > 0, area.height > 0,
             fitted.width < area.width * splitWidthRatio
         else { return [(fitted, fitted)] }
-        let height = shape.height * area.width / shape.width
-        let count = Int((height / area.height - 0.001).rounded(.up))
-        guard count > 1, count <= maximumSplitPages else { return [(fitted, fitted)] }
-        return (0..<count).map { page in
-            let top = area.maxY + CGFloat(page) * area.height
-            let draw = CGRect(x: area.minX, y: top - height, width: area.width, height: height)
-            let bottom = max(area.minY, draw.minY)
-            return (draw, CGRect(x: area.minX, y: bottom, width: area.width, height: area.maxY - bottom))
+        var height = shape.height * area.width / shape.width
+        let pages = height / area.height
+        // Checked as a fraction first: a page count past what an Int holds would trap before any limit.
+        guard pages.isFinite, pages > 1, pages <= CGFloat(maximumSplitPages) else { return [(fitted, fitted)] }
+        var count = pages.rounded(.up)
+        // A sliver past a whole number of pages (a pixel row or so) would make a page of its own; the image is set a
+        // little narrower instead, so that its last row still ends on the last full page.
+        if pages - pages.rounded(.down) < splitAbsorbedFraction, pages.rounded(.down) > 1 {
+            count = pages.rounded(.down)
+            height = count * area.height
         }
+        let width = shape.width * height / shape.height
+        return (0..<Int(count)).map { page in
+            let top = area.maxY + CGFloat(page) * area.height
+            let draw = CGRect(x: area.midX - width / 2, y: top - height, width: width, height: height)
+            let bottom = max(area.minY, draw.minY)
+            return (draw, CGRect(x: draw.minX, y: bottom, width: draw.width, height: area.maxY - bottom))
+        }
+    }
+
+    /// The rows of `image`, placed at `draw`, that the part `visible` shows, with a row to spare at either end for the
+    /// clip to cut, and where they stand.
+    private static func rows(of image: CGImage, shownIn visible: CGRect, of draw: CGRect)
+        -> (image: CGImage, rect: CGRect)?
+    {
+        guard draw.height > 0, image.height > 0 else { return nil }
+        let scale = CGFloat(image.height) / draw.height
+        let first = max(0, Int(((draw.maxY - visible.maxY) * scale).rounded(.down)) - 1)
+        let last = min(image.height, Int(((draw.maxY - visible.minY) * scale).rounded(.up)) + 1)
+        guard last > first,
+            let part = image.cropping(to: CGRect(x: 0, y: first, width: image.width, height: last - first))
+        else { return nil }
+        let top = draw.maxY - CGFloat(first) / scale
+        let height = CGFloat(last - first) / scale
+        return (part, CGRect(x: draw.minX, y: top - height, width: draw.width, height: height))
     }
 
     private static func draw(_ ink: Ink, in rect: CGRect, context: CGContext) {
@@ -235,8 +272,12 @@ public struct ImagePageRenderer {
         let areaWidth = size.width - margins.left - margins.right
         let shape = CGSize(width: imageWidth, height: imageHeight)
         let area = CGRect(x: 0, y: 0, width: areaWidth, height: size.height - margins.top - margins.bottom)
-        // A split image prints at the area's width, and is decoded for that size.
-        let fitScale = slices(of: shape, in: area, splits: splitsTallImages)[0].draw.width / imageWidth
+        // A split image prints at the area's width, and is decoded for that size, within a budget of pixels: at 300 dpi
+        // a strip of many pages would take hundreds of megabytes.
+        let placed = slices(of: shape, in: area, splits: splitsTallImages)[0].draw.size
+        let target = placed.width * placed.height * (300.0 / 72) * (300.0 / 72)
+        let budget = target > maximumDecodedPixels ? (maximumDecodedPixels / target).squareRoot() : 1
+        let fitScale = placed.width / imageWidth * budget
         // 300 dpi at the fitted print size preserves print detail without decoding unused native pixels.
         // Capping by the source's long edge also prevents upsampling small images.
         let maximumPixelSize = max(

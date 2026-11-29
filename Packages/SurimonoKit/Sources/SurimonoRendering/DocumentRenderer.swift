@@ -815,7 +815,8 @@ public final class DocumentRenderer {
                 opensDetails: source.format == .html && settings.opensDetails,
                 slides: source.format == .html ? settings.slides : nil,
                 binderStartsOnFront: source.children != nil && settings.binderStartsOnFront,
-                splitsTallImages: source.format == .image && source.children == nil && settings.splitsTallImages,
+                // A binder hands the choice to its image children, so its own pages depend on it too.
+                splitsTallImages: settings.splitsTallImages && source.documentFormats.contains(.image),
                 binderOrientation: source.children == nil ? nil : settings.paperOrientation,
                 binderLayout: source.children == nil ? nil : settings.layout,
                 finish: isThemed ? settings.finish : nil,

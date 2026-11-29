@@ -805,13 +805,20 @@ struct DocumentOutlineTests {
         #expect(DocumentOutline.currentEntry(in: entries, at: ReadingSpot(page: 0, fraction: 0.01), tops: [1: 0]) == 0)
     }
 
-    @Test("ページの文字の中の見出しは、空白や改行をはさんでも見つかる")
-    func titleRangeInPageText() {
-        let text = "前の段落。\n1 はじめ\nに\n本文"
-        let range = DocumentOutline.range(ofTitle: "はじめに", inPageText: text)
-        #expect(range.map { (text as NSString).substring(with: $0) } == "はじめ\nに")
-        #expect(DocumentOutline.range(ofTitle: "ない見出し", inPageText: text) == nil)
-        #expect(DocumentOutline.range(ofTitle: " ", inPageText: text) == nil)
+    @Test("ページの見出しの行は、番号の後ろの題の行だけを採り、本文の中で題に触れた文は採らない")
+    func headingLinesInPageText() {
+        let text = "結論は後述します。\n1 はじめに\n本文の段落です。\n2.1 結論\n長い見出しが二行に\nわたる場合の題\n"
+        let lines = DocumentOutline.headingLines(
+            of: ["はじめに", "結論", "長い見出しが二行にわたる場合の題", "ない見出し", " "], inPageText: text)
+        let found = lines.map { $0.map { (text as NSString).substring(with: $0) } }
+        #expect(found == ["1 はじめに", "2.1 結論", "長い見出しが二行に", nil, nil])
+    }
+
+    @Test("同じ題の見出しが続いても、前に見つけた行より後ろから探す")
+    func headingLinesMoveForward() {
+        let text = "練習\n本文\n練習\n"
+        let lines = DocumentOutline.headingLines(of: ["練習", "練習"], inPageText: text)
+        #expect(lines.map { $0?.location } == [0, 6])
     }
 
     @Test("最初の見出しより前のページでは今の章がない")

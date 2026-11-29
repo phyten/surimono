@@ -714,7 +714,10 @@ final class AppPreferences {
         finishDefaults = storedFinish
         viewPageNumbers = defaults.bool(forKey: "viewPageNumbers")
         rotateBack = defaults.bool(forKey: "rotateBack")
-        keepsTablesWhole = defaults.bool(forKey: "keepsTablesWhole")
+        // Before the setting had a key of its own, the defaults made from the tray held it.
+        keepsTablesWhole =
+            defaults.object(forKey: "keepsTablesWhole") as? Bool ?? storedFinish?.finish.breaks.keepsTablesWhole
+            ?? false
         fitsTallImagesOnOnePage = defaults.bool(forKey: "fitsTallImagesOnOnePage")
         allowsJavaScript = defaults.object(forKey: "allowsJavaScript") as? Bool ?? Self.shippedHTMLJavaScript
         printerName = defaults.string(forKey: "printer")

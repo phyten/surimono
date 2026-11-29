@@ -1,6 +1,5 @@
 import Foundation
 
-/// One line of a table of contents; a heading that was not found on any page has no page to go to.
 /// A point of the reading: a page, and how far down it the reader's eye is, as a fraction of its height.
 public struct ReadingSpot: Equatable, Sendable {
     public var page: Int
@@ -12,15 +11,20 @@ public struct ReadingSpot: Equatable, Sendable {
     }
 }
 
+/// One line of a table of contents; a heading that was not found on any page has no page to go to.
 public struct OutlineEntry: Equatable, Sendable {
     public var level: Int
     public var title: String
     public var pageIndex: Int?
+    /// How far down its page the entry starts, as a fraction of the page's height, where its source says so (a PDF's
+    /// bookmark that points at a spot); nil where only the page is known.
+    public var topFraction: Double?
 
-    public init(level: Int, title: String, pageIndex: Int?) {
+    public init(level: Int, title: String, pageIndex: Int?, topFraction: Double? = nil) {
         self.level = level
         self.title = title
         self.pageIndex = pageIndex
+        self.topFraction = topFraction
     }
 }
 
@@ -850,28 +854,46 @@ extension DocumentOutline {
         return page < spot.page || (page == spot.page && (tops[index] ?? 0) <= spot.fraction)
     }
 
-    /// Where `title` is in a page's text, its spaces and line breaks aside, so that a heading wrapped over two lines is
-    /// found too. Only the title's first words are looked for: a long one can be cut or hyphenated on the page.
-    public static func range(ofTitle title: String, inPageText text: String) -> NSRange? {
-        let wanted = Array(title.utf16.filter { !isSpace($0) }.prefix(24))
-        guard !wanted.isEmpty else { return nil }
-        let units = Array(text.utf16)
-        var kept: [(unit: UInt16, offset: Int)] = []
-        kept.reserveCapacity(units.count)
-        for (offset, unit) in units.enumerated() where !isSpace(unit) { kept.append((unit, offset)) }
-        guard kept.count >= wanted.count else { return nil }
-        for start in 0...(kept.count - wanted.count) where kept[start].unit == wanted[0] {
-            var matches = true
-            for step in 1..<wanted.count where kept[start + step].unit != wanted[step] {
-                matches = false
-                break
-            }
-            if matches {
-                let first = kept[start].offset
-                return NSRange(location: first, length: kept[start + wanted.count - 1].offset - first + 1)
-            }
+    /// The lines of a page's text where `titles` stand as headings, in order, each after the one before: a line that
+    /// is the title, with only a number or a few marks in front of it or after it, or the first of the lines a long
+    /// title wraps over. A sentence that only mentions a title ("結論は後述します" for "結論") is not a heading line.
+    /// Spaces do not count. A title no heading line holds gets nil. The page's text is split once, whatever the count.
+    public static func headingLines(of titles: [String], inPageText text: String) -> [NSRange?] {
+        let string = text as NSString
+        var lines: [(range: NSRange, units: [UInt16])] = []
+        string.enumerateSubstrings(in: NSRange(location: 0, length: string.length), options: .byLines) {
+            line, range, _, _ in
+            let units = Array((line ?? "").utf16.filter { !isSpace($0) })
+            if !units.isEmpty { lines.append((range, units)) }
         }
-        return nil
+        var cursor = 0
+        return titles.map { title in
+            let wanted = Array(title.utf16.filter { !isSpace($0) })
+            guard !wanted.isEmpty, cursor < lines.count else { return nil }
+            for index in cursor..<lines.count where isHeading(lines[index].units, of: wanted) {
+                cursor = index + 1
+                return lines[index].range
+            }
+            return nil
+        }
+    }
+
+    /// The marks a heading's number or bullet is made of ("1.2", "第3章", "IV.", "§").
+    private static func isNumbering(_ unit: UInt16) -> Bool {
+        guard let scalar = Unicode.Scalar(unit) else { return false }
+        return scalar.properties.numericType != nil || ".-–—:)(（）．・§#*".unicodeScalars.contains(scalar)
+            || "第章節部条IVXivx".unicodeScalars.contains(scalar)
+    }
+
+    private static func isHeading(_ line: [UInt16], of title: [UInt16]) -> Bool {
+        // The title may come after its number, and a long one may go on past the line.
+        for start in 0..<min(line.count, 8) {
+            if start > 0, !isNumbering(line[start - 1]) { break }
+            let rest = line[start...]
+            if rest.starts(with: title) { return rest.count - title.count <= 3 }
+            if rest.count >= 4, title.starts(with: rest) { return true }
+        }
+        return false
     }
 
     private static func isSpace(_ unit: UInt16) -> Bool {

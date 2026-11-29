@@ -32,6 +32,36 @@ struct TableAndImageDefaultsTests {
         #expect(AppPreferences(defaults: suite.defaults).keepsTablesWhole)
     }
 
+    @Test("旧版で新しい文書の既定にした「表を途中で分けない」は、アップデートしても引き継ぐ", arguments: [true, false])
+    func earlierTableChoiceCarriesOver(kept: Bool) throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        var finish = PrintFinish()
+        finish.breaks.keepsTablesWhole = kept
+        let earlier = PrintFinishDefaults(options: PrintOptions(marginsInMillimeters: 15), finish: finish)
+        suite.defaults.set(try JSONEncoder().encode(earlier), forKey: "printFinishDefaults")
+        let preferences = AppPreferences(defaults: suite.defaults)
+        #expect(preferences.keepsTablesWhole == kept)
+        #expect(preferences.printFinish.breaks.keepsTablesWhole == kept)
+        // Once chosen in Settings, the new key decides.
+        preferences.keepsTablesWhole = !kept
+        #expect(AppPreferences(defaults: suite.defaults).keepsTablesWhole == !kept)
+    }
+
+    @Test("ショートカットの書き出しも、縦に長い画像を 1 ページに縮める設定に従う")
+    func headlessExportFollowsTallImageChoice() throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let preferences = AppPreferences(defaults: suite.defaults)
+        let export = HeadlessExport(
+            preferences: preferences, library: UserLibrary(root: directory.appendingPathComponent("Library")))
+        #expect(try export.settings(format: .image, name: "tall", layoutID: nil, style: nil).splitsTallImages)
+        preferences.fitsTallImagesOnOnePage = true
+        #expect(try !export.settings(format: .image, name: "tall", layoutID: nil, style: nil).splitsTallImages)
+    }
+
     @Test("縦に長い画像は既定でページに分け、設定で 1 ページに縮められる")
     func tallImagesFollowTheSetting() throws {
         let suite = TestDefaultsSuite()

@@ -58,6 +58,36 @@ struct ImagePageRendererTests {
         #expect(moderate.pageCount == 1)
     }
 
+    @Test("分けた画像は最後の行までどこかのページに載り、ページ数にわずかに足りない端数は少し縮めて収める")
+    func splitSlicesCoverTheWholeImage() {
+        // A4 less 15 mm a side, as the renderer lays an image out.
+        let area = CGRect(x: 42.52, y: 42.52, width: 595.28 - 85.04, height: 841.89 - 85.04)
+        for shape in [
+            CGSize(width: 1800, height: 10681), CGSize(width: 672, height: 3920), CGSize(width: 500, height: 2600),
+        ] {
+            let slices = ImagePageRenderer.slices(of: shape, in: area, splits: true)
+            #expect(slices.count > 1)
+            let draw = slices[0].draw
+            let shown = slices.reduce(0) { $0 + $1.visible.height }
+            // Every slice shows the next part of the same placement, down to its last row.
+            #expect(abs(shown - draw.height) < 0.01, "\(shape): \(shown) of \(draw.height)")
+            #expect(slices.allSatisfy { $0.draw.size == draw.size })
+            #expect(abs((slices.last?.visible.minY ?? 0) - (slices.last?.draw.minY ?? 1)) < 0.01)
+            #expect(abs(draw.width / draw.height - shape.width / shape.height) < 0.0001)
+            #expect(draw.width <= area.width + 0.01)
+        }
+        // 1800 × 10681 needs 4.0004 pages at the full width: four pages, the image a hair narrower.
+        #expect(ImagePageRenderer.slices(of: CGSize(width: 1800, height: 10681), in: area, splits: true).count == 4)
+    }
+
+    @Test("ページ数が数えられないほど縦長の画像も止まらず、1 ページに収める")
+    func absurdlyTallImageFitsOnePage() {
+        let area = CGRect(x: 0, y: 0, width: 500, height: 700)
+        for height in [1e30, CGFloat.greatestFiniteMagnitude, 1e6] {
+            #expect(ImagePageRenderer.slices(of: CGSize(width: 1, height: height), in: area, splits: true).count == 1)
+        }
+    }
+
     @Test("8000×6000画像の埋め込み画素数を配置領域の300dpi以下に抑える")
     func limitsLargeImageResolution() async throws {
         let data = try largeImage()

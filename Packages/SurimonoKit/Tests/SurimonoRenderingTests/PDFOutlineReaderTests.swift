@@ -24,6 +24,20 @@ struct PDFOutlineReaderTests {
         return outline
     }
 
+    @Test("高さを指すしおりは、ページの中の位置も読む")
+    func readsBookmarkHeight() throws {
+        let document = try document(pages: 2)
+        let root = PDFOutline()
+        let placed = PDFOutline()
+        placed.label = "途中の章"
+        placed.destination = PDFDestination(page: try #require(document.page(at: 1)), at: CGPoint(x: 0, y: 60))
+        root.insertChild(placed, at: 0)
+        root.insertChild(outline("頭の章", to: document.page(at: 0)), at: 1)
+        document.outlineRoot = root
+        let entries = PDFOutlineReader.entries(of: document)
+        #expect(entries.map(\.topFraction) == [0.4, nil])
+    }
+
     @Test("しおりを階層の深さとページつきで読む")
     func readsNestedOutline() throws {
         let document = try document(pages: 3)

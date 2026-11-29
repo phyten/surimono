@@ -119,7 +119,8 @@ struct PrintTrayView: View {
         TrayCaptionFit.commonFace(
             tray.sheets.flatMap { sheet in
                 let size = TraySheetView.sideSize(of: sheet, layout: tray.layout, metrics: metrics)
-                return sheet.sides.map { side in
+                // A side without a front or back tag (one-sided sheets) has nothing to agree on; it is not measured.
+                return sheet.sides.filter { PrintModeText.faceLabel($0, language: model.language) != nil }.map { side in
                     TraySideView.captionFit(
                         side: side, size: size, layout: tray.layout, language: model.language,
                         notePages: tray.notePages

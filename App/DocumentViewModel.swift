@@ -2767,27 +2767,22 @@ final class DocumentViewModel {
         return ReadingSpot(page: lastVisiblePageIndex, fraction: 1.0 / 3)
     }
 
-    /// The headings starting on `page`, found in its text; a heading not found there counts as starting at its top.
+    /// The headings starting on `page`: where their source placed them (a PDF's bookmark), or else the heading lines
+    /// of the page's text, read once for the page. A heading found neither way counts as starting at its top.
     private func tops(onPage page: Int) -> [Int: Double] {
         if let known = headingTops[page] { return known }
         var tops: [Int: Double] = [:]
         let indices = outlineEntries.indices.filter { outlineEntries[$0].pageIndex == page }
-        if !indices.isEmpty, let pdfPage = structureDocument?.page(at: page), let text = pdfPage.string {
+        var unplaced: [Int] = []
+        for index in indices {
+            if let top = outlineEntries[index].topFraction { tops[index] = top } else { unplaced.append(index) }
+        }
+        if !unplaced.isEmpty, let pdfPage = structureDocument?.page(at: page), let text = pdfPage.string {
             let box = pdfPage.bounds(for: .mediaBox)
-            var searched = text
-            var offset = 0
-            for index in indices {
-                // Headings stand on the page in order, so each is looked for after the one before it.
-                guard box.height > 0,
-                    let found = DocumentOutline.range(ofTitle: outlineEntries[index].title, inPageText: searched)
-                else { continue }
-                let range = NSRange(location: found.location + offset, length: found.length)
-                if let selection = pdfPage.selection(for: range) {
-                    let bounds = selection.bounds(for: pdfPage)
-                    tops[index] = min(max((box.maxY - bounds.maxY) / box.height, 0), 1)
-                }
-                offset = NSMaxRange(range)
-                searched = (text as NSString).substring(from: offset)
+            let lines = DocumentOutline.headingLines(of: unplaced.map { outlineEntries[$0].title }, inPageText: text)
+            for (index, line) in zip(unplaced, lines) {
+                guard box.height > 0, let line, let selection = pdfPage.selection(for: line) else { continue }
+                tops[index] = min(max((box.maxY - selection.bounds(for: pdfPage).maxY) / box.height, 0), 1)
             }
         }
         headingTops[page] = tops
