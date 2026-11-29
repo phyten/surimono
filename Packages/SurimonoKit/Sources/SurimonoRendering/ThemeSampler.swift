@@ -507,7 +507,8 @@ public final class ThemeSampler {
             }
             try await DiagramScript.prepare(in: session.webView, height: printableSize.height, evaluate: evaluate)
             // A sample shows one page; a diagram is reduced to it rather than continued.
-            try await DiagramScript.fitPages(height: printableSize.height, strips: false, evaluate: evaluate)
+            try await DiagramScript.fitPages(
+                height: printableSize.height, width: 0, strips: false, evaluate: evaluate)
         }
         session.didLoadResources = true
         try session.checkReady()

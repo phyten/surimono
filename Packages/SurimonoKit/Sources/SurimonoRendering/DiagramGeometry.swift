@@ -111,12 +111,17 @@ enum DiagramGeometry {
         root.style.width = (\(printWidth) / zoom) + 'px';
         const sources = [];
         const probes = [];
+        // A diagram printed in strips (diagram-pages.js) is one entry, which every strip on paper points to.
+        const indices = new Map();
         for (const svg of diagrams) {
           const css = getComputedStyle(svg);
           const box = svg.getBoundingClientRect();
           if (!box.width || !box.height || css.visibility !== 'visible') continue;
-          // A diagram printed in strips (diagram-pages.js) saves as the complete drawing from any of them.
           const whole = svg.surimonoWhole ?? svg;
+          if (indices.has(whole)) {
+            probes.push({host:svg.parentElement,box,href:'surimono-diagram:\(token)/'+indices.get(whole)});
+            continue;
+          }
           const clone = whole.cloneNode(true);
           // Percentage lengths and the print stylesheet fit the paper. A standalone SVG needs intrinsic dimensions.
           for (const axis of ['width', 'height']) {
@@ -130,6 +135,7 @@ enum DiagramGeometry {
           clone.style.fontFamily = css.fontFamily;
           clone.style.color = css.color;
           const index = sources.length;
+          indices.set(whole, index);
           const ratio = whole === svg ? box.height / box.width
             : whole.viewBox.baseVal.height / whole.viewBox.baseVal.width;
           sources.push({svg: new XMLSerializer().serializeToString(clone), heightToWidth: ratio});

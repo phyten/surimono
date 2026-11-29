@@ -379,9 +379,15 @@ public final class WebPaginator: NSObject {
                 }
             }
             if rendersMermaid || rendersDiagrams {
+                // Measured as the print lays the page out (see the anchors below). HTML export and rich text copy
+                // keep each diagram whole: they are not cut into pages.
+                let media = session.webView.mediaType
+                session.webView.mediaType = "print"
+                defer { session.webView.mediaType = media }
                 try await DiagramScript.fitPages(
                     height: (pageSize.height - margins.top - margins.bottom) * Self.printPixelsPerPoint,
-                    strips: flow == .horizontal && !latexFlow
+                    width: (pageSize.width - margins.left - margins.right) * Self.printPixelsPerPoint,
+                    strips: flow == .horizontal && !latexFlow && exportHTMLTitle == nil && !richText
                 ) { script in
                     try await self.runPreparationScript(script, in: session.webView, timeout: timeout)
                 }

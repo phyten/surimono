@@ -195,7 +195,19 @@ enum MermaidScript {
           : [...text];
         // Scripts written without spaces between words: a line break between two of them split one word.
         const unspaced = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}ー々〆〇・、。「」『』（）]/u;
-        function balanceLabels(svg) {
+        // A line boundary the library made by wrapping, rather than a break or hyphen written in the source: the
+        // characters on either side stand together in the source. When unsure, a label is left as drawn.
+        const joined = (source, before, after) => {
+          // Only the letters at the boundary: the library adds brackets around some labels (sequence loops).
+          const letters = graphemes(before), next = graphemes(after);
+          let from = letters.length;
+          while (from > 0 && letters.length - from < 3 && unspaced.test(letters[from - 1])) from--;
+          let to = 0;
+          while (to < next.length && to < 3 && unspaced.test(next[to])) to++;
+          const tail = letters.slice(from).join(''), head = next.slice(0, to).join('');
+          return tail.length > 0 && head.length > 0 && source.includes(tail + head);
+        };
+        function balanceLabels(svg, source) {
           for (const text of svg.querySelectorAll('text')) {
             const rows = Array.from(text.children).filter(row => row.classList.contains('text-outer-tspan'));
             for (let end = rows.length - 1; end > 0; end--) {
@@ -210,7 +222,8 @@ enum MermaidScript {
                 const value = piece.textContent;
                 if (pieces.length) {
                   const next = pieces[0].textContent;
-                  if (!unspaced.test(value.slice(-1)) || !unspaced.test(next[0] || '') || /^\s/.test(next)) break;
+                  if (!unspaced.test(value.slice(-1)) || !unspaced.test(next[0] || '') || /^\s/.test(next) ||
+                    !joined(source, value, next)) break;
                 }
                 pieces.unshift(piece);
                 at--;
@@ -290,7 +303,7 @@ enum MermaidScript {
             delete text.dataset.surimonoBox;
           }
         }
-        function dropHyphens(svg) {
+        function dropHyphens(svg, source) {
           if (svg.getAttribute('aria-roledescription') !== 'sequence') return;
           const texts = Array.from(svg.querySelectorAll('text'));
           texts.forEach((text, index) => {
@@ -298,6 +311,7 @@ enum MermaidScript {
             const value = text.textContent;
             if (!next || next.getAttribute('class') !== text.getAttribute('class') || !value.endsWith('-')) return;
             if (!unspaced.test(value.slice(-2, -1)) || !unspaced.test(next.textContent.trimStart()[0] || '')) return;
+            if (!joined(source, value.slice(0, -1), next.textContent.trimStart())) return;
             const holder = text.querySelector('tspan') ?? text;
             holder.textContent = holder.textContent.replace(/-$/, '');
           });
@@ -366,8 +380,8 @@ enum MermaidScript {
             const rendered = document.importNode(svg, true);
             block.replaceChildren(rendered);
             fitPlainLabels(rendered);
-            balanceLabels(rendered);
-            dropHyphens(rendered);
+            balanceLabels(rendered, source.textContent);
+            dropHyphens(rendered, source.textContent);
             // Gantt lets d3 choose its date ticks regardless of label width; keep every n-th label so none overlap,
             // down to the first label alone. Measured once, with every label shown, then hidden once.
             if (rendered.getAttribute('aria-roledescription') === 'gantt') {
@@ -381,6 +395,8 @@ enum MermaidScript {
               }
             }
             globalThis.surimonoRenderedDiagrams?.add(rendered);
+            // Only drawings the engine produced and checked are resized or cut later (diagram-pages.js).
+            (globalThis.surimonoCheckedDiagrams ??= new Set()).add(rendered);
             block.classList.remove('mermaid-error', 'mermaid-timeout');
           } catch (error) {
             // Syntax failures keep their individual diagnostics; a diagram that parsed but needs HTML or images says

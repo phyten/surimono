@@ -73,6 +73,8 @@ for (const [index, source] of Array.from(sources).entries()) {
     block.replaceChildren(rendered);
     if (layout) clearEdgeLabels(rendered, layout);
     globalThis.surimonoRenderedDiagrams?.add(rendered);
+    // Only drawings the engine produced and checked are resized or cut later (diagram-pages.js).
+    (globalThis.surimonoCheckedDiagrams ??= new Set()).add(rendered);
     block.classList.remove('diagram-error');
   } catch (error) {
     block.classList.add('diagram-error');
@@ -143,10 +145,11 @@ function renderGraphviz(text, block, index) {
   // These are defaults: attributes in the user's DOT take precedence, including graph layout= and overlap=.
   // sfdp's default overlap removal needs a triangulation library that Viz is built without.
   // neato, fdp and sfdp draw straight edges by default, which pass over other nodes' labels; routed splines go
-  // around them (dot already routes them, and the others ignore the setting).
+  // around them. Only those layouts get it: dot routes edges already, and twopi and circo keep their own look.
   const font = {fontname: 'Helvetica'};
-  const options = {engine: 'dot', graphAttributes: {...font, overlap: 'false', splines: 'true'}, nodeAttributes: font,
-    edgeAttributes: font};
+  const forceDirected = /\blayout\s*=\s*"?(neato|fdp|sfdp)\b/i.test(text);
+  const options = {engine: 'dot', graphAttributes: {...font, overlap: 'false', ...(forceDirected ? {splines: 'true'} : {})},
+    nodeAttributes: font, edgeAttributes: font};
   const started = performance.now();
   const first = graphvizOutput(text, ['svg', 'json'], options);
   // The second layout takes about as long as the first. Start it only while the budget still holds one, so that a
@@ -164,24 +167,41 @@ function renderGraphviz(text, block, index) {
 }
 
 // dot sets an edge's label beside the edge, its left end on the line, as wide as Graphviz estimated it. Drawn wider
-// (see renderGraphviz), a centred label reaches back over its own edge. Keep the estimated left end, a little clear
-// of the line, and let the label grow to the right. Other layouts centre labels on the edge and are left alone.
+// (see renderGraphviz), a centred label can reach back over its own edge. Such a label alone moves right, just clear
+// of the line, and only when it then stays inside the drawing. Other layouts centre labels on the edge and are left
+// alone.
 function clearEdgeLabels(svg, json) {
   let graph;
   try { graph = JSON.parse(json); } catch { return; }
   const layout = String(graph.layout || 'dot').toLowerCase();
   const direction = String(graph.rankdir || 'TB').toUpperCase();
   if (layout !== 'dot' || !['TB', 'BT'].includes(direction)) return;
+  const frame = svg.getBoundingClientRect();
   const edges = svg.querySelectorAll('g.edge');
   for (const edge of graph.edges || []) {
     const group = edges[edge._gvid];
-    if (!group) continue;
+    const path = group?.querySelector('path');
+    if (!path) continue;
     for (const line of (edge._ldraw_ || []).filter(operation => operation.op === 'T' && operation.align === 'c')) {
       const text = Array.from(group.querySelectorAll('text')).find(node => node.textContent === line.text &&
         Math.abs(parseFloat(node.getAttribute('x')) - line.pt[0]) < 0.01);
-      if (!text) continue;
-      const shift = Math.max(0, (text.getComputedTextLength() - line.width) / 2 + 2);
-      if (shift > 0) text.setAttribute('x', String(line.pt[0] + shift));
+      const matrix = text?.getScreenCTM();
+      if (!text || !matrix || !(matrix.a > 0)) continue;
+      const box = text.getBoundingClientRect();
+      // The rightmost point of the edge alongside the label, in page coordinates.
+      const toPage = path.getScreenCTM();
+      if (!toPage) continue;
+      let reach = -Infinity;
+      const length = path.getTotalLength();
+      for (let at = 0; at <= length; at += Math.max(0.5, length / 400)) {
+        const point = new DOMPoint(path.getPointAtLength(at).x, path.getPointAtLength(at).y).matrixTransform(toPage);
+        if (point.y >= box.top && point.y <= box.bottom) reach = Math.max(reach, point.x);
+      }
+      const gap = 2 * matrix.a;
+      if (!(reach > box.left - gap) || reach > box.right) continue;
+      const shift = reach + gap - box.left;
+      if (box.right + shift > frame.right) continue;
+      text.setAttribute('x', String(parseFloat(text.getAttribute('x')) + shift / matrix.a));
     }
   }
 }

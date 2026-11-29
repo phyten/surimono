@@ -428,6 +428,31 @@ struct MermaidRenderingTests {
         }
     }
 
+    @Test("原稿で改行した流れ図のラベルは、行の字数をならさない", .timeLimit(.minutes(1)))
+    func explicitBreaksStay() async throws {
+        let json = try await inspect(
+            ["flowchart TD\n  A[\"受付手順<br/>済\"] --> B[\"確認\"]"],
+            """
+            return JSON.stringify(Array.from(document.querySelectorAll('.mermaid-block > svg g.node text'))
+              .map(text => Array.from(text.querySelectorAll('.text-outer-tspan'), row => row.textContent)));
+            """)
+        let labels = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [[String]])
+        #expect(labels.first == ["受付手順", "済"], "\(labels)")
+    }
+
+    @Test("原稿で書いたハイフンと改行は、シーケンス図でもそのまま残す", .timeLimit(.minutes(1)))
+    func explicitHyphenStays() async throws {
+        let source = "sequenceDiagram\nparticipant A as 受付\nparticipant B as 書庫\nloop 下書き-<br/>公開\nA->>B: 送る\nend"
+        let json = try await inspect(
+            [source],
+            """
+            return JSON.stringify(Array.from(document.querySelectorAll('.mermaid-block > svg text.loopText'),
+              text => text.textContent));
+            """)
+        let lines = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String])
+        #expect(lines == ["[下書き-", "公開]"], "\(lines)")
+    }
+
     @Test("シーケンス図の日本語の題を折り返しても、行末に分綴の「-」を足さない", .timeLimit(.minutes(1)))
     func wrappedJapaneseSequenceLabelHasNoHyphen() async throws {
         let source = """

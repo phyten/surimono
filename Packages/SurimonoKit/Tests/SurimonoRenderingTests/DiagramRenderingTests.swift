@@ -154,6 +154,8 @@ extension DiagramRenderingTests {
             preparationScript: """
                 const block = document.querySelector('.graphviz-block');
                 const svg = block.querySelector('svg');
+                // Measured in the column the print lays out: A4 less 15 mm margins, at WebKit's 1.25 px per point.
+                document.documentElement.style.width = ((595 - 2 * 15 * 72 / 25.4) * 1.25) + 'px';
                 return JSON.stringify([block.dataset.diagramScale ?? '', svg.clientWidth / svg.width.baseVal.value]);
                 """, rendersDiagrams: true)
         let json = try #require(result.preparationResult)
@@ -248,5 +250,26 @@ extension DiagramRenderingTests {
                 """, rendersDiagrams: true)
         let touched = try JSONDecoder().decode([String].self, from: Data(try #require(result.preparationResult).utf8))
         #expect(touched.isEmpty, "\(touched)")
+    }
+}
+
+extension DiagramRenderingTests {
+    @Test("見積もりどおりに収まる辺のラベルは動かさず、図の描画範囲の外へ出さない", .timeLimit(.minutes(1)))
+    func fittingEdgeLabelStays() async throws {
+        _ = NSApplication.shared
+        let html = HTMLDocumentBuilder.build(
+            fragment: MarkdownConverter.convert("```dot\ndigraph { graph [pad=0]; a -> b [label=Right]; }\n```\n"),
+            format: .markdown, theme: PrintTheme(id: "test", name: "Test", css: ""))
+        let result = try await WebPaginator().paginateWithResult(
+            .html(html, baseURL: nil), pageSize: CGSize(width: 595, height: 842),
+            margins: .uniform(millimeters: 15), allowsJavaScript: false,
+            preparationScript: """
+                const svg = document.querySelector('.graphviz-block > svg');
+                const label = svg.querySelector('g.edge text');
+                return JSON.stringify([label.getBoundingClientRect().right, svg.getBoundingClientRect().right,
+                  Number(label.getAttribute('x')), Number(svg.querySelector('g.edge').dataset.labelX ?? label.getAttribute('x'))]);
+                """, rendersDiagrams: true)
+        let values = try JSONDecoder().decode([Double].self, from: Data(try #require(result.preparationResult).utf8))
+        #expect(values[0] <= values[1] + 0.01, "\(values)")
     }
 }

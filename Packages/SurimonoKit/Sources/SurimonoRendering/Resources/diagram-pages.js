@@ -1,100 +1,170 @@
-// Runs in the retained surimono world after every engine has drawn, with `pageHeight` (CSS px of the printed body)
-// and `slices` (whether a diagram may continue over several pages) given by the caller.
+// Runs in the retained surimono world after every engine has drawn, with `pageHeight` (CSS px of the printed body),
+// `printWidth` (CSS px the print lays the page out in) and `slices` (whether a diagram may continue over several
+// pages) given by the caller.
 //
 // A diagram no taller than a page stays whole: WebKit moves it to the next page rather than break it. A taller one
 // used to be cut wherever the page ended, through a box or a line of text. It is now reduced to the page when that
-// costs little, and otherwise printed at its full size in page-high strips, each cut where no label is crossed.
+// costs little, and otherwise printed at its full size in page-high strips, each cut where no label or node is
+// crossed and holding only its own labels. A diagram that cannot be cut so, or that would take too many strips or
+// copies, is reduced to the page instead.
+//
+// Only drawings an engine produced and checked are touched: the engines record them in `surimonoCheckedDiagrams`,
+// which lives in this world only. An SVG written into the document itself is never resized, cut or indexed.
+const maxStrips = 40;
+const maxCopiedElements = 150000;
 const rendered = globalThis.surimonoRenderedDiagrams;
+const checked = globalThis.surimonoCheckedDiagrams;
 const pieces = [];
-{
-  const zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
-  for (const svg of document.querySelectorAll('.mermaid-block > svg,.graphviz-block > svg,.plantuml-block > svg')) {
-    const block = svg.parentElement;
-    const view = svg.viewBox.baseVal;
-    if (!(view && view.width > 0 && view.height > 0)) continue;
-    const box = {x: view.x, y: view.y, width: view.width, height: view.height};
-    // The drawing's own size in CSS px: Graphviz states it in points over a view box in points, Mermaid leaves the
-    // width relative and draws one px per unit of its view box.
-    const length = svg.width.baseVal;
-    const natural = svg.hasAttribute('width') && length.unitType !== SVGLength.SVG_LENGTHTYPE_PERCENTAGE &&
-      length.value > 0 ? length.value : box.width;
-    const unit = natural / box.width;
-    const style = getComputedStyle(block);
-    const spacing = ['marginTop', 'marginBottom', 'paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth']
-      .reduce((total, property) => total + (parseFloat(style[property]) || 0), 2);
-    const room = Math.max(1, pageHeight / zoom - spacing);
-    const column = block.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
-    // Never enlarge a drawing.
-    const across = Math.min(1, column > 0 ? column / natural : 1);
-    const whole = Math.min(across, room / (box.height * unit));
-    // Reducing a tall diagram to the page keeps it in one piece; past 70% of the size it would otherwise have,
-    // its text becomes small enough that strips at that size read better.
-    const cuts = slices && whole < across * 0.7 ? stripCuts(svg, box, room / (across * unit)) : [];
-    const strips = cuts.length > 2;
-    const scale = strips ? across : whole;
+if (checked) {
+  const root = document.documentElement;
+  const prior = root.style.cssText;
+  const zoom = parseFloat(getComputedStyle(root).zoom) || 1;
+  // The print lays the page out wider than the web view; measure the column it will really have.
+  if (printWidth > 0) root.style.width = (printWidth / zoom) + 'px';
+  try {
+    const selector = '.mermaid-block > svg,.graphviz-block > svg,.plantuml-block > svg';
+    for (const svg of Array.from(document.querySelectorAll(selector)).filter(svg => checked.has(svg))) {
+      const parts = place(svg, zoom);
+      if (parts > 1) pieces.push(parts);
+    }
+  } finally {
+    root.style.cssText = prior;
+  }
+}
+return JSON.stringify(pieces);
+
+function place(svg, zoom) {
+  const block = svg.parentElement;
+  const view = svg.viewBox.baseVal;
+  if (!(view && view.width > 0 && view.height > 0)) return 1;
+  const box = {x: view.x, y: view.y, width: view.width, height: view.height};
+  // The drawing's own size in CSS px: Graphviz states it in points over a view box in points, Mermaid leaves the
+  // width relative and draws one px per unit of its view box.
+  const length = svg.width.baseVal;
+  const natural = svg.hasAttribute('width') && length.unitType !== SVGLength.SVG_LENGTHTYPE_PERCENTAGE &&
+    length.value > 0 ? length.value : box.width;
+  const unit = natural / box.width;
+  const style = getComputedStyle(block);
+  const spacing = ['marginTop', 'marginBottom', 'paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth']
+    .reduce((total, property) => total + (parseFloat(style[property]) || 0), 2);
+  const room = Math.max(1, pageHeight / zoom - spacing);
+  const column = block.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
+  // Never enlarge a drawing.
+  const across = Math.min(1, column > 0 ? column / natural : 1);
+  const whole = Math.min(across, room / (box.height * unit));
+  const reduced = scale => {
     if (block.classList.contains('graphviz-block') || block.classList.contains('plantuml-block')) {
       // A diagram reduced below half its size prints text too small to read; the print check says so.
       if (scale < 0.5) block.dataset.diagramScale = String(Math.max(1, Math.round(scale * 100)));
       else delete block.dataset.diagramScale;
     }
-    if (!strips) {
-      svg.style.width = natural * scale + 'px';
-      svg.style.maxWidth = '100%';
-      svg.style.height = 'auto';
-      continue;
-    }
-    // The saved copy of every strip is the complete diagram, at the size of the complete diagram.
-    const complete = svg.cloneNode(true);
-    const parts = [];
-    for (let at = 0; at + 1 < cuts.length; at++) {
-      const part = at ? svg.cloneNode(true) : svg;
-      const top = cuts[at], height = cuts[at + 1] - top;
-      part.setAttribute('viewBox', `${box.x} ${top} ${box.width} ${height}`);
-      part.setAttribute('width', natural);
-      part.setAttribute('height', height * unit);
-      part.style.cssText += `;width:${natural * scale}px;max-width:100%;height:auto;display:block;` +
-        'margin-block:0;overflow:hidden;break-inside:avoid;page-break-inside:avoid';
-      part.dataset.surimonoStrip = String(at);
-      part.surimonoWhole = complete;
-      parts.push(part);
-    }
-    // The first strip is the drawn element itself, so references to it (markers, the engine's style) stay in place.
-    svg.after(...parts.slice(1));
-    for (const part of parts.slice(1)) rendered?.add(part);
-    pieces.push(parts.length);
+  };
+  if (whole >= across) {
+    // As tall as a page or less: the engines' natural width, kept within the column by max-width.
+    reduced(across);
+    return 1;
   }
+  // Reducing a tall diagram to the page keeps it in one piece; past 70% of the size it would otherwise have,
+  // its text becomes small enough that strips at that size read better.
+  const plan = slices && whole < across * 0.7 ? stripPlan(svg, box, room / (across * unit)) : null;
+  if (!plan) {
+    svg.style.width = natural * whole + 'px';
+    svg.style.maxWidth = '100%';
+    svg.style.height = 'auto';
+    reduced(whole);
+    return 1;
+  }
+  reduced(across);
+  const {cuts, groups} = plan;
+  // The saved copy of every strip is the complete diagram, at the size of the complete diagram.
+  const complete = svg.cloneNode(true);
+  const strips = [];
+  for (let at = 0; at + 1 < cuts.length; at++) {
+    const part = at ? svg.cloneNode(true) : svg;
+    strips.push(part);
+  }
+  strips.forEach((part, at) => {
+    const top = cuts[at], bottom = cuts[at + 1];
+    // Each strip keeps only the labels, nodes, edges and groups that reach into it, so that a label is printed,
+    // and found in the PDF's text, once.
+    const members = part.querySelectorAll(groups.selector);
+    groups.spans.forEach((span, index) => {
+      if (span && (span[1] <= top || span[0] >= bottom)) members[index]?.remove();
+    });
+    part.setAttribute('viewBox', `${box.x} ${top} ${box.width} ${bottom - top}`);
+    part.setAttribute('width', natural);
+    part.setAttribute('height', (bottom - top) * unit);
+    part.style.cssText += `;width:${natural * across}px;max-width:100%;height:auto;display:block;` +
+      'margin-block:0;overflow:hidden;break-inside:avoid;page-break-inside:avoid';
+    part.surimonoWhole = complete;
+  });
+  // The first strip is the drawn element itself, so references to it (markers, the engine's style) stay in place.
+  svg.after(...strips.slice(1));
+  for (const part of strips.slice(1)) {
+    checked.add(part);
+    rendered?.add(part);
+  }
+  return strips.length;
 }
-return JSON.stringify(pieces);
 
-// Where to cut a diagram into strips of at most `limit` units of its view box: the lowest place in the second half
-// of each strip that crosses no node and no label, or failing that no label, or failing that the limit itself.
-function stripCuts(svg, box, limit) {
+// Where to cut a diagram into strips of at most `limit` units of its view box, and which of its parts each strip
+// keeps; null when it cannot be cut without crossing a label or a node, or would cost too much to copy.
+function stripPlan(svg, box, limit) {
   const frame = svg.getBoundingClientRect();
-  if (!(frame.height > 0)) return [];
+  if (!(frame.height > 0) || !(limit > 0)) return null;
+  const count = Math.ceil(box.height / limit);
+  if (count > maxStrips || svg.getElementsByTagName('*').length * (count + 1) > maxCopiedElements) return null;
   const unit = box.height / frame.height;
   const span = element => {
     const rect = element.getBoundingClientRect();
     return rect.height > 0 ? [box.y + (rect.top - frame.top) * unit, box.y + (rect.bottom - frame.top) * unit] : null;
   };
   const labels = Array.from(svg.querySelectorAll('text'), span).filter(Boolean);
-  // Frames around groups (clusters, loops, packages) are taller than a strip and may be crossed.
-  const shapes = Array.from(svg.querySelectorAll('g.node,rect,ellipse,polygon,circle'), span)
-    .filter(found => found && found[1] - found[0] < limit / 3);
-  const clear = (y, spans) => spans.every(([top, bottom]) => y <= top || y >= bottom);
-  const cuts = [box.y];
+  // Frames around groups (clusters, loops, packages) are taller than a strip and may be crossed; nodes and other
+  // shapes not.
+  const shapes = [
+    ...Array.from(svg.querySelectorAll('g.node'), span).filter(Boolean),
+    ...Array.from(svg.querySelectorAll('rect,ellipse,polygon,circle'), span)
+      .filter(found => found && found[1] - found[0] < limit / 3),
+  ];
+  // Merged once into sorted, disjoint intervals; a cut is any place outside them.
+  const blocked = [];
+  for (const [top, bottom] of [...labels, ...shapes].sort((a, b) => a[0] - b[0])) {
+    const last = blocked[blocked.length - 1];
+    if (last && top < last[1]) last[1] = Math.max(last[1], bottom);
+    else blocked.push([top, bottom]);
+  }
+  // The interval that contains y, if any (binary search).
+  const holding = y => {
+    let low = 0, high = blocked.length - 1;
+    while (low <= high) {
+      const middle = (low + high) >> 1;
+      const [top, bottom] = blocked[middle];
+      if (y <= top) high = middle - 1;
+      else if (y >= bottom) low = middle + 1;
+      else return blocked[middle];
+    }
+    return null;
+  };
   const end = box.y + box.height;
+  const cuts = [box.y];
   while (end - cuts[cuts.length - 1] > limit) {
     const start = cuts[cuts.length - 1];
-    let cut = null;
-    for (const [spans, from] of [[[...labels, ...shapes], 0.5], [labels, 0.25]]) {
-      for (let y = start + limit; y > start + limit * from && cut === null; y -= 0.5) {
-        if (clear(y, spans)) cut = y;
-      }
-      if (cut !== null) break;
-    }
-    cuts.push(cut ?? start + limit);
-    if (cuts.length > 200) return [];
+    const inside = holding(start + limit);
+    const cut = inside ? inside[0] : start + limit;
+    // A strip less than a third of a page would print mostly empty paper; such a diagram is reduced instead.
+    if (cut <= start + limit * 0.3) return null;
+    cuts.push(cut);
+    if (cuts.length > maxStrips) return null;
+  }
+  // The last strip should hold labels, not just the end of a frame: move its cut up as far as the strip allows.
+  if (cuts.length > 1 && !labels.some(([top]) => top >= cuts[cuts.length - 1])) {
+    const floor = Math.max(end - limit, cuts[cuts.length - 2]);
+    const inside = holding(floor);
+    const earliest = inside ? inside[1] : floor;
+    if (earliest < cuts[cuts.length - 1] && earliest > cuts[cuts.length - 2]) cuts[cuts.length - 1] = earliest;
   }
   cuts.push(end);
-  return cuts;
+  const selector = 'g.node,g.edge,g.cluster,text';
+  return {cuts, groups: {selector, spans: Array.from(svg.querySelectorAll(selector), span)}};
 }
