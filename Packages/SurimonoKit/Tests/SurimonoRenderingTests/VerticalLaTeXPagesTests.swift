@@ -367,4 +367,16 @@ struct VerticalLaTeXPagesTests {
         // The page before keeps the running number.
         #expect(prepared.viewFurniture[page - 1]?.lines.bottom == ["", "\(page)", ""])
     }
+
+    @Test("短い原稿でも段落の中・末尾のページの命令は、その段落のページに効く", .timeLimit(.minutes(1)))
+    func shortCommandPlaces() async throws {
+        func feet(_ body: String) async throws -> [[String]] {
+            let prepared = try await prepare("\\documentclass{tarticle}\\begin{document}\(body)\\end{document}")
+            return (0..<prepared.logicalDocument.pageCount).map { prepared.viewFurniture[$0]?.lines.bottom ?? [] }
+        }
+        #expect(try await feet(#"前の本文。\setcounter{page}{20}鶴が飛ぶ。"#) == [["", "20", ""]])
+        #expect(try await feet(#"本文の末尾。\setcounter{page}{20}"#) == [["", "20", ""]])
+        // The empty style belongs to the page of the paragraph it ends; the next page has the following number.
+        #expect(try await feet(#"前の本文。\thispagestyle{empty}\clearpage 次の本文。"#) == [[], ["", "2", ""]])
+    }
 }

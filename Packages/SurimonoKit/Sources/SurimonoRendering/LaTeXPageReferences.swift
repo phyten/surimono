@@ -470,6 +470,8 @@ enum LaTeXPageReferences {
         };
         function blockOf(node) {
           for (let el = node.parentElement; el && el !== document.body; el = el.parentElement) {
+            // The command's own span is made absolute while measuring, which computes it as a block. It is inline.
+            if (el.matches('span[data-latex-page-action]')) continue;
             const display = getComputedStyle(el).display;
             if (!display.startsWith('inline') && display !== 'contents') return el;
           }
