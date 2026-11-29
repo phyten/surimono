@@ -22,6 +22,33 @@ extension MarkdownIncludes {
         public var offersBinder: Bool { documents.count >= 2 }
     }
 
+    /// Where a normalized include path leads, as the binder and the issues before printing both judge it.
+    public enum Place: Equatable, Sendable {
+        /// The parent itself, which is never included in itself.
+        case parent
+        /// Nothing is there.
+        case missing
+        /// Something is there, but what it really is (after links) lies outside the parent's folder.
+        case outside
+        /// A file under the parent's folder.
+        case inside
+    }
+
+    /// Each include path with where it leads, in reading order. `refused` references are outside by how they are
+    /// written and are not listed here.
+    public func places(
+        parent: URL, exists: (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path) }
+    ) -> [(path: String, url: URL, place: Place)] {
+        let parent = parent.standardizedFileURL
+        let folder = parent.deletingLastPathComponent()
+        return paths.map { path in
+            let url = folder.appending(path: path).standardizedFileURL
+            if url == parent { return (path, url, .parent) }
+            guard exists(url) else { return (path, url, .missing) }
+            return (path, url, LocalResourceAccess.contains(url, in: folder) ? .inside : .outside)
+        }
+    }
+
     public func plan(
         parent: URL, exists: (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path) }
     ) -> Plan {
@@ -32,10 +59,9 @@ extension MarkdownIncludes {
         var excluded: [URL] = []
         var formats: [URL: DocumentFormat] = [:]
         let root = (try? ConfinedFile.canonicalPath(folder)) ?? folder.path
-        for path in paths {
-            let url = folder.appending(path: path).standardizedFileURL
-            if url == parent { continue }
-            guard exists(url), LocalResourceAccess.contains(url, in: folder) else {
+        for (path, url, place) in places(parent: parent, exists: exists) {
+            if place == .parent { continue }
+            guard place == .inside else {
                 missing.append(path)
                 continue
             }

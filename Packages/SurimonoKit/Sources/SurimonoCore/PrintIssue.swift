@@ -13,6 +13,20 @@ public struct PrintIssue: Codable, Sendable, Equatable, Identifiable {
         /// References that name no label in the document, printed as the source tool prints them (`??`, `?@id`).
         /// The detail lists the targets.
         case reference
+        /// A file the document names to be read with it (a Markdown include, an Org `#+INCLUDE`) that was not read.
+        /// The page keeps the line as written; the detail is the file as the document names it.
+        case unreadReference
+    }
+    /// Why a file the document names was not read.
+    public enum ReferenceFailure: String, Codable, Sendable {
+        /// Nothing is there.
+        case missing
+        /// It lies outside the document's folder, which is never read for this kind of reference.
+        case outsideFolder
+        /// The folder may not be read until it is allowed.
+        case folderAccess
+        /// Surimono does not read this kind of reference at all.
+        case unsupported
     }
     public enum ImageFailure: String, Codable, Sendable { case missing, folderAccess, other }
     public enum Element: String, Codable, Sendable { case table, image, figure, code, math }
@@ -26,6 +40,16 @@ public struct PrintIssue: Codable, Sendable, Equatable, Identifiable {
     public let kind: Kind
     public var detail: String
     public var imageFailure: ImageFailure?
+    /// Why a named file was not read, for an unread reference and a reader's failed read of a file.
+    public var referenceFailure: ReferenceFailure?
+    /// The document this issue belongs to, in a binder; nil for a document on its own. Allowing a folder is asked
+    /// for this document, not whichever document of the binder first needed one.
+    public var documentURL: URL?
+
+    /// Whether allowing a folder could let the file be read: one way in, whatever the issue is about.
+    public var asksForFolder: Bool {
+        outsideFile != nil || referenceFailure == .folderAccess || imageFailure == .folderAccess
+    }
     /// The file a reader could not read because it lies outside the document's folder, as the document names it. A
     /// folder that contains it, once allowed, lets it be read.
     public var outsideFile: String?
@@ -55,13 +79,15 @@ public struct PrintIssue: Codable, Sendable, Equatable, Identifiable {
 
     /// The issue as a binder lists it: its identity told apart from the other documents' and its page counted from
     /// the binder's start. Everything else it says about the problem stays as it was.
-    public func inBinder(prefix: String, pageOffset: Int) -> Self {
+    public func inBinder(prefix: String, pageOffset: Int, documentURL: URL? = nil) -> Self {
         var issue = Self(
             id: prefix + id, kind: kind, detail: detail, imageFailure: imageFailure, element: element,
             pageNumber: pageNumber.map { $0 + pageOffset }, rect: rect, locationKey: locationKey.map { prefix + $0 })
         issue.outsideFile = outsideFile
         issue.outsideURL = outsideURL
         issue.unreadFile = unreadFile
+        issue.referenceFailure = referenceFailure
+        issue.documentURL = self.documentURL ?? documentURL
         return issue
     }
 

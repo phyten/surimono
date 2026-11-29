@@ -1,6 +1,165 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "File not found: check its name and location in the source document.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File not found: check its name and location in the source document."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルが見つかりません。元の文書でファイル名と場所を確認してください。"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei nicht gefunden: Prüfe ihren Namen und Speicherort im Quelldokument."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encuentra el archivo: comprueba su nombre y ubicación en el documento original."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichier introuvable : vérifiez son nom et son emplacement dans le document source."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일을 찾을 수 없습니다. 원본 문서에서 파일 이름과 위치를 확인하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未找到文件：请在源文档中检查其名称和位置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到檔案：請在原始文件中檢查其名稱和位置。"
+          }
+        }
+      }
+    },
+    "Surimono does not read files outside the document’s folder.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surimono does not read files outside the document’s folder."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surimono は、文書のフォルダの外にあるファイルを読み込みません。"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surimono liest keine Dateien außerhalb des Ordners des Dokuments."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surimono no lee archivos fuera de la carpeta del documento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surimono ne lit pas les fichiers situés en dehors du dossier du document."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surimono는 문서 폴더 밖의 파일을 읽지 않습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surimono 不读取文档所在文件夹之外的文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surimono 不讀取文件所在檔案夾之外的檔案。"
+          }
+        }
+      }
+    },
+    "Surimono does not read files named by #+INCLUDE or #+SETUPFILE.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surimono does not read files named by #+INCLUDE or #+SETUPFILE."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surimono は、#+INCLUDE と #+SETUPFILE で指定したファイルを読み込みません。"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surimono liest keine Dateien, die mit #+INCLUDE oder #+SETUPFILE angegeben sind."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surimono no lee los archivos indicados con #+INCLUDE o #+SETUPFILE."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surimono ne lit pas les fichiers indiqués par #+INCLUDE ou #+SETUPFILE."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surimono는 #+INCLUDE나 #+SETUPFILE로 지정한 파일을 읽지 않습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surimono 不读取由 #+INCLUDE 或 #+SETUPFILE 指定的文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surimono 不讀取由 #+INCLUDE 或 #+SETUPFILE 指定的檔案。"
+          }
+        }
+      }
+    },
     "Loading “%@” needs permission to read its folder": {
       "extractionState": "manual",
       "localizations": {

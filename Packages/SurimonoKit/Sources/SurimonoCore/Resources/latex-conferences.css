@@ -177,6 +177,11 @@ body.format-latex[data-latex-style-mode]:is([data-latex-style="icml"],[data-late
     & ol.latex-bibliography > li:first-child {
         text-box-trim: trim-start; text-box-edge: cap alphabetic; padding-block-start: calc(1lh - 1cap);
     }
+    /* An absolutely positioned number starts at the top of the trimmed entry. Trim it the same
+       way so that it shares the first baseline instead of sitting a half-leading higher. */
+    & ol.latex-bibliography > li:first-child > .bib-label {
+        text-box-trim: trim-start; text-box-edge: cap alphabetic; padding-block-start: calc(1lh - 1cap);
+    }
     & ol.latex-bibliography > li + li { margin-block: calc(var(--reference-sep) * var(--tex-pt)) 0; }
     & .latex-first-notice.latex-column-notice {
         font-size: var(--latex-note-size); line-height: var(--latex-note-pitch); text-align: justify;

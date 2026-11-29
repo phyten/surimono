@@ -108,7 +108,7 @@ struct OrgReadingSettingsTests {
         #expect(file.externalSettingsSources.isEmpty && file.additionalExternalSettingsCount == 0)
     }
 
-    @Test("別のファイルの指定は本文・設定の変更件数・固定に影響しない")
+    @Test("別のファイルの指定は行を原文のまま残して読まなかった参照に出し、本文の読み方・設定の変更件数・固定に影響しない")
     func externalSettingsDoNotChangeReading() throws {
         let body = "* One\n** Two"
         var settings = OrgReadingSettings()
@@ -117,7 +117,15 @@ struct OrgReadingSettingsTests {
         let withNote = OrgConverter.convert(
             "#+SETUPFILE: settings.org\n#+INCLUDE: other.org\n" + body, settings: settings)
         let file = try #require(withNote.orgInstructions)
-        #expect(withNote.body == original.body && withNote.readingIssues == original.readingIssues)
+        // The lines stay on paper as written and are listed as not read; the rest of the reading is unchanged.
+        let lines = """
+            <p class="org-unread-directive">#+SETUPFILE: settings.org</p>
+            <p class="org-unread-directive">#+INCLUDE: other.org</p>
+
+            """
+        #expect(withNote.body == lines + original.body)
+        let prefix = OrgConverter.unreadDirectiveIssuePrefix
+        #expect(withNote.readingIssues == original.readingIssues + [prefix + "settings.org", prefix + "other.org"])
         #expect(!file.hasWholeDocumentInstructions)
         #expect(!settings.resolve(.sectionNumbers, file: file).isLocked)
         #expect(settings.document.changedCount(file: file) == 1 && settings.fileOverrideCount(file: file) == 0)

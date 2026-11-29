@@ -138,12 +138,16 @@ public enum LaTeXConverter {
             if !fonts.isEmpty { html += "<style>\n\(fonts)\n</style>\n" }
             // The title typesets formulas of its own when no \maketitle did; their issues belong in the list.
             let title = document.plainTitle
-            let issues = document.readingIssues
+            let notes = document.resolvingNotes(
+                in: html, issues: document.readingIssues, unreadFiles: document.readingUnreadFiles)
+            html = notes.body
+            let issues = notes.issues
+            let unreadFiles = notes.unreadFiles
             let fragment = HTMLFragment(
                 body: html, title: title, language: document.classInfo.mainLanguage,
                 readingIssues: issues,
                 latexClass: document.typesettingInfo
-            ).recordingContents().with(unreadFiles: document.readingUnreadFiles)
+            ).recordingContents().with(unreadFiles: unreadFiles)
             guard reports else { return (fragment, LaTeXConversionReport()) }
             return (
                 fragment,
@@ -526,6 +530,47 @@ final class LaTeXDocument {
     }
 
     var isJapanese: Bool { language == "ja" }
+    /// Whether babel or polyglossia named the document's language, which then decides its notes.
+    var declaresLanguage = false
+    /// Notes whose language is decided once the document is read: their English and Japanese words, by placeholder.
+    private var deferredNotes: [(english: String, japanese: String)] = []
+
+    /// The words of a note the reader prints in place of what it could not read. A Japanese class or passage writes
+    /// it in Japanese at once. Otherwise the language is not known yet: a Western class with Japanese prose
+    /// (scrreprt, report) reads its notes in Japanese like the rest of its pages, and babel may name the language
+    /// only after a note in the preamble. Such a note is a placeholder until `resolvingNotes(in:)` decides.
+    func readingNote(_ english: String, japanese: String) -> String {
+        if isJapanese { return japanese }
+        guard language == "en" else { return english }
+        let index = deferredNotes.firstIndex { $0.english == english } ?? deferredNotes.count
+        if index == deferredNotes.count { deferredNotes.append((english, japanese)) }
+        return placeholder("LN", index)
+    }
+
+    /// Fills each note placeholder with its words, the same in the page (escaped) and in the list (as they are).
+    /// The language is the one babel named, or else that of the printed text: not the source, whose comments and
+    /// markup do not print. `DocumentLanguage` reads only the start of that text.
+    func resolvingNotes(in body: String, issues: [String], unreadFiles: [UnreadFile])
+        -> (body: String, issues: [String], unreadFiles: [UnreadFile])
+    {
+        guard !deferredNotes.isEmpty else { return (body, issues, unreadFiles) }
+        let japanese =
+            declaresLanguage
+            ? classInfo.mainLanguage == "ja" : DocumentLanguage.detect(html: body, fallback: "en").code == "ja"
+        func fill(_ text: String, escaped: Bool) -> String {
+            guard text.contains("\u{E000}\(nonce)LN") else { return text }
+            var text = text
+            for (index, note) in deferredNotes.enumerated() {
+                let words = japanese ? note.japanese : note.english
+                text = text.replacingOccurrences(
+                    of: placeholder("LN", index), with: escaped ? HTML.escape(words) : words)
+            }
+            return text
+        }
+        var files = unreadFiles
+        for index in files.indices { files[index].note = fill(files[index].note, escaped: false) }
+        return (fill(body, escaped: true), issues.map { fill($0, escaped: false) }, files)
+    }
 
     var plainTitle: String? {
         titleHTML.map { replacing("M", in: replacing("C", in: replacing("R", in: $0))) }

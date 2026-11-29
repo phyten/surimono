@@ -68,34 +68,53 @@ struct PrintIssuesPopover: View {
 
     @ViewBuilder
     private func actions(_ issue: PrintIssue) -> some View {
-        if issue.pageNumber != nil {
-            Button("Check Location") { model.showPrintIssue(issue) }
-        }
-        if issue.outsideFile != nil, model.fileNeedingFolderAccess != nil {
-            Button("Choose Folder…") { model.allowFolderAccess() }
-        }
-        switch issue.kind {
-        case .image:
-            if issue.imageFailure == .missing, model.fileURL != nil {
-                Button("Show in Finder") { model.revealPrintIssueFolder() }
-            } else if issue.imageFailure == .folderAccess, model.fileNeedingFolderAccess != nil {
-                Button("Choose Folder…") { model.allowFolderAccess() }
-            }
-        case .overflow:
-            Button("Use Landscape") { model.useLandscapeForPrintIssue() }
-                .disabled(PaperOrientationControl(model: model).isFixed)
-                .help(
-                    PaperOrientationControl(model: model).isFixed
-                        ? Text("This layout uses a fixed paper orientation.") : Text("Paper Orientation"))
-            if model.usesPrintTheme {
+        let target = model.folderAccessTarget(for: issue)
+        ForEach(
+            PrintIssueAction.actions(
+                for: issue, choosesFolder: target != nil, showsFile: model.fileURL != nil,
+                makesTextSmaller: model.usesPrintTheme), id: \.self
+        ) { action in
+            switch action {
+            case .checkLocation: Button("Check Location") { model.showPrintIssue(issue) }
+            case .chooseFolder: Button("Choose Folder…") { model.allowFolderAccess(for: target) }
+            case .showInFinder: Button("Show in Finder") { model.revealPrintIssueFolder() }
+            case .useLandscape:
+                Button("Use Landscape") { model.useLandscapeForPrintIssue() }
+                    .disabled(PaperOrientationControl(model: model).isFixed)
+                    .help(
+                        PaperOrientationControl(model: model).isFixed
+                            ? Text("This layout uses a fixed paper orientation.") : Text("Paper Orientation"))
+            case .makeTextSmaller:
                 Button("Make Text Smaller") { model.decreaseTextSize() }
                     .disabled(TextScale.smaller(than: model.textScale) == model.textScale)
             }
-        // A tall diagram gets smaller still on landscape paper, and smaller text leaves it as it is.
-        case .math, .latex, .rst, .bibliography, .mermaid, .mermaidTimeout, .verticalWriting, .nestingLimit,
-            .nestingOmission, .contentsLimit, .shrunkDiagram, .reference:
-            EmptyView()
         }
+    }
+}
+
+/// What a row of the list offers. One rule decides each button, so that a row asks for a folder once at most.
+enum PrintIssueAction: Hashable {
+    case checkLocation, chooseFolder, showInFinder, useLandscape, makeTextSmaller
+
+    static func actions(
+        for issue: PrintIssue, choosesFolder: Bool, showsFile: Bool, makesTextSmaller: Bool
+    ) -> [Self] {
+        var actions: [Self] = issue.pageNumber != nil ? [.checkLocation] : []
+        if choosesFolder {
+            actions.append(.chooseFolder)
+        } else if showsFile, issue.outsideFile == nil,
+            issue.kind == .image
+                ? issue.imageFailure == .missing
+                : [.bibliography, .unreadReference].contains(issue.kind) && issue.referenceFailure == .missing
+        {
+            actions.append(.showInFinder)
+        }
+        // A tall diagram gets smaller still on landscape paper, and smaller text leaves it as it is.
+        if issue.kind == .overflow {
+            actions.append(.useLandscape)
+            if makesTextSmaller { actions.append(.makeTextSmaller) }
+        }
+        return actions
     }
 }
 
@@ -147,6 +166,11 @@ enum PrintIssueText {
             return PrintModeText.format("Unrecognized RST constructs: %@", language: language, issue.detail)
         case .reference:
             return PrintModeText.format("Cross-references not found: %@", language: language, issue.detail)
+        case .unreadReference:
+            return PrintModeText.format(
+                issue.referenceFailure == .outsideFolder
+                    ? "File %@ is outside the document’s folder." : "Could not read file: %@",
+                language: language, issue.detail)
         case .bibliography:
             if issue.detail.hasSuffix(" could not be read") {
                 let file = String(issue.detail.dropLast(" could not be read".count))
@@ -185,6 +209,20 @@ enum PrintIssueText {
         }
         let key: String
         switch issue.kind {
+        case .unreadReference, .bibliography:
+            switch issue.referenceFailure {
+            case .missing: key = "File not found: check its name and location in the source document."
+            case .outsideFolder: key = "Surimono does not read files outside the document’s folder."
+            case .folderAccess:
+                // The bibliography's detail is its note, which ends in the words that say it was not read.
+                let file =
+                    issue.kind == .bibliography && issue.detail.hasSuffix(" could not be read")
+                    ? String(issue.detail.dropLast(" could not be read".count)) : issue.detail
+                return PrintModeText.format(
+                    "Loading “%@” needs permission to read its folder", language: language, file)
+            case .unsupported: key = "Surimono does not read files named by #+INCLUDE or #+SETUPFILE."
+            case nil: return ""
+            }
         case .image:
             switch issue.imageFailure {
             case .missing: key = "Image file not found: check its name and location in the source document."
@@ -192,7 +230,7 @@ enum PrintIssueText {
                 key = "Showing images needs permission to read the folder"
             case .other, nil: key = "Check that the image is readable and in a supported format."
             }
-        case .rst, .verticalWriting, .bibliography, .mermaidTimeout, .nestingLimit, .nestingOmission, .contentsLimit,
+        case .rst, .verticalWriting, .mermaidTimeout, .nestingLimit, .nestingOmission, .contentsLimit,
             .reference:
             return ""
         case .overflow: key = "Try landscape paper or smaller text, or adjust this element in the source document."

@@ -2,6 +2,17 @@ import Foundation
 
 public enum OrgConverter {
     package static let contentsLimitIssue = "Table of contents size limit reached"
+    /// Starts a reading issue naming the file of a `#+SETUPFILE` or `#+INCLUDE` line, which is printed as written.
+    package static let unreadDirectiveIssuePrefix = "Org directive not read: "
+
+    /// The file a `#+SETUPFILE` or `#+INCLUDE` value names: the quoted name, or its first word.
+    static func directiveFile(_ value: String) -> String {
+        let value = value.trimmingCharacters(in: .whitespaces)
+        if value.hasPrefix("\""), let close = value.dropFirst().firstIndex(of: "\"") {
+            return String(value[value.index(after: value.startIndex)..<close])
+        }
+        return String(value.prefix { !$0.isWhitespace })
+    }
 
     /// On a stack of known size, so a document reads the same on every thread.
     /// `defaults` decide what the document's own `#+OPTIONS:` lines leave open.
@@ -143,7 +154,8 @@ public enum OrgConverter {
         var fragment = HTMLFragment(
             body: html + (fonts.isEmpty ? "" : "<style>\n\(fonts)\n</style>\n"),
             title: parser.context.metadata["TITLE"], language: parser.context.metadata["LANGUAGE"],
-            readingIssues: contents.omitted ? [OrgConverter.contentsLimitIssue] : [],
+            readingIssues: (contents.omitted ? [OrgConverter.contentsLimitIssue] : [])
+                + context.unreadDirectives.map { OrgConverter.unreadDirectiveIssuePrefix + $0 },
             decidesHeadingNumbers: true)
         fragment.proposedLeadContents = proposed
         fragment.orgInstructions = context.options.file
@@ -155,6 +167,8 @@ struct OrgParser {
     let lines: [String]
     let depth: Int
     private let sourceOffset: Int
+    /// The lines as written when they differ from `lines`: a footnote's first line keeps its label here.
+    private let manuscriptLines: [String]?
     private let headlines: [Int: OrgHeadline]
     private let regionEnds: [Int: Int]
     var index = 0
@@ -166,8 +180,12 @@ struct OrgParser {
     /// need not search again.
     private var unclosedEnvironments: [String: Range<Int>] = [:]
 
-    init(lines: [String], depth: Int = 0, sourceOffset: Int = 0, context: OrgContext = OrgContext()) {
+    init(
+        lines: [String], depth: Int = 0, sourceOffset: Int = 0, manuscript: [String]? = nil,
+        context: OrgContext = OrgContext()
+    ) {
         self.lines = lines
+        self.manuscriptLines = manuscript
         self.depth = depth
         self.sourceOffset = sourceOffset
         self.context = context
@@ -228,7 +246,7 @@ struct OrgParser {
     }
 
     mutating func render() -> String {
-        let manuscript = lines
+        let manuscript = manuscriptLines ?? lines
         var parents: [(parser: OrgParser, isListItem: Bool, savedOutput: String?, closing: String?)] = []
         var isListItem = false
         var output = ""
@@ -331,6 +349,9 @@ struct OrgParser {
                 }
                 if context.discovering {
                     context.definitions[note[0]] = definition.joined(separator: "\n")
+                    // The definition's lines as written, its label still on the first, for telling a directive
+                    // line from text that follows the label.
+                    context.definitionManuscripts[note[0]] = [line] + definition.dropFirst()
                     return Child(lines: definition, startInParent: start, closing: nil)
                 }
                 caption = nil
@@ -458,6 +479,14 @@ struct OrgParser {
                     output += "<h\(level)\(attribute)>\(number)\(parts.html)</h\(level)>\n"
                 }
                 index += 1
+            } else if let directive = orgCaptures(#"^#\+([A-Za-z_]+):\s*(.*)$"#, trimmed),
+                ["SETUPFILE", "INCLUDE"].contains(directive[0].uppercased()),
+                !manuscript[sourceOffset + index].drop(while: \.isWhitespace).hasPrefix("#+")
+            {
+                // Text after a footnote label or a list marker on the same physical line, not a line of its own: it
+                // is printed as text and names no file Surimono would have read.
+                paragraph.append(line)
+                index += 1
             } else if let directive = orgCaptures(#"^#\+([A-Za-z_]+):\s*(.*)$"#, trimmed) {
                 flush()
                 let key = directive[0].uppercased()
@@ -471,6 +500,13 @@ struct OrgParser {
                 }
                 if depth == 0, context.discovering {
                     context.directive(key, value: directive[1], lineNumber: index + 1, line: trimmed, lines: lines)
+                }
+                // Surimono does not read these files. The line stays on paper as written, its spaces too, and the
+                // list says so. Only a line that starts with the keyword gets here (see the branch above).
+                if !context.discovering, key == "SETUPFILE" || key == "INCLUDE" {
+                    output += "<p class=\"org-unread-directive\">\(HTML.escape(manuscript[sourceOffset + index]))</p>\n"
+                    let file = OrgConverter.directiveFile(directive[1])
+                    if !file.isEmpty, !context.unreadDirectives.contains(file) { context.unreadDirectives.append(file) }
                 }
                 if key == "TOC", depth == 0, !context.discovering, let request = contentsRequest(directive[1]) {
                     output += "<!--\(context.contentsToken)-\(context.outline.requests.count)-->\n"
@@ -919,7 +955,7 @@ struct OrgParser {
             guard let note = context.notes[label] else { continue }
             var nested = OrgParser(
                 lines: (context.definitions[label] ?? "").components(separatedBy: "\n"),
-                depth: note.depth + 1, context: context)
+                depth: note.depth + 1, manuscript: context.definitionManuscripts[label], context: context)
             // A shifted anchor no longer encodes the printed number. Mark this series explicitly
             // so page-bottom placement can distinguish it from a restarted or symbolic series.
             let numbering =

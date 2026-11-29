@@ -139,6 +139,7 @@ extension LaTeXDocument {
 
 extension LaTeXReader {
     func useMainLanguage(_ tag: String) {
+        document.declaresLanguage = true
         document.language = tag
         document.classInfo.mainLanguage = tag
     }
