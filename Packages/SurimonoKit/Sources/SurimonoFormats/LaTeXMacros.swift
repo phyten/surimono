@@ -140,6 +140,16 @@ extension LaTeXReader {
     /// Copy the current meaning so a later redefinition of the source leaves the \let target intact.
     private func letCommand() {
         guard let name = definitionName() else { return }
+        if localPackage {
+            guard admitsLocalDefinition(name) else {
+                // Skip the source as well, so it is not read as a command of its own.
+                skipSpaces()
+                if peek() == "=" { index += 1 }
+                _ = argument()
+                return
+            }
+            document.localPackageNames.insert(name)
+        }
         defer { document.didDefineMacro(name) }
         skipSpaces()
         if peek() == "=" { index += 1 }
@@ -206,6 +216,17 @@ extension LaTeXReader {
         let body = argument() ?? ""
         let end = environment ? argument() ?? "" : nil
         guard let name, !name.isEmpty else { return }
+        if localPackage {
+            // A package file adds environments; it does not replace the ones the reader or document has.
+            if environment {
+                guard command == "newenvironment", document.environments[name] == nil, document.theorems[name] == nil,
+                    LaTeXLocalPackages.isStateless(body + (end ?? ""))
+                else { return }
+            } else {
+                guard admitsLocalDefinition(name) else { return }
+                document.localPackageNames.insert(name)
+            }
+        }
         guard let parameters else {
             if !environment { document.mathDefinitions.preview?.reject("\\" + name) }
             return
@@ -225,6 +246,13 @@ extension LaTeXReader {
             document.environments[name] = (macro, end)
         } else {
             if command == "providecommand", isDefinedCommand(name) { return }
+            if localPackage, !LaTeXLocalPackages.isStateless(body) {
+                // Read for formulas only: in text it would change state the reader does not follow.
+                guard !macro.extendedMath, document.mathDefinitions.preview == nil else { return }
+                let signature = parameters.indices.map { "#\($0 + 1)" }.joined()
+                addMathDefinition("\\def\\\(name)\(signature){\(body)}")
+                return
+            }
             document.macros[name] = macro
             if parameters.isEmpty { readFancyRule(name, value: body) }
             document.didDefineMacro(name)
@@ -300,6 +328,8 @@ extension LaTeXReader {
     private func defineTeXMacro() {
         let start = index
         guard let name = definitionName() else { return }
+        let admitted = !localPackage || admitsLocalDefinition(name)
+        if localPackage, admitted { document.localPackageNames.insert(name) }
         defer { document.didDefineMacro(name) }
         skipSpacesAfterControlWord()
         var delimiters = [""]
@@ -324,11 +354,16 @@ extension LaTeXReader {
         if Self.mayUseMathCounter(body) || body.contains("\\If") || body.contains("\\csname") {
             document.hasExtendedMathDefinitions = true
         }
+        guard admitted else { return }
         let parameters = delimiters.dropFirst().map { $0.isEmpty ? Macro.Parameter.mandatory : .delimited($0) }
-        document.macros[name] = .init(prefix: delimiters[0], specification: parameters, body: body)
-        if parameters.isEmpty { readFancyRule(name, value: body) }
+        if !localPackage || LaTeXLocalPackages.isStateless(body + delimiters.joined()) {
+            document.macros[name] = .init(prefix: delimiters[0], specification: parameters, body: body)
+            if parameters.isEmpty { readFancyRule(name, value: body) }
+        }
         let signature = delimiters.enumerated().map { ($0.offset == 0 ? "" : "#\($0.offset)") + $0.element }.joined()
-        if document.mathDefinitions.preview == nil, name.count == 1 || name.allSatisfy({ $0.isASCII && $0.isLetter }) {
+        if document.mathDefinitions.preview == nil,
+            name.count == 1 || name.allSatisfy({ $0.isASCII && ($0.isLetter || $0 == "@") })
+        {
             addMathDefinition("\\def\\\(name)\(signature){\(body)}")
         }
     }

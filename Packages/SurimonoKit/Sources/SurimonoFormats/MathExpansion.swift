@@ -84,6 +84,8 @@ struct MathExpansion {
         let affected = Self.affectedTemplates(macros)
         while let item = pop() {
             guard !item.native, let macro = macro(for: item.text, in: macros, affected: affected) else {
+                if !item.native, macros[item.text] == nil, try expandKernelCommand(item) { continue }
+                if Self.sizedDelimiters.contains(item.text) { unbraceDelimiter() }
                 if item.text == #"\mathbb"#, tracker.mode == .math, let digit = takeDigitArgument() {
                     // SwaTex's double-struck font has no digits; it would draw a plain one.
                     try emit(digit, generated: true)
@@ -191,6 +193,96 @@ struct MathExpansion {
         if hasChemistry { try Self.checkChemistry(output) }
         return output
     }
+
+    /// LaTeX's own helpers that choose or drop their arguments, and commands that only change the text around a
+    /// formula, resolved here so SwaTex never reads them: package files and `\makeatletter` definitions use the
+    /// helpers, and SwaTex's versions are internal commands the final check refuses.
+    private mutating func expandKernelCommand(_ item: Item) throws -> Bool {
+        let name = item.text
+        guard Self.kernelCommands.contains(name) else { return false }
+        guard steps < Self.maximumSteps else { throw Refusal.steps }
+        steps += 1
+        var chosen: [Item] = []
+        switch name {
+        case #"\@ifstar"#:
+            let yes = try argument(optional: false)
+            let no = try argument(optional: false)
+            skipSpaces()
+            if stack.last?.text == "*" {
+                _ = pop()
+                chosen = yes
+            } else {
+                chosen = no
+            }
+        case #"\@ifnextchar"#:
+            let expected = try argument(optional: false)
+            guard expected.count == 1, let character = expected.first?.text else { throw Refusal.unsupported }
+            let yes = try argument(optional: false)
+            let no = try argument(optional: false)
+            // TeX's \@ifnextchar skips spaces before it looks; it does not remove the token it compares.
+            skipSpaces()
+            let next = stack.last?.text
+            let matches =
+                next == character || (character == #"\bgroup"# && next == "{")
+                || (character == #"\egroup"# && next == "}")
+            chosen = matches ? yes : no
+        case #"\@firstoftwo"#, #"\@secondoftwo"#:
+            let first = try argument(optional: false)
+            let second = try argument(optional: false)
+            chosen = name == #"\@firstoftwo"# ? first : second
+        case #"\@firstofone"#: chosen = try argument(optional: false)
+        case #"\@gobble"#: _ = try argument(optional: false)
+        case #"\@gobbletwo"#:
+            _ = try argument(optional: false)
+            _ = try argument(optional: false)
+        case #"\MakeLowercase"#, #"\MakeUppercase"#:
+            // Like LaTeX, change the letters and leave control sequences as they are.
+            let lower = name == #"\MakeLowercase"#
+            chosen = [Item(text: "{", call: item.call)]
+            for token in try argument(optional: false) {
+                var changed = token
+                if token.text.utf8.count == 1, let byte = token.text.utf8.first,
+                    (65...90).contains(byte) || (97...122).contains(byte)
+                {
+                    changed = Item(
+                        text: lower ? token.text.lowercased() : token.text.uppercased(), call: token.call,
+                        sourceIndex: token.sourceIndex, native: token.native)
+                }
+                chosen.append(changed)
+            }
+            chosen.append(Item(text: "}", call: item.call))
+        // xspace decides on a space in text; math ignores spaces.
+        default: break
+        }
+        for token in chosen.reversed() { try push(token) }
+        return true
+    }
+
+    /// `\bigg{|}`: amsmath reads the delimiter as an argument, so braces around it are allowed; SwaTex wants the
+    /// delimiter itself.
+    static let sizedDelimiters: Set<String> = {
+        var names: Set<String> = []
+        for size in ["big", "Big", "bigg", "Bigg"] {
+            for side in ["", "l", "r", "m"] { names.insert("\\" + size + side) }
+        }
+        return names
+    }()
+
+    private mutating func unbraceDelimiter() {
+        let count = stack.count
+        guard count >= 3, stack[count - 1].text == "{", stack[count - 3].text == "}", stack[count - 2].text != "}"
+        else { return }
+        _ = pop()
+        guard let delimiter = pop() else { return }
+        _ = pop()
+        stack.append(delimiter)
+        pendingBytes += delimiter.text.utf8.count
+    }
+
+    static let kernelCommands: Set<String> = [
+        #"\@ifstar"#, #"\@ifnextchar"#, #"\@firstoftwo"#, #"\@secondoftwo"#, #"\@firstofone"#, #"\@gobble"#,
+        #"\@gobbletwo"#, #"\MakeLowercase"#, #"\MakeUppercase"#, #"\xspace"#,
+    ]
 
     /// A document macro first; then a SwaTex template that reaches a name the document redefined, which LaTeX
     /// would read with the document's meaning; then Surimono's spelling of a command SwaTex lacks.
@@ -322,6 +414,11 @@ struct MathExpansion {
         // SwaTex finds the end of an optional argument in the unexpanded tokens. A bracket a macro produces would
         // end it somewhere else, which expansion cannot write back.
         if generated, text == "]", tracker.readsOptionalArgument { throw Refusal.unsupported }
+        // A definition's `@` helper that nothing expanded would reach SwaTex's internal commands.
+        guard Self.permitted(text) else { throw Refusal.unsupported }
+        // Math ignores spaces. A space the formula has before a macro whose body starts with one would otherwise be
+        // lexed again as one token and fail the spelling check. In text two space tokens are two spaces, as in TeX.
+        if text == " ", emitted.last == " ", tracker.mode == .math { return }
         if text == " ", let last = emitted.last, Self.controlWord(last) {
             // The lexer would drop a space written after a control word, but a macro's body can put one there.
             // Math ignores it; in text an empty group keeps it, as the parser reads that group as nothing.
@@ -410,6 +507,14 @@ struct MathExpansion {
         guard token.hasPrefix("\\") else { return true }
         // Internal braket helpers accept arbitrary replacement delimiters.
         return !token.contains("@") && !token.hasPrefix("\\verb") && !forbidden.contains(token)
+    }
+
+    /// A definition may name and use `@` helpers, as a package file or a document after `\makeatletter` does.
+    /// Every such token must be gone after expansion: the formula itself, and what reaches SwaTex, keep the
+    /// stricter check, so SwaTex's own internal helpers are never reached this way.
+    static func permittedInDefinition(_ token: String) -> Bool {
+        guard token.hasPrefix("\\") else { return true }
+        return !token.hasPrefix("\\verb") && !forbidden.contains(token)
     }
 
     static let specialBuiltins: Set<String> = [#"\tmspace"#, #"\Braket"#, #"\Set"#, #"\set"#, #"\ce"#, #"\pu"#]

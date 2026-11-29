@@ -173,6 +173,10 @@ final class LaTeXDocument {
     var unitLength = "1pt"
     var fileIdentity: (URL) -> URL = { $0.standardizedFileURL }
     var inputChain: [URL] = []
+    /// The manuscript's own package files read so far, by package name, and the names their definitions gave.
+    var localPackages: Set<String> = []
+    var localPackageNames: Set<String> = []
+    var localPackageDepth = 0
     var includeOnly: Set<String>?
     var fileIssues: [String] = []
     var seenFileIssues: Set<String> = []

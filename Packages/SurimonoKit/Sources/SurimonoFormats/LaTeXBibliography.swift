@@ -649,6 +649,7 @@ extension LaTeXReader {
             }
             document.pageSettings.readPackage(
                 package, options: packageOptions, passed: passed, info: document.classInfo)
+            readLocalPackage(package, options: passed + options)
         }
         if packages.contains("authblk") { document.usesAuthblk = true }
         if packages.contains("aas_macros") { document.usesJournalMacros = true }

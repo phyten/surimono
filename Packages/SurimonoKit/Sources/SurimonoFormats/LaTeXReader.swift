@@ -32,6 +32,8 @@ final class LaTeXReader {
     // Distances from the end remain valid when a replacement is inserted before its caller returns.
     var macroFrameEnds: [Int] = []
     var mathBudget: ReaderMathBudget?
+    /// Reading a manuscript's own package file: `@` is a letter there, and only definitions are acted on.
+    var localPackage = false
     // Like macro frames, input boundaries follow the unchanged tail when more tokens are inserted.
     var fileFrames: [(tail: Int, chainDepth: Int)] = []
     let isBlock: Bool
@@ -687,7 +689,7 @@ final class LaTeXReader {
         guard peek() == "\\" else { return "" }
         index += 1
         var name = "\\"
-        while let character = peek(), character.isASCII, character.isLetter {
+        while let character = peek(), character.isASCII, character.isLetter || (localPackage && character == "@") {
             name.append(character)
             index += 1
         }
@@ -1321,6 +1323,7 @@ final class LaTeXReader {
             index += 1
             let name = String(controlTokenName())
             skipSpacesAfterControlWord()
+            if localPackage, handleLocalPackageCommand(name) { continue }
             if handleMacro(name) || handleCorrespondence(name) || handleExamCommand(name) || handleFileCommand(name)
                 || handleLanguage(name) || handleFrontMatter(name)
                 || handleBeamerCommand(name)
@@ -1442,7 +1445,9 @@ final class LaTeXReader {
         if let name = kernelLoopName() { return name[...] }
         if let next = peek(), !next.isASCII, let name = societyDateControlWord() { return name[...] }
         let start = index
-        while let character = peek(), character.isASCII, character.isLetter { index += 1 }
+        while let character = peek(), character.isASCII, character.isLetter || (localPackage && character == "@") {
+            index += 1
+        }
         if index == start, peek() != nil { index += 1 }
         return Substring(String(buffer[start..<index]))
     }
@@ -1451,6 +1456,10 @@ final class LaTeXReader {
         let limits = star()
         guard let name = argument()?.trimmingCharacters(in: .whitespaces), name.hasPrefix("\\") else { return }
         let text = argument() ?? ""
+        if localPackage {
+            guard admitsLocalDefinition(String(name.dropFirst())) else { return }
+            document.localPackageNames.insert(String(name.dropFirst()))
+        }
         if document.mathDefinitions.preview != nil {
             addMathDefinition("\\DeclareMathOperator\(limits ? "*" : ""){\(name)}{\\mathrm{\(text)}}")
             return
