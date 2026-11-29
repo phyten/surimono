@@ -54,6 +54,9 @@ enum Worker {
             case .recognised(let name, _, _)?:
                 record.recognition = "recognised"
                 record.recognisedName = name.text(japanese: false)
+            case .interpreted(let name, _)?:
+                record.recognition = "interpreted"
+                record.recognisedName = name.text(japanese: false)
             case .substituted?: record.recognition = "substituted"
             case nil: record.recognition = "none"
             }

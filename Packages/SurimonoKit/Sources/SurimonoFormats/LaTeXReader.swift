@@ -54,6 +54,7 @@ final class LaTeXReader {
     private var typewriter = false
     private var centered = false
     private var groups: [(LaTeXReader) -> Void] = []
+    private var semisimpleGroups = 0
     // Alternate heads can contain another caption for the same alignment and counter.
     private final class LongtableCaption {
         var number: String?
@@ -179,6 +180,23 @@ final class LaTeXReader {
         }
         while !groups.isEmpty { endGroup() }
         groups = outer
+    }
+
+    /// `\begingroup` scopes definitions and declarations like a brace group. A stray `\endgroup` closes nothing.
+    func openSemisimpleGroup() {
+        guard document.depth < LaTeXDocument.maximumDepth else {
+            document.stopExpanding(.depth)
+            return
+        }
+        groups.append(groupRestorer())
+        document.depth += 1
+        semisimpleGroups += 1
+    }
+
+    func closeSemisimpleGroup() {
+        guard semisimpleGroups > 0 else { return }
+        semisimpleGroups -= 1
+        endGroup()
     }
 
     private func endGroup() {
@@ -889,6 +907,12 @@ final class LaTeXReader {
         case "today": appendText(document.today())
         case "label": label()
         case "citealp" where document.bibDatabase.natbib: cite(name)
+        // natbib's forms without parentheses and REVTeX's in-line numbers print the bare label.
+        case "citealt", "citenum", "onlinecite": cite("citealp")
+        case "newcite", "Citet": cite("citet")
+        case "Citep", "shortcite": cite("citep")
+        case "Citeauthor": cite("citeauthor")
+        case "citeyearpar": cite("citeyear")
         case "cite", "citep", "citet", "parencite", "textcite", "autocite", "citeauthor", "citeyear": cite(name)
         case "bibliography", "printbibliography", "addbibresource", "bibliographystyle", "setcitestyle", "nocite":
             externalBibliography(name)
@@ -1222,6 +1246,8 @@ final class LaTeXReader {
         } else if let count = LaTeXSymbols.ignored[name] {
             _ = star()
             dropArguments(count)
+        } else if handleCompatibility(name) {
+            return
         } else {
             // Report any other command by name. Drop its options and keep mandatory groups for the prose they may hold.
             document.recordUnknown("\\" + name)
@@ -1280,6 +1306,10 @@ final class LaTeXReader {
                     document.landscapeBody = onlyLandscapeBody()
                     flush()
                     output = ""
+                    // \AtBeginDocument code runs where the body starts, after the whole preamble.
+                    let deferred = document.deferredBeginDocument.joined(separator: "\n")
+                    document.deferredBeginDocument = []
+                    if !deferred.isEmpty { insertExpansion(deferred) }
                 }
             case "PassOptionsToPackage":
                 let options = Self.packageOptions(argument() ?? "")
@@ -1349,6 +1379,10 @@ final class LaTeXReader {
         }
         document.classInfo.classDeclaration = declaration("documentclass", argumentsFrom: start)
         if document.classInfo.profile.body.usesSloppyLineBreaking { document.lineParameters.setSloppy(true) }
+        if document.classInfo.profile.body.loadsNatbib { document.bibDatabase.natbib = true }
+        if document.classInfo.profile.body.providesJournalAbbreviations {
+            insertExpansion(LaTeXCompatibility.astronomyDefinitions)
+        }
         document.classInfo.journalStyle?.defineCounters(in: document)
         if let depth = document.classInfo.profile.headings.numberingDepth { document.counters["secnumdepth"] = depth }
         document.pageSettings.readClassOptions(options ?? "", info: document.classInfo)
@@ -2296,6 +2330,23 @@ final class LaTeXReader {
             if let heading = document.classInfo.resolvedStyle?.acknowledgementHeading, !heading.isEmpty {
                 appendBlock("<h2>\(heading)</h2>\n" + blocks(body))
             }
+        case "acknowledgments", "acknowledgements", "acknowledgment", "acknowledgement", "acks", "ack":
+            readEnvironmentGroup(
+                "\\section*{" + Self.acknowledgementsTitle(name == "ack" ? "acknowledgements" : name) + "}" + body)
+        case "widetext", "ruledtabular", "threeparttable": appendBlock(blocks(body))
+        case "adjustbox":
+            // The keys scale or frame the box; the content is read at its own size.
+            let reader = LaTeXReader(body, document: document, isBlock: true)
+            _ = reader.argument()
+            appendBlock(blocks(reader.rest))
+        case "centering": environment("center", body: body)
+        case "IEEEbiography", "IEEEbiographynophoto":
+            let reader = LaTeXReader(body, document: document, isBlock: true)
+            _ = reader.optional()
+            let name = reader.argument() ?? ""
+            appendBlock(blocks("\\textbf{" + name + "} " + reader.rest))
+        case "tablenotes": readEnvironmentGroup("\\begin{description}" + body + "\\end{description}")
+        case "appendix", "appendices": readEnvironmentGroup("\\appendix " + body)
         case "theindex":
             appendBlock("<h2 class=\"latex-index-heading\">\(captionName("indexname"))</h2>\n" + blocks(body))
         case "abstract", "frontmatter", "CCSXML", "IEEEkeywords", "keyword", "keywords":
@@ -2312,10 +2363,10 @@ final class LaTeXReader {
             float(base == "wraptable" ? "table" : "figure", body: reader.rest)
         case "tabular", "tabularx", "tabulary", "longtable", "supertabular", "xltabular", "tabu":
             appendBlock(tabular(name, body: body))
-        case "minipage", "subfigure":
+        case "minipage", "subfigure", "subtable":
             let reader = LaTeXReader(body, document: document, isBlock: false)
             let previous = document.insideSubfigure
-            document.insideSubfigure = base == "subfigure" || previous
+            document.insideSubfigure = base == "subfigure" || base == "subtable" || previous
             layoutBox(from: reader, environment: true)
             document.insideSubfigure = previous
         case "strip":
@@ -2335,6 +2386,9 @@ final class LaTeXReader {
         default:
             if let theorem = document.theorems[name] ?? conventionalTheorem(name) {
                 self.theorem(name, theorem, body: body)
+            } else if LaTeXSymbols.sizes[base] != nil {
+                // \begin{small}…\end{small} is the size declaration scoped to the environment.
+                readEnvironmentGroup("\\" + base + " " + body)
             } else if Self.unsupportedEnvironments.contains(base) {
                 appendHTML(picture(environment: name, body: body))
             } else {

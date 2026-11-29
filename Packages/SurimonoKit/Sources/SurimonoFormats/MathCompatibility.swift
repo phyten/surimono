@@ -35,6 +35,18 @@ enum MathCompatibility {
                     + [.literal("{"), .argument(0), .literal("}"), .literal("}")],
                 text: nil),
         ]
+        // TeX's \displaylimits puts limits above and below in display style; \limits does in every style.
+        table[#"\displaylimits"#] = alias(#"\limits"#)
+        // nicefrac's slanted fraction, drawn as the small fraction it stands for.
+        table[#"\nicefrac"#] = Rewrite(
+            parameters: 2,
+            math: [
+                .native(#"\tfrac"#), .literal("{"), .argument(0), .literal("}"), .literal("{"), .argument(1),
+                .literal("}"),
+            ],
+            text: nil)
+        // mathdots and several classes spell the horizontal ellipsis this way.
+        table[#"\hdots"#] = alias(#"\dots"#)
         // amsmath's capital accents exist so accents can be stacked; SwaTex stacks the ordinary ones.
         for accent in ["tilde", "vec", "hat", "bar", "dot", "ddot", "check", "acute", "grave", "breve"] {
             table["\\" + accent.prefix(1).uppercased() + accent.dropFirst()] = alias("\\" + accent)

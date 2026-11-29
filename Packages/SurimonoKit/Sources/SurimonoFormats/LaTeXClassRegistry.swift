@@ -57,7 +57,12 @@ enum LaTeXClassRegistry {
             traditionalJapanese(builder)
         case .ctexart, .ctexrep, .ctexbook: chinese(builder)
         case .oblivoir: korean(builder)
-        case .unknown: applyFamilyPrefix(builder)
+        case .unknown:
+            if let family = semanticFamily(request.name) {
+                semantic(builder, family)
+            } else {
+                applyFamilyPrefix(builder)
+            }
         }
         builder.structure.isVertical = isVertical(builder.id, options: request.options)
         if builder.structure.isVertical {
@@ -74,6 +79,73 @@ enum LaTeXClassRegistry {
         case .jlreq: options.contains("tate")
         case .tarticle, .treport, .tbook, .utarticle, .utreport, .utbook, .ltjtarticle, .ltjtreport, .ltjtbook: true
         default: false
+        }
+    }
+
+    /// Journal classes read for their meaning: their title-block commands accumulate authors, and the generic
+    /// layout stands in for their look. The page is never claimed to be the journal's (see `readsMeaningOnly`).
+    enum SemanticFamily: CaseIterable {
+        case aastex, mnras, astronomy, springerNature, springerJournal, ieeeConference, ifac, lipics
+        case elsevierCAS, iop
+
+        var displayName: String {
+            switch self {
+            case .aastex: "AASTeX"
+            case .mnras: "MNRAS"
+            case .astronomy: "A&A"
+            case .springerNature: "Springer Nature"
+            case .springerJournal: "Springer (svjour3)"
+            case .ieeeConference: "IEEE conference"
+            case .ifac: "IFAC"
+            case .lipics: "LIPIcs"
+            case .elsevierCAS: "Elsevier CAS"
+            case .iop: "IOP"
+            }
+        }
+
+        /// The names each family is distributed under, version suffixes included.
+        var names: [String] {
+            switch self {
+            case .aastex:
+                [
+                    "aastex", "aastex6", "aastex61", "aastex62", "aastex63", "aastex631", "aastex7", "aastex701",
+                    "aastex702",
+                ]
+            case .mnras: ["mnras"]
+            case .astronomy: ["aa"]
+            case .springerNature: ["sn-jnl"]
+            case .springerJournal: ["svjour3"]
+            case .ieeeConference: ["ieeeconf"]
+            case .ifac: ["ifacconf"]
+            case .lipics: ["lipics-v2021", "lipics-v2019", "lipics"]
+            case .elsevierCAS: ["cas-dc", "cas-sc"]
+            case .iop: ["iopart"]
+            }
+        }
+    }
+
+    static let semanticNames = SemanticFamily.allCases.flatMap(\.names)
+    private static let semanticFamilies = Dictionary(
+        uniqueKeysWithValues: SemanticFamily.allCases.flatMap { family in family.names.map { ($0, family) } })
+
+    static func semanticFamily(_ name: String) -> SemanticFamily? { semanticFamilies[name] }
+
+    private static func semantic(_ builder: Builder, _ family: SemanticFamily) {
+        builder.displayName = .init(family.displayName)
+        builder.readsMeaningOnly = true
+        switch family {
+        case .aastex, .mnras, .astronomy:
+            builder.body.providesJournalAbbreviations = true
+            builder.journal(nil, commands: Commands.astronomy)
+            // AASTeX always loads natbib; MNRAS does with its usenatbib option.
+            builder.body.loadsNatbib = family == .aastex || builder.options.contains("usenatbib")
+        case .springerNature, .elsevierCAS:
+            builder.journal(nil, commands: Commands.springerNature)
+            builder.titleBlock.usesAffiliationLabels = true
+        case .springerJournal:
+            builder.journal(nil, commands: Commands.lncs)
+        case .ieeeConference, .ifac, .lipics, .iop:
+            break
         }
     }
 
@@ -486,6 +558,7 @@ enum LaTeXClassRegistry {
         var classCommands: Set<String> = []
         var bookStyle = LaTeXBookStyle()
         var keyedSize = false
+        var readsMeaningOnly = false
 
         var explicitSize: Int? {
             options.lazy.map { self.keyedSize && $0.hasPrefix("fontsize=") ? String($0.dropFirst(9)) : $0 }
@@ -569,7 +642,7 @@ enum LaTeXClassRegistry {
                 body: body,
                 usesGridFlow: usesGridFlow, structure: structure, page: page, typography: typography,
                 pageStyle: pageStyle, journalStyle: journalStyle, frontMatter: frontMatter,
-                classCommands: classCommands, initialBookStyle: bookStyle)
+                classCommands: classCommands, initialBookStyle: bookStyle, readsMeaningOnly: readsMeaningOnly)
         }
     }
 }
@@ -596,6 +669,14 @@ private enum Commands {
     ]
     static let beamer: Set<String> = [
         "institute", "subtitle", "frame", "titlepage", "frametitle", "framesubtitle", "setbeamertemplate",
+    ]
+    static let astronomy: Set<String> = [
+        "affiliation", "correspondingauthor", "email", "shorttitle", "shortauthors", "keywords", "acknowledgments",
+        "institute", "inst",
+    ]
+    static let springerNature: Set<String> = [
+        "affil", "fnm", "sur", "orgdiv", "orgname", "orgaddress", "email", "equalcont", "abstract", "keywords",
+        "bmhead", "affiliation",
     ]
     static let lncs: Set<String> = [
         "institute", "inst", "email", "orcidID", "keywords", "titlerunning", "authorrunning",

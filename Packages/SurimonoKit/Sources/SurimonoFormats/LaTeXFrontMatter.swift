@@ -201,9 +201,16 @@ extension LaTeXReader {
             _ = optional()
             front.date = argument() ?? ""
         case "author":
+            // Springer Nature marks the corresponding author with a star.
+            _ = star()
             let short = optional()
-            let names = LaTeXLexer.split(argument() ?? "", at: ["\\and"])
-            if !document.classInfo.journalFrontMatter {
+            // Conference bylines keep \And for their own rows; elsewhere it separates authors as \and does.
+            let separators =
+                document.classInfo.resolvedStyle == nil && document.stylePackage == nil
+                ? ["\\and", "\\And", "\\AND"] : ["\\and"]
+            let names = LaTeXLexer.split(argument() ?? "", at: separators)
+            // authblk adds an author with each call, like the journal classes.
+            if !document.classInfo.journalFrontMatter && !document.usesAuthblk {
                 front.authors = []
                 front.declaredEmptyAuthor = names.allSatisfy {
                     $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -217,6 +224,20 @@ extension LaTeXReader {
             let label = document.classInfo.profile.titleBlock.usesAffiliationLabels ? option : nil
             let source = argument() ?? ""
             front.addAffiliation(label: label, parts: affiliationParts(source), attach: label == nil)
+        case "affil":
+            // authblk and Springer Nature number affiliations; an unnumbered one belongs to the authors before it.
+            _ = star()
+            let label = optional()?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let source = argument() ?? ""
+            front.addAffiliation(label: label, parts: affiliationParts(source), attach: label == nil)
+        case "shorttitle" where nextIsGroup: front.runningTitle = argument()
+        case "shortauthors" where nextIsGroup: front.runningAuthors = argument()
+        case "correspondingauthor", "equalcont":
+            let text = argument() ?? ""
+            let note = command == "correspondingauthor" ? "Corresponding author: " + text : text
+            if !front.authors.isEmpty { front.authors[front.authors.count - 1].notes.append(note) }
+        case "abstract" where nextIsGroup:
+            readAbstractCommand()
         case "titlerunning": front.runningTitle = argument()
         case "authorrunning": front.runningAuthors = argument()
         case "institute":
@@ -316,12 +337,39 @@ extension LaTeXReader {
             let value = inline(argument() ?? "")
             if !value.isEmpty { front.classifications.append(value) }
             reserveFrontKeywords()
+        case "pacs":
+            // REVTeX prints the PACS numbers with the title block, as the AMS classes print \subjclass.
+            let value = inline(argument() ?? "")
+            if !value.isEmpty { front.classifications.append("PACS numbers: " + value) }
+            reserveFrontKeywords()
         case "inst", "IEEEauthorrefmark":
             let mark = inline(argument() ?? "")
             appendHTML("<sup class=\"latex-front-mark\">\(mark)</sup>")
         default: return false
         }
         return true
+    }
+
+    private var nextIsGroup: Bool {
+        let start = index
+        defer { index = start }
+        skipSpaces()
+        return peek() == "{"
+    }
+
+    /// The command form of the abstract. A&A's takes five groups, one for each part of a structured abstract.
+    private func readAbstractCommand() {
+        var parts: [String] = []
+        while parts.count < 5, nextIsGroup { parts.append(argument() ?? "") }
+        let body: String
+        if parts.count == 5 {
+            let labels = ["Context.", "Aims.", "Methods.", "Results.", "Conclusions."]
+            body = zip(labels, parts).filter { !$0.1.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+                .map { "\\emph{\($0.0)} " + $0.1 }.joined(separator: "\n\n")
+        } else {
+            body = parts.joined(separator: "\n\n")
+        }
+        readFrontEnvironment("abstract", body: body)
     }
 
     private func frontLabels(_ text: String) -> [String] {
@@ -345,7 +393,9 @@ extension LaTeXReader {
     private func readFrontAuthor(_ source: String, short: String?) {
         guard !source.isEmpty else { return }
         let front = document.frontMatter
-        let labels = document.classInfo.profile.titleBlock.usesAffiliationLabels ? frontLabels(short ?? "") : []
+        let labels =
+            document.classInfo.profile.titleBlock.usesAffiliationLabels || document.usesAuthblk
+            ? frontLabels(short ?? "") : []
         var author = LaTeXFrontMatter.Author(name: "", shortName: labels.isEmpty ? short : nil, affiliations: labels)
         var ieeeNames: [String] = []
         var ieeeAffiliations: [String] = []

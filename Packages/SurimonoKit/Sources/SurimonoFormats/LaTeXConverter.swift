@@ -171,6 +171,9 @@ final class LaTeXDocument {
     /// The last local file the reader looked for and could not read, until a note about it takes it.
     var lastFileAttempt: (reference: String, candidates: [URL])?
     var preambleFileNotes = ""
+    var deferredBeginDocument: [String] = []
+    var usesAuthblk = false
+    var usesJournalMacros = false
     var pictureCaptions: LaTeXPictureCaptions?
     var pictureHeadings: [Int: String] = [:]
     var pictureStyles = ""

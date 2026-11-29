@@ -24,6 +24,9 @@ public enum LaTeXRecognition: Equatable, Sendable {
     }
 
     case recognised(name: Name, detail: Mode?, source: String)
+    /// A journal class whose title block, abstract and sections are read for their meaning and shown in the
+    /// generic layout. Unlike `recognised`, this does not claim the journal's own look.
+    case interpreted(name: Name, source: String)
     case substituted(requestedClass: String)
 }
 
@@ -43,6 +46,7 @@ public struct LaTeXDocumentClassInfo: Sendable, Equatable {
         }
         guard let source = classDeclaration else { return nil }
         guard let name = profile.displayName else { return .substituted(requestedClass: profile.name) }
+        if profile.readsMeaningOnly { return .interpreted(name: name, source: source) }
         return .recognised(name: name, detail: nil, source: source)
     }
 
