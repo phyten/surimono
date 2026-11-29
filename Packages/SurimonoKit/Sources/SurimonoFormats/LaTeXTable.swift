@@ -82,7 +82,7 @@ struct LaTeXTable {
     var isLongtable = false
     var usesMeasuredRules = false
     var targetWidth: String?
-    var columnTypes: [Character: String] = [:]
+    var columnTypes: [Character: LaTeXColumnType] = [:]
 
     static let spacingRegisters: Set<String> = ["arrayrulewidth", "tabcolsep", "ltleft", "ltright", "ltpre", "ltpost"]
     var spacing: [String: String] = [:]
@@ -103,8 +103,19 @@ struct LaTeXTable {
     func html(
         japanesePunctuation: Bool = false,
         color: (String, String?) -> String? = { LaTeXSymbols.cssColor($0, model: $1, defined: [:]) },
+        reserve: (Int) -> Bool = { _ in true },
         inline: (String) -> String
     ) -> String {
+        // Material between columns is written once and printed in every row; each printing is charged, and the
+        // rest of the table goes without it once the document's allowance is spent.
+        var printsMaterial = true
+        func materialHTML(_ source: String) -> String {
+            guard printsMaterial, reserve(source.utf8.count) else {
+                printsMaterial = false
+                return ""
+            }
+            return inline(source)
+        }
         var budget = Self.maximumColumns
         var aliasBudget = 32_768
         let columns = Self.columns(Array(spec), budget: &budget, aliases: columnTypes, aliasBudget: &aliasBudget)
@@ -203,8 +214,8 @@ struct LaTeXTable {
                 let material = cell.columnFormat ?? (cell.columns == 1 ? format : nil)
                 let opening = material?.before ?? (column < columns.count ? columns[column].before : "")
                 let closing = material?.after ?? lastFormat.after
-                if !opening.isEmpty { contents = inline(opening) + contents }
-                if !closing.isEmpty { contents += inline(closing) }
+                if !opening.isEmpty { contents = materialHTML(opening) + contents }
+                if !closing.isEmpty { contents += materialHTML(closing) }
                 if japanesePunctuation, let last = contents.last, "）」』】〉》".contains(last) {
                     // A closing bracket at the end of a TeX cell has no trailing half-em glue.
                     contents = String(contents.dropLast()) + "<span class=\"latex-jfm-close\">\(last)</span>"
@@ -303,7 +314,8 @@ struct LaTeXTable {
     private static let maximumDepth = 8
 
     private static func columns(
-        _ spec: [Character], budget: inout Int, aliases: [Character: String], aliasBudget: inout Int, depth: Int = 0
+        _ spec: [Character], budget: inout Int, aliases: [Character: LaTeXColumnType], aliasBudget: inout Int,
+        depth: Int = 0
     ) -> [Column] {
         var columns: [Column] = []
         var ruleBefore = false
@@ -334,20 +346,18 @@ struct LaTeXTable {
         while index < spec.count {
             let character = spec[index]
             index += 1
-            if var alias = aliases[character] {
-                // `\newcolumntype{P}[1]{…#1…}` takes its arguments from the groups after the letter.
-                if let count = Self.parameterCount(alias) {
-                    for number in 1...count {
-                        let value = group()
-                        alias = alias.replacingOccurrences(of: "#\(number)", with: value)
-                    }
-                }
+            if let type = aliases[character] {
+                // `\newcolumntype{P}[1]{…#1…}` takes as many groups as it declares, used or not.
+                let arguments = (0..<type.arguments).map { _ in Array(group()) }
                 // As array.sty, the type is replaced by its specification in place, so rules and material it
-                // holds join the columns around it. The budget bounds both deep and self-referring types.
-                let cost = alias.utf8.count + 1
-                guard budget > 0, cost <= aliasBudget else { continue }
-                aliasBudget -= cost
-                spec = Array(alias) + spec[index...]
+                // holds join the columns around it. The budget is checked before anything is built, and counts
+                // the rest of the specification copied after it, so deep, wide and self-referring types all end.
+                let rest = spec.count - index
+                guard budget > 0, let expanded = type.expansion(arguments, within: aliasBudget - rest - 1) else {
+                    continue
+                }
+                aliasBudget -= expanded.count + rest + 1
+                spec = expanded + spec[index...]
                 index = 0
                 continue
             }
@@ -444,16 +454,6 @@ struct LaTeXTable {
         }
         if ruleBefore, !columns.isEmpty { columns[columns.count - 1].ruleRight = true }
         return columns
-    }
-
-    /// The highest `#n` a parameterized column type uses, which is how many groups each use takes.
-    private static func parameterCount(_ specification: String) -> Int? {
-        let characters = Array(specification)
-        var highest = 0
-        for index in characters.indices.dropLast() where characters[index] == "#" {
-            if let digit = characters[index + 1].wholeNumberValue, digit > 0 { highest = max(highest, digit) }
-        }
-        return highest > 0 ? highest : nil
     }
 
     /// The material that prints: `\extracolsep` only changes the stretch between later columns, and
@@ -624,7 +624,9 @@ struct LaTeXTable {
     }
 
     /// `\multicolumn{n}{spec}{text}` and `\multirow{n}{width}{text}` around a cell's text.
-    private static func cell(_ source: String, aliases: [Character: String], aliasBudget: inout Int, depth: Int = 0)
+    private static func cell(
+        _ source: String, aliases: [Character: LaTeXColumnType], aliasBudget: inout Int, depth: Int = 0
+    )
         -> Cell
     {
         // Preserve excessive nesting as text without sending it into another recursive parser.
@@ -747,5 +749,49 @@ struct LaTeXTable {
         private func skipSpaces() {
             while index < characters.count, characters[index].isWhitespace { index += 1 }
         }
+    }
+}
+
+/// A `\newcolumntype` definition: its specification and how many arguments it declares.
+struct LaTeXColumnType: Equatable, Sendable {
+    let specification: String
+    let arguments: Int
+
+    /// The specification with `#1`…`#9` replaced, or nil when it would pass `limit` characters. The size is found
+    /// first, in one pass, so a refused type allocates nothing.
+    func expansion(_ values: [[Character]], within limit: Int) -> [Character]? {
+        guard limit >= 0 else { return nil }
+        let source = Array(specification)
+        func argument(at index: Int) -> Int? {
+            guard source[index] == "#", index + 1 < source.count, let digit = source[index + 1].wholeNumberValue,
+                digit >= 1, digit <= values.count
+            else { return nil }
+            return digit - 1
+        }
+        var size = 0
+        var index = 0
+        while index < source.count {
+            if let value = argument(at: index) {
+                size += values[value].count
+                index += 2
+            } else {
+                size += 1
+                index += 1
+            }
+            if size > limit { return nil }
+        }
+        var result: [Character] = []
+        result.reserveCapacity(size)
+        index = 0
+        while index < source.count {
+            if let value = argument(at: index) {
+                result += values[value]
+                index += 2
+            } else {
+                result.append(source[index])
+                index += 1
+            }
+        }
+        return result
     }
 }

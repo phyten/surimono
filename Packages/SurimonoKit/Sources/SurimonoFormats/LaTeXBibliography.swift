@@ -558,14 +558,22 @@ extension LaTeXReader {
     }
 
     /// natbib's reading of harvard.sty's entries: `\harvarditem[short]{full}{year}{key}` is
-    /// `\bibitem[short(year)full]{key}`, and `\bibitem[full(year)]{key}` without the short name. `\harvardand` and
-    /// the year parentheses are natbib's `\&`, `(` and `)` unless the document defines them. An entry whose names
-    /// hold a bracket, which an optional argument cannot carry, is left as written.
+    /// `\bibitem[short(year)full]{key}`, and `\bibitem[full(year)]{key}` without the short name. An entry whose names
+    /// hold a bracket, which an optional argument cannot carry, is left as written. The entries are found at the
+    /// list's own level only; inside the names just the plain commands are replaced, so a name cannot start the
+    /// conversion again.
     func harvardItems(_ body: String) -> String {
+        harvardConversion(body, items: true)
+    }
+
+    /// natbib's `\harvardand` is `and`, and `\&` for the agsm and kluwer styles; the year parentheses are `(` and
+    /// `)`. A document that defines one keeps its own.
+    private func harvardConversion(_ body: String, items: Bool) -> String {
         guard body.contains("\\harvard") else { return body }
         let scanner = LaTeXReader(body, document: document, isBlock: false)
         let characters = scanner.characters
-        let replacements = ["\\harvardand": "\\&", "\\harvardyearleft": "(", "\\harvardyearright": ")"]
+        let and = ["agsm", "kluwer"].contains(document.bibDatabase.style) ? "\\&" : "and"
+        let replacements = ["\\harvardand": and, "\\harvardyearleft": "(", "\\harvardyearright": ")"]
         var result = ""
         var copied = 0
         while scanner.index < characters.count {
@@ -580,13 +588,11 @@ extension LaTeXReader {
             let start = scanner.index
             let token = scanner.controlToken()
             var replacement: String?
-            if token == "\\harvarditem" {
+            if items, token == "\\harvarditem" {
                 let short = scanner.optional()
-                if let full = scanner.argument().map(harvardItems), let year = scanner.argument(),
-                    let key = scanner.argument()
-                {
-                    let short = short.map(harvardItems)
-                    let label = short.map { "\($0)(\(year))\(full)" } ?? "\(full)(\(year))"
+                if let full = scanner.argument(), let year = scanner.argument(), let key = scanner.argument() {
+                    let names = short.map { "\($0)(\(year))\(full)" } ?? "\(full)(\(year))"
+                    let label = harvardConversion(names, items: false)
                     if !label.contains("]") { replacement = "\\bibitem[\(label)]{\(key)}" }
                 }
             } else if let plain = replacements[token], document.macros[String(token.dropFirst())] == nil {

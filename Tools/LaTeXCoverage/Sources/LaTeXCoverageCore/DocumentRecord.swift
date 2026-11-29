@@ -127,7 +127,7 @@ public struct DocumentRecord: Codable, Equatable, Sendable {
 
     /// The notes a reader of the print check meets, counted as the 2026-11-29 measurement counted them: one per
     /// unknown name, unread file, style option, formula and limit; pictures by their fallback reason, missing and
-    /// EPS images, and unreadable beamer frames or theme once each. Since 2026-11-29 also unresolved citations and a
+    /// EPS images, and unreadable beamer frames or theme once each. Since 2026-11-29 also unresolved citations or references and a
     /// missing title once each, and each table missing from the page.
     public var notes: Int { noteKeys.count }
 
@@ -154,7 +154,8 @@ public struct DocumentRecord: Codable, Equatable, Sendable {
         keys += page.pictureReasons.map { "tikz:" + PageCounts.reasonKey($0) }
         keys += Array(repeating: "img:missing", count: page.imagesMissing)
         keys += Array(repeating: "img:eps", count: page.imagesEPS)
-        if page.citationsMissing > 0 { keys.append("cite:missing") }
+        // `latex-missing` marks an unresolved citation and an unresolved `\ref` (its "??") alike.
+        if page.citationsMissing > 0 { keys.append("unresolved:cite-or-ref") }
         if page.titleMissing == true { keys.append("title:missing") }
         keys += Array(repeating: "table:missing", count: page.tablesMissing ?? 0)
         if page.beamerUnreadableFrames > 0 { keys.append("beamer:frames") }

@@ -303,7 +303,8 @@ for (const seg of segments) {
 const noticeText = original.querySelector('template[data-latex-first-notice]')?.dataset.latexFirstNotice;
 let columnNoticeBox;
 const firstColumns = segments.find(s => s.columns === 2 && s.items.length);
-if (columnNotice && (firstColumns || publicationGrid)) {
+// A paper set in one column throughout (ICML's \onecolumn) keeps the notice at the foot of its first page.
+if (columnNotice) {
     columnNoticeBox = strip(firstColumns ? (width - firstColumns.gap) / 2 : width);
     const notice = document.createElement('div');
     notice.className = 'latex-first-notice latex-column-notice';
@@ -1550,6 +1551,6 @@ return JSON.stringify({mathProof:globalThis.surimonoMathProofs?.length ? true : 
     // These grids choose the left column break before the right column's length is known.
     comparesColumnBreakBadness:publicationGrid || undefined,
     reviewBanner:body.dataset.latexReviewBanner, reviewCorner:body.dataset.latexReviewCorner,
-    columnNotice:columnNoticeSlice, singleColumnNotice:publicationGrid && !firstColumns || undefined,
+    columnNotice:columnNoticeSlice, singleColumnNotice:!firstColumns || undefined,
     columnNoticeLast:columnNotice?.dataset.latexColumnNotice === 'last',
     firstNotice:noticeBox ? whole(noticeBox) : undefined, firstPageExtension:noticeBox ? 2 * baseline : undefined});

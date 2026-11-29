@@ -40,7 +40,7 @@ struct LaTeXPageSettings {
     var fonts: LaTeXFontSettings
 
     init(fontIndex: InstalledFontIndex = .system) { fonts = LaTeXFontSettings(index: fontIndex) }
-    var columnTypes: [Character: String] = [:]
+    var columnTypes: [Character: LaTeXColumnType] = [:]
     var listSettings: [String: [String: String]] = [:]
 
     private struct Axis {
@@ -727,7 +727,8 @@ extension LaTeXReader {
                 parameters.map({ $0.count == 1 && ("0"..."9").contains($0) }) ?? true,
                 specification.utf8.count <= 4096
             {
-                document.pageSettings.columnTypes[type] = specification
+                document.pageSettings.columnTypes[type] = LaTeXColumnType(
+                    specification: specification, arguments: parameters.flatMap { Int($0) } ?? 0)
             }
         case "setlist":
             let kind = optional() ?? ""

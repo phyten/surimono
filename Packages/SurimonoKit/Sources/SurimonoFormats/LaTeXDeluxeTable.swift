@@ -9,12 +9,19 @@ extension LaTeXReader {
         let reader = LaTeXReader(body, document: document, isBlock: false)
         let spec = reader.argument() ?? "l"
         let characters = reader.characters
-        var caption: String?
         var head = ""
         var size = ""
+        // What precedes the rows, in order: a `\label` after `\tablecaption` must follow the caption it names.
         var prelude = ""
         var started = false
         while reader.index < characters.count, !started {
+            if characters[reader.index] == "%",
+                let end = LaTeXLexer.opaqueEnd(characters, at: reader.index)
+            {
+                // A commented-out request is not one.
+                reader.index = max(end, reader.index + 1)
+                continue
+            }
             guard characters[reader.index] == "\\" else {
                 prelude.append(characters[reader.index])
                 reader.index += 1
@@ -22,7 +29,7 @@ extension LaTeXReader {
             }
             let start = reader.index
             switch reader.controlToken() {
-            case "\\tablecaption": caption = reader.argument()
+            case "\\tablecaption": prelude += "\\caption{\(reader.argument() ?? "")}"
             case "\\tablehead": head = reader.argument() ?? ""
             case "\\tabletypesize": size = reader.argument() ?? ""
             case "\\tablewidth", "\\tablenum", "\\tablecolumns", "\\tableheadfrac": _ = reader.argument()
@@ -35,7 +42,6 @@ extension LaTeXReader {
         let rows = Self.withoutClosingRowEnd(parts.first ?? "")
         let after = parts.dropFirst().joined()
         var source = prelude
-        if let caption { source += "\\caption{\(caption)}" }
         source += "{\(size)\\begin{tabular}{\(spec)}\\hline\\hline "
         if !head.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             source += Self.withoutClosingRowEnd(head) + "\\\\\\hline "
@@ -53,6 +59,12 @@ extension LaTeXReader {
         var notes: [String] = []
         var loose = ""
         while reader.index < characters.count {
+            if characters[reader.index] == "%",
+                let end = LaTeXLexer.opaqueEnd(characters, at: reader.index)
+            {
+                reader.index = max(end, reader.index + 1)
+                continue
+            }
             guard characters[reader.index] == "\\" else {
                 loose.append(characters[reader.index])
                 reader.index += 1

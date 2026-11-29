@@ -86,7 +86,7 @@ struct LaTeXGeneratedBibliographyTests {
         #expect(result.unknown.isEmpty)
         #expect(!result.html.contains("latex-missing"))
         #expect(!result.html.contains("harvard"))
-        #expect(result.html.contains("Writer &amp; Teller"))
+        #expect(result.html.contains("Writer and Teller"))
         #expect(result.html.contains("Reader et"))
         #expect(result.html.contains("(2020)"))
         #expect(result.html.contains("Loud things."))

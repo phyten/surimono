@@ -810,9 +810,9 @@ final class LaTeXReader {
             appendHTML("&nbsp;")
         case "(": inlineMath(closing: "\\)")
         case "[": displayMath(closing: "\\]")
-        case "@" where peek().map({ $0.isASCII && $0.isLetter }) == true:
-            // `\@` before a letter is a kernel internal read under `\makeatletter`, as in the files gnuplot's
-            // epslatex terminal writes; its name is not text.
+        case "@" where startsInternalTest:
+            // `\@ifundefined` read under `\makeatletter`, as in the files gnuplot's epslatex terminal writes; its
+            // name is not text. Other `\@` before a letter keeps its old reading.
             readInternalCommand()
         default:
             if let mark = LaTeXSymbols.accents[symbol] {
@@ -3197,6 +3197,17 @@ final class LaTeXReader {
             + "<\(tag) class=\"latex-graphic-content\">\(content)</\(tag)></\(tag)>"
     }
 
+    /// Whether `ifundefined`, as a whole name, follows: the one kernel test the body reads after `\@`.
+    private var startsInternalTest: Bool {
+        let name = Array("ifundefined")
+        let characters = self.characters
+        guard index + name.count <= characters.count, Array(characters[index..<(index + name.count)]) == name else {
+            return false
+        }
+        let after = index + name.count
+        return after == characters.count || !(characters[after].isLetter || characters[after] == "@")
+    }
+
     /// The size the table's group declared, which a block does not inherit from the paragraph's spans.
     private var tableTextSize: String? {
         guard let size = declarations.last(where: { $0.size != nil })?.size, size != "normalsize",
@@ -3252,6 +3263,7 @@ final class LaTeXReader {
             japanesePunctuation: document.language == "ja"
                 && document.classInfo.profile.body.usesJapanesePunctuationMetrics,
             color: { LaTeXSymbols.cssColor($0, model: $1, defined: document.colors) },
+            reserve: { document.reserveExpansion(characters: $0) },
             inline: reader.inline)
     }
 }

@@ -63,12 +63,10 @@ public struct PageCounts: Codable, Equatable, Sendable {
     }
 
     /// Whether a title the main file writes is missing from the page, and how many of its tables are. Only the
-    /// main file is searched and lines starting with a comment are skipped, so this is a lower bound: a table from an
+    /// main file is searched, without its comments and verbatim environments, so this is a lower bound: a table from an
     /// input file or a macro is on the page but not in the count of the source, and can hide a missing one.
     public static func missingContent(source: String, body: String) -> (title: Bool, tables: Int) {
-        let lines = source.split(whereSeparator: \.isNewline).filter {
-            !$0.drop(while: { $0 == " " || $0 == "\t" }).hasPrefix("%")
-        }.joined(separator: "\n")
+        let lines = withoutCommentsAndVerbatim(source)
         let writesTitle =
             lines.range(of: #"\\(title|icmltitle)\s*[\[{]"#, options: .regularExpression) != nil
         let titled = body.contains("latex-front-title")
@@ -78,6 +76,32 @@ public struct PageCounts: Codable, Equatable, Sendable {
         ).count
         let shown = count("<table", in: body)
         return (writesTitle && !titled, max(0, written - shown))
+    }
+
+    /// The source with each unescaped `%` to the end of its line removed, and the contents of verbatim
+    /// environments, where `\\begin{tabular}` is text.
+    static func withoutCommentsAndVerbatim(_ source: String) -> String {
+        var text = ""
+        var escaped = false
+        var inComment = false
+        for character in source {
+            if inComment {
+                if character.isNewline {
+                    inComment = false
+                    text.append(character)
+                }
+                continue
+            }
+            if character == "%" && !escaped {
+                inComment = true
+                continue
+            }
+            escaped = character == "\\" && !escaped
+            text.append(character)
+        }
+        return text.replacingOccurrences(
+            of: #"(?s)\\begin\{(verbatim\*?|Verbatim|lstlisting|minted|comment|alltt)\}.*?\\end\{\1\}"#, with: "",
+            options: [.regularExpression])
     }
 
     /// A picture's reason without file names and numbers, so that the same cause groups together.
