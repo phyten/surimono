@@ -1462,6 +1462,8 @@ final class LaTeXReader {
         if localPackage {
             guard admitsLocalDefinition(String(name.dropFirst())) else { return }
             document.localPackageNames.insert(String(name.dropFirst()))
+        } else {
+            document.localPackageNames.remove(String(name.dropFirst()))
         }
         if document.mathDefinitions.preview != nil {
             addMathDefinition("\\DeclareMathOperator\(limits ? "*" : ""){\(name)}{\\mathrm{\(text)}}")
@@ -2473,6 +2475,8 @@ final class LaTeXReader {
                 readEnvironmentGroup("\\" + base + " " + body)
             } else if Self.unsupportedEnvironments.contains(base) {
                 appendHTML(picture(environment: name, body: body))
+            } else if let local = document.localEnvironments[name] {
+                expandEnvironment(name, local, body: body)
             } else {
                 document.recordUnknown(name)
                 let reader = LaTeXReader(body, document: document, isBlock: true)
@@ -2963,14 +2967,16 @@ final class LaTeXReader {
         return argument()
     }
 
-    /// `\citelist{\cite{a}\cite{b}*{note}}`: one citation of the keys. A list whose notes belong to different keys
-    /// is read cite by cite instead, so no note is lost.
+    /// `\citelist{\cite{a}\cite{b}*{note}}`: one citation of the keys. A list with a note on another cite than the
+    /// last, or with several notes, is read cite by cite instead, so each note stays with its key.
     private func citeList() {
         let source = argument() ?? ""
         let reader = LaTeXReader(source, document: document, isBlock: false)
         var keys: [String] = []
         var note: String?
         var notes = 0
+        var cites = 0
+        var notedCite = 0
         while let character = reader.peek() {
             if character.isWhitespace {
                 reader.index += 1
@@ -2983,12 +2989,15 @@ final class LaTeXReader {
             keys += (reader.argument() ?? "").split(separator: ",").map {
                 $0.trimmingCharacters(in: .whitespacesAndNewlines)
             }.filter { !$0.isEmpty }
+            cites += 1
             if let found = reader.amsrefsNote() {
                 note = found
                 notes += 1
+                notedCite = cites
             }
         }
-        guard notes <= 1 else {
+        // One citation puts its note after the last key; a note on an earlier cite belongs to that key alone.
+        guard notes == 0 || (notes == 1 && notedCite == cites) else {
             appendHTML(inline(source))
             return
         }

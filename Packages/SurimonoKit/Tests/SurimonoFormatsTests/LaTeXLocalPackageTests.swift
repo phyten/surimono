@@ -298,4 +298,94 @@ struct LaTeXLocalPackageTests {
         let definitions = #"\def\arcm{\ifmmode{}^{\prime}\else$^{\prime}$\fi}"#
         #expect(try expansion.expand(#"42\arcm"#, definitions: definitions, preview: false) == #"42{}^{\prime}"#)
     }
+
+    @Test(".sty の \\csname と \\ifcsname の名前は本文として読まず、表題やファイル読み取りを動かさない")
+    func csnameInPackageHasNoEffects() {
+        let sty = #"""
+            \expandafter\def\csname\title{Hijacked}x\endcsname{y}
+            \ifcsname\input{other}z\endcsname\fi
+            \expandafter\newcommand\csname cZ\endcsname{\mathcal{Z}}
+            """#
+        let reads = Reads()
+        let (body, _) = convert(
+            #"\documentclass{article}\title{Real Title}\usepackage{mymacros}\begin{document}\maketitle\end{document}"#,
+            files: ["mymacros.sty": sty, "other.tex": "OTHER"], reads: reads)
+        #expect(body.contains("Real Title") && !body.contains("Hijacked"))
+        #expect(!reads.urls.contains { $0.lastPathComponent.hasPrefix("other") })
+        #expect(!body.contains("OTHER"))
+    }
+
+    @Test("展開の予算を使い切った後は .sty を探さず、同じ名前を何度も探さない")
+    func packageLookupUsesTheBudget() {
+        let exhausted = Reads()
+        _ = convert(
+            #"\documentclass{article}\def\x{\x\x}\x\usepackage{mymacros}\begin{document}a\end{document}"#,
+            files: ["mymacros.sty": #"\newcommand{\cO}{O}"#], reads: exhausted)
+        #expect(!exhausted.urls.contains { $0.pathExtension == "sty" })
+        let repeated = Reads()
+        _ = convert(
+            #"\documentclass{article}\usepackage{absent}\usepackage{absent}\RequirePackage{absent}\begin{document}a\end{document}"#,
+            files: [:], reads: repeated)
+        #expect(repeated.urls.filter { $0.lastPathComponent == "absent.sty" }.count == 1)
+    }
+
+    @Test(".sty は組み込みの環境と、文書が定義し直した命令・定理を置き換えない")
+    func packageDoesNotOverrideDocument() {
+        let first = #"\newcommand{\cQ}{\mathrm{first}}\newenvironment{quote}{REPLACED}{}\newenvironment{boxed}{[}{]}"#
+        let second = #"\newcommand{\cQ}{\undefinedInSurimono}\newtheorem{lemma}{PackageLemma}"#
+        let (body, report) = convert(
+            #"""
+            \documentclass{article}\usepackage{first}\renewcommand{\cQ}{\mathrm{mine}}\newtheorem{lemma}{Lemma}
+            \usepackage{second}
+            \begin{document}\begin{quote}Q\end{quote}\begin{boxed}B\end{boxed}\begin{lemma}L\end{lemma}\(\cQ\)\end{document}
+            """#,
+            files: ["first.sty": first, "second.sty": second])
+        #expect(!body.contains("REPLACED") && body.contains("<blockquote"))
+        #expect(body.contains("[B]") || body.contains("[ B]") || body.contains("[B ]"))
+        #expect(body.contains("Lemma") && !body.contains("PackageLemma"))
+        #expect(formulaFailures(report).isEmpty)
+    }
+
+    @Test("\\citelist の途中の \\cite に付いた注は、その文献の直後から動かさない")
+    func citeListNoteStaysWithItsKey() {
+        let (body, _) = convert(
+            #"\documentclass{amsart}\usepackage{amsrefs}\begin{document}X\citelist{\cite{a}*{Theorem 4.9}\cite{b}}."#
+                + #"\begin{thebibliography}{9}\bibitem{a} A.\bibitem{b} B.\end{thebibliography}\end{document}"#,
+            files: [:])
+        #expect(!body.contains(##"<a href="#bib-1-2">2</a>, Theorem 4.9"##))
+        #expect(body.contains(##"<a href="#bib-1-1">1</a>, Theorem 4.9]"##))
+    }
+
+    @Test("数式の中の箱の任意引数を本文として読まない")
+    func boxOptionalArguments() throws {
+        var expansion = MathExpansion()
+        #expect(try expansion.expand(#"\makebox[2cm][l]{abc}"#, definitions: "") == #"\hbox{abc}"#)
+        #expect(try expansion.expand(#"\parbox[t][1cm][s]{3cm}{b}"#, definitions: "") == #"\hbox{b}"#)
+        #expect(try expansion.expand(#"\scalebox{2}[1]{x}"#, definitions: "") == "{x}")
+        #expect(try expansion.expand(#"\resizebox*{2cm}{!}{y}"#, definitions: "") == "{y}")
+        #expect(throws: MathExpansion.Refusal.self) { try expansion.expand(#"\makebox(2,1)[l]{a}"#, definitions: "") }
+    }
+
+    @Test("amsrefs と学会誌の jheppub の .sty は読まない")
+    func builtInPackagesAreNotRead() {
+        for package in ["amsrefs", "jheppub", "jcappub"] {
+            let (_, report) = convert(
+                "\\documentclass{article}\\usepackage{\(package)}\\begin{document}$\\cO$\\end{document}",
+                files: ["\(package).sty": #"\newcommand{\cO}{\mathcal{O}}"#])
+            #expect(formulaFailures(report).count == 1, "\(package)")
+        }
+    }
+
+    @Test(".sty の \\let で作った代入の別名と、任意引数の既定値を含む定義は本文に入れない")
+    func statefulAliasesStayInMath() {
+        let sty = #"""
+            \let\store\def
+            \newcommand{\keywords}[1]{\store\kw{#1}}
+            \newcommand{\note}[1][\def\kv]{#1}
+            """#
+        let (body, _) = convert(
+            #"\documentclass{article}\usepackage{mymacros}\begin{document}\keywords{Alpha} and \note{Beta}\end{document}"#,
+            files: ["mymacros.sty": sty])
+        #expect(body.contains("Alpha") && body.contains("Beta"))
+    }
 }

@@ -245,6 +245,7 @@ extension LaTeXReader {
         let shared = optional()?.trimmingCharacters(in: .whitespaces)
         let title = argument() ?? ""
         let parent = shared == nil ? optional()?.trimmingCharacters(in: .whitespaces) : nil
+        guard admitsLocalTheorem(name) else { return }
         registerTheorem(
             name, title: title, shared: shared, parent: parent, style: document.theoremStyle, numbered: !starred)
     }
@@ -252,7 +253,9 @@ extension LaTeXReader {
     /// Translate thmtools options to the same counter and style choices as an amsthm declaration.
     private func declareTheorem() {
         let options = optional()
-        guard let name = argument()?.trimmingCharacters(in: .whitespaces), !name.isEmpty else { return }
+        guard let name = argument()?.trimmingCharacters(in: .whitespaces), !name.isEmpty,
+            admitsLocalTheorem(name)
+        else { return }
         registerTheorem(
             name, title: option("name", in: options) ?? name.capitalized, shared: option("sibling", in: options),
             parent: option("numberwithin", in: options), style: option("style", in: options) ?? document.theoremStyle,

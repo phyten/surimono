@@ -6,8 +6,6 @@ enum MathCompatibility {
         let parameters: Int
         let math: [MathMacro.Part]?
         let text: [MathMacro.Part]?
-        /// The first argument is an optional one, in brackets, as in `\makebox[2cm]{…}`.
-        var optional = false
     }
 
     private static func alias(_ target: String) -> Rewrite {
@@ -16,10 +14,6 @@ enum MathCompatibility {
 
     private static func wrap(_ target: String) -> [MathMacro.Part] {
         [.native(target), .literal("{"), .argument(0), .literal("}")]
-    }
-
-    private static func wrapArgument(_ target: String, _ index: Int) -> [MathMacro.Part] {
-        [.native(target), .literal("{"), .argument(index), .literal("}")]
     }
 
     private static let rewrites: [String: Rewrite] = {
@@ -51,13 +45,6 @@ enum MathCompatibility {
                 .literal("}"),
             ],
             text: nil)
-        // graphicx boxes, drawn at their natural size: the content matters more than the scale.
-        table[#"\scalebox"#] = Rewrite(
-            parameters: 2, math: [.literal("{"), .argument(1), .literal("}")],
-            text: [.literal("{"), .argument(1), .literal("}")])
-        table[#"\resizebox"#] = Rewrite(
-            parameters: 3, math: [.literal("{"), .argument(2), .literal("}")],
-            text: [.literal("{"), .argument(2), .literal("}")])
         // Text font declarations. LaTeX ignores them in math (with a warning), as it does \boldmath, which it
         // refuses there; in text inside a formula the ones SwaTex has a declaration for keep their face.
         for name in ["normalfont", "scshape", "sc", "slshape", "mdseries", "upshape", "boldmath", "unboldmath"] {
@@ -68,11 +55,6 @@ enum MathCompatibility {
         {
             table["\\" + name] = Rewrite(parameters: 0, math: [], text: [.native("\\" + target)])
         }
-        // Text boxes in math: the text at its natural width. The box's width and position are not modelled.
-        table[#"\makebox"#] = Rewrite(
-            parameters: 2, math: wrapArgument(#"\hbox"#, 1), text: wrapArgument(#"\hbox"#, 1), optional: true)
-        table[#"\parbox"#] = Rewrite(
-            parameters: 3, math: wrapArgument(#"\hbox"#, 2), text: wrapArgument(#"\hbox"#, 2), optional: true)
         // euscript's Euler script alphabet, drawn with the calligraphic one it resembles.
         table[#"\EuScript"#] = Rewrite(parameters: 1, math: wrap(#"\mathcal"#), text: nil)
         // mathdots and several classes spell the horizontal ellipsis this way.
@@ -104,7 +86,7 @@ enum MathCompatibility {
     static func macro(for name: String, mode: MathArgumentTracker.Mode) -> MathMacro? {
         guard let rewrite = rewrites[name], let body = mode == .math ? rewrite.math : rewrite.text else { return nil }
         return MathMacro(
-            parameters: rewrite.parameters, defaultArgument: rewrite.optional ? [] : nil,
+            parameters: rewrite.parameters, defaultArgument: nil,
             delimiters: Array(repeating: [], count: rewrite.parameters), body: body)
     }
 

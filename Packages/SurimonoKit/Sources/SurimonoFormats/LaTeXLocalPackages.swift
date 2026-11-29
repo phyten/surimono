@@ -19,6 +19,8 @@ enum LaTeXLocalPackages {
         "tcolorbox", "mdframed", "multicol", "authblk", "orcidlink", "axessibility",
         "etoolbox", "xparse", "ifthen", "calc", "thmtools", "thm-restate", "lipsum", "todonotes", "soul",
         "ulem", "csquotes", "framed", "appendix", "placeins", "afterpage", "pdfpages", "aas_macros",
+        // Read by Surimono itself, or journal styles that shape the paper.
+        "amsrefs", "jheppub", "jcappub",
     ]
 
     /// Whether the definitions in a local copy of `name.sty` are read.
@@ -65,6 +67,16 @@ enum LaTeXLocalPackages {
 }
 
 extension LaTeXReader {
+    /// The defaults of a definition's optional arguments, which are read where the command is used.
+    static func defaults(_ parameters: [LaTeXDocument.Macro.Parameter]) -> String {
+        parameters.compactMap {
+            if case .optional(let value) = $0 { return value }
+            return nil
+        }.joined()
+    }
+}
+
+extension LaTeXReader {
     /// `\usepackage` of a name with a local `.sty`: its definitions, read where the document loads it.
     func readLocalPackage(_ name: String, options: [String]) {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -72,14 +84,18 @@ extension LaTeXReader {
             document.localPackageDepth < LaTeXLocalPackages.maximumDepth,
             let names = LaTeXFileLookup.names(name + ".sty", kind: .input)
         else { return }
+        // Each name is looked for once, found or not, and the lookup is charged before any file is touched.
+        document.localPackages.insert(name)
+        guard document.reserveExpansion() else { return }
         // Most packages are the distribution's and are not next to the document. Looking for one must not ask for a
         // folder or leave a note that a file could not be read.
-        for url in document.lookupCandidates(names) where document.canProbePictureFallback(url) {
-            guard let data = document.readFile(url) else { continue }
-            document.localPackages.insert(name)
-            guard data.count <= 4 * (2_000_000 - document.expandedCharacters) + 4 else {
-                document.stopExpanding(.characters)
-                return
+        for url in document.lookupCandidates(names)
+        where document.canProbePictureFallback(url) && !document.unreadLocalPackageFiles.contains(url) {
+            // Four bytes per scalar covers UTF-8; the host stops at what the remaining allowance could decode.
+            let limit = 4 * max(0, 2_000_000 - document.expandedCharacters) + 4
+            guard let data = document.readFileUpTo(url, limit) else {
+                document.unreadLocalPackageFiles.insert(url)
+                continue
             }
             let text = TextDecoding.decode(data).text
             guard document.reserveExpansion(characters: text.unicodeScalars.count) else { return }
@@ -127,6 +143,26 @@ extension LaTeXReader {
         default:
             return !(LaTeXLocalPackages.commands.contains(name) || isControlCommand(name))
         }
+    }
+
+    /// `isStateless`, and none of the names the package made aliases of an assignment with `\let`.
+    func isLocalStateless(_ text: String) -> Bool {
+        guard LaTeXLocalPackages.isStateless(text) else { return false }
+        return !document.localStatefulAliases.contains { alias in
+            var rest = text[...]
+            while let range = rest.range(of: "\\" + alias) {
+                rest = rest[range.upperBound...]
+                if rest.first.map({ !($0.isASCII && $0.isLetter) }) ?? true { return true }
+            }
+            return false
+        }
+    }
+
+    /// A package file declares a theorem only under a name no environment or theorem has yet.
+    func admitsLocalTheorem(_ name: String) -> Bool {
+        !localPackage
+            || (document.theorems[name] == nil && document.environments[name] == nil
+                && document.localEnvironments[name] == nil)
     }
 
     /// A package file may define a name the reader does not know, or one it defined itself. A math command

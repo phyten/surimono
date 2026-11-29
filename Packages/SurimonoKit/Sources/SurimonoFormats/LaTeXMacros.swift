@@ -134,6 +134,8 @@ extension LaTeXReader {
         let raw = String(characters[index..<end])
         index = end + "\\endcsname".count
         skipSpacesAfterControlWord()
+        // A package file's names are read as written: building one would run the prose reader on the document.
+        if localPackage { return raw.contains("\\") ? "" : raw.filter { !$0.isWhitespace } }
         return (raw.contains("\\") ? HTML.unescape(inline(raw)) : raw).filter { !$0.isWhitespace }
     }
 
@@ -149,6 +151,8 @@ extension LaTeXReader {
                 return
             }
             document.localPackageNames.insert(name)
+        } else {
+            document.localPackageNames.remove(name)
         }
         defer { document.didDefineMacro(name) }
         skipSpaces()
@@ -163,6 +167,8 @@ extension LaTeXReader {
                     index += 1
                 }
             }
+            // An alias of an assignment makes every definition that uses it stateful too.
+            if localPackage, !isLocalStateless("\\" + source + " ") { document.localStatefulAliases.insert(name) }
             if let macro = document.macros[source] {
                 document.macros[name] = macro
             } else if isDefinedCommand(source) {
@@ -189,7 +195,10 @@ extension LaTeXReader {
         guard let token = argument()?.trimmingCharacters(in: .whitespacesAndNewlines),
             token.hasPrefix("\\"), token.count > 1
         else { return nil }
-        if token == "\\csname" { return readCSName() }
+        if token == "\\csname" {
+            let name = readCSName()
+            return name.isEmpty ? nil : name
+        }
         return String(token.dropFirst())
     }
 
@@ -218,14 +227,19 @@ extension LaTeXReader {
         guard let name, !name.isEmpty else { return }
         if localPackage {
             // A package file adds environments; it does not replace the ones the reader or document has.
+            // Its environments are kept apart and read only where the reader has no environment of the name.
             if environment {
                 guard command == "newenvironment", document.environments[name] == nil, document.theorems[name] == nil,
-                    LaTeXLocalPackages.isStateless(body + (end ?? ""))
+                    let parameters, isLocalStateless(body + (end ?? "") + Self.defaults(parameters))
                 else { return }
+                document.localEnvironments[name] = (Macro(specification: parameters, body: body), end ?? "")
+                return
             } else {
                 guard admitsLocalDefinition(name) else { return }
                 document.localPackageNames.insert(name)
             }
+        } else if !environment {
+            document.localPackageNames.remove(name)
         }
         guard let parameters else {
             if !environment { document.mathDefinitions.preview?.reject("\\" + name) }
@@ -246,7 +260,7 @@ extension LaTeXReader {
             document.environments[name] = (macro, end)
         } else {
             if command == "providecommand", isDefinedCommand(name) { return }
-            if localPackage, !LaTeXLocalPackages.isStateless(body) {
+            if localPackage, !isLocalStateless(body + Self.defaults(parameters)) {
                 // Read for formulas only: in text it would change state the reader does not follow.
                 guard !macro.extendedMath, document.mathDefinitions.preview == nil else { return }
                 let signature = parameters.indices.map { "#\($0 + 1)" }.joined()
@@ -330,6 +344,7 @@ extension LaTeXReader {
         guard let name = definitionName() else { return }
         let admitted = !localPackage || admitsLocalDefinition(name)
         if localPackage, admitted { document.localPackageNames.insert(name) }
+        if !localPackage { document.localPackageNames.remove(name) }
         defer { document.didDefineMacro(name) }
         skipSpacesAfterControlWord()
         var delimiters = [""]
@@ -356,7 +371,7 @@ extension LaTeXReader {
         }
         guard admitted else { return }
         let parameters = delimiters.dropFirst().map { $0.isEmpty ? Macro.Parameter.mandatory : .delimited($0) }
-        if !localPackage || LaTeXLocalPackages.isStateless(body + delimiters.joined()) {
+        if !localPackage || isLocalStateless(body + delimiters.joined()) {
             document.macros[name] = .init(prefix: delimiters[0], specification: parameters, body: body)
             if parameters.isEmpty { readFancyRule(name, value: body) }
         }
@@ -502,9 +517,11 @@ extension LaTeXReader {
     }
 
     /// Read the three pieces in one group so a declaration in the opening applies throughout the environment.
-    func expandEnvironment(_ name: String, _ environment: (begin: LaTeXDocument.Macro, end: String)) {
+    func expandEnvironment(
+        _ name: String, _ environment: (begin: LaTeXDocument.Macro, end: String), body read: String? = nil
+    ) {
         let begin = replacement(environment.begin)
-        let body = environmentBody(name)
+        let body = read ?? environmentBody(name)
         guard let begin else { return }
         let size = begin.utf8.count + body.utf8.count + environment.end.utf8.count
         // Two token separators and the font-switch group can add up to four ASCII bytes.

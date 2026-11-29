@@ -235,6 +235,8 @@ struct MathExpansion {
         case #"\@gobbletwo"#:
             _ = try argument(optional: false)
             _ = try argument(optional: false)
+        case #"\makebox"#, #"\parbox"#, #"\scalebox"#, #"\resizebox"#:
+            chosen = try boxContent(name, call: item.call)
         case #"\ifmmode"#:
             chosen = try modeBranch()
         case #"\MakeLowercase"#, #"\MakeUppercase"#:
@@ -258,6 +260,49 @@ struct MathExpansion {
         }
         for token in chosen.reversed() { try push(token) }
         return true
+    }
+
+    /// A text box or a graphicx scaling in math: its content at its natural size, after each of the command's own
+    /// arguments in order (`\makebox[w][pos]{x}`, `\parbox[pos][h][inner]{w}{x}`, `\scalebox{h}[v]{x}`,
+    /// `\resizebox*{w}{h}{x}`). The size and position are not modelled; another form, such as the picture form
+    /// `\makebox(w,h)`, is refused so the formula is shown as written.
+    private mutating func boxContent(_ name: String, call: Call?) throws -> [Item] {
+        func optionals(_ most: Int) throws {
+            for _ in 0..<most {
+                skipSpaces()
+                guard stack.last?.text == "[" else { return }
+                _ = try argument(optional: true)
+            }
+            skipSpaces()
+            guard stack.last?.text != "[" else { throw Refusal.unsupported }
+        }
+        func mandatory() throws -> [Item] {
+            skipSpaces()
+            guard let next = stack.last?.text, next != "(", next != "[" else { throw Refusal.unsupported }
+            return try argument(optional: false)
+        }
+        let content: [Item]
+        switch name {
+        case #"\makebox"#:
+            try optionals(2)
+            content = try mandatory()
+        case #"\parbox"#:
+            try optionals(3)
+            _ = try mandatory()
+            content = try mandatory()
+        case #"\scalebox"#:
+            _ = try mandatory()
+            try optionals(1)
+            content = try mandatory()
+        default:
+            skipSpaces()
+            if stack.last?.text == "*" { _ = pop() }
+            _ = try mandatory()
+            _ = try mandatory()
+            content = try mandatory()
+        }
+        let open = name == #"\makebox"# || name == #"\parbox"# ? [Item(text: #"\hbox"#, call: call, native: true)] : []
+        return open + [Item(text: "{", call: call)] + content + [Item(text: "}", call: call)]
     }
 
     /// `\ifmmode A\else B\fi`, as definitions written for both text and math do: A in math, B in text. A
@@ -303,7 +348,8 @@ struct MathExpansion {
 
     static let kernelCommands: Set<String> = [
         #"\@ifstar"#, #"\@ifnextchar"#, #"\@firstoftwo"#, #"\@secondoftwo"#, #"\@firstofone"#, #"\@gobble"#,
-        #"\@gobbletwo"#, #"\MakeLowercase"#, #"\MakeUppercase"#, #"\xspace"#, #"\ifmmode"#,
+        #"\@gobbletwo"#, #"\MakeLowercase"#, #"\MakeUppercase"#, #"\xspace"#, #"\ifmmode"#, #"\makebox"#,
+        #"\parbox"#, #"\scalebox"#, #"\resizebox"#,
     ]
 
     /// A document macro first; then a SwaTex template that reaches a name the document redefined, which LaTeX
