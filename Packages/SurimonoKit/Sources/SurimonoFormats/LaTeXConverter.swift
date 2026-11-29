@@ -183,6 +183,9 @@ final class LaTeXDocument {
     var localEnvironments: [String: (begin: Macro, end: String)] = [:]
     /// Package theorems, read like package environments: only where the reader has no environment of the name.
     var localTheorems: [String: Theorem] = [:]
+
+    /// A theorem the document declared, or else one a package declared.
+    func theorem(_ name: String) -> Theorem? { theorems[name] ?? localTheorems[name] }
     /// Names a package made aliases of an assignment, such as `\let\store\def`.
     var localStatefulAliases: Set<String> = []
     /// Package definitions entered as text macros, checked again where they are used.

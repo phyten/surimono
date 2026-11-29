@@ -175,6 +175,12 @@ extension LaTeXReader {
             }
             // An alias of an assignment makes every definition that uses it stateful too.
             if localPackage, !isLocalStateless("\\" + source + " ") { document.localStatefulAliases.insert(name) }
+            // A copy of a package's text definition is checked where it is used, as the original is.
+            if document.localTextMacros.contains(source) {
+                document.localTextMacros.insert(name)
+            } else {
+                document.localTextMacros.remove(name)
+            }
             if let macro = document.macros[source] {
                 document.macros[name] = macro
             } else if isDefinedCommand(source) {
@@ -194,6 +200,29 @@ extension LaTeXReader {
                 addMathDefinition("\\def\\\(name){\(value)}")
             }
         }
+    }
+
+    /// A \def's parameter text, up to the opening brace of its replacement: the text before #1 and after each
+    /// parameter, and whether the parameters are numbered in order.
+    private func definitionParameters() -> (delimiters: [String], valid: Bool) {
+        skipSpacesAfterControlWord()
+        var delimiters = [""]
+        var valid = true
+        while let character = peek(), character != "{" {
+            if character == "%" {
+                skipComment()
+            } else if character == "#", let next = peek(1) {
+                valid = valid && next.wholeNumberValue == delimiters.count && delimiters.count <= 9
+                if valid { delimiters.append("") }
+                index += 2
+            } else if character == "\\" {
+                delimiters[delimiters.count - 1] += controlToken()
+            } else {
+                delimiters[delimiters.count - 1].append(character)
+                index += 1
+            }
+        }
+        return (delimiters, valid)
     }
 
     /// `\let`'s optional equals sign and the one token it copies.
@@ -362,10 +391,8 @@ extension LaTeXReader {
     private func defineTeXMacro() {
         let start = index
         guard let name = definitionName() else {
-            // A target that cannot be named still owns its parameter text and replacement.
-            while let character = peek(), character != "{" {
-                if character == "\\" { _ = controlToken() } else { index += 1 }
-            }
+            // A target that cannot be named still owns its parameter text and replacement, read the same way.
+            _ = definitionParameters()
             _ = argument()
             return
         }
@@ -373,23 +400,7 @@ extension LaTeXReader {
         if localPackage, admitted { document.localPackageNames.insert(name) }
         if !localPackage { document.localPackageNames.remove(name) }
         defer { document.didDefineMacro(name) }
-        skipSpacesAfterControlWord()
-        var delimiters = [""]
-        var valid = true
-        while let character = peek(), character != "{" {
-            if character == "%" {
-                skipComment()
-            } else if character == "#", let next = peek(1) {
-                valid = valid && next.wholeNumberValue == delimiters.count && delimiters.count <= 9
-                if valid { delimiters.append("") }
-                index += 2
-            } else if character == "\\" {
-                delimiters[delimiters.count - 1] += controlToken()
-            } else {
-                delimiters[delimiters.count - 1].append(character)
-                index += 1
-            }
-        }
+        let (delimiters, valid) = definitionParameters()
         let body = argument() ?? ""
         if document.mathDefinitions.preview != nil { recordPreviewDefinition("def", name: name, start: start) }
         guard valid else { return }

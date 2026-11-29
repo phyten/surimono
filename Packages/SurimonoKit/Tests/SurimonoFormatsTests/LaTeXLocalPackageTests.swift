@@ -545,4 +545,104 @@ struct LaTeXLocalPackageTests {
             files: ["mymacros.sty": sty])
         #expect(!body.contains("PkgFig") && !body.contains("PkgTable"))
     }
+
+    @Test(".sty の \\ifthenelse の \\equal は両辺を展開せずに比べ、読めない式は両方の枝を読み飛ばす")
+    func packageEqualDoesNotExpand() {
+        let sty = #"""
+            \ifthenelse{\equal{\isodd{Changed}}{x}}{\title{Yes}}{\title{No}}
+            \ifthenelse{\equal{abc}{abc}}{\newcommand{\cA}{\mathcal{A}}}{}
+            \newboolean{flag}
+            \ifthenelse{\equal{abc}{abd} \OR \boolean{flag}}{}{\newcommand{\cB}{\mathcal{B}}}
+            \ifthenelse{\lengthtest{1pt<2pt}}{\newcommand{\cC}{1}}{\newcommand{\cC}{2}}
+            \newcommand{\cO}{\mathcal{O}}
+            """#
+        let (body, report) = convert(
+            #"""
+            \documentclass{article}\title{Real Title}\let\isodd\title\usepackage{mymacros}
+            \begin{document}\maketitle $\cA\cB\cO$ and $\cC$\end{document}
+            """#,
+            files: ["mymacros.sty": sty])
+        #expect(body.contains("Real Title") && !body.contains("Changed"))
+        // \cC is defined in neither branch of the test it cannot read.
+        #expect(formulaFailures(report).count == 1)
+    }
+
+    @Test(".sty の環境の引数は、閉じる \\end を探す前に \\begin の直後から読む")
+    func packageEnvironmentArgumentWithEnd() {
+        let sty = #"\newenvironment{paperbox}[1]{[Start]}{[End]}"#
+        let (body, _) = convert(
+            #"\documentclass{article}\usepackage{mymacros}\begin{document}\begin{paperbox}{\end{paperbox}}Body\end{paperbox} After\end{document}"#,
+            files: ["mymacros.sty": sty])
+        let start = body.range(of: "[Start]")?.lowerBound
+        let text = body.range(of: "Body")?.lowerBound
+        let end = body.range(of: "[End]")?.lowerBound
+        #expect(start != nil && text != nil && end != nil)
+        if let start, let text, let end { #expect(start < text && text < end) }
+    }
+
+    @Test(".sty で明示した定理の見出しは、慣例の名前の補完より先に使う")
+    func packageTheoremBeforeConventionalName() {
+        let (body, _) = convert(
+            #"\documentclass{article}\usepackage{mymacros}\begin{document}\begin{lemma}x\end{lemma}\end{document}"#,
+            files: ["mymacros.sty": #"\newtheorem*{lemma}{Auxiliary Result}"#])
+        #expect(body.contains("Auxiliary Result"))
+        #expect(!body.contains("Lemma 1"))
+    }
+
+    @Test(".sty の定理が共有する番号は、.sty の定理をたどって同じ列になる")
+    func packageTheoremsShareCounters() {
+        let sty = #"""
+            \newtheorem{paperfact}{Fact}
+            \newtheorem{paperclaim}[paperfact]{Claim}
+            \newtheorem{paperstep}[paperclaim]{Step}
+            """#
+        let (body, _) = convert(
+            #"""
+            \documentclass{article}\usepackage{mymacros}\begin{document}
+            \begin{paperfact}a\end{paperfact}\begin{paperclaim}b\end{paperclaim}\begin{paperstep}c\end{paperstep}
+            Now \thepaperstep.\end{document}
+            """#,
+            files: ["mymacros.sty": sty])
+        #expect(body.contains("Fact 1") && body.contains("Claim 2") && body.contains("Step 3"))
+        #expect(body.contains("Now 3."))
+    }
+
+    @Test(".sty の \\loop は対応する \\repeat まで読み飛ばし、定義の本体の \\repeat で止まらない")
+    func packageLoopSkipsToItsRepeat() {
+        let sty = #"""
+            \loop\def\marker{\repeat}\iffalse\repeat
+            \newcommand{\cZ}{\mathcal{Z}}
+            """#
+        let (_, report) = convert(
+            #"\documentclass{article}\usepackage{mymacros}\begin{document}$\cZ$\end{document}"#,
+            files: ["mymacros.sty": sty])
+        #expect(formulaFailures(report).isEmpty)
+    }
+
+    @Test("名前を読めない \\def も、コメントの中の { で止まらずに引数の指定と本体を読む")
+    func refusedDefinitionSkipsComments() {
+        let sty = """
+            \\def\\stem{paperalias}
+            \\expandafter\\def\\csname\\stem\\endcsname#1 % {
+            {#1}
+            \\newcommand{\\cZ}{\\mathcal{Z}}
+            """
+        let (_, report) = convert(
+            #"\documentclass{article}\usepackage{mymacros}\begin{document}$\cZ$\end{document}"#,
+            files: ["mymacros.sty": sty])
+        #expect(formulaFailures(report).isEmpty)
+    }
+
+    @Test(".sty の定義を \\let で写した名前も、使う時点で確かめ直す")
+    func copiedPackageMacroIsCheckedToo() {
+        let sty = #"""
+            \newcommand{\keywords}[1]{\store\kw{#1}}
+            \let\setkeywords\keywords
+            \let\store\def
+            """#
+        let (body, _) = convert(
+            #"\documentclass{article}\usepackage{mymacros}\begin{document}\setkeywords{Alpha}\end{document}"#,
+            files: ["mymacros.sty": sty])
+        #expect(body.contains("Alpha"))
+    }
 }

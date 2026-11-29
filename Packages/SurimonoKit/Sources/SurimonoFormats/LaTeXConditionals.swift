@@ -113,7 +113,7 @@ extension LaTeXReader {
             let test = argument() ?? ""
             let yes = argument() ?? ""
             let no = argument() ?? ""
-            if Self.literalCondition(test) { insertExpansion(condition(test) ? yes : no) }
+            if let chosen = localCondition(test) { insertExpansion(chosen ? yes : no) }
             return true
         }
         if ["ifnumequal", "ifnumgreater", "ifnumless"].contains(name) {
@@ -121,12 +121,17 @@ extension LaTeXReader {
             return true
         }
         if name == "loop" {
-            // `\loop … \if… \repeat`: the test inside is closed by \repeat, not by \fi.
-            guard let end = LaTeXLexer.find("repeat", in: characters, from: index) else {
-                index = characters.count
-                return true
+            // `\loop … \if… \repeat`: find the matching \repeat as the loop itself does, past groups and nested
+            // loops; the test inside is closed by \repeat, not by \fi.
+            var nested = 0
+            var declared: Set<String> = []
+            while let word = nextStructuralWord(declared: &declared) {
+                if word.name == "loop" { nested += 1 }
+                if word.name == "repeat" {
+                    if nested == 0 { break }
+                    nested -= 1
+                }
             }
-            index = end + "\\repeat".count
             return true
         }
         if Self.loopNames.contains(name) || isControlCommand(name) {
@@ -146,31 +151,67 @@ extension LaTeXReader {
         "ifstrempty", "ifblank",
     ]
 
-    /// An ifthenelse test with no commands beyond its own connectives, whose \equal operands are literal text.
-    static func literalCondition(_ text: String) -> Bool {
-        let allowed: Set<String> = ["equal", "boolean", "isodd", "AND", "OR", "NOT", "and", "or", "not", "(", ")"]
-        let characters = Array(text)
-        var index = 0
-        while index < characters.count {
-            let character = characters[index]
-            if "$#%&~^_".contains(character) { return false }
-            guard character == "\\" else {
-                index += 1
-                continue
-            }
-            index += 1
-            var word = ""
-            while index < characters.count, characters[index].isASCII, characters[index].isLetter {
-                word.append(characters[index])
-                index += 1
-            }
-            if word.isEmpty, index < characters.count {
-                word = String(characters[index])
-                index += 1
-            }
-            guard allowed.contains(word) else { return false }
+    /// A package's ifthenelse test, decided without expanding anything: `\equal` compares its operands as
+    /// written, `\boolean` reads a declared boolean, `\isodd` takes digits, joined by `\AND`, `\OR`, `\NOT` and
+    /// `\(`…`\)`. Nil for anything else, which chooses neither branch.
+    private func localCondition(_ text: String) -> Bool? {
+        let reader = LaTeXReader(text, document: document, isBlock: false)
+        reader.localPackage = true
+        guard let value = reader.localDisjunction(depth: 0) else { return nil }
+        reader.skipSpaces()
+        return reader.peek() == nil ? value : nil
+    }
+
+    private func localDisjunction(depth: Int) -> Bool? {
+        guard depth < 32, var value = localConjunction(depth: depth) else { return nil }
+        while localConnective(["OR", "or"]) {
+            guard let next = localConjunction(depth: depth) else { return nil }
+            value = value || next
         }
-        return true
+        return value
+    }
+
+    private func localConjunction(depth: Int) -> Bool? {
+        guard var value = localAtom(depth: depth) else { return nil }
+        while localConnective(["AND", "and"]) {
+            guard let next = localAtom(depth: depth) else { return nil }
+            value = value && next
+        }
+        return value
+    }
+
+    private func localConnective(_ names: Set<String>) -> Bool {
+        let start = index
+        skipSpaces()
+        if peek() == "\\", names.contains(String(controlToken().dropFirst())) { return true }
+        index = start
+        return false
+    }
+
+    private func localAtom(depth: Int) -> Bool? {
+        skipSpaces()
+        guard peek() == "\\" else { return nil }
+        switch String(controlToken().dropFirst()) {
+        case "NOT", "not": return localAtom(depth: depth + 1).map { !$0 }
+        case "(":
+            guard let value = localDisjunction(depth: depth + 1) else { return nil }
+            skipSpaces()
+            guard peek() == "\\", controlToken() == "\\)" else { return nil }
+            return value
+        case "equal":
+            guard let lhs = argument(), let rhs = argument() else { return nil }
+            return lhs.trimmingCharacters(in: .whitespacesAndNewlines)
+                == rhs.trimmingCharacters(in: .whitespacesAndNewlines)
+        case "boolean":
+            guard let name = argument()?.trimmingCharacters(in: .whitespaces) else { return nil }
+            return document.booleans[name]
+        case "isodd":
+            guard let digits = argument()?.trimmingCharacters(in: .whitespaces), let number = Int(digits) else {
+                return nil
+            }
+            return !number.isMultiple(of: 2)
+        default: return nil
+        }
     }
 
     /// Scanning an unselected branch never expands a token. In particular its counter assignments,

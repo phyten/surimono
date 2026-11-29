@@ -2283,7 +2283,7 @@ final class LaTeXReader {
             if Self.unsupportedEnvironments.contains(name), !result.closed {
                 appendHTML(picture(environment: name, body: body, closed: false))
             } else {
-                environment(name, body: body)
+                environment(name, body: body, start: result.range.lowerBound)
             }
         }
     }
@@ -2344,7 +2344,8 @@ final class LaTeXReader {
         "circuitikz", "forest", "tikzcd", "pspicture", "picture",
     ]
 
-    private func environment(_ name: String, body: String) {
+    /// `start`: where the body began in this reader's source, when it was taken from it.
+    private func environment(_ name: String, body: String, start: Int? = nil) {
         if let section = societyAbstract(name) {
             readSocietyAbstract(section, body: body)
             return
@@ -2470,7 +2471,8 @@ final class LaTeXReader {
         case "proof": proof(body)
         case "thebibliography": bibliographyList(body)
         default:
-            if let theorem = document.theorems[name] ?? conventionalTheorem(name) {
+            // The document's own theorems first, then a package's, then the conventional names.
+            if let theorem = document.theorem(name) ?? conventionalTheorem(name) {
                 self.theorem(name, theorem, body: body)
             } else if LaTeXSymbols.sizes[base] != nil {
                 // \begin{small}…\end{small} is the size declaration scoped to the environment.
@@ -2478,9 +2480,14 @@ final class LaTeXReader {
             } else if Self.unsupportedEnvironments.contains(base) {
                 appendHTML(picture(environment: name, body: body))
             } else if let local = document.localEnvironments[name] {
-                expandEnvironment(name, local, body: body)
-            } else if let theorem = document.localTheorems[name] {
-                self.theorem(name, theorem, body: body)
+                if let start {
+                    // The opening's arguments come first: read them from the source, then find the end. An
+                    // argument may itself contain the closing tag the body was cut at.
+                    index = start
+                    expandEnvironment(name, local)
+                } else {
+                    expandEnvironment(name, local, body: body)
+                }
             } else {
                 document.recordUnknown(name)
                 let reader = LaTeXReader(body, document: document, isBlock: true)
@@ -2977,13 +2984,12 @@ final class LaTeXReader {
         let source = argument() ?? ""
         let reader = LaTeXReader(source, document: document, isBlock: false)
         var keys: [String] = []
-        var note: String?
-        var notes = 0
         while let character = reader.peek() {
             if character.isWhitespace {
                 reader.index += 1
                 continue
             }
+            // A citation's keys may be sorted when it is drawn, and a note belongs to its own key.
             guard reader.controlToken() == "\\cite" else {
                 appendHTML(inline(source))
                 return
@@ -2991,19 +2997,12 @@ final class LaTeXReader {
             keys += (reader.argument() ?? "").split(separator: ",").map {
                 $0.trimmingCharacters(in: .whitespacesAndNewlines)
             }.filter { !$0.isEmpty }
-            if let found = reader.amsrefsNote() {
-                note = found
-                notes += 1
+            guard reader.amsrefsNote() == nil else {
+                appendHTML(inline(source))
+                return
             }
         }
-        // A citation's keys may be sorted when it is drawn; a note belongs to its own key, so a list with a note is
-        // read cite by cite.
-        guard notes == 0 else {
-            appendHTML(inline(source))
-            return
-        }
-        let citation = document.citation(
-            .init(command: "cite", full: false, keys: keys, before: nil, after: note.map { inline($0) }))
+        let citation = document.citation(.init(command: "cite", full: false, keys: keys, before: nil, after: nil))
         appendHTML(styledLinks(citation))
     }
 
