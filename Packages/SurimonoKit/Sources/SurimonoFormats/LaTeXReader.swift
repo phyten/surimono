@@ -1649,8 +1649,11 @@ final class LaTeXReader {
         } else {
             bookMark = ""
         }
+        // hyperref's bookmarks go as deep as tocdepth at the heading (its `bookmarksdepth` default), as the
+        // contents do: a run-in \paragraph of an article is in neither.
+        let unlisted = level > document.counters["tocdepth"] ? " data-latex-unlisted=\"1\"" : ""
         let heading =
-            "<h\(tag)\(kind)\(grid)\(bookHeadingAttributes(name))\(bookMark) id=\"\(id)\">\(numberHTML)\(mark)\(amsRunIn ? LaTeXFrontMatter.period(headTitle) : headTitle)</h\(tag)>"
+            "<h\(tag)\(kind)\(grid)\(bookHeadingAttributes(name))\(bookMark)\(unlisted) id=\"\(id)\">\(numberHTML)\(mark)\(amsRunIn ? LaTeXFrontMatter.period(headTitle) : headTitle)</h\(tag)>"
         if runIn && isBlock {
             appendBlock("<div class=\"latex-runin\">" + heading)
             closesRunInParagraph = true
@@ -1850,6 +1853,9 @@ final class LaTeXReader {
         index += 1
         if peek() == "$" {
             index += 1
+            // In restricted horizontal mode (a table cell, a box) TeX reads `$$` as an empty formula, not a display:
+            // AASTeX tables leave a column empty with it. A text that never closes the display is such a cell.
+            if !isBlock, !characters[index...].contains(where: { $0 == "$" }) { return }
             displayMath(closing: "$$")
         } else {
             inlineMath(closing: "$")
@@ -3238,9 +3244,21 @@ final class LaTeXReader {
         }
         if let position = reader.optional() { alignment = position }
         let spec = reader.argument() ?? ""
-        let rest = reader.rest
+        var rest = reader.rest
         let isLong = ["longtable", "xltabular", "supertabular", "supertabular*"].contains(name)
         guard document.reserveExpansion(characters: rest.count) else { return "" }
+        // A document's own rule command (`\newcommand\whline{\noalign{…}\hline\noalign{…}}`) is read where TeX
+        // expands it, between rows: the table reads rules before a row's cells, not commands.
+        for (macroName, macro) in document.macros
+        where macro.specification.isEmpty && macro.prefix.isEmpty && rest.contains("\\" + macroName) {
+            let head = macro.body.drop(while: { $0.isWhitespace })
+            guard head.hasPrefix("\\noalign") || head.hasPrefix("\\hline"),
+                document.reserveExpansion(characters: macro.body.count)
+            else { continue }
+            rest = rest.replacingOccurrences(
+                of: "\\\\" + NSRegularExpression.escapedPattern(for: macroName) + "(?![A-Za-z@])",
+                with: NSRegularExpression.escapedTemplate(for: macro.body), options: .regularExpression)
+        }
         reader.longtableCaption = isLong ? LongtableCaption() : nil
         reader.floatKind = isLong ? "table" : floatKind
         let stretch = document.macros["arraystretch"].flatMap {

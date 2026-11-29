@@ -74,6 +74,8 @@ public enum DocumentOutline {
         // The spans still open in a section number, and whether the title after it needs a space.
         private var number: Int?
         private var spaceAfterNumber = false
+        // Where the open section number starts in the title.
+        private var numberStart = 0
         // A superscript being read: its depth and its text, which goes into the title unless it turns out to be a
         // note's mark written by hand, such as `<sup>※1</sup>` or `<sup>*2</sup>`.
         private var superscript: (depth: Int, text: String)?
@@ -120,11 +122,39 @@ public enum DocumentOutline {
             if extra == nil { title += text }
         }
 
+        /// A number set with its letters spaced out (a vertical "付 録"): the space is the paper's, not a word's.
+        private mutating func joinSpacedLetters() {
+            let start = String.Index(utf16Offset: min(numberStart, title.utf16.count), in: title)
+            let joined = title[start...].replacingOccurrences(
+                of: #"(?<=[\p{Han}\p{Hiragana}\p{Katakana}]) +(?=[\p{Han}\p{Hiragana}\p{Katakana}])"#, with: "",
+                options: .regularExpression)
+            title.replaceSubrange(start..., with: joined)
+        }
+
         private mutating func closeSuperscript(_ text: String) {
             superscript = nil
             printed += text
-            if Self.isNoteMark(HTMLScanner.decodingEntities(text).trimmingCharacters(in: .whitespaces)) { return }
-            title += text
+            let decoded = HTMLScanner.decodingEntities(text)
+            if Self.isNoteMark(decoded.trimmingCharacters(in: .whitespaces)) { return }
+            // A bookmark is plain text: "x2" would read as another word than the heading's x². A superscript that
+            // Unicode spells in full keeps its place; another (an ordinal's "th") stays as it was written.
+            title += Self.superscriptCharacters(decoded).map(HTML.escape) ?? text
+        }
+
+        private static let superscripts: [Character: Character] = [
+            "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹",
+            "+": "⁺", "-": "⁻", "−": "⁻", "=": "⁼", "(": "⁽", ")": "⁾", "n": "ⁿ", "i": "ⁱ",
+        ]
+
+        /// The text in Unicode's superscript characters, when every character has one.
+        static func superscriptCharacters(_ text: String) -> String? {
+            guard !text.isEmpty else { return nil }
+            var result = ""
+            for character in text {
+                guard let raised = superscripts[character] else { return nil }
+                result.append(raised)
+            }
+            return result
         }
 
         /// A note's mark written by hand: ※ alone or with a number, or an asterisk with a number. A lone `*` or `†`
@@ -214,9 +244,11 @@ public enum DocumentOutline {
                     if number == 0 {
                         number = nil
                         spaceAfterNumber = true
+                        joinSpacedLetters()
                     }
                 } else if !tag.isClosing, classes(of: tag).contains(where: { $0 == sectionNumber }) {
                     number = 1
+                    numberStart = title.utf16.count
                 }
             }
             return false
@@ -246,7 +278,8 @@ public enum DocumentOutline {
                 if let current = open {
                     guard tag.isClosing, tag.name == current.tag.name else { continue }
                     let (title, printed) = reader.end()
-                    if !title.isEmpty {
+                    // A LaTeX heading past tocdepth is neither in the contents nor among the bookmarks.
+                    if !title.isEmpty, current.tag.attribute("data-latex-unlisted") == nil {
                         let heading = DocumentHeading(
                             level: current.level, text: title, id: current.tag.attribute("id"), printed: printed)
                         headings.append((heading, current.follows, inner))

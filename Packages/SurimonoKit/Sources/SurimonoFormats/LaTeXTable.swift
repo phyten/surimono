@@ -153,7 +153,7 @@ struct LaTeXTable {
             var column = 0
             var cells = ""
             var needsRuleDepth = usesMeasuredRules && !isLongtable && !row.ruleOnly && row.ruleBelow == .thin
-            for source in row.cells {
+            for (cellIndex, source) in row.cells.enumerated() {
                 if let remaining = pendingRowspans[column], remaining > 0 {
                     // The cell under a \multirow is left empty in the source and taken by the span.
                     pendingRowspans[column] = remaining - 1
@@ -164,6 +164,21 @@ struct LaTeXTable {
                     source.trimmingCharacters(in: .whitespacesAndNewlines), aliases: columnTypes,
                     aliasBudget: &aliasBudget)
                 if row.ruleOnly { cell.columns = max(1, columns.count) }
+                if cell.rows > 1 {
+                    // A \multirow written for more rows than its group has would print over the next row's own
+                    // text; that cell keeps its text and the span stops above it.
+                    var offset = 1
+                    while offset < cell.rows, index + offset < rows.count, rows[index + offset].group == row.group {
+                        let below = rows[index + offset].cells
+                        if below.indices.contains(cellIndex),
+                            !below[cellIndex].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        {
+                            break
+                        }
+                        offset += 1
+                    }
+                    cell.rows = offset
+                }
                 let format = cell.columnFormat ?? (column < columns.count ? columns[column] : Column())
                 var style = ["text-align: \(format.alignment)"]
                 if row.ruleOnly { style.append("height: 0; line-height: 0; padding: 0") }
@@ -587,6 +602,14 @@ struct LaTeXTable {
                     text = after
                 } else if let rest = Self.dropping("\\addlinespace", from: text) {
                     text = Self.droppingOptional(rest)
+                } else if let rest = Self.dropping("\\noalign", from: text) {
+                    // Material between rows (a rule width set around \hline by a document's own rule command) is
+                    // not a cell: TeX reads it before the row starts.
+                    let group = rest.drop(while: { $0.isWhitespace })
+                    guard group.first == "{", let end = Self.groupEnd(group) else { break }
+                    text = group[end...]
+                } else if text.first == "%" {
+                    text = text.drop(while: { $0 != "\n" })
                 } else {
                     break
                 }
@@ -629,6 +652,27 @@ struct LaTeXTable {
         var columns = 1
         var rows = 1
         var columnFormat: Column?
+    }
+
+    /// Just past the brace group that `text` starts with, nil when it does not close.
+    private static func groupEnd(_ text: Substring) -> Substring.Index? {
+        var depth = 0
+        var index = text.startIndex
+        while index < text.endIndex {
+            let character = text[index]
+            if character == "\\" {
+                index = text.index(after: index)
+                if index < text.endIndex { index = text.index(after: index) }
+                continue
+            }
+            if character == "{" { depth += 1 }
+            if character == "}" {
+                depth -= 1
+                if depth == 0 { return text.index(after: index) }
+            }
+            index = text.index(after: index)
+        }
+        return nil
     }
 
     /// `\multicolumn{n}{spec}{text}` and `\multirow{n}{width}{text}` around a cell's text.

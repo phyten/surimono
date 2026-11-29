@@ -27,6 +27,16 @@ for (const el of body.querySelectorAll('h1,h2,h3,h4,h5,h6,nav,header,section,div
     const after = ['page','always','left','right'].includes(css.breakAfter);
     if (before || after) breaks.set(el, {before, after});
 }
+// \frontmatter and \mainmatter clear the page, then number from 1: the page after the break is page 1. Read while
+// the break and the numbering are still siblings.
+const restartingBreaks = new Set();
+for (const template of body.querySelectorAll('template[data-latex-break]')) {
+    let next = template.nextSibling;
+    while (next && next.nodeType === Node.TEXT_NODE && !next.data.trim()) next = next.nextSibling;
+    if (next?.nodeType === Node.ELEMENT_NODE && next.matches('[data-latex-page-action="pagenumbering"]')) {
+        restartingBreaks.add(template);
+    }
+}
 const noteBodies = new Map([...body.querySelectorAll('section.footnotes > ol > li[id]')].map(li => [li.id, li]));
 const seenNotes = new Set();
 const strips = [], segments = [], pendingMeasurements = [];
@@ -148,6 +158,7 @@ function content(node, parents) {
         if (node.matches('section.footnotes')) return;
         if (node.hasAttribute('data-latex-break')) {
             force(node.dataset.latexBreak);
+            if (restartingBreaks.has(node)) segment.items.at(-1).restartsFolio = true;
             return;
         }
         if (node.hasAttribute('data-latex-columns') || node.hasAttribute('data-latex-spacing')) {

@@ -33,6 +33,8 @@ struct LaTeXFlowLayout {
         var floatKind: String?
         var wide: Bool = false
         var forced: String?
+        /// Page numbering starts again at 1 on the page after this break (\frontmatter, \mainmatter).
+        var restartsFolio: Bool?
         var paragraph: Int?
         var heading: Bool?
         var opensChapter: Bool?
@@ -420,6 +422,9 @@ struct LaTeXFlowLayout {
             input: input, full: Lane(x: 0, width: width), recordsBreaks: recordsBreaks, normalHeight: height,
             deadline: deadline)
         let finalSegment = input.segments.lastIndex { !$0.items.isEmpty }
+        // The page whose number is 1. \cleardoublepage reads the page counter, which \pagenumbering sets back to 1,
+        // so a right-hand opening is an odd number from there, not an odd sheet.
+        var firstFolio = 0
         for (index, source) in input.segments.enumerated() where !source.items.isEmpty {
             var segment = source
             try layout.checkBudget()
@@ -469,12 +474,14 @@ struct LaTeXFlowLayout {
                 part.items = Array(segment.items[start..<i])
                 try layout.place(part, canFinishRagged: true)
                 if !layout.page.pieces.isEmpty || !layout.page.footers.isEmpty { layout.endPage() }
-                if boundary == "right" && !layout.pages.count.isMultiple(of: 2)
-                    || boundary == "left" && layout.pages.count.isMultiple(of: 2)
+                let beforeNext = layout.pages.count - firstFolio
+                if boundary == "right" && !beforeNext.isMultiple(of: 2)
+                    || boundary == "left" && beforeNext.isMultiple(of: 2)
                 {
                     layout.page.isBlankVersoOrRecto = true
                     layout.endPage()
                 }
+                if segment.items[i].restartsFolio == true { firstFolio = layout.pages.count }
                 start = i + 1
             }
             if start > 0 { segment.items = Array(segment.items[start...]) }

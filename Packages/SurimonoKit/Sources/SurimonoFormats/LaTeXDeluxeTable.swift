@@ -43,10 +43,12 @@ extension LaTeXReader {
         let after = parts.dropFirst().joined()
         var source = prelude
         source += "{\(size)\\begin{tabular}{\(spec)}\\hline\\hline "
+        // A line break before the added row end: the head or the last row may end with a comment, which would
+        // otherwise run on over the row end and join the next row to it.
         if !head.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            source += Self.withoutClosingRowEnd(head) + "\\\\\\hline "
+            source += Self.withoutClosingRowEnd(head) + "\n\\\\\\hline "
         }
-        source += rows + "\\\\\\hline\\end{tabular}}"
+        source += rows + "\n\\\\\\hline\\end{tabular}}"
         let notes = deluxeTableNotes(after)
         if !notes.isEmpty { source += "\\par{\\footnotesize " + notes + "}" }
         float("table", body: source, floats: true, wide: wide)
