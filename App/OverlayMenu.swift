@@ -801,7 +801,7 @@ struct StyleMenuItems: View {
             TextSizeMenuItems(model: model)
         }
         if model.usesHTMLPreset {
-            Picker("HTML Preset", selection: model.controlBinding(\.presetID)) {
+            Picker("HTML Preset", selection: model.controlBinding(get: \.presetID, set: { $0.choosePreset($1) })) {
                 ForEach(model.library.presets) { [language = model.language] preset in
                     Text(verbatim: preset.displayName(language: language)).tag(preset.id)
                 }

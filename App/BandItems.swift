@@ -53,11 +53,14 @@ extension BandLayout.Item {
             case .ignoreSlides: model.detectedSlideDeck != nil && model.usesHTMLPresentation
             case .beforePrinting: model.printIssueCount > 0 || model.previewPageCountForBand != nil
             case .saveAsFile: model.canSaveAsFile
-            case .layout, .transition: paper
+            // A slide is shown one at a time; the band offers the spread only to undo one chosen elsewhere.
+            case .layout: paper && !(model.showsBeamerSlides && model.viewOptions.layout == .single)
+            case .transition: paper
             case .presentation: model.usesHTMLPresentation
             // On the web, only a slide deck has pages to count.
             case .pageIndicator: model.pageIndicator != nil
-            case .style: paper && (model.usesPrintTheme || model.usesHTMLPreset)
+            // HTML's cleanup is chosen from the live page too; choosing it turns to the paper it makes.
+            case .style: (paper && model.usesPrintTheme) || model.usesHTMLPreset
             // Whether the band shows them is the arrangement's business; these say only what the document allows.
             case .chapter: paper && model.hasOutline && model.chapterEntries.contains { $0.pageIndex != nil }
             case .readingSettings: model.offersReadingPanel
@@ -91,9 +94,11 @@ struct BandItemView: View {
                 Button {
                     model.isLaTeXRecognitionPresented.toggle()
                 } label: {
-                    Text(verbatim: model.formatBadge(in: form))
+                    // The layout's name is what the reader looks for; the file name, cut in its middle, gives way first.
+                    Text(verbatim: model.formatBadge(in: form)).lineLimit(1).fixedSize()
                 }
                 .buttonStyle(BandStatePlate(on: model.isLaTeXRecognitionPresented))
+                .layoutPriority(1)
                 .accessibilityLabel(Text(item.bandAccessibilityName))
                 .accessibilityValue(Text(verbatim: recognition.label))
                 .accessibilityHint(Text(verbatim: recognition.explanation))

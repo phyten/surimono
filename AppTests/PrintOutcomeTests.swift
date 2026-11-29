@@ -45,6 +45,22 @@ struct PrintOutcomeTests {
         #expect(single.detailLines(language: "ja") == nil)
     }
 
+    @Test("折り返した行は区切りの記号で終わらず、行の少ない並べ方から試す")
+    func noLineEndsWithASeparator() {
+        let outcome = PrintOutcome(
+            layout: .a4BookletA5, paper: .a4, sheets: 2, pages: 8, body: 5, blanks: 3, copies: 2)
+        let layouts = outcome.detailLayouts(language: "ja").map { $0.map { plain($0) ?? "" } }
+        #expect(!layouts.isEmpty)
+        #expect(layouts.first?.count == 2)
+        for lines in layouts {
+            for line in lines {
+                #expect(!line.hasSuffix("・") && !line.hasSuffix("＋") && !line.hasSuffix(" "), "\(line)")
+            }
+        }
+        #expect(zip(layouts, layouts.dropFirst()).allSatisfy { $0.count <= $1.count })
+        #expect(layouts.last == ["仕上がり A5 冊子", "8 ページ", "1 部 2 枚・合計 4 枚", "本文 5", "白紙 3"])
+    }
+
     @Test("白紙・目次・ノートの内訳は、足すと全体のページ数になる")
     func partsAddUp() {
         let outcome = PrintOutcome(

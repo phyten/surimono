@@ -253,6 +253,7 @@ private struct PaperArea: View {
                     controller: model.paper,
                     onZoomChange: model.windowAction { $0.zoom = $1 },
                     onPageChange: model.windowAction { $0.paperDidChangePage($1) },
+                    onReadingSpot: model.windowAction { $0.readingSpot = $1 },
                     onTurn: { [menu] in menu.pageTurned() },
                     onKey: { [weak model, menu] event in
                         guard let model, !model.isWindowClosed else { return false }
@@ -265,6 +266,19 @@ private struct PaperArea: View {
                     }
                 )
                 .paperFind(model)
+                .overlay {
+                    if model.isBlankSource {
+                        Text("This file is empty.")
+                            .font(.system(size: 13)).foregroundStyle(PrintPalette.blankInk)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .overlay {
+                    // A slide fills its window edge to edge, white against the bands; a hairline shows where it ends.
+                    if model.showsBeamerSlides {
+                        Rectangle().strokeBorder(PrintPalette.paperRing, lineWidth: 1).allowsHitTesting(false)
+                    }
+                }
             } else if model.error == nil {
                 VStack(spacing: 10) {
                     ProgressView().controlSize(.small)

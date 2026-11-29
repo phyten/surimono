@@ -527,6 +527,18 @@ struct SettingsView: View {
                     }
                     .settingSearchRow("Text Margins")
                 }
+                Section {
+                    Toggle("Do Not Split Tables", isOn: $preferences.keepsTablesWhole)
+                        .settingSearchRow("Do Not Split Tables")
+                    Toggle("Fit Tall Images on One Page", isOn: $preferences.fitsTallImagesOnOnePage)
+                        .settingSearchRow("Fit Tall Images on One Page")
+                } header: {
+                    Text("Tables and Images")
+                } footer: {
+                    SettingsFootnote(
+                        "A table kept whole can leave the page before it partly blank. A tall image not fitted runs on over pages at the text’s width."
+                    )
+                }
                 // Both belong to the printer: they are where a printer starts until it remembers its own.
                 Section {
                     Toggle("Rotate Back Sides 180°", isOn: $preferences.rotateBack)

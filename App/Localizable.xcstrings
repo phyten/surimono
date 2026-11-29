@@ -66657,49 +66657,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Einzelseite oder Doppelseite"
+            "value": "Seitenübersicht"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Single or Spread"
+            "value": "Page Map"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Página individual o doble"
+            "value": "Mapa de páginas"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Page simple ou double"
+            "value": "Plan des pages"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "単ページ・見開き"
+            "value": "ページの並び"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "단일 페이지 또는 두 페이지"
+            "value": "페이지 배치도"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "单页或双页"
+            "value": "页面排列图"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "單頁或跨頁"
+            "value": "頁面排列圖"
           }
         }
       }
@@ -81719,6 +81719,271 @@
           "stringUnit": {
             "state": "translated",
             "value": "請在原始文件中將圖表拆分為較小的部分，或選擇更大的紙張。"
+          }
+        }
+      }
+    },
+    "Used when Page Turn is Scroll.": {
+      "comment": "Under the scroll direction in View Options, while it cannot be used.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gilt, wenn „Seitenwechsel“ auf „Scrollen“ steht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used when Page Turn is Scroll."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se usa cuando el cambio de página es «Desplazar»."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S’applique lorsque la transition des pages est sur « Défilement »."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "めくり方がスクロールのときに使います。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지 넘김이 스크롤일 때 사용합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻页方式为滚动时使用。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻頁方式為捲動時使用。"
+          }
+        }
+      }
+    },
+    "This file is empty.": {
+      "comment": "On the blank paper of a text with nothing in it.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei ist leer."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file is empty."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este archivo está vacío."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce fichier est vide."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空のファイルです"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "빈 파일입니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此文件为空"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此檔案是空的"
+          }
+        }
+      }
+    },
+    "Tables and Images": {
+      "comment": "Settings > Printing: heading over how tables break and how tall images print.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabellen und Bilder"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tables and Images"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablas e imágenes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tableaux et images"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表と画像"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "표와 이미지"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表格和图像"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表格與影像"
+          }
+        }
+      }
+    },
+    "Fit Tall Images on One Page": {
+      "comment": "Settings > Printing: an image file much taller than the page shrinks to one page instead of running over several.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hohe Bilder auf eine Seite verkleinern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fit Tall Images on One Page"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar las imágenes altas a una página"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajuster les images hautes à une page"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "縦に長い画像を 1 ページに縮める"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "세로로 긴 이미지를 한 페이지에 맞게 줄이기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将长图缩小到一页"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將長圖縮小至一頁"
+          }
+        }
+      }
+    },
+    "A table kept whole can leave the page before it partly blank. A tall image not fitted runs on over pages at the text’s width.": {
+      "comment": "Settings > Printing: footnote under Tables and Images.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungeteilte Tabellen können auf der Seite davor Leerraum lassen. Nicht verkleinerte hohe Bilder laufen in Textbreite über mehrere Seiten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeping a table whole can leave blank space on the previous page. Tall images span pages at text width unless fit to one page."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una tabla sin dividir puede dejar un hueco en la página anterior. Una imagen alta sin ajustar se divide en varias páginas al ancho del texto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un tableau non coupé peut laisser un blanc sur la page précédente. Une image haute non ajustée s’étend sur plusieurs pages à la largeur du texte."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表を分けないと、前のページに空白が残ることがあります。縦に長い画像を縮めないときは、本文の幅で何ページかに分けて刷ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "표를 나누지 않으면 앞 페이지에 빈 공간이 남을 수 있습니다. 줄이지 않은 긴 이미지는 본문 너비로 여러 페이지에 나누어 인쇄합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不拆分表格时，表格前一页可能留下空白。不缩小的长图会按正文宽度分成多页打印。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不拆分表格時，表格前一頁可能留下空白。不縮小的長圖會依內文寬度分成多頁列印。"
           }
         }
       }

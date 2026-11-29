@@ -40,6 +40,63 @@ struct ImagePageRendererTests {
         #expect(page.bounds(for: .cropBox) != view.bounds(for: .cropBox))
     }
 
+    @Test("縦に長い画像は本文の幅で何ページかに分け、分けない設定なら 1 ページに縮める")
+    func splitsTallImages() async throws {
+        let data = try tallImage(width: 672, height: 3920)
+        let split = try await ImagePageRenderer().render(data, pageSize: PaperSize.a4.size, splitsTallImages: true)
+        // A4 less 15 mm a side: 510.2 × 756.9 pt; at that width the image is 2976 pt tall.
+        #expect(split.pageCount == 4)
+        let first = try #require(split.page(at: 0))
+        let last = try #require(split.page(at: split.pageCount - 1))
+        #expect(abs(first.bounds(for: .artBox).width - PaperSize.a4.size.width) < 1)
+        #expect(last.bounds(for: .artBox).height < first.bounds(for: .artBox).height)
+        let fitted = try await ImagePageRenderer().render(data, pageSize: PaperSize.a4.size, splitsTallImages: false)
+        #expect(fitted.pageCount == 1)
+        // An image only a little taller than the page keeps to one page either way.
+        let moderate = try await ImagePageRenderer().render(
+            try tallImage(width: 600, height: 1000), pageSize: PaperSize.a4.size, splitsTallImages: true)
+        #expect(moderate.pageCount == 1)
+    }
+
+    @Test("分けた画像は最後の行までどこかのページに載り、ページ数にわずかに足りない端数は少し縮めて収める")
+    func splitSlicesCoverTheWholeImage() {
+        // A4 less 15 mm a side, as the renderer lays an image out.
+        let area = CGRect(x: 42.52, y: 42.52, width: 595.28 - 85.04, height: 841.89 - 85.04)
+        for shape in [
+            CGSize(width: 1800, height: 10681), CGSize(width: 672, height: 3920), CGSize(width: 500, height: 2600),
+        ] {
+            let slices = ImagePageRenderer.slices(of: shape, in: area, splits: true)
+            #expect(slices.count > 1)
+            let draw = slices[0].draw
+            let shown = slices.reduce(0) { $0 + $1.visible.height }
+            // Every slice shows the next part of the same placement, down to its last row.
+            #expect(abs(shown - draw.height) < 0.01, "\(shape): \(shown) of \(draw.height)")
+            #expect(slices.allSatisfy { $0.draw.size == draw.size })
+            #expect(abs((slices.last?.visible.minY ?? 0) - (slices.last?.draw.minY ?? 1)) < 0.01)
+            #expect(abs(draw.width / draw.height - shape.width / shape.height) < 0.0001)
+            #expect(draw.width <= area.width + 0.01)
+        }
+        // 1800 × 10681 needs 4.0004 pages at the full width: four pages, the image a hair narrower.
+        #expect(ImagePageRenderer.slices(of: CGSize(width: 1800, height: 10681), in: area, splits: true).count == 4)
+    }
+
+    @Test("64 ページにちょうど収まる縦長の画像は、読み込みで縮めても 64 ページに分ける", .timeLimit(.minutes(1)))
+    func splitDecidedOnTheOriginalSize() async throws {
+        // Letter less 15 mm a side: 63.999 pages at the original 650 × 55,809, past 64 at the decoded size.
+        let data = try tallImage(width: 650, height: 55_809)
+        let document = try await ImagePageRenderer().render(
+            data, pageSize: PaperSize.letter.size, splitsTallImages: true)
+        #expect(document.pageCount == 64)
+    }
+
+    @Test("ページ数が数えられないほど縦長の画像も止まらず、1 ページに収める")
+    func absurdlyTallImageFitsOnePage() {
+        let area = CGRect(x: 0, y: 0, width: 500, height: 700)
+        for height in [1e30, CGFloat.greatestFiniteMagnitude, 1e6] {
+            #expect(ImagePageRenderer.slices(of: CGSize(width: 1, height: height), in: area, splits: true).count == 1)
+        }
+    }
+
     @Test("8000×6000画像の埋め込み画素数を配置領域の300dpi以下に抑える")
     func limitsLargeImageResolution() async throws {
         let data = try largeImage()
@@ -79,6 +136,21 @@ struct ImagePageRendererTests {
         }
         task.cancel()
         await #expect(throws: CancellationError.self) { try await task.value }
+    }
+
+    private func tallImage(width: Int, height: Int) throws -> Data {
+        let context = try #require(
+            CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+        context.setFillColor(gray: 0.3, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        let image = try #require(context.makeImage())
+        let data = NSMutableData()
+        let destination = try #require(CGImageDestinationCreateWithData(data, "public.png" as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, image, nil)
+        #expect(CGImageDestinationFinalize(destination))
+        return data as Data
     }
 
     private func largeImage(orientation: Int = 1) throws -> Data {

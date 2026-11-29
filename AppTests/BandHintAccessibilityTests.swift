@@ -1,6 +1,8 @@
 import AppKit
+import PDFKit
 import SurimonoCore
 import SurimonoFormats
+import SurimonoRendering
 import SwiftUI
 import Testing
 
@@ -96,25 +98,42 @@ struct BandHintAccessibilityTests {
             return model
         }
         let document = model(file: url)
+        // The current chapter shows only once the reader is in a chapter; before the first one the part keeps its
+        // room but is invisible, and hidden from VoiceOver too. A text with two chapters is in its first on page one.
+        let chaptered = DocumentViewModel(
+            data: Data("# First\n\nbody\n\n# Second\n\nbody".utf8), fileURL: nil, format: .markdown,
+            preferences: preferences, library: UserLibrary(root: directory),
+            renderer: DocumentRenderer(paginate: { _ in PDFDocument(data: pdf) ?? PDFDocument() }),
+            settingsStore: DocumentSettingsStore(directory: directory.appendingPathComponent("Settings")))
+        chaptered.isolateBandTestOutput()
         let images = model(bundle: ImageBundleModel(urls: [directory.appendingPathComponent("A.png")]))
         let html = model(format: .html)
         html.setHTMLPresentation(.paper, capturesWeb: false)
         defer {
             document.stop()
+            chaptered.stop()
             images.stop()
             html.stop()
         }
         document.start()
+        chaptered.start()
         let deadline = ContinuousClock.now + .seconds(5)
         while document.pageIndicator == nil && ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(10))
         }
         try #require(document.pageIndicator != nil)
+        while chaptered.currentChapterTitle.isEmpty && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        try #require(chaptered.currentChapterTitle == "First")
+        #expect(document.currentChapterTitle.isEmpty)
+        #expect(nodes(in: BandPart(model: document, item: .chapter, form: .full)).isEmpty)
         for item in BandLayout.Item.allCases {
             let model =
                 switch item {
                 case .thumbnails: images
                 case .presentation, .style, .ignoreSlides: html
+                case .chapter: chaptered
                 default: document
                 }
             let hint = BandHintContent.band(item, model: model).accessibilityHint

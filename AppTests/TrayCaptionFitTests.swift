@@ -5,6 +5,22 @@ import Testing
 
 @MainActor
 struct TrayCaptionFitTests {
+    @Test("1 つの面でも札が短い形になる刷り台では、ほかの面の札も短い形にそろえる")
+    func facesAgreeOnTheTray() {
+        let wide = TrayCaptionFit(
+            sideWidth: 400, slotCount: 2, faceFull: 30, faceShort: 14, firstLabel: 45, firstIsPage: true)
+        #expect(TrayCaptionFit.commonFace([.full, .short, .full]) == .short)
+        #expect(TrayCaptionFit.commonFace([.full, .hidden]) == .short)
+        #expect(TrayCaptionFit.commonFace([.full, .full]) == .full)
+        let limited = wide.limited(to: .short, faceShort: 14)
+        #expect(limited.face == .short)
+        #expect(limited.tagSpace == 18)
+        // A side whose tag had to go keeps it gone.
+        let narrow = TrayCaptionFit(
+            sideWidth: 60, slotCount: 2, faceFull: 72, faceShort: 14, firstLabel: 45, firstIsPage: true)
+        #expect(narrow.limited(to: .short, faceShort: 14).face == .hidden)
+    }
+
     @Test("面の札とページの表示が並んで入る幅では、札をそのままの形で出す")
     func fullTagWhenItFits() {
         // A side of 400 with two slots: the first slot has 200, of which the tag of 30 and its gap take 34.

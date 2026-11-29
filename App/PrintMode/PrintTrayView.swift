@@ -114,8 +114,24 @@ struct PrintTrayView: View {
                 canPan: geometry.scrollsSideways || geometry.contentSize.height > geometry.viewportSize.height + 1))
     }
 
+    /// The one form of the front and back tags for the whole tray at this zoom.
+    private func faceLimit(_ metrics: TrayMetrics) -> TrayCaptionFit.Face {
+        TrayCaptionFit.commonFace(
+            tray.sheets.flatMap { sheet in
+                let size = TraySheetView.sideSize(of: sheet, layout: tray.layout, metrics: metrics)
+                // A side without a front or back tag (one-sided sheets) has nothing to agree on; it is not measured.
+                return sheet.sides.filter { PrintModeText.faceLabel($0, language: model.language) != nil }.map { side in
+                    TraySideView.captionFit(
+                        side: side, size: size, layout: tray.layout, language: model.language,
+                        notePages: tray.notePages
+                    ).face
+                }
+            })
+    }
+
     private func rows(_ metrics: TrayMetrics) -> some View {
-        LazyVStack(alignment: .leading, spacing: TrayGeometry.rowSpacing) {
+        let faceLimit = faceLimit(metrics)
+        return LazyVStack(alignment: .leading, spacing: TrayGeometry.rowSpacing) {
             ForEach(tray.rows) { row in
                 HStack(alignment: .top, spacing: TrayMetrics.twoUpSpacing) {
                     ForEach(row.sheets) { sheet in
@@ -124,6 +140,7 @@ struct PrintTrayView: View {
                             language: model.language, notePages: tray.notePages, imageNames: imageNames,
                             // The sheets were drawn with the options of their render.
                             options: model.printTraySettings?.options ?? model.effectivePrintOptions,
+                            faceLimit: faceLimit,
                             onHeadingHeight: { height in
                                 if abs(headingHeight - height) > 0.01 { headingHeight = height }
                             })
@@ -210,6 +227,7 @@ private struct TraySheetView: View {
     let notePages: Set<Int>
     let imageNames: [String]?
     let options: PrintOptions
+    var faceLimit: TrayCaptionFit.Face = .full
     /// The heading's height, which the tray needs to keep a zoom's spot in place (`TrayGeometry`).
     let onHeadingHeight: (CGFloat) -> Void
 
@@ -239,13 +257,15 @@ private struct TraySheetView: View {
                         side: side, page: document.page(at: side.documentIndex), size: sideSize,
                         scale: metrics.scale, layout: layout, language: language, notePages: notePages,
                         imageNames: imageNames,
-                        options: options)
+                        options: options, faceLimit: faceLimit)
                 }
             }
         }
     }
 
-    private var sideSize: CGSize {
+    private var sideSize: CGSize { Self.sideSize(of: sheet, layout: layout, metrics: metrics) }
+
+    static func sideSize(of sheet: PrintTray.Sheet, layout: PrintLayout, metrics: TrayMetrics) -> CGSize {
         let size =
             layout.kind == .normal ? layout.oriented(sheet.orientation == .landscape).sheetSize : layout.sheetSize
         return CGSize(width: size.width * metrics.scale, height: size.height * metrics.scale)
@@ -268,6 +288,8 @@ private struct TraySideView: View {
     let notePages: Set<Int>
     let imageNames: [String]?
     let options: PrintOptions
+    /// The longest form of the front and back tag any side of the tray can take (`TrayCaptionFit.commonFace`).
+    var faceLimit: TrayCaptionFit.Face = .full
 
     var body: some View {
         VStack(spacing: TrayGeometry.captionSpacing) {
@@ -319,20 +341,38 @@ private struct TraySideView: View {
         layout.kind != .normal || layout.duplex != .none || imageNames != nil
     }
 
+    /// How this side's caption fits its own width, before the tray brings its tag in line with the other sides'.
+    static func captionFit(
+        side: PrintTray.Side, size: CGSize, layout: PrintLayout, language: String, notePages: Set<Int>
+    ) -> TrayCaptionFit {
+        let pages = side.visiblePages
+        let stacked = layout.hasStackedSlots || layout.kind == .fourUp
+        let full = PrintModeText.faceLabel(side, language: language)
+        let short = PrintModeText.faceShortLabel(side, language: language)
+        return TrayCaptionFit(
+            sideWidth: size.width, slotCount: stacked ? 1 : pages.count, faceFull: full.map(Self.tagWidth),
+            faceShort: short.map(Self.tagWidth),
+            firstLabel: stacked
+                ? Self.textWidth(stackedText(pages, layout: layout, language: language), size: 12)
+                : firstLabelWidth(
+                    pages.first ?? nil, side: side, layout: layout, language: language, notePages: notePages),
+            firstIsPage: stacked || pages.first.map { $0 != nil } == true, centered: stacked)
+    }
+
+    private static func stackedText(_ pages: [Int?], layout: PrintLayout, language: String) -> String {
+        layout.kind == .handout3 || layout.kind == .fourUp
+            ? PrintModeText.handoutCaption(pages, language: language)
+            : PrintModeText.stackedCaption(pages, language: language)
+    }
+
     private var caption: some View {
         let pages = side.visiblePages
         let stacked = layout.hasStackedSlots || layout.kind == .fourUp
-        let stackedText =
-            layout.kind == .handout3 || layout.kind == .fourUp
-            ? PrintModeText.handoutCaption(pages, language: language)
-            : PrintModeText.stackedCaption(pages, language: language)
+        let stackedText = Self.stackedText(pages, layout: layout, language: language)
         let full = PrintModeText.faceLabel(side, language: language)
         let short = PrintModeText.faceShortLabel(side, language: language)
-        let fit = TrayCaptionFit(
-            sideWidth: size.width, slotCount: stacked ? 1 : pages.count, faceFull: full.map(Self.tagWidth),
-            faceShort: short.map(Self.tagWidth),
-            firstLabel: stacked ? Self.textWidth(stackedText, size: 12) : firstLabelWidth(pages.first ?? nil),
-            firstIsPage: stacked || pages.first.map { $0 != nil } == true, centered: stacked)
+        let fit = Self.captionFit(side: side, size: size, layout: layout, language: language, notePages: notePages)
+            .limited(to: faceLimit, faceShort: short.map(Self.tagWidth))
         let tag: String? =
             switch fit.face {
             case .full: full
@@ -362,7 +402,9 @@ private struct TraySideView: View {
     }
 
     /// What the first slot's label takes, measured as the caption draws it.
-    private func firstLabelWidth(_ page: Int?) -> CGFloat {
+    private static func firstLabelWidth(
+        _ page: Int?, side: PrintTray.Side, layout: PrintLayout, language: String, notePages: Set<Int>
+    ) -> CGFloat {
         guard let page else {
             let blank = layout.kind == .booklet && side.documentIndex == 0 ? "Blank (Back Cover)" : "Blank"
             return Self.textWidth(PrintModeText.string(blank, language: language), size: 11.5)
