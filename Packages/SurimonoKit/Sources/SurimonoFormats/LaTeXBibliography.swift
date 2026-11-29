@@ -584,6 +584,9 @@ extension LaTeXReader {
                 document.breaksURLsAfterHyphens = true
             }
             if package == "times" { document.loadsTimesPackage = true }
+            if LaTeXPseudocodeSettings.packageNames.contains(package) {
+                document.pseudocode.load(package, options: passed + options)
+            }
             if let request = LaTeXStylePackageRegistry.match(package, options: passed + options) {
                 document.stylePackage = request
                 document.styleDeclaration = declaration(command, argumentsFrom: start)

@@ -381,6 +381,44 @@ body.format-latex .latex-styled-listing .hl-string {
     font-weight: var(--latex-number-weight, normal); font-style: var(--latex-number-shape, normal);
     text-align: end;
 }
+/* Pseudocode from the algorithm packages: body type with bold keywords, numbers in their own column at the
+   start of the line, and a fixed step per block. Each line is one flex row, so a long statement wraps inside
+   its own indentation. Ruled floats have the heavy rules above and below and a light one under the caption. */
+body.format-latex figure.latex-algorithm {
+    margin-block: 1em; margin-inline: 0; text-align: start; break-inside: avoid; page-break-inside: avoid;
+}
+body.format-latex figure.latex-algorithm > figcaption {
+    inline-size: auto; max-inline-size: none; margin: 0; text-align: start;
+}
+body.format-latex figure.latex-algorithm .latex-caption-label { font-weight: 700; }
+body.format-latex figure.latex-algorithm-ruled { border-block: 0.8pt solid currentColor; }
+body.format-latex figure.latex-algorithm-ruled > figcaption {
+    padding-block: 0.2em; border-block-end: 0.4pt solid currentColor;
+}
+body.format-latex figure.latex-algorithm-ruled > .latex-pseudocode { padding-block: 0.3em; }
+body.format-latex figure.latex-algorithm-boxed {
+    border: 0.4pt solid currentColor; padding-block: 0.3em; padding-inline: 0.5em;
+}
+body.format-latex figure.latex-algorithm-plain > figcaption { margin-block-start: 0.4em; }
+body.format-latex .latex-pseudocode { --latex-pseudocode-step: 1.5em; margin-block: 0.4em; text-align: start; }
+body.format-latex .latex-algorithm2e .latex-pseudocode { --latex-pseudocode-step: 1em; }
+body.format-latex figure.latex-algorithm > .latex-pseudocode { margin-block: 0; }
+body.format-latex .latex-pseudocode-line { display: flex; align-items: baseline; }
+body.format-latex .latex-pseudocode-number {
+    flex: none; inline-size: 2.4em; padding-inline-end: 0.6em; font-size: 0.8em; text-align: end;
+}
+body.format-latex .latex-pseudocode-text {
+    flex: 1 1 auto; min-inline-size: 0;
+    margin-inline-start: calc(var(--latex-pseudocode-depth, 0) * var(--latex-pseudocode-step));
+}
+body.format-latex .latex-pseudocode-vlined .latex-pseudocode-text { margin-inline-start: 0; }
+body.format-latex .latex-pseudocode-rules { flex: none; display: flex; align-self: stretch; }
+body.format-latex .latex-pseudocode-rules > span {
+    inline-size: var(--latex-pseudocode-step); border-inline-start: 0.4pt solid currentColor;
+}
+body.format-latex .latex-pseudocode-keyword { font-weight: 700; }
+body.format-latex .latex-pseudocode-name { font-variant-caps: small-caps; }
+body.format-latex .latex-pseudocode-comment { flex: 0 1 auto; margin-inline-start: auto; padding-inline-start: 1em; }
 .latex-missing { font-weight: 700; }
 .latex-verse { white-space: pre-line; }
 .latex-theorem, .latex-proof { margin: 0.8em 0; }

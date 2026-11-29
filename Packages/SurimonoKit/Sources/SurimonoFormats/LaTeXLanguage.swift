@@ -94,6 +94,9 @@ extension LaTeXDocument {
             if name == "figurename", let label = classInfo.profile.body.figName { return label }
         }
         if name == "lstlistingname" { return "Listing" }
+        // Neither algorithm.sty nor algorithm2e translates its float's name.
+        if name == "algorithmname" { return pseudocode.floatName ?? "Algorithm" }
+        if name == "algorithmcfname" { return pseudocode.algorithm2eName ?? "Algorithm" }
         if name == "jsParagraphMark", let mark = classInfo.profile.headings.defaultParagraphMark { return mark }
         // jsclasses do not translate amsthm. A language package or a document macro can do so.
         if name == "proofname", language == "ja", !classicBabelLanguages.contains("ja"),
