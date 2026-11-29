@@ -173,6 +173,25 @@ final class LaTeXDocument {
     var unitLength = "1pt"
     var fileIdentity: (URL) -> URL = { $0.standardizedFileURL }
     var inputChain: [URL] = []
+    /// The manuscript's own package files read so far, by package name, and the names their definitions gave.
+    var localPackages: Set<String> = []
+    var localPackageNames: Set<String> = []
+    var localPackageDepth = 0
+    /// Package files looked for and not read, so another name or folder order does not ask for them again.
+    var unreadLocalPackageFiles: Set<URL> = []
+    /// Package environments, read only where the reader has no environment of the name.
+    var localEnvironments: [String: (begin: Macro, end: String)] = [:]
+    /// Package theorems, read like package environments: only where the reader has no environment of the name.
+    var localTheorems: [String: Theorem] = [:]
+
+    /// A theorem the document declared, or else one a package declared.
+    func theorem(_ name: String) -> Theorem? { theorems[name] ?? localTheorems[name] }
+    /// Names a package made aliases of an assignment, such as `\let\store\def`.
+    var localStatefulAliases: Set<String> = []
+    /// Package definitions entered as text macros, checked again where they are used.
+    var localTextMacros: Set<String> = []
+    /// amsrefs' citation commands: `\cite{key}*{note}`, `\cites`, `\citelist`.
+    var usesAmsrefs = false
     var includeOnly: Set<String>?
     var fileIssues: [String] = []
     var seenFileIssues: Set<String> = []

@@ -37,7 +37,12 @@ enum Worker {
             },
             imageSizeInPoints: { _ in nil },
             readFile: { url in
-                let data = try? ConfinedFile.read(url, within: root, maximumSize: 8_000_004)
+                let data = Manuscripts.companion(url, root: root)
+                reads.note(url, ok: data != nil)
+                return data
+            },
+            readFileUpTo: { url, limit in
+                let data = Manuscripts.companion(url, root: root, limit: limit)
                 reads.note(url, ok: data != nil)
                 return data
             },
