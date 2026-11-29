@@ -394,6 +394,13 @@ extension LaTeXReader {
             pseudocodeLine(builder, header + [.text(pseudocodeTextHTML(text) + semicolon)], numbered: true)
         }
         if let definition = settings.definitions[name] {
+            // The definition's text is copied into the statement, so it charges the document's allowance by its
+            // length. Once that is spent, the call and everything after it print as source.
+            guard document.reserveExpansion(characters: definition.sourceLength) else {
+                builder.pending += "\\" + name
+                builder.exhausted = true
+                return true
+            }
             switch definition {
             case .keyword(let text): builder.pending += markerSource(keywordMarker, text)
             case .function(let text): builder.pending += functionSource(text, reader)
@@ -417,7 +424,8 @@ extension LaTeXReader {
                 pseudocodeLine(builder, [keywordHTMLPart(closing), condition], numbered: true)
             case .input(let text):
                 finishPseudocodeLine(builder)
-                startPseudocodeStatement(builder, .labelled(keywordHTML2e(text + ":")))
+                let label = expandingDefinition(name, "") { keywordHTML2e(text + ":") }
+                startPseudocodeStatement(builder, .labelled(label))
                 builder.pending = reader.argument() ?? ""
                 finishPseudocodeLine(builder)
             case .block(let opening, let middle, let closing):
@@ -888,6 +896,14 @@ extension LaTeXReader {
         var text = ""
         let close = Array(closing)
         while let character = reader.peek() {
+            if character == "%" {
+                // A delimiter in a comment does not close the formula, as in TeX.
+                while let comment = reader.peek(), comment != "\n" {
+                    text.append(comment)
+                    reader.index += 1
+                }
+                continue
+            }
             if character == "\\" {
                 reader.index += 1
                 guard let next = reader.peek() else {
@@ -965,7 +981,14 @@ extension LaTeXReader {
         guard builder.lineCount < LaTeXPseudocode.maximumLines, document.reserveExpansion(characters: 64) else {
             if builder.lineCount >= LaTeXPseudocode.maximumLines { document.stopExpanding(.calls) }
             builder.exhausted = true
-            builder.pending = (source ?? "") + builder.pending
+            // The parts are already read: keep them, with the statement's text as source, on one last line.
+            let text = (source ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if !parts.isEmpty || !text.isEmpty {
+                builder.code.lines.append(
+                    .init(
+                        depth: builder.depth, parts: parts + (text.isEmpty ? [] : [.text(HTML.escape(text))]),
+                        number: nil, id: nil, comment: nil))
+            }
             return
         }
         builder.lineCount += 1

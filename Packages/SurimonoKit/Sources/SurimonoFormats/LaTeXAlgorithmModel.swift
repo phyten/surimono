@@ -63,6 +63,17 @@ struct LaTeXPseudocodeSettings {
         case program(opening: String, middle: String, closing: String)
         case repeatBlock(opening: String, closing: String)
         case comment(opening: String, closing: String)
+
+        /// The length of the source a use copies into the statement it is in.
+        var sourceLength: Int {
+            switch self {
+            case .keyword(let text), .function(let text), .data(let text), .input(let text): text.utf8.count
+            case .block(let opening, let middle, let closing), .program(let opening, let middle, let closing):
+                opening.utf8.count + middle.utf8.count + closing.utf8.count
+            case .repeatBlock(let opening, let closing), .comment(let opening, let closing):
+                opening.utf8.count + closing.utf8.count
+            }
+        }
     }
 
     static let packageNames: Set<String> = [

@@ -366,7 +366,7 @@ struct LaTeXAlgorithmTests {
                 #"\begin{algorithmic}\s\end{algorithmic}After."#,
                 preamble: #"\usepackage{algpseudocode}\newcommand{\s}{\State x\s}"#))
         #expect(ContinuousClock.now - start < .seconds(5))
-        #expect(lines(result.html).count <= 10_001)
+        #expect(lines(result.html).count <= 10_002)
         #expect(result.html.contains("After."))
     }
 
@@ -389,19 +389,48 @@ struct LaTeXAlgorithmTests {
         #expect(result.html.contains("line&nbsp;<a class=\"latex-number-ref\" href=\"#alg-line-2\">2</a>"))
     }
 
-    @Test("自分を呼ぶ SetKw 系の定義は、展開の予算で止めて原文を示す")
-    func selfReferringDefinitions() {
+    @Test(
+        "自分を呼ぶ SetKw 系の定義は、展開の予算で止めて原文を示す",
+        arguments: [
+            (#"\SetKwData{D}{\D\D\D\D}"#, #"\D\;"#, "\\D"),
+            (#"\SetKw{K}{\K\K\K\K}"#, #"\K\;"#, "\\K"),
+            (#"\SetKwInput{I}{\I{y}\I{z}}"#, #"\I{x}\;"#, "\\I"),
+        ])
+    func selfReferringDefinitions(definition: String, use: String, shown: String) {
         let start = ContinuousClock.now
-        let result = read(
+        let result = LaTeXCompatibilityTests.read(
             document(
-                #"\begin{algorithm}\D\;\K\;\I{x}\;\end{algorithm}After."#,
-                preamble: #"""
-                    \usepackage{algorithm2e}
-                    \SetKwData{D}{\D\D\D\D}\SetKw{K}{\K\K\K\K}\SetKwInput{I}{\I{y}\I{z}}
-                    """#))
+                "\\begin{algorithm}" + use + "\\end{algorithm}After.",
+                preamble: "\\usepackage{algorithm2e}" + definition))
         #expect(ContinuousClock.now - start < .seconds(5))
         #expect(result.html.contains("After."))
-        #expect(result.html.contains("\\D"))
+        #expect(result.html.contains(shown))
+        #expect(!result.issues.isEmpty)
+    }
+
+    @Test("長い SetKw 系の定義を何度も使っても、展開の文字数の上限で止めて後ろの本文を読む")
+    func longDefinitionsAreCharged() {
+        let long = String(repeating: "word ", count: 20_000)
+        let uses = String(repeating: "\\D\\K\\F{a}\\C{b}", count: 30)
+        let result = read(
+            document(
+                "\\begin{algorithm}" + uses + "\\;\\end{algorithm}After.",
+                preamble: "\\usepackage{algorithm2e}\\SetKwData{D}{" + long + "}\\SetKw{K}{" + long
+                    + "}\\SetKwFunction{F}{" + long + "}\\SetKwComment{C}{" + long + "}{}"))
+        #expect(result.html.contains("After."))
+        #expect(result.html.utf8.count < 2_600_000)
+    }
+
+    @Test("数式の中のコメントにある $ では数式を閉じない")
+    func dollarInsideMathComment() {
+        let result = read(
+            document(
+                "\\begin{algorithm}set $a % note $\n+ b$ here\\;next\\;\\end{algorithm}",
+                preamble: #"\usepackage{algorithm2e}"#))
+        let printed = lines(result.html).map(\.text)
+        #expect(printed.count == 2)
+        #expect(printed.first?.hasSuffix("here;") == true)
+        #expect(printed.last == "next;")
     }
 
     @Test("BlankLine と閉じないブロックも行とブロックの上限で止め、残りを原文で示す")
