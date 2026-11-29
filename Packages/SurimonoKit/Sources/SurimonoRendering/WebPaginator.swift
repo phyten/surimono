@@ -390,7 +390,9 @@ public final class WebPaginator: NSObject {
                 try await DiagramScript.fitPages(
                     height: (pageSize.height - margins.top - margins.bottom) * Self.printPixelsPerPoint,
                     width: (pageSize.width - margins.left - margins.right) * Self.printPixelsPerPoint,
-                    strips: flow == .horizontal && !latexFlow && exportHTMLTitle == nil && !richText
+                    strips: flow == .horizontal && !latexFlow && exportHTMLTitle == nil && !richText,
+                    leads: keepsHeadingsWithText && flow == .horizontal && !latexFlow && exportHTMLTitle == nil
+                        && !richText
                 ) { script in
                     try await self.runPreparationScript(script, in: session.webView, timeout: timeout)
                 }

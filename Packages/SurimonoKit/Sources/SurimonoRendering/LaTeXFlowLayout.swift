@@ -33,8 +33,9 @@ struct LaTeXFlowLayout {
         var floatKind: String?
         var wide: Bool = false
         var forced: String?
-        /// Page numbering starts again at 1 on the page after this break (\frontmatter, \mainmatter).
-        var restartsFolio: Bool?
+        /// The number of the page after this break, when the document sets it there: 1 where numbering starts again
+        /// (\frontmatter, \mainmatter, \pagenumbering), or the value of \setcounter{page}.
+        var folio: Int?
         var paragraph: Int?
         var heading: Bool?
         var opensChapter: Bool?
@@ -481,7 +482,10 @@ struct LaTeXFlowLayout {
                     layout.page.isBlankVersoOrRecto = true
                     layout.endPage()
                 }
-                if segment.items[i].restartsFolio == true { firstFolio = layout.pages.count }
+                // The next page shows `folio`: as many pages count before it as the right-hand test reads.
+                if let folio = segment.items[i].folio, abs(folio) < 1_000_000 {
+                    firstFolio = layout.pages.count - (folio - 1)
+                }
                 start = i + 1
             }
             if start > 0 { segment.items = Array(segment.items[start...]) }

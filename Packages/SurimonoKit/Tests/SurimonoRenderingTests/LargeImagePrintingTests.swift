@@ -78,9 +78,9 @@ struct LargeImagePrintingTests {
         }
     }
 
-    private func print(image: String, in directory: URL) async throws -> PDFDocument {
+    private func print(image: String, in directory: URL, head: String = "") async throws -> PDFDocument {
         let html = """
-            <!doctype html><meta charset="utf-8">
+            <!doctype html><meta charset="utf-8">\(head)
             <body><p>BEFORE-MARKER</p><img src="\(image)" style="width:400px"><p>AFTER-MARKER</p></body>
             """
         return try await WebPaginator().paginate(
@@ -117,5 +117,20 @@ struct LargeImagePrintingTests {
         let after = try marker("AFTER-MARKER", in: large)
         let expected = try marker("AFTER-MARKER", in: small)
         #expect(abs(after.minY - expected.minY) < 0.5)
+    }
+
+    @Test("縮めた写しを文書が読めないときは、元の画像のまま刷る")
+    func keepsTheOriginalWhenTheCopyCannotLoad() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "surimono-test-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try writePNG(width: 6000, height: 3000, to: directory.appending(path: "large.png"))
+
+        // The page's policy allows its own files but no data URLs, so the reduced copy can never load.
+        let refusesData = #"<meta http-equiv="Content-Security-Policy" content="img-src file:">"#
+        let document = try await print(image: "large.png", in: directory, head: refusesData)
+
+        let sizes = imageSizes(in: document)
+        #expect(sizes == [CGSize(width: 6000, height: 3000)])
     }
 }

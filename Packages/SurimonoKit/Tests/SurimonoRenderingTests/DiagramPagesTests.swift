@@ -51,7 +51,7 @@ struct DiagramPagesTests {
         let elements: Int
     }
 
-    private func print(_ markdown: String, collects: Bool = false) async throws
+    private func print(_ markdown: String, collects: Bool = false, keepsHeadings: Bool = false) async throws
         -> (document: PDFDocument, reports: [Report])
     {
         _ = NSApplication.shared
@@ -61,7 +61,7 @@ struct DiagramPagesTests {
         let result = try await WebPaginator().paginateWithResult(
             .html(html, baseURL: nil), pageSize: Self.pageSize, margins: .uniform(millimeters: 15),
             allowsJavaScript: false, preparationScript: Self.inspection, rendersMermaid: true, rendersDiagrams: true,
-            collectsDiagrams: collects)
+            collectsDiagrams: collects, keepsHeadingsWithText: keepsHeadings)
         let reports = try JSONDecoder().decode(
             [Report].self, from: Data(try #require(result.preparationResult).utf8))
         return (result.document, reports)
@@ -154,14 +154,27 @@ struct DiagramPagesTests {
     func diagramAfterHeadingSharesItsPage() async throws {
         let lines = (0..<120).map { "line \($0)" }.joined(separator: "\\n")
         let (document, reports) = try await print(
-            "## LEADHEADING\n\nLEADINTRO one short line.\n\n```dot\ndigraph { n [shape=box, label=\"\(lines)\"]; }\n```\n"
-        )
+            "## LEADHEADING\n\nLEADINTRO one short line.\n\n```dot\ndigraph { n [shape=box, label=\"\(lines)\"]; }\n```\n",
+            keepsHeadings: true)
         let report = try #require(reports.first)
         #expect(report.strips == 1, "\(report)")
         let pages = (0..<document.pageCount).map { document.page(at: $0)?.string ?? "" }
         #expect(pages.count == 1, "\(pages.count) ページ \(report)")
         #expect(
             pages.first.map { $0.contains("LEADHEADING") && $0.contains("line 0") && $0.contains("line 119") } == true)
+    }
+
+    @Test("見出しを本文と離さない補正を使わない印刷では、見出しの分まで図を縮めない", .timeLimit(.minutes(1)))
+    func diagramAfterHeadingKeepsThePageWithoutTheCorrection() async throws {
+        let lines = (0..<120).map { "line \($0)" }.joined(separator: "\\n")
+        let markdown =
+            "## LEADHEADING\n\nLEADINTRO one short line.\n\n```dot\ndigraph { n [shape=box, label=\"\(lines)\"]; }\n```\n"
+        let plain = try #require(try await print(markdown).reports.first)
+        let kept = try #require(try await print(markdown, keepsHeadings: true).reports.first)
+        #expect(plain.strips == 1 && kept.strips == 1)
+        // Without the correction the diagram takes the whole page, as before the heading was counted.
+        #expect(plain.heights[0] > bodyHeight - 20, "\(plain)")
+        #expect(kept.heights[0] < plain.heights[0] - 20, "\(kept) \(plain)")
     }
 
     @Test("分ける帯が多すぎる巨大な図は、分けずに1ページに縮める", .timeLimit(.minutes(1)))

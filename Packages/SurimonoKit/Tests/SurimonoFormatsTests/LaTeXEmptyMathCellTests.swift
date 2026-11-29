@@ -21,6 +21,24 @@ struct LaTeXEmptyMathCellTests {
         #expect(!body.contains("math-error"))
         #expect(!body.contains("latex-unsupported"))
     }
+
+    @Test("表のセルの $$ の後に同じセルの文中の数式があっても、別行の数式を始めない")
+    func emptyMathBeforeInlineMathInCell() {
+        let body = LaTeXConverter.convert(
+            #"""
+            \documentclass{article}\begin{document}
+            \begin{tabular}{lc}
+            A & $$ $x$ \\
+            B & C \\
+            \end{tabular}
+            \end{document}
+            """#
+        ).body
+        #expect(body.components(separatedBy: "<tr").count - 1 == 2)
+        #expect(!body.contains("math-block"))
+        #expect(!body.contains("math-error"))
+        #expect(body.contains(">C<"), "\(body)")
+    }
 }
 
 struct LaTeXDeluxeEmptyCellTests {
@@ -76,6 +94,25 @@ struct LaTeXNoalignRuleTests {
         #expect(!body.contains("2*"), "\(body)")
         #expect(body.contains("rowspan=\"2\""))
     }
+
+    @Test("表のセルに書いた \\verb の罫線マクロの名前は、定義の中身に置き換えない")
+    func verbatimRuleMacroNameStays() {
+        let body = LaTeXConverter.convert(
+            #"""
+            \documentclass{article}
+            \newcommand{\whline}{\noalign{\hrule height 1pt}}
+            \begin{document}
+            \begin{tabular}{cc}
+            \whline
+            Write & \verb|\whline| \\
+            \whline
+            \end{tabular}
+            \end{document}
+            """#
+        ).body
+        #expect(body.contains("\\whline"), "\(body)")
+        #expect(!body.contains("hrule"))
+    }
 }
 
 struct LaTeXOverlongMultirowTests {
@@ -98,6 +135,21 @@ struct LaTeXOverlongMultirowTests {
         ).body
         #expect(body.contains("Second"))
         #expect(body.contains(#"rowspan="2">First"#))
+    }
+
+    @Test("\\multicolumn の後の \\multirow は、下の行の同じ列が空なら書いた行数のまま広がる")
+    func multirowAfterMulticolumnKeepsItsSpan() {
+        let body = LaTeXConverter.convert(
+            #"""
+            \documentclass{article}\usepackage{multirow}\begin{document}
+            \begin{tabular}{ccc}
+            \multicolumn{2}{c}{AB} & \multirow{2}{*}{G} \\
+            A & B & \\
+            \end{tabular}
+            \end{document}
+            """#
+        ).body
+        #expect(body.contains(#"rowspan="2">G"#), "\(body)")
     }
 }
 

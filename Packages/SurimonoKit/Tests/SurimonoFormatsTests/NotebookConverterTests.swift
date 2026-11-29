@@ -23,6 +23,24 @@ struct NotebookConverterTests {
         ).body
     }
 
+    @Test("出力のあるコードのセルの入力にだけ、続く出力が自分のものだという印を付ける")
+    func inputMarksItsOwnOutput() throws {
+        let html = try NotebookConverter.convert(
+            notebook([
+                [
+                    "cell_type": "code", "source": "a()",
+                    "outputs": [["output_type": "stream", "name": "stdout", "text": "done\n"]],
+                ],
+                ["cell_type": "code", "source": "b()", "outputs": []],
+            ])
+        ).body
+        #expect(html.components(separatedBy: "data-notebook-output").count - 1 == 1)
+        let marked = try #require(html.range(of: "data-notebook-output"))
+        #expect(html[marked.upperBound...].hasPrefix(">"))
+        #expect(html.range(of: "a()")!.lowerBound > marked.lowerBound)
+        #expect(html.range(of: "b()")!.lowerBound > html.range(of: "done")!.lowerBound)
+    }
+
     @Test("別セルへの見出しリンクを解決し同じセルの重複見出しを優先する")
     func crossCellLinks() throws {
         let html = try NotebookConverter.convert(

@@ -52,6 +52,8 @@ final class LaTeXReader {
     private var declarations: [(open: String, close: String, size: String?)] = []
     private var opened = 0
     private var typewriter = false
+    /// Whether the text is a table's cell, which TeX reads in restricted horizontal mode.
+    private var readsTableCell = false
     private var centered = false
     private var groups: [(LaTeXReader) -> Void] = []
     private var semisimpleGroups = 0
@@ -560,6 +562,17 @@ final class LaTeXReader {
         reader.longtableCaption = longtableCaption
         reader.floatKind = floatKind
         reader.typewriter = typewriter
+        reader.readsTableCell = readsTableCell
+        return reader.read()
+    }
+
+    /// A table's cell (or the material between its columns).
+    func tableCell(_ text: String) -> String {
+        let reader = LaTeXReader(text, document: document, isBlock: false)
+        reader.longtableCaption = longtableCaption
+        reader.floatKind = floatKind
+        reader.typewriter = typewriter
+        reader.readsTableCell = true
         return reader.read()
     }
 
@@ -570,6 +583,7 @@ final class LaTeXReader {
         reader.longtableCaption = longtableCaption
         reader.floatKind = floatKind
         reader.typewriter = typewriter ?? self.typewriter
+        reader.readsTableCell = readsTableCell
         let html = reader.read()
         let endsInSpace = reader.paragraph.unicodeScalars.last.map(Self.paragraphWhitespace.contains) == true
         let trailing = reader.pendingSpace != nil || endsInSpace
@@ -1854,9 +1868,9 @@ final class LaTeXReader {
         index += 1
         if peek() == "$" {
             index += 1
-            // In restricted horizontal mode (a table cell, a box) TeX reads `$$` as an empty formula, not a display:
-            // AASTeX tables leave a column empty with it. A text that never closes the display is such a cell.
-            if !isBlock, !characters[index...].contains(where: { $0 == "$" }) { return }
+            // In restricted horizontal mode (a table cell) TeX reads `$$` as an empty formula, not a display: AASTeX
+            // tables leave a column empty with it.
+            if readsTableCell { return }
             displayMath(closing: "$$")
         } else {
             inlineMath(closing: "$")
@@ -3245,20 +3259,17 @@ final class LaTeXReader {
         }
         if let position = reader.optional() { alignment = position }
         let spec = reader.argument() ?? ""
-        var rest = reader.rest
+        let rest = reader.rest
         let isLong = ["longtable", "xltabular", "supertabular", "supertabular*"].contains(name)
         guard document.reserveExpansion(characters: rest.count) else { return "" }
         // A document's own rule command (`\newcommand\whline{\noalign{…}\hline\noalign{…}}`) is read where TeX
-        // expands it, between rows: the table reads rules before a row's cells, not commands.
+        // expands it, between rows: the table reads rules before a row's cells, not commands. Each expansion is
+        // charged to the document's allowance there.
+        var ruleMacros: [String: String] = [:]
         for (macroName, macro) in document.macros
         where macro.specification.isEmpty && macro.prefix.isEmpty && rest.contains("\\" + macroName) {
             let head = macro.body.drop(while: { $0.isWhitespace })
-            guard head.hasPrefix("\\noalign") || head.hasPrefix("\\hline"),
-                document.reserveExpansion(characters: macro.body.count)
-            else { continue }
-            rest = rest.replacingOccurrences(
-                of: "\\\\" + NSRegularExpression.escapedPattern(for: macroName) + "(?![A-Za-z@])",
-                with: NSRegularExpression.escapedTemplate(for: macro.body), options: .regularExpression)
+            if head.hasPrefix("\\noalign") || head.hasPrefix("\\hline") { ruleMacros[macroName] = macro.body }
         }
         reader.longtableCaption = isLong ? LongtableCaption() : nil
         reader.floatKind = isLong ? "table" : floatKind
@@ -3277,7 +3288,7 @@ final class LaTeXReader {
             spec: spec, body: rest,
             basicBidi: document.basicBidiTables && DocumentLanguage(code: document.language).isRightToLeft,
             isLongtable: isLong, usesMeasuredRules: document.classInfo.usesPublicationGrid, targetWidth: targetWidth,
-            columnTypes: document.pageSettings.columnTypes,
+            columnTypes: document.pageSettings.columnTypes, ruleMacros: ruleMacros,
             spacing: registers, arrayStretch: stretch, extraRowHeight: document.pageSettings.extraRowHeight,
             japaneseSize: document.classInfo.profile.body.usesScaledTableMetrics
                 ? declarations.last(where: { $0.size != nil })?.size : nil,
@@ -3289,6 +3300,6 @@ final class LaTeXReader {
                 && document.classInfo.profile.body.usesJapanesePunctuationMetrics,
             color: { LaTeXSymbols.cssColor($0, model: $1, defined: document.colors) },
             reserve: { document.reserveExpansion(characters: $0) },
-            inline: reader.inline)
+            inline: reader.tableCell)
     }
 }
