@@ -5,7 +5,7 @@ paths:
 
 # Swift の細則
 
-AGENTS.md の「コーディング規約」の補足。Swift ファイルを編集するときに適用する。
+[コーディング規約](../../docs/agent-guide/development.md#コーディング規約)の補足。Swift ファイルを編集するときに適用する。
 
 ## 並行性
 
