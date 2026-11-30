@@ -604,7 +604,8 @@ final class TikZParser {
     }
 
     private func plot(_ input: inout TikZScanner, continuesPath: Bool = false) throws -> [Object] {
-        var options = try shapeOptions(input.options())
+        let keys = try input.options()
+        var options = try shapeOptions(keys)
         var points: [Object] = []
         if input.take("coordinates") {
             guard options.isEmpty else { throw TikZError("plot options") }
@@ -616,21 +617,32 @@ final class TikZParser {
                 values.space()
             }
         } else {
-            let range = try TikZScanner.split(options.removeValue(forKey: "domain") ?? "-5:5", at: ":")
-            let samples = Int(options.removeValue(forKey: "samples") ?? "25")
-            guard let samples, (2...2_000).contains(samples), range.count == 2 else {
-                throw TikZError("plot samples/domain")
-            }
+            let explicit = options.removeValue(forKey: "samples at")
+            let domain = options.removeValue(forKey: "domain") ?? "-5:5"
+            let sampleCount = options.removeValue(forKey: "samples") ?? "25"
             guard options.isEmpty else { throw TikZError(options.keys.sorted().joined(separator: ", ")) }
-            let a = try scalar(range[0])
-            let b = try scalar(range[1])
+            // The TikZ keys for domain and sample count reset the list when they follow samples at.
+            let last = try TikZScanner.split(keys, at: ",").compactMap {
+                $0.split(separator: "=", maxSplits: 1).first.map { String($0).tikzTrimmed }
+            }.last { ["domain", "samples", "samples at"].contains($0) }
+            let parameters: [Double]
+            if let explicit, last == "samples at" {
+                parameters = try PGFPlotSamples.explicit(explicit) { try scalar($0) }
+            } else {
+                let range = try TikZScanner.split(domain, at: ":")
+                guard let samples = Int(sampleCount), (2...2_000).contains(samples), range.count == 2 else {
+                    throw TikZError("plot samples/domain")
+                }
+                let a = try scalar(range[0])
+                let b = try scalar(range[1])
+                parameters = (0..<samples).map { a + (b - a) * Double($0) / Double(samples - 1) }
+            }
             let pair = try TikZScanner.split(input.group("(", ")"), at: ",")
             guard pair.count == 2 else { throw TikZError("plot") }
-            let cost = (pair[0].utf8.count + pair[1].utf8.count + 1) * samples
+            let cost = (pair[0].utf8.count + pair[1].utf8.count + 1) * parameters.count
             guard cost <= work else { throw TikZError("plot limit") }
             work -= cost
-            for i in 0..<samples {
-                let t = a + (b - a) * Double(i) / Double(samples - 1)
+            for t in parameters {
                 points.append(["x": try length(pair[0], variable: t), "y": try length(pair[1], variable: t)])
             }
         }
