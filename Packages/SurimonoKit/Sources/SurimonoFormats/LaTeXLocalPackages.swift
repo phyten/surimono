@@ -119,16 +119,26 @@ extension LaTeXReader {
         }
     }
 
+    /// The symbols a loaded package names (bbding's ticks and crosses), whether the document or one of its own
+    /// package files loads it.
+    func definePackageSymbols(_ packages: [String]) {
+        if packages.contains("bbding") { insertExpansion(LaTeXCompatibility.bbdingDefinitions) }
+    }
+
     /// In a package file, true when the command was taken care of here, including by skipping it.
     func handleLocalPackageCommand(_ name: String) -> Bool {
         switch name {
         case "usepackage", "RequirePackage":
             // Only another of the manuscript's own files; a distribution package's settings are not applied.
             let options = Self.packageOptions(optional() ?? "")
-            for package in (argument() ?? "").split(separator: ",") {
-                readLocalPackage(String(package), options: options)
+            let packages = (argument() ?? "").split(separator: ",").map {
+                $0.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            for package in packages {
+                readLocalPackage(package, options: options)
             }
             _ = optional()
+            definePackageSymbols(packages)
             return true
         case "endinput":
             index = characters.count

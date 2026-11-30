@@ -656,7 +656,7 @@ extension LaTeXReader {
         if packages.contains("aas_macros") { document.usesJournalMacros = true }
         // The physics package's delimiters and operators, as definitions a later \renewcommand can replace.
         if packages.contains("physics") { insertExpansion(LaTeXCompatibility.physicsDefinitions) }
-        if packages.contains("bbding") { insertExpansion(LaTeXCompatibility.bbdingDefinitions) }
+        definePackageSymbols(packages)
         if packages.contains("hyperref") {
             document.classInfo.linksReferences = true
             readHyperrefOptions(((document.passedPackageOptions["hyperref"] ?? []) + options).joined(separator: ","))

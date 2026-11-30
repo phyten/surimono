@@ -251,6 +251,14 @@ struct LaTeXLocalPackageTests {
         #expect(body.contains("PASS") && !body.contains("✓"))
     }
 
+    @Test("自作 .sty が \\RequirePackage{bbding} で読み込んでも、表の欄の \\Checkmark は記号の文字になる")
+    func bbdingFromOwnPackage() {
+        let (body, _) = convert(
+            #"\documentclass{article}\usepackage{marks}\begin{document}\begin{tabular}{c}\Checkmark\end{tabular}\end{document}"#,
+            files: ["marks.sty": #"\RequirePackage{bbding}"#])
+        #expect(body.contains("✓"))
+    }
+
     @Test("式の空白の後に、本体が空白で始まるマクロが続いても展開できる")
     func spaceBeforeSpacedBody() throws {
         var expansion = MathExpansion()

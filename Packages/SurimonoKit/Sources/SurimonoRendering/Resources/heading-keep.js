@@ -200,7 +200,13 @@ function follow(cursor, group, items) {
             // may be printed out of order (a floated label is painted before the text around it) or repeat the
             // heading above it, and then cannot be placed.
             // pre, blockquote and figures carry break-inside: avoid in the shared CSS but still split when long.
-            for (const table of cursor.querySelectorAll('table')) ledTables.add(table);
+            // A captioned table (a figure around it) may break between rows too: its first row of data stays.
+            const table = cursor.matches('figure') ? cursor.querySelector('table') : null;
+            const parts = table && tableParts(table);
+            if (parts?.first) {
+                ledTables.add(table);
+                return ['block', parts.first[0], parts.first[0] + 1];
+            }
             const whole = !cursor.matches('pre,figure,blockquote,.math-block,' + diagrams) &&
                 (style.breakInside.startsWith('avoid') || /^(flex|grid|inline-)/.test(style.display));
             // A block that can split names only its start, long enough (32) to tell it from other copies of its
