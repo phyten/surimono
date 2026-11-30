@@ -18,7 +18,7 @@ public enum HTMLExporter {
 
     private static func prepared(
         source: DocumentSource, settings: RenderSettings, title: String, richText: Bool
-    ) async throws -> (html: String, figures: [RichTextFigure]) {
+    ) async throws -> WebPaginator.HTMLExportResult {
         let renderer = DocumentRenderer()
         var candidate = settings
         if source.format == .latex, settings.theme.formats == [.latex], settings.latexComposition != .document {
@@ -92,17 +92,14 @@ public enum HTMLExporter {
             separator: "\n")
         let composedHTML = !richText && (fragment.latexClass?.composition ?? .document) != .document
         let shift = settings.mirrorsLaidOutPages ? settings.layout.versoContentShift(options: settings.options) : 0
-        let result = try await WebPaginator().paginateWithResult(
-            input, pageSize: size, margins: margins,
-            allowsJavaScript: false, preparationScript: preparation, rendersMermaid: true, rendersDiagrams: true,
-            exportHTMLTitle: title, richText: richText,
-            richTextTypeface: Typeface.isAvailable(
-                themeID: settings.theme.id, usesPrintTheme: source.format.usesPrintTheme)
-                ? settings.typeface : .style,
-            htmlComposition: composedHTML ? .init(versoShift: shift, rightBound: settings.layout.isRightBound) : nil,
-            composesLaTeXParagraphs: composedHTML)
-        guard let exported = result.exportedHTML else { throw WebPaginator.PaginationError.emptyDocument }
-        return (exported, result.richTextFigures)
+        return try await WebPaginator().exportHTML(
+            .init(
+                source: input, pageSize: size, margins: margins, preparationScript: preparation, title: title,
+                richText: richText,
+                richTextTypeface: Typeface.isAvailable(
+                    themeID: settings.theme.id, usesPrintTheme: source.format.usesPrintTheme)
+                    ? settings.typeface : .style,
+                composition: composedHTML ? .init(versoShift: shift, rightBound: settings.layout.isRightBound) : nil))
     }
 
     // Only bytes WebKit accepted as an image may leave the app. An img pointing at an arbitrary local text file
