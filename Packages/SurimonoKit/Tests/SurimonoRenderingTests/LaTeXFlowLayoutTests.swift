@@ -7,6 +7,27 @@ import Testing
 struct LaTeXFlowLayoutTests {
     typealias Flow = LaTeXFlowLayout
 
+    @Test("JavaScriptには配置と切り取りだけを渡し、伸縮用の内部状態は渡さない")
+    func placementWireFormat() throws {
+        let pieces: [Flow.Piece] = [
+            .init(
+                slice: .init(strip: 7, start: 3, end: 23, width: 220, noteDepth: 2, noteRuleOffset: 1),
+                x: 12, y: 19, scale: 0.5, plusBefore: 4),
+            .init(slice: .init(strip: 8, start: 0, end: 18, width: 110), x: 132, y: 21, scale: 1),
+        ]
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let json = try encoder.encode(pieces)
+        let wire: [[String: Any]] = [
+            [
+                "slice": ["strip": 7, "start": 3, "end": 23, "width": 220, "noteDepth": 2, "noteRuleOffset": 1],
+                "x": 12, "y": 19, "scale": 0.5,
+            ],
+            ["slice": ["strip": 8, "start": 0, "end": 18, "width": 110], "x": 132, "y": 21, "scale": 1],
+        ]
+        #expect(json == (try JSONSerialization.data(withJSONObject: wire, options: .sortedKeys)))
+    }
+
     private func item(_ id: Int, _ height: CGFloat, notes: [String] = [], placement: String? = nil, wide: Bool = false)
         -> Flow.Item
     {
