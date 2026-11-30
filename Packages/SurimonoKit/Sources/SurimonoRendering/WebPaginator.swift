@@ -294,24 +294,24 @@ public final class WebPaginator: NSObject {
         keepsHeadingsWithText: Bool = false, timeout: Duration? = nil
     ) async throws -> Result {
         let bytes: Int
-        var nativeLaTeXBreaks = false
-        var composesLatin = false
-        var requiresProofLines = false
+        let features: LaTeXHTMLFeatures
         latinLineRoute = nil
         latinLinePasses.removeAll()
         latinLineDiagnostics = nil
         switch source {
         case .html(let html, _), .snapshot(let html, _), .sandboxed(.some(let html), _, _):
             bytes = html.utf8.count
-            requiresProofLines = latexFlow && html.contains(" data-latex-review=\"proofPageLines\"")
-            composesLatin =
-                (composesLaTeXParagraphs || latexFlow) && flow == .horizontal && !allowsJavaScript
-                && html.contains(" data-latex-line-breaking=\"")
-            nativeLaTeXBreaks = !latexFlow && html.contains("class=\"latex-pagebreak\"")
-        case .file(let url, _): bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            features = .detect(
+                in: html, latexFlow: latexFlow, composesLaTeXParagraphs: composesLaTeXParagraphs,
+                flow: flow, allowsJavaScript: allowsJavaScript)
+        case .file(let url, _):
+            bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            features = .inactive
         case .sandboxed(nil, let access, _):
             bytes = (try? access.documentURL.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            features = .inactive
         }
+        let composesLatin = features.composesLatin
         let timeout = timeout ?? PageLayoutLimits.timeout(bytes: bytes, baseSeconds: 15)
         let printTimeout = printTimeout ?? PageLayoutLimits.timeout(bytes: bytes, baseSeconds: 60)
         openSessionCount += 1
@@ -666,7 +666,7 @@ public final class WebPaginator: NSObject {
             var headingsSettledWithReferences = false
             var texPages: [LaTeXPageReferences.Page] = []
             var incompleteReferences = false
-            if nativeLaTeXBreaks && !capturesLaTeXFlow {
+            if features.nativeBreaks && !capturesLaTeXFlow {
                 let media = session.webView.mediaType
                 session.webView.mediaType = "print"
                 defer { session.webView.mediaType = media }
@@ -896,7 +896,7 @@ public final class WebPaginator: NSObject {
 
         func retrySingleColumn(after error: any Error, usedFlow: Bool) async throws -> Result {
             try Task.checkCancellation()
-            if error is CancellationError || requiresProofLines || htmlComposition != nil { throw error }
+            if error is CancellationError || features.requiresProofLines || htmlComposition != nil { throw error }
             let lostReferences = error is LaTeXPageReferences.MeasurementFailed
             guard usedFlow || lostReferences else { throw error }
             // Why a LaTeX page layout fell back to one column, without anything of the document's text.
