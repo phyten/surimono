@@ -4,10 +4,12 @@ import Foundation
 public struct ReadingSpot: Equatable, Sendable {
     public var page: Int
     public var fraction: Double
+    public var isInTrailingColumn: Bool
 
-    public init(page: Int, fraction: Double) {
+    public init(page: Int, fraction: Double, isInTrailingColumn: Bool = false) {
         self.page = page
         self.fraction = fraction
+        self.isInTrailingColumn = isInTrailingColumn
     }
 }
 
@@ -19,6 +21,8 @@ public struct OutlineEntry: Equatable, Sendable {
     /// How far down its page the entry starts, as a fraction of the page's height, where its source says so (a PDF's
     /// bookmark that points at a spot); nil where only the page is known.
     public var topFraction: Double?
+    /// True only where the compositor identified a later column, not inferred from the text extraction order.
+    public var startsInTrailingColumn = false
 
     public init(level: Int, title: String, pageIndex: Int?, topFraction: Double? = nil) {
         self.level = level
@@ -851,7 +855,9 @@ extension DocumentOutline {
         -> Bool
     {
         guard let page = entries[index].pageIndex else { return false }
-        return page < spot.page || (page == spot.page && (tops[index] ?? 0) <= spot.fraction)
+        if page != spot.page { return page < spot.page }
+        if entries[index].startsInTrailingColumn, !spot.isInTrailingColumn { return false }
+        return (tops[index] ?? entries[index].topFraction ?? 0) <= spot.fraction
     }
 
     /// The lines of a page's text where `titles` stand as headings, in order, each after the one before: a line that
@@ -954,6 +960,8 @@ public struct DocumentFacts: Equatable, Sendable {
     /// The logical page of each heading, by id, where the layout measured it. Vertical pages cannot be read back
     /// in reading order, so their headings are placed by where they were laid out rather than found in the text.
     public var headingPages: [String: Int] = [:]
+    /// The measured page-relative heights of headings in the trailing column, by heading id.
+    public var trailingHeadingTops: [String: Double] = [:]
     /// Whether the headings without a measured page are still found in the pages' text. Columns composed by the
     /// LaTeX flow are measured, but a title without an id is not, and its page reads in order.
     public var searchesUnmeasuredHeadings = false
@@ -964,7 +972,12 @@ public struct DocumentFacts: Equatable, Sendable {
             of: headings, inPageTexts: headingPages.isEmpty || searchesUnmeasuredHeadings ? pages : [],
             contentsEntries: contentsEntries)
         for index in entries.indices {
-            if let id = headings[index].id, let page = headingPages[id] { entries[index].pageIndex = page }
+            guard let id = headings[index].id, let page = headingPages[id] else { continue }
+            entries[index].pageIndex = page
+            if let top = trailingHeadingTops[id] {
+                entries[index].topFraction = top
+                entries[index].startsInTrailingColumn = true
+            }
         }
         return entries
     }

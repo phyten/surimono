@@ -63,6 +63,40 @@ struct LaTeXFlowPrintingTests {
         }
     }
 
+    @Test("2 段組は見出しが組まれた段を読む画面に渡す", .timeLimit(.minutes(1)))
+    func twoColumnOutlineUsesComposedPosition() async throws {
+        let tex = #"""
+            \documentclass[twocolumn]{article}
+            \begin{document}
+            \section{Left chapter}
+            A short note on the rail.
+            \columnbreak
+            \section{Right chapter}
+            A second note on the gauge.
+            \end{document}
+            """#
+        let info = LaTeXConverter.documentClassInfo(tex)
+        let theme = try #require(
+            PrintThemeLibrary.load().first { $0.id == PrintThemeLibrary.defaultLaTeXStyle(for: info) })
+        var settings = RenderSettings(
+            layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""),
+            options: PrintOptions().defaults(for: .latex))
+        settings.applyLaTeXPage(info)
+        let prepared = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings)
+        let facts = try #require(prepared.facts)
+        let pdf = prepared.logicalDocument
+        let entries = facts.outlineEntries(inPageTexts: (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" })
+        let left = try #require(entries.first { $0.title.contains("Left chapter") })
+        let right = try #require(entries.first { $0.title.contains("Right chapter") })
+        #expect(left.pageIndex == 0)
+        #expect(right.pageIndex == 0)
+        #expect(!left.startsInTrailingColumn)
+        #expect(right.startsInTrailingColumn)
+        let fraction = try #require(right.topFraction)
+        #expect((0..<0.33).contains(fraction))
+    }
+
     @Test("議事録の小型大文字を刷った PDF から原稿の綴りで検索できる", .timeLimit(.minutes(1)))
     func proceedingsSmallCapSearch() async throws {
         let tex = #"""

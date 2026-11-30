@@ -2729,7 +2729,7 @@ final class DocumentViewModel {
             // Short pages joined at their seams can bring the next page into the view's upper third; the chapter
             // never runs ahead of the page the page indicator names.
             return readingSpot.page > currentPageIndex
-                ? ReadingSpot(page: currentPageIndex, fraction: 1) : readingSpot
+                ? ReadingSpot(page: currentPageIndex, fraction: 1, isInTrailingColumn: true) : readingSpot
         }
         return ReadingSpot(page: lastVisiblePageIndex, fraction: 1.0 / 3)
     }
