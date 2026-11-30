@@ -332,6 +332,7 @@ extension TikZParser {
         state.values[">"] = name
         state.values.removeValue(forKey: "tip length")
         state.values.removeValue(forKey: "tip width")
+        state.values.removeValue(forKey: "tip scale")
         let options = try scanner.options()
         for option in try TikZScanner.split(options, at: ",") where !option.isEmpty {
             guard ["Latex", "Stealth", "To"].contains(name) else { throw TikZError(value) }
@@ -341,6 +342,10 @@ extension TikZParser {
             case "length": state.values["tip length"] = try length(values[1])
             // The To tip has a fixed shape; only the two filled tips take a width of their own.
             case "width" where name != "To": state.values["tip width"] = try length(values[1])
+            case "scale":
+                let factor = try scalar(values[1])
+                guard factor > 0, factor <= 10 else { throw TikZError("arrow scale") }
+                state.values["tip scale"] = factor
             default: throw TikZError(value)
             }
         }
