@@ -77,6 +77,9 @@ struct NestingLimitIssueTests {
             preset: HTMLCleanupPreset(id: "none", name: "None"))
         let result = try await renderer.render(source, settings: settings)
         #expect(result.issues.map(\.kind) == [.nestingLimit])
+        #expect(result.issues.map(\.id) == ["nestingLimit-reader-0"])
+        #expect(result.issues.map(\.detail) == ["Nesting limit reached"])
+        #expect(result.issues.allSatisfy { $0.pageNumber == nil })
     }
 
     @Test("入れ子が深すぎて省いた Notebook の部分は、印刷前の確認に省いた部分として出る", .timeLimit(.minutes(1)))
@@ -92,5 +95,8 @@ struct NestingLimitIssueTests {
             preset: HTMLCleanupPreset(id: "none", name: "None"))
         let result = try await renderer.render(source, settings: settings)
         #expect(result.issues.map(\.kind) == [.nestingOmission])
+        #expect(result.issues.map(\.id) == ["nestingOmission-reader-0"])
+        #expect(result.issues.map(\.detail) == ["Nesting limit reached; part left out"])
+        #expect(result.issues.allSatisfy { $0.pageNumber == nil })
     }
 }

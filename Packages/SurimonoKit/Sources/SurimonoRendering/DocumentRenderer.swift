@@ -1665,7 +1665,8 @@ public final class DocumentRenderer {
                     permits: { url in access?.permits(url) ?? true }) : []
             text.issues += references
             let fileNotes = Set(fragment.unreadFiles.map(\.issueIndex))
-            for (offset, reported) in fragment.readingIssues.enumerated() where !fileNotes.contains(offset) {
+            for (offset, diagnostic) in fragment.readingDiagnostics.enumerated() where !fileNotes.contains(offset) {
+                let reported = diagnostic.detail
                 if source.format == .org, reported.hasPrefix(OrgConverter.unreadDirectiveIssuePrefix) {
                     var issue = PrintIssue(
                         id: "reference-org-\(offset)", kind: .unreadReference,
@@ -1680,8 +1681,8 @@ public final class DocumentRenderer {
                 let kind: PrintIssue.Kind =
                     switch source.format {
                     case _ where references: .reference
-                    case _ where detail == StackSpace.limitIssue: .nestingLimit
-                    case _ where detail == StackSpace.omissionIssue: .nestingOmission
+                    case _ where diagnostic == .nestingLimit: .nestingLimit
+                    case _ where diagnostic == .nestingOmission: .nestingOmission
                     case .org where detail == OrgConverter.contentsLimitIssue: .contentsLimit
                     case .rst: .rst
                     case .markdown: .bibliography

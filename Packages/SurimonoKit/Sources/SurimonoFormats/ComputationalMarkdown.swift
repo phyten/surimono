@@ -39,11 +39,13 @@ public enum ComputationalMarkdown {
                 + document.resolve(numberingEquations(document.unwrappingCaptions(fragment.body))),
             title: metadata.values["title"]
                 ?? fragment.title.map { HTML.unescape(document.resolve($0, plainText: true)) }, language: language,
-            readingIssues: fragment.readingIssues
-                + (document.unresolvedReferences.isEmpty
-                    ? [] : [unresolvedReferencePrefix + document.unresolvedReferences.joined(separator: ", ")]),
             decidesHeadingNumbers: options.ownsNumbers
         ).recordingContents(file.contents)
+        result.readingDiagnostics = fragment.readingDiagnostics
+        if !document.unresolvedReferences.isEmpty {
+            result.readingDiagnostics.append(
+                .legacy(unresolvedReferencePrefix + document.unresolvedReferences.joined(separator: ", ")))
+        }
         result.numberInstructions = file.numbers
         result.inTextContentsMarker = fragment.inTextContentsMarker
         if file.contents.present?.value != true, let depth = options.lead?.headingLevels ?? proposedLeadDepth {

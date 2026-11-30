@@ -200,9 +200,8 @@ final class WikiReader {
         result = untag(result)
         let fonts = MathRenderer.fontFaces(for: result)
         var fragment = HTMLFragment(
-            body: result + (fonts.isEmpty ? "" : "<style>\(fonts)</style>"), title: title,
-            readingIssues: reachedNestingLimit ? [StackSpace.limitIssue] : []
-        ).recordingContents(file)
+            body: result + (fonts.isEmpty ? "" : "<style>\(fonts)</style>"), title: title
+        ).notingLimit(reachedNestingLimit).recordingContents(file)
         fragment.coalescesContentsInLegacy = forceTOC && explicitTOC
         if explicitTOC { fragment.inTextContentsMarker = "__TOC__" }
         return !forceTOC ? fragment.addingLeadContents(depth: lead) : fragment

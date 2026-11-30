@@ -309,8 +309,8 @@ enum PrintMarkup {
             let fonts = MathRenderer.fontFaces(for: html)
             if !fonts.isEmpty { html += "<style>\(fonts)</style>" }
             return HTMLFragment(
-                body: html, title: writer.wordTitle ?? metadataTitle ?? writer.title,
-                readingIssues: writer.reachedNestingLimit ? [StackSpace.limitIssue] : [])
+                body: html, title: writer.wordTitle ?? metadataTitle ?? writer.title
+            ).notingLimit(writer.reachedNestingLimit)
         }
     }
 }
