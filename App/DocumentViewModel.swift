@@ -2002,7 +2002,8 @@ final class DocumentViewModel {
                 sourceFileName)
         let started = ContinuousClock.now
         let layoutsBefore = renderer.logicalRenderCount
-        let generation = dataGeneration
+        let input = RenderRequestSource(
+            document: singleSource, urls: sourceURLs, generation: dataGeneration, isLiveSnapshot: fromSnapshot)
         // On reload or reflow the reader already has complete paper, even when its settings are stale.
         let showsLeadingPages =
             result == nil && mode == .view && binder == nil && imageBundle == nil
@@ -2020,7 +2021,7 @@ final class DocumentViewModel {
                         source = try await binder.source()
                         guard !Task.isCancelled, let self else { return }
                         if let hash = binder.setHash { didComputeHash(hash) }
-                        if sourceURLs != self.sourceURLs || settings != renderSettings {
+                        if !input.matchesFiles(self.sourceURLs) || settings != renderSettings {
                             render()
                             return
                         }
@@ -2031,7 +2032,7 @@ final class DocumentViewModel {
                         if imageBundle.archiveURL == nil, let hash = imageBundle.setHash { didComputeHash(hash) }
                     } else {
                         guard let self else { return }
-                        source = withFolderAccess(singleSource)
+                        source = withFolderAccess(input.document)
                     }
                     // Reading a bundle can outlast cancellation while a file read is in progress.
                     guard let renderer = self?.renderer else { return }
@@ -2041,7 +2042,7 @@ final class DocumentViewModel {
                     }
                     if showsLeadingPages {
                         prepared = try await renderer.prepare(source, settings: settings) { [weak self] preview in
-                            guard let self, !Task.isCancelled, mode == .view, generation == dataGeneration,
+                            guard let self, !Task.isCancelled, mode == .view, input.matchesContent(dataGeneration),
                                 settings == renderSettings, currentPageIndex < preview.document.pageCount
                             else { return }
                             shownPageIndex = currentPageIndex
@@ -2071,18 +2072,19 @@ final class DocumentViewModel {
                         readingPreview = nil
                     }
                     result = prepared
-                    if finishAppliesToText, source.format == format, generation == dataGeneration, !fromSnapshot,
+                    if finishAppliesToText, source.format == format, input.matchesContent(dataGeneration),
+                        !input.isLiveSnapshot,
                         settings.finish == printFinish, settings.orgReading == (format == .org ? orgReading : .init()),
                         settings.formatReading == formatReading
                     {
                         contentsFacts = prepared.facts
                         migrateReadContents(settings)
                     }
-                    if offersOrgReading, source.format == .org, generation == dataGeneration {
+                    if offersOrgReading, source.format == .org, input.matchesContent(dataGeneration) {
                         orgFileInstructions = prepared.facts?.orgInstructions
                     }
                     // Only the layout of the contents shown now names their language.
-                    if source.format == .plainText, !fromSnapshot, generation == dataGeneration,
+                    if source.format == .plainText, !input.isLiveSnapshot, input.matchesContent(dataGeneration),
                         let facts = prepared.facts, detectedSourceLanguage != facts.sourceLanguage
                     {
                         detectedSourceLanguage = facts.sourceLanguage
@@ -2091,12 +2093,12 @@ final class DocumentViewModel {
                     chosenTrial = nil
                     // Pages laid out on the tray are the ones read unless the tray added or changed some, so the outline
                     // and the place read follow them there too and stay right on the way back, where nothing renders.
-                    let forReading = mode == .view || showsReadingPages(settings, fromSnapshot: fromSnapshot)
+                    let forReading = mode == .view || showsReadingPages(settings, fromSnapshot: input.isLiveSnapshot)
                     refreshStructure(of: source, in: prepared, forReading: forReading, settings: settings)
                     announceChanges(in: prepared)
                     renderedSettings = settings
-                    renderedSourceURLs = sourceURLs
-                    renderedFromSnapshot = fromSnapshot
+                    renderedSourceURLs = input.urls
+                    renderedFromSnapshot = input.isLiveSnapshot
                     if reloadedPages == .awaitingLayout { reloadedPages = .unchanged }
                     refreshPageUpdate()
                     unreadableImageURLs = prepared.unreadableImageURLs
@@ -2128,10 +2130,10 @@ final class DocumentViewModel {
                     printResult = output
                     if mode == .print, settings == renderSettings {
                         trayFigures = TrayFigures(
-                            settings: settings, data: data, sourceURLs: sourceURLs, sheetCount: output.plan.sheetCount,
+                            settings: settings, data: data, sourceURLs: input.urls, sheetCount: output.plan.sheetCount,
                             paper: output.plan.paper.shortName)
                     }
-                    printTraySourceURLs = sourceURLs
+                    printTraySourceURLs = input.urls
                     printTraySettings = settings
                     printTray = PrintTray(
                         plan: output.plan, layout: output.layout, rotatesBackSides: settings.options.rotatesBackSides,
