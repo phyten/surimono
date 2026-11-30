@@ -49,6 +49,14 @@ public enum DocumentFormat: String, CaseIterable, Codable, Sendable {
     }
 
     public var usesPrintTheme: Bool { descriptor.usesPrintTheme }
+
+    /// The preview extension converts only this subset, independently of the formats the app can open.
+    public var supportsQuickLook: Bool { descriptor.allowsQuickLook }
+
+    /// Identifiers that the packaged Quick Look extension must register.
+    public static let quickLookTypeIdentifiers: Set<String> = Set(
+        allCases.flatMap { $0.supportsQuickLook ? $0.descriptor.typeIdentifiers : [] })
+
     public var supportsChangeMarks: Bool { usesPrintTheme && self != .graphviz && self != .plantuml }
 
     public var usesHTMLPreset: Bool { self == .html }
