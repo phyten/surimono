@@ -173,7 +173,7 @@ figure.latex-table, figure.latex-figure { margin-block: 1.1em; }
 .tikz-block > svg { overflow: visible; }
 figure table, table.latex-tabular { margin-inline: auto; }
 /* TeX builds l/c/r cells in restricted horizontal mode. Only paragraph columns wrap. */
-table.latex-tabular :is(th, td) { padding: 0 0.55em; vertical-align: baseline; line-height: inherit; white-space: nowrap; }
+table.latex-tabular :is(th, td) { padding: 0 var(--latex-tabcolsep, 0.55em); vertical-align: baseline; line-height: inherit; white-space: nowrap; }
 /* TeX breaks a paragraph cell's words only at hyphenation points; a number or word wider than the column
    widens the cell rather than splitting between its characters. */
 table.latex-tabular :is(th, td)[data-latex-column] { --latex-cell-align: baseline; white-space: normal; overflow-wrap: normal; }

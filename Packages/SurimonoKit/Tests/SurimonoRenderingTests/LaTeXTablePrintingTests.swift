@@ -144,4 +144,29 @@ struct LaTeXTablePrintingTests {
             #expect(abs(cell.maxY - rim.maxY) < 1.5)
         }
     }
+
+    @Test("原稿が \\tabcolsep を縮めた表は、どの LaTeX 専用スタイルでも列の間をその幅で刷る", .timeLimit(.minutes(1)))
+    func authorTabcolsepNarrowsColumns() async throws {
+        // Between two cells LaTeX sets two \tabcolsep: 2pt here, against 12pt by default.
+        let source = DocumentSource(
+            data: Data(
+                #"""
+                \documentclass[3p]{elsarticle}
+                \begin{document}
+                \setlength\tabcolsep{1pt}
+                \begin{tabular}{ll}Aqua&Basil\\\end{tabular}
+                \end{document}
+                """#.utf8), format: .latex)
+        let renderer = DocumentRenderer()
+        let info = renderer.latexClassInfo(for: source)
+        let themes = try PrintThemeLibrary.load()
+        let theme = try #require(themes.first { $0.id == PrintThemeLibrary.defaultLaTeXStyle(for: info) })
+        let result = try await renderer.prepare(
+            source, settings: .init(layout: .a4Single, theme: theme, preset: .init(id: "none", name: "")))
+        let pdf = result.logicalDocument
+        let page = try #require(pdf.page(at: 0))
+        let aqua = try #require(pdf.findString("Aqua").first).bounds(for: page)
+        let basil = try #require(pdf.findString("Basil").first).bounds(for: page)
+        #expect(abs(basil.minX - aqua.maxX - 2) < 1, "\(basil.minX - aqua.maxX)")
+    }
 }
