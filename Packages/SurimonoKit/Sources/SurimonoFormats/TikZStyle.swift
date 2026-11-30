@@ -189,6 +189,10 @@ extension TikZParser {
                 if key.hasPrefix("-"), key.count > 2 { try tip(String(key.dropFirst()), to: &state) }
             } else {
                 switch key {
+                case "use as bounding box":
+                    guard kind == "path" else { throw TikZError(key) }
+                    try bare()
+                    state.values[key] = true
                 case ">": try tip(value, to: &state)
                 case "draw", "fill", "text", "color":
                     if !assigned, key == "draw" || key == "fill" {
