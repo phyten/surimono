@@ -80,6 +80,53 @@ struct DocumentSettingsFlowTests {
         }
     }
 
+    @Test("文書に適用されない設定や既定値は保存用の JSON に含めない")
+    func rememberedSettingsProjection() throws {
+        let fixture = try environment()
+        defer { fixture.cleanUp() }
+        let htmlBytes = Data("<p>Sample</p>".utf8)
+        let url = try fixture.file(htmlBytes, named: "sample.html")
+        let html = DocumentViewModel(
+            data: htmlBytes, fileURL: url, format: .html, preferences: fixture.preferences,
+            library: fixture.library, settingsStore: fixture.store)
+        let pdf = fixture.model(pdf("PDF"))
+        defer {
+            html.stop()
+            pdf.stop()
+        }
+
+        for model in [html, pdf] {
+            model.zoom = 1.236
+            model.isSmartRemovalEnabled = false
+            model.smartRemovalKeptIDs = ["item-1"]
+        }
+
+        func record(_ model: DocumentViewModel) throws -> [String: Any] {
+            let encoded = try JSONEncoder().encode(model.rememberedSettings)
+            return try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        }
+
+        let htmlRecord = try record(html)
+        let pdfRecord = try record(pdf)
+        #expect(htmlRecord["zoom"] as? Double == 1.24)
+        #expect(pdfRecord["zoom"] as? Double == 1.24)
+        #expect(htmlRecord["htmlPresentation"] != nil)
+        let removed = try #require(htmlRecord["smartRemoval"] as? [String: Any])
+        #expect(removed["isEnabled"] as? Bool == false)
+        #expect(removed["keptIDs"] as? [String] == ["item-1"])
+        #expect(pdfRecord["smartRemoval"] == nil)
+        #expect(pdfRecord["htmlPresentation"] == nil)
+        #expect(pdfRecord["themeID"] == nil)
+        #expect(pdfRecord["textScale"] == nil)
+        for saved in [htmlRecord, pdfRecord] {
+            for key in [
+                "windowSize", "typeface", "notes", "pageRange", "bookmarks", "contentsPanel", "binderStartsOnFront",
+            ] {
+                #expect(saved[key] == nil, "\(key) should be absent")
+            }
+        }
+    }
+
     @Test("形式別の全体既定は別のキーで往復し、Org の旧記録と文書の保存値を保つ")
     func formatReadingPreferences() throws {
         let fixture = try environment()
