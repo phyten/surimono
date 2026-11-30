@@ -2001,6 +2001,7 @@ final class DocumentViewModel {
         let showsLeadingPages =
             result == nil && mode == .view && binder == nil && imageBundle == nil
             && (format == .plainText || format == .csv)
+        let identity = RenderTaskSlot.Identity()
         let task = Task { [weak self, binder, imageBundle] in
             guard !Task.isCancelled else { return }
             var settings = settings
@@ -2012,7 +2013,7 @@ final class DocumentViewModel {
                     let source: DocumentSource
                     if let binder {
                         source = try await binder.source()
-                        guard !Task.isCancelled, let self else { return }
+                        guard let self, renderSession.accepts(identity) else { return }
                         if let hash = binder.setHash { didComputeHash(hash) }
                         if !input.matchesFiles(self.sourceURLs) || settings != renderSettings {
                             render()
@@ -2020,7 +2021,7 @@ final class DocumentViewModel {
                         }
                     } else if let imageBundle {
                         source = try await imageBundle.source()
-                        guard !Task.isCancelled, let self else { return }
+                        guard let self, renderSession.accepts(identity) else { return }
                         // The digests and the key of their set change together, so nothing is saved under a mixed state.
                         if imageBundle.archiveURL == nil, let hash = imageBundle.setHash { didComputeHash(hash) }
                     } else {
@@ -2035,7 +2036,8 @@ final class DocumentViewModel {
                     }
                     if showsLeadingPages {
                         prepared = try await renderer.prepare(source, settings: settings) { [weak self] preview in
-                            guard let self, !Task.isCancelled, mode == .view, input.matchesContent(dataGeneration),
+                            guard let self, renderSession.accepts(identity), mode == .view,
+                                input.matchesContent(dataGeneration),
                                 settings == renderSettings, currentPageIndex < preview.document.pageCount
                             else { return }
                             shownPageIndex = currentPageIndex
@@ -2050,8 +2052,7 @@ final class DocumentViewModel {
                     } else {
                         prepared = try await renderer.prepare(source, settings: settings)
                     }
-                    try Task.checkCancellation()
-                    guard let self else { return }
+                    guard let self, renderSession.accepts(identity) else { return }
                     if renderer.logicalRenderCount != layoutsBefore {
                         lastLayoutDuration = ContinuousClock.now - started
                     }
@@ -2117,8 +2118,7 @@ final class DocumentViewModel {
                     self?.composingSheets = true
                     let output = try await renderer.composeSheet(
                         for: prepared, rotatesBackSides: settings.options.rotatesBackSides)
-                    try Task.checkCancellation()
-                    guard let self else { return }
+                    guard let self, renderSession.accepts(identity) else { return }
                     composingSheets = false
                     printResult = output
                     if mode == .print, settings == renderSettings {
@@ -2163,14 +2163,14 @@ final class DocumentViewModel {
             } catch DocumentRenderer.RenderingError.imageChanged
                 where self?.retriedChangedImages == false && imageBundle != nil
             {
-                guard !Task.isCancelled, let self else { return }
+                guard let self, renderSession.accepts(identity) else { return }
                 // An image was edited after it was hashed: hash the images again, which carries the settings over to
                 // the new set, and draw again. A second change in a row is reported below instead of looping.
                 retriedChangedImages = true
                 imageBundle?.clearCache()
                 render()
             } catch {
-                guard !Task.isCancelled, let self else { return }
+                guard let self, renderSession.accepts(identity) else { return }
                 if case DocumentRenderer.RenderingError.noReadableImages(let urls) = error {
                     unreadableImageURLs = urls
                 }
@@ -2186,7 +2186,7 @@ final class DocumentViewModel {
                 finishFirstRender(succeeded: false)
             }
         }
-        renderSession.install(task)
+        renderSession.install(task, as: identity)
     }
 
     private func finishFirstRender(succeeded: Bool) {

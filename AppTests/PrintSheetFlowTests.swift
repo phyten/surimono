@@ -232,6 +232,71 @@ struct PrintSheetFlowTests {
         #expect(model.readingPreview == nil && model.paperPageCount == heldPass + 1 && model.isUpToDate)
     }
 
+    @Test("取消とは独立に、新しい組版の識別子だけを受け付け、破棄したらどちらも受け付けない")
+    func renderSlotAdmitsOnlyCurrentIdentity() {
+        var slot = RenderTaskSlot()
+        let older = RenderTaskSlot.Identity()
+        let newer = RenderTaskSlot.Identity()
+        let oldTask = Task {}
+        let newTask = Task {}
+        defer {
+            oldTask.cancel()
+            newTask.cancel()
+        }
+        slot.install(oldTask, as: older)
+        #expect(slot.accepts(older))
+        slot.install(newTask, as: newer)
+        #expect(!oldTask.isCancelled)
+        #expect(!slot.accepts(older))
+        #expect(slot.accepts(newer))
+        slot.cancel()
+        slot.forget()
+        #expect(slot.task == nil)
+        #expect(!slot.accepts(newer))
+    }
+
+    @Test("同じ内容・設定で組版し直すと、先に起動した要求が戻っても新しい要求の進捗を奪わない", .timeLimit(.minutes(1)))
+    func rerenderSameInputKeepsCurrentProgress() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let oldGate = CompositionGate()
+        let newGate = CompositionGate()
+        oldGate.isHeld = true
+        newGate.isHeld = true
+        var prepares = 0
+        let model = DocumentViewModel(
+            data: TestFixtures.textPDF(["Same document"]), fileURL: nil, format: .pdf,
+            preferences: AppPreferences(defaults: suite.defaults), library: UserLibrary(root: directory))
+        model.beforePrepare = {
+            prepares += 1
+            try? await (prepares == 1 ? oldGate : newGate).pass()
+        }
+        defer {
+            oldGate.release()
+            newGate.release()
+            model.stop()
+        }
+        model.render()
+        let older = try #require(model.renderTask)
+        try await waitUntil { oldGate.waiting == 1 }
+        model.render()
+        let newer = try #require(model.renderTask)
+        try await waitUntil { newGate.waiting == 1 }
+
+        oldGate.release()
+        await older.value
+        #expect(older.isCancelled && !newer.isCancelled)
+        #expect(model.renderTask == newer && model.isRendering)
+        #expect(model.result == nil && model.error == nil)
+
+        newGate.release()
+        await newer.value
+        #expect(model.isUpToDate && !model.isRendering && model.error == nil)
+        #expect(model.result?.viewDocument.string?.contains("Same document") == true)
+    }
+
     @Test(
         "全文を表示済みなら内容の再読み込みも余白変更も先頭の組版を省く",
         .timeLimit(.minutes(1)), arguments: [false, true])
