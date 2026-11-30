@@ -51,15 +51,17 @@ struct LaTeXEPSAlternativeTests {
                 .body.contains(dataURL("image/png", Self.png)))
     }
 
-    @Test("代わりがなければ EPS のまま、名前の違う画像は使わない")
+    @Test("EPSの代替がなければ案内を出し、名前の違う画像は使わない")
     func noAlternative() {
         let result = body(
             #"\includegraphics{plot.eps}"#, files: ["/fixture/plot.eps": Data(), "/fixture/plot2.pdf": Self.pdf])
-        #expect(result.body.contains(#"src="plot.eps""#))
-        #expect(!result.body.contains("data:"))
+        #expect(result.body.contains("plot.eps: EPS is not supported"))
+        #expect(result.body.contains("PDF version"))
+        #expect(result.issues.count == 1)
+        #expect(!result.body.contains("<img") && !result.body.contains("data:"))
     }
 
-    @Test("許可の外にある、または中身が拡張子と違う代わりは使わず、次の候補か EPS にする")
+    @Test("許可の外にある、または中身が拡張子と違う代わりは使わず、次の候補かEPSの未対応案内にする")
     func confinedAlternative() {
         let refused = body(
             #"\includegraphics{plot.eps}"#,
@@ -68,12 +70,30 @@ struct LaTeXEPSAlternativeTests {
         #expect(refused.body.contains(dataURL("image/png", Self.png)))
         let mislabelled = body(
             #"\includegraphics{plot.eps}"#, files: ["/fixture/plot.eps": Data(), "/fixture/plot.pdf": Self.png])
-        #expect(mislabelled.body.contains(#"src="plot.eps""#))
+        #expect(mislabelled.body.contains("EPS is not supported"))
+        #expect(!mislabelled.body.contains("<img"))
         let outside = body(
             #"\includegraphics{plot}"#,
             files: ["/fixture/plot.eps": Data(), "/fixture/plot-eps-converted-to.pdf": Self.pdf],
             unreadable: ["/fixture/plot-eps-converted-to.pdf"])
         #expect(!outside.body.contains("data:"))
+        #expect(outside.body.contains("plot: EPS is not supported"))
+    }
+
+    @Test("EPSの存在を確認していなければ通常の画像欠落として扱う")
+    func missing() {
+        let result = body(#"\includegraphics{missing}"#, files: [:])
+        #expect(result.body.contains("Image missing could not be read"))
+        #expect(!result.body.contains("EPS is not supported"))
+    }
+
+    @Test("実ファイルがEPSのみなら日本語でもPDF版を案内する")
+    func japanese() {
+        let result = body(
+            #"\documentclass{jlreq}\begin{document}\includegraphics{plot}\end{document}"#,
+            files: ["/fixture/plot.eps": Data()])
+        #expect(result.body.contains("EPS形式は未対応のため表示できません"))
+        #expect(result.body.contains("図のPDF版"))
     }
 
     @Test("拡張子のない名前でも epstopdf が作った PDF を見つける")
@@ -95,7 +115,7 @@ struct LaTeXEPSAlternativeTests {
         #expect(result.issues.contains { $0.contains("plot.pdf") && $0.contains("out of date") })
     }
 
-    @Test("採らなかった代わりも読み取りの予算に入れて読み直さず、予算を使い切ったら EPS のままにする")
+    @Test("採らなかった代わりも読み取りの予算に入れて読み直さず、予算を使い切ったらEPS未対応を案内する")
     func rejectedReadsAreCharged() {
         let reads = SharedCounter()
         // Seven megabytes that are not a PDF: read, rejected, and never read again.
@@ -142,7 +162,8 @@ struct LaTeXEPSAlternativeTests {
         #expect(limits.values.allSatisfy { $0 <= 8_000_004 })
         #expect(limits.values.last.map { $0 < 7_000_000 } == true)
         #expect(body.components(separatedBy: "data:application/pdf").count - 1 == 4)
-        #expect(body.contains(#"src="fig5.eps""#))
+        #expect(body.contains("fig5.eps: EPS is not supported"))
+        #expect(!body.contains(#"src="fig5.eps""#))
     }
 }
 

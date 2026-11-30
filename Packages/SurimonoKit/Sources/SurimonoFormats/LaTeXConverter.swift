@@ -982,26 +982,28 @@ final class LaTeXDocument {
 
     /// An image's path as written, or with the extension LaTeX would find: graphicx tries several when a file is
     /// named without one, in the document's folder and in `\graphicspath`.
-    func imageSource(_ file: String) -> (source: String, url: URL?) {
-        guard let directory else { return (file, nil) }
+    func imageSource(_ file: String) -> (source: String, url: URL?, unreadableEPS: Bool) {
+        guard let directory else { return (file, nil, false) }
         let names = LaTeXFileLookup.names(file, kind: .graphic) ?? [file]
         for url in lookupCandidates(([""] + graphicsPaths).flatMap { folder in names.map { folder + $0 } })
         where imageExists(url) {
-            if let standIn = postScriptAlternative(for: url) { return standIn }
-            return (resourceSource(url, relativeTo: directory), url)
+            if let standIn = postScriptAlternative(for: url) { return (standIn.source, standIn.url, false) }
+            return (resourceSource(url, relativeTo: directory), url, url.pathExtension.lowercased() == "eps")
         }
-        // Without a suffix, pdfLaTeX with epstopdf finds `name.eps` and draws its converted PDF.
+        // Without a suffix, pdfLaTeX with epstopdf finds name.eps and draws its converted PDF.
+        var foundEPS = false
         if (file as NSString).pathExtension.isEmpty {
             let postScript = EPSAssetResolver.suffixes.sorted().map { file + "." + $0 }
             for url in lookupCandidates(([""] + graphicsPaths).flatMap { folder in postScript.map { folder + $0 } })
             where imageExists(url) {
-                if let standIn = postScriptAlternative(for: url) { return standIn }
+                if let standIn = postScriptAlternative(for: url) { return (standIn.source, standIn.url, false) }
+                if url.pathExtension.lowercased() == "eps" { foundEPS = true }
             }
         }
         if let base = inputChain.last?.deletingLastPathComponent() {
-            return (resourceSource(base.appending(path: file), relativeTo: directory), nil)
+            return (resourceSource(base.appending(path: file), relativeTo: directory), nil, foundEPS)
         }
-        return (file, nil)
+        return (file, nil, foundEPS)
     }
 
     /// Today's date, as `\today` prints it.
