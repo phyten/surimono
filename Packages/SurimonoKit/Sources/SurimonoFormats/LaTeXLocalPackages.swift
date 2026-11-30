@@ -196,13 +196,25 @@ extension LaTeXReader {
     /// A package file may define a name the reader does not know, or one it defined itself. A math command
     /// SwaTex draws (`\right`, `\ket`) keeps SwaTex's meaning: a package's version is often built on a package
     /// Surimono lacks (`\leftidx`, `\aftergroup`), and every formula using the name would stop drawing.
-    func admitsLocalDefinition(_ name: String) -> Bool {
+    /// - Parameter optional: Whether the definition takes an optional first argument. SwaTex's command of the name
+    ///   reads no optional argument, so the paper's calls (`\ket[k]{m}`) would draw the bracket and its contents as
+    ///   the argument; the package's own version is used then, and a formula it cannot draw keeps its source.
+    func admitsLocalDefinition(_ name: String, optional: Bool = false) -> Bool {
         // Reference and caption words (\figureautorefname, \figurename) are how the paper reads, not definitions a
         // formula needs.
         if name.hasSuffix("autorefname") || LaTeXLanguage.captions["en"]?[name] != nil || name == "today" {
             return false
         }
         if document.localPackageNames.contains(name) { return true }
-        return !isDefinedCommand(name) && !SwaTexCatalog.isLaTeXCommand("\\" + name)
+        return !isDefinedCommand(name)
+            && ((optional && !Self.readsOptionalArgument(name)) || !SwaTexCatalog.isLaTeXCommand("\\" + name))
+    }
+
+    /// SwaTex's commands that read an optional argument themselves (`\sqrt[3]{x}`, `\xrightarrow[below]{above}`):
+    /// their calls already mean what the package's version does.
+    private static func readsOptionalArgument(_ name: String) -> Bool {
+        name == "sqrt"
+            || (name.hasPrefix("x")
+                && ["arrow", "harpoon", "equal", "mapsto", "tofrom", "equilibrium"].contains { name.contains($0) })
     }
 }

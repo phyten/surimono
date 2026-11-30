@@ -205,6 +205,20 @@ struct LaTeXLocalPackageTests {
         #expect(!body.contains("math-error"))
     }
 
+    @Test("自作 .sty が SwaTex の命令を省略可能な引数付きで定義し直したら、その定義で式を組み、[ を引数として読む")
+    func optionalArgumentRedefinitionIsRead() {
+        let sty = #"""
+            \newcommand{\ket}[2][]{\leftidx{}{\left|#2\right\rangle}{_{#1}}}
+            """#
+        let (body, report) = convert(
+            #"\documentclass{article}\usepackage{commands}\begin{document}$\ket[k]{m_a} + \ket{\psi}$\end{document}"#,
+            files: ["commands.sty": sty])
+        #expect(formulaFailures(report).isEmpty)
+        #expect(!body.contains("math-error"))
+        // The bracket is the optional argument, never a drawn glyph.
+        #expect(!body.contains(">[<"), "\(body.prefix(3000))")
+    }
+
     @Test("式の空白の後に、本体が空白で始まるマクロが続いても展開できる")
     func spaceBeforeSpacedBody() throws {
         var expansion = MathExpansion()
