@@ -232,7 +232,7 @@ struct ClipboardWindowsTests {
         let reopenedModel = try #require(reopened.model)
         reopenedModel.start()
         for _ in 0..<500 where reopenedModel.contentHash == nil { try await Task.sleep(for: .milliseconds(20)) }
-        #expect(reopenedModel.settingsStore == nil)
+        #expect(!reopenedModel.persistsDocumentSettings)
         #expect(reopenedModel.hasSavedSettings)
         #expect(reopenedModel.layoutID == "a4Duplex")
     }
@@ -265,7 +265,7 @@ struct ClipboardWindowsTests {
         #expect(prefs.closedClipboardDocuments.entries.isEmpty)
         let reopenedModel = try #require(reopened.model)
         #expect(reopenedModel.memoryContent == bytes)
-        #expect(reopenedModel.settingsStore == nil)
+        #expect(!reopenedModel.persistsDocumentSettings)
         #expect(reopenedModel.displayName == "Article")
         #expect(reopenedModel.format == .html)
         #expect(reopenedModel.htmlPresentation == .paper)

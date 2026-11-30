@@ -9,8 +9,6 @@ import SurimonoRendering
 /// The window shows the paper, the print tray, or the comparison stage of print themes.
 enum ViewerMode { case view, print, compare }
 
-typealias DocumentSettingsStore = KeyedRecordStore<DocumentSettings>
-
 /// The settings a reset replaced. A class, so that the toast and the window's history share whether it was used.
 final class ResetOrigin {
     let settings: DocumentSettings
@@ -752,8 +750,8 @@ final class DocumentViewModel {
     /// The key of the remembered settings: the content hash of the file, of the ZIP, or of the set of images.
     private(set) var contentHash: ContentHash?
     private(set) var hasSavedSettings = false
-    @ObservationIgnored let settingsStore: DocumentSettingsStore?
-    @ObservationIgnored private let location: (key: String, store: KeyedRecordStore<ContentHash>)?
+    @ObservationIgnored private let settingsSession: DocumentSettingsSession
+    var persistsDocumentSettings: Bool { settingsSession.canPersist }
     /// The settings as last loaded, restored, reset or saved; any other value means the user changed something.
     @ObservationIgnored private var settingsBaseline: DocumentSettings?
     private var documentDirectives = DocumentDirectives()
@@ -791,11 +789,6 @@ final class DocumentViewModel {
     /// The tray was asked for before the first pages were there.
     @ObservationIgnored private(set) var isPrintModeRequested = false
     @ObservationIgnored private var didResizeWindow = false
-    @ObservationIgnored private var saveTask: Task<Void, Never>?
-    /// The state this window left each record in that it wrote where there was none. Such a record is removed when
-    /// the content changes, as long as its state is still this one: a record from before, or one that another window
-    /// has read or written since, may belong to a copy of the file that still has that content.
-    @ObservationIgnored private var ownedRecordTokens: [String: DocumentSettingsStore.Token] = [:]
     /// The files `contentHash` was computed from.
     @ObservationIgnored private var hashedSourceURLs: Set<URL> = []
     @ObservationIgnored private var hashTask: Task<Void, Never>?
@@ -881,19 +874,8 @@ final class DocumentViewModel {
         themeTrial = ThemeTrial(renderer: trialRenderer)
         self.imageBundle = imageBundle
         self.binder = binder
-        self.settingsStore = settingsStore
-        if let settingsStore, let fileURL, fileURL.isFileURL, binder == nil,
-            imageBundle == nil || imageBundle?.archiveURL != nil
-        {
-            let root = settingsStore.directory.deletingLastPathComponent()
-            location = (
-                ContentHash.of(Data(fileURL.standardizedFileURL.path.utf8)).hex,
-                KeyedRecordStore(
-                    directory: root.appendingPathComponent("DocumentLocations"), capacity: settingsStore.capacity)
-            )
-        } else {
-            location = nil
-        }
+        let indexesFile = binder == nil && (imageBundle == nil || imageBundle?.archiveURL != nil)
+        settingsSession = DocumentSettingsSession(store: settingsStore, locationURL: indexesFile ? fileURL : nil)
         self.data = data
         self.sourceFileName = sourceFileName
         detectedSourceLanguage = (sourceFileName ?? fileURL?.lastPathComponent).flatMap {
@@ -3535,12 +3517,7 @@ final class DocumentViewModel {
             // The same files no longer have the content the previous record described, so every save in the editor
             // would leave one more record behind and push other documents' settings out of the store. A set that
             // gained or lost a file still exists as it was, and keeps its record.
-            if let token = ownedRecordTokens.removeValue(forKey: previous.hex), previousSources == hashedSourceURLs,
-                settingsStore?.token(for: previous.hex) == token,
-                location?.store.contains(previous) != true
-            {
-                try? settingsStore?.removeRecord(for: previous.hex)
-            }
+            settingsSession.retire(previous, sameSources: previousSources == hashedSourceURLs)
             return
         }
         let saved = savedSettings(for: hash)
@@ -3589,19 +3566,19 @@ final class DocumentViewModel {
     }
 
     private func savedSettings(for hash: ContentHash) -> DocumentSettings? {
-        guard let settingsStore else { return nil }
-        if let saved = settingsStore.record(for: hash.hex) {
-            rememberLocation(for: hash)
+        guard settingsSession.canPersist else { return nil }
+        if let saved = settingsSession.record(for: hash) {
+            settingsSession.rememberLocation(for: hash)
             return saved
         }
-        guard openFailure == nil, let location, let previous = location.store.record(for: location.key),
-            previous != hash, let saved = settingsStore.record(for: previous.hex)
+        guard openFailure == nil, let previous = settingsSession.readHashAtLocation(),
+            previous != hash, let saved = settingsSession.record(for: previous)
         else { return nil }
         validatesMigratedContent = saved.imageOrder != nil || saved.smartRemoval?.keptIDs.isEmpty == false
         // A newly opened window has no ownership token for the previous record. A copy may still use it.
         do {
-            try writeRecord(saved, for: hash, in: settingsStore)
-            rememberLocation(for: hash)
+            try settingsSession.writeRecord(saved, for: hash)
+            settingsSession.rememberLocation(for: hash)
         } catch {
             Self.logger.error("Saving document settings for the changed file failed.")
         }
@@ -3632,7 +3609,7 @@ final class DocumentViewModel {
             settingsBaseline?.smartRemoval?.keptIDs = kept
         }
         // Another window may have saved new choices while this one waited for the render.
-        if let key = contentHash?.hex, let token = ownedRecordTokens[key], settingsStore?.token(for: key) == token {
+        if let contentHash, settingsSession.ownsRecord(for: contentHash) {
             saveSettings(force: true)
         }
     }
@@ -3718,7 +3695,7 @@ final class DocumentViewModel {
 
     /// Saves now what a change scheduled; quitting ends the app before the delay has passed.
     func flushPendingSettings() {
-        if saveTask != nil { saveSettings() }
+        if settingsSession.hasPendingSave { saveSettings() }
     }
 
     private func scheduleSave() {
@@ -3726,20 +3703,14 @@ final class DocumentViewModel {
             hasSavedSettings = true
             return
         }
-        guard settingsStore != nil else { return }
-        saveTask?.cancel()
-        saveTask = Task { [weak self] in
-            do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
-            self?.saveSettings()
-        }
+        settingsSession.scheduleSave { [weak self] in _ = self?.saveSettings() }
     }
 
     /// The previous record can be retired only once both the settings and their location were saved.
     @discardableResult
     private func saveSettings(force: Bool = false) -> Bool {
-        saveTask?.cancel()
-        saveTask = nil
-        guard let contentHash, let settingsStore else { return false }
+        settingsSession.cancelPendingSave()
+        guard let contentHash, settingsSession.canPersist else { return false }
         if let binder, binder.setHash != contentHash { return false }
         // A change that was undone before the save (for example a transient zoom) is not a change.
         guard force || hasSavedSettings || rememberedSettings != settingsBaseline || didResizeWindow else {
@@ -3750,37 +3721,13 @@ final class DocumentViewModel {
         if validatesMigratedContent, let pendingImageOrder { settings.imageOrder = pendingImageOrder }
         settings.windowSize = currentPaperSize ?? viewPaperSizeBeforePrinting ?? restoredPaperSize
         do {
-            try writeRecord(settings, for: contentHash, in: settingsStore)
+            try settingsSession.writeRecord(settings, for: contentHash)
             hasSavedSettings = true
             didResizeWindow = false
             settingsBaseline = rememberedSettings
-            return rememberLocation(for: contentHash)
+            return settingsSession.rememberLocation(for: contentHash)
         } catch {
             Self.logger.error("Saving document settings failed: \(error.localizedDescription, privacy: .public)")
-            return false
-        }
-    }
-
-    private func writeRecord(_ settings: DocumentSettings, for hash: ContentHash, in store: DocumentSettingsStore)
-        throws
-    {
-        // Without reading the record, which would itself change its state.
-        let before = store.token(for: hash.hex)
-        let owns = before == nil || before == ownedRecordTokens[hash.hex]
-        try store.save(settings, for: hash.hex)
-        ownedRecordTokens[hash.hex] = owns ? store.token(for: hash.hex) : nil
-    }
-
-    @discardableResult
-    private func rememberLocation(for hash: ContentHash) -> Bool {
-        guard let location else { return true }
-        do {
-            if location.store.record(for: location.key) != hash {
-                try location.store.save(hash, for: location.key)
-            }
-            return true
-        } catch {
-            Self.logger.error("Updating the location for document settings failed.")
             return false
         }
     }
@@ -3867,13 +3814,9 @@ final class DocumentViewModel {
     private func applyDefaultSettings(resizesWindow: Bool) {
         settingsBaseline = nil
         dismissToast()
-        saveTask?.cancel()
-        saveTask = nil
-        if let location { try? location.store.removeRecord(for: location.key) }
-        if bookmarks.isEmpty, let contentHash {
-            try? settingsStore?.removeRecord(for: contentHash.hex)
-            ownedRecordTokens[contentHash.hex] = nil
-        }
+        settingsSession.cancelPendingSave()
+        settingsSession.removeLocation()
+        if bookmarks.isEmpty, let contentHash { settingsSession.removeRecordForReset(contentHash) }
         hasSavedSettings = false
         chosenReadingOrder = (nil, nil)
         transitionFollows = documentKind
@@ -3935,9 +3878,8 @@ final class DocumentViewModel {
         settingsBaseline = rememberedSettings
         if !bookmarks.isEmpty, let contentHash {
             do {
-                try settingsStore?.save(DocumentSettings(bookmarks: bookmarks), for: contentHash.hex)
-                ownedRecordTokens[contentHash.hex] = settingsStore?.token(for: contentHash.hex)
-                hasSavedSettings = settingsStore != nil
+                try settingsSession.writeResetRecord(DocumentSettings(bookmarks: bookmarks), for: contentHash)
+                hasSavedSettings = settingsSession.canPersist
             } catch {
                 Self.logger.error(
                     "Saving bookmarks after reset failed: \(error.localizedDescription, privacy: .public)")
