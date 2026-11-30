@@ -124,6 +124,24 @@ struct HeadingKeepPrintingTests {
         #expect(apart == [])
     }
 
+    @Test("見出しの直後の、見出し行が 2 段の表は、見出しと最初のデータの行を同じページに置く", .timeLimit(.minutes(1)))
+    func headingKeepsTwoRowTableHeaderWithFirstRow() async throws {
+        let text = lines.map { k in
+            let filler = (0..<k).map { "Filler line \($0) of variant \(k)." }.joined(separator: "\\\n")
+            let rows = (0..<8).map { "<tr><td>\($0 == 0 ? "HKR\(k)x" : "row \($0)")</td><td>v</td></tr>" }.joined()
+            let table =
+                "<table><thead><tr><th colspan=\"2\">Group</th></tr><tr><th>Name</th><th>Value</th></tr></thead>"
+                + "<tbody>\(rows)</tbody></table>"
+            return "\(filler)\n\n## Heading HKH\(k)x\n\n\(table)\n"
+        }.joined(separator: "\n\\newpage\n\n")
+        let (document, _) = try await render(text, settings: try settings())
+        let apart = lines.filter { k in
+            let heading = page(of: "HKH\(k)x", in: document)
+            return heading == nil || heading != page(of: "HKR\(k)x", in: document)
+        }
+        #expect(apart == [])
+    }
+
     @Test("見出しと図を紹介する短い 1 文は、後ろの図と同じページへ送る", .timeLimit(.minutes(1)))
     func shortIntroductionGoesWithItsPicture() async throws {
         let text = lines.map { k in

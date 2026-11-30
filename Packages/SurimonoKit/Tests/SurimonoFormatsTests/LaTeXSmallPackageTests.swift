@@ -137,6 +137,6 @@ struct LaTeXSmallPackageTests {
         let body = LaTeXConverter.convert(
             #"\documentclass{article}\usepackage{bbding}\begin{document}\begin{tabular}{cc}\Checkmark & \XSolid\\ \CheckmarkBold & \XSolidBrush\end{tabular}\end{document}"#
         ).body
-        #expect(body.contains("✓") && body.contains("✖") && body.contains("✔") && body.contains("✘"))
+        #expect(body.contains("✓") && body.contains("✕") && body.contains("✔") && body.contains("✘"))
     }
 }

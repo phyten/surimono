@@ -113,21 +113,41 @@ struct PrintedTextAlignment {
         guard !range.isEmpty, !range.contains(where: { matches[$0] >= 0 }), pageRange.lowerBound >= 0,
             pageRange.lowerBound < pageStarts.count
         else { return nil }
-        let text = dom[range]
         let low = pageStarts[pageRange.lowerBound]
         let high = pageRange.upperBound + 1 < pageStarts.count ? pageStarts[pageRange.upperBound + 1] : paper.count
-        guard let head = text.first, high - low >= text.count else { return nil }
+        return Self.looseCopy(of: dom[range], in: paper, owners: owners, pages: pages, within: low..<high).map {
+            (Int(pages[$0]), Int(offsets[$0]))
+        }
+    }
+
+    /// The longest term looked for, and the most characters compared, so that a long run of one repeated character
+    /// cannot keep a measurement going past its time.
+    static let looseTermLimit = 256
+    static let looseComparisonLimit = 2_000_000
+
+    /// Where the one copy of `text` that no DOM character is placed on starts in `paper[span]`, whole on one page.
+    /// A copy that runs from one page into the next is two fragments, not the term; two copies leave it unknown.
+    static func looseCopy(
+        of text: ArraySlice<UInt16>, in paper: [UInt16], owners: [Int32], pages: [Int32], within span: Range<Int>
+    ) -> Int? {
+        guard let head = text.first, text.count <= looseTermLimit, span.count >= text.count else { return nil }
         var found: Int?
-        var p = low
-        while p + text.count <= high {
+        var compared = 0
+        var p = span.lowerBound
+        while p + text.count <= span.upperBound {
             defer { p += 1 }
-            guard paper[p] == head, paper[p..<(p + text.count)].elementsEqual(text),
-                !(p..<(p + text.count)).contains(where: { owners[$0] >= 0 })
+            if p.isMultiple(of: 4096), Task.isCancelled { return nil }
+            guard paper[p] == head else { continue }
+            compared += text.count
+            if compared > looseComparisonLimit { return nil }
+            let end = p + text.count
+            guard pages[p] == pages[end - 1], paper[p..<end].elementsEqual(text),
+                !(p..<end).contains(where: { owners[$0] >= 0 })
             else { continue }
             guard found == nil else { return nil }
             found = p
         }
-        return found.map { (Int(pages[$0]), Int(offsets[$0])) }
+        return found
     }
 
     private func hasRival(of key: Range<Int>, near page: Int) -> Bool {

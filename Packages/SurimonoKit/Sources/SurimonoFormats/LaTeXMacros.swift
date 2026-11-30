@@ -283,7 +283,9 @@ extension LaTeXReader {
                 document.localEnvironments[name] = (Macro(specification: parameters, body: body), end ?? "")
                 return
             } else {
-                let optional = parameters?.first.map { if case .optional = $0 { true } else { false } } ?? false
+                let optional =
+                    command != "providecommand"
+                    && (parameters?.first.map { if case .optional = $0 { true } else { false } } ?? false)
                 guard admitsLocalDefinition(name, optional: optional) else { return }
                 document.localPackageNames.insert(name)
             }

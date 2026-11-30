@@ -181,8 +181,17 @@ struct LaTeXBookMatterTests {
 
     @Test("柱の著者名に付いた数式の所属記号は原文の $ や ^ を残さず、文中の数式は記号の文字にする")
     func runningMarkDropsAuthorMarks() {
-        #expect(LaTeXPageNumbers.text(#"Ann Yang$^{1,*, \dagger}$, Bo Zhang$^{2,\dagger}$"#) == "Ann Yang, Bo Zhang")
+        let authors = LaTeXPageNumbers.withoutAuthorMarks(#"Ann Yang$^{1,*, \dagger}$, Bo Zhang$_{a}^{2}$"#)
+        #expect(LaTeXPageNumbers.text(authors) == "Ann Yang, Bo Zhang")
         #expect(LaTeXPageNumbers.text(#"Bounds for $\alpha$ and $x_1$"#) == "Bounds for α and x₁")
+    }
+
+    @Test("著者名でない柱の、添字で始まる式（同位体）と、式の中のエスケープした $ はそのまま読む")
+    func runningMarkKeepsLeadingScripts() {
+        #expect(
+            LaTeXPageNumbers.withoutAuthorMarks(#"Spectra of $^{3}\mathrm{He}$"#) == #"Spectra of $^{3}\mathrm{He}$"#)
+        #expect(LaTeXPageNumbers.text(#"Spectra of $^{3}\mathrm{He}$"#) == "Spectra of ³He")
+        #expect(LaTeXPageNumbers.text(#"Cost $x\text{\$}+y$ here"#) == "Cost x$+y here")
     }
 
     @Test("書籍の柱は和文書体と和欧間隔を保持し、欧文の斜体指定を区別する")

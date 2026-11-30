@@ -97,4 +97,15 @@ struct PrintedTextAlignmentTests {
         #expect(ambiguous.page(of: term.lowerBound) == nil)
         #expect(ambiguous.unplacedPage(of: term, pages: 0...1) == nil)
     }
+
+    @Test("前のページの末尾と次のページの先頭に分かれた文字は、1 つの語の写しとして採らない")
+    func looseCopyStaysOnOnePage() {
+        let paper = Array("bodyxy".utf16)
+        let owners = [Int32](repeating: -1, count: paper.count)
+        let split: [Int32] = [0, 0, 0, 0, 0, 1]
+        let whole: [Int32] = [0, 0, 0, 0, 1, 1]
+        let term = Array("xy".utf16)[...]
+        #expect(PrintedTextAlignment.looseCopy(of: term, in: paper, owners: owners, pages: split, within: 0..<6) == nil)
+        #expect(PrintedTextAlignment.looseCopy(of: term, in: paper, owners: owners, pages: whole, within: 0..<6) == 4)
+    }
 }

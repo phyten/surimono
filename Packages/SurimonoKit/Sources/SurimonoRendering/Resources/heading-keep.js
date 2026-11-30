@@ -83,6 +83,27 @@ function eligible(heading) {
     }
     return true;
 }
+// A table's header rows (in thead, or leading rows of th cells only) as one text range, and the start of its first
+// row of data: what a heading before the table and the table's own group both keep together.
+function tableParts(table) {
+    const rows = Array.from(table.rows);
+    let header = 0;
+    while (header < rows.length && (rows[header].parentElement.tagName === 'THEAD' ||
+        (rows[header].cells.length && Array.from(rows[header].cells).every(cell => cell.tagName === 'TH')))) {
+        header++;
+    }
+    let head = null;
+    for (const row of rows.slice(0, header)) {
+        const found = span(row);
+        if (found) head = head ? [head[0], found[1]] : found;
+    }
+    let first = null;
+    for (const row of rows.slice(header)) {
+        first = span(row, 32);
+        if (first) break;
+    }
+    return {head, first};
+}
 const diagrams = '.mermaid-block,.graphviz-block,.plantuml-block';
 // A short paragraph whose next block is a picture without text of its own.
 function introducesGraphic(paragraph) {
@@ -167,16 +188,11 @@ function follow(cursor, group, items) {
             continue;
         }
         if (cursor.matches('table')) {
-            // A long table may break between rows: the header and one row of data stay with the heading.
+            // A long table may break between rows: its header rows and first row of data stay with the heading.
+            const parts = tableParts(cursor);
+            if (!parts.first) return ['block', text[0], text[0] + 1];
             ledTables.add(cursor);
-            const rows = [];
-            for (const row of cursor.rows) {
-                const found = span(row, 1);
-                if (found) rows.push(found);
-                if (rows.length > 1) break;
-            }
-            const row = rows[Math.min(1, rows.length - 1)] ?? text;
-            return ['block', row[0], row[0] + 1];
+            return ['block', parts.first[0], parts.first[0] + 1];
         }
         if (cursor.matches('pre,figure,blockquote,.math-block,.mermaid-block,.graphviz-block,.plantuml-block') ||
             style.breakInside.startsWith('avoid') || /^(table|flex|grid|inline-)/.test(style.display)) {
@@ -226,31 +242,20 @@ try {
             if (getComputedStyle(node).breakInside.startsWith('avoid')) { whole = true; break; }
         }
         if (whole) continue;
-        const rows = Array.from(table.rows);
-        let header = 0;
-        while (header < rows.length && (rows[header].parentElement.tagName === 'THEAD' ||
-            (rows[header].cells.length && Array.from(rows[header].cells).every(cell => cell.tagName === 'TH')))) {
-            header++;
-        }
-        if (!header || header === rows.length) continue;
-        let first = null;
-        for (const row of rows.slice(header)) { first = span(row, 32); if (first) break; }
-        let head = null, last = null;
-        for (const row of rows.slice(0, header)) {
-            const found = span(row);
-            if (found) { head ??= found; last = found; }
-        }
-        if (!first || !head) continue;
-        // A caption opens the group, and a figure that holds only the table and its caption is what moves.
+        const {head: header, first} = tableParts(table);
+        if (!header || !first) continue;
+        let head = header;
+        // A caption opens the group, and a figure that holds only its caption and the table is what moves.
         let element = table;
         const caption = table.caption && span(table.caption);
-        if (caption) head = caption;
+        if (caption) head = [caption[0], header[1]];
         const figure = table.parentElement;
-        if (figure?.matches('figure') && figure.firstElementChild?.matches('figcaption')) {
+        if (figure?.matches('figure') && figure.children.length === 2 &&
+            figure.firstElementChild.matches('figcaption') && figure.lastElementChild === table) {
             const found = span(figure.firstElementChild);
-            if (found) { head = found; element = figure; }
+            if (found) { head = [found[0], header[1]]; element = figure; }
         }
-        groups.push({h: [head[0], last[1]], k: 'block', f: [first[0], first[1]]});
+        groups.push({h: head, k: 'block', f: [first[0], first[1]]});
         elements.push(element);
         if (groups.length > 8192) throw Error('budget');
     }
