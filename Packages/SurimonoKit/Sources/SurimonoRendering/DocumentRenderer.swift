@@ -1973,56 +1973,19 @@ public final class DocumentRenderer {
                 }
                 pageTexts.append(text.document.page(at: index)?.string ?? "")
             }
-            var headingPages = DocumentOutline.pages(
-                of: facts.headings, inPageTexts: pageTexts,
-                contentsEntries: facts.visibleContentsEntries
-            )
-            if wantsContents {
-                let listed = Set((facts.leadEntries ?? []).compactMap(\.id))
-                for (index, heading) in facts.headings.enumerated() {
-                    if let id = heading.id, usesLegacyFront || listed.contains(id),
-                        let target = text.fragmentAnchors[id]
-                    {
-                        headingPages[index] = target.page
-                    }
-                }
-            }
-            let insertion = notes.map {
-                FinishedPagePlan.Notes(
-                    placement: $0.placement, layoutKind: settings.layout.kind,
-                    bookletBinding: settings.layout.bookletBinding,
-                    chapterEnds: $0.placement == .chapterEnd
-                        ? DocumentOutline.chapterEnds(of: facts.headings, pages: headingPages, inPageTexts: pageTexts)
-                        : [])
-            }
-            let starts =
-                usesRightPages
-                ? FinishedPagePlan.rightPageStarts(
-                    headings: facts.headings, pages: headingPages,
-                    followsHeading: DocumentOutline.headingsUnderHeadings(inHTML: fragment.body), rules: finish.breaks)
-                : []
-            plan = FinishedPagePlan(
-                bodyPageCount: pageCount, contentsPageCount: 0, rightPageStarts: starts, notes: insertion)
+            let planning = FinishedPagePlanning(
+                pageTexts: pageTexts, facts: facts, fragmentAnchors: text.fragmentAnchors, bodyHTML: fragment.body,
+                settings: settings, notes: notes, usesRightPages: usesRightPages,
+                frontDepth: wantsContents ? frontDepth : nil,
+                usesLegacyFront: usesLegacyFront)
+            plan = planning.plan(contentsPageCount: 0)
             // The numbers in the contents depend on how many pages the contents take, which the numbers can change.
             // A layout counts once it takes the pages it was numbered for.
-            let rows: [(entry: PaperContents.Entry, id: String?)]
-            if let frontDepth, wantsContents {
-                if usesLegacyFront {
-                    rows = PaperContents.legacyRows(
-                        headings: facts.headings, pageNumbers: headingPages, depth: frontDepth)
-                } else {
-                    let entries = PaperContents.readerEntries(facts: facts, pageNumbers: headingPages)
-                    rows = zip(entries, facts.leadEntries ?? []).map { ($0, $1.id) }
-                }
-            } else {
-                rows = []
-            }
+            let rows = planning.rows
             var printedRows: [[PrintedFragmentLinks.Region]] = []
             var plannedPageCount = 1
             for _ in 0..<(wantsContents ? Self.contentsLayoutLimit : 0) {
-                plan = FinishedPagePlan(
-                    bodyPageCount: pageCount, contentsPageCount: plannedPageCount, rightPageStarts: starts,
-                    notes: insertion)
+                plan = planning.plan(contentsPageCount: plannedPageCount)
                 let numbered = rows.map { row in
                     var entry = row.entry
                     entry.page = entry.page.map { plan.bodyPageIndices[$0] + 1 }
@@ -2052,9 +2015,7 @@ public final class DocumentRenderer {
             }
             // A contents that never settled keeps all its pages, so the pages after it stay in step with the last one.
             if let contents, contents.pageCount != plan.contentsPageCount {
-                plan = FinishedPagePlan(
-                    bodyPageCount: pageCount, contentsPageCount: contents.pageCount, rightPageStarts: starts,
-                    notes: insertion)
+                plan = planning.plan(contentsPageCount: contents.pageCount)
             }
         }
         let document = try await FinishedPageAssembly.insertingFront(
