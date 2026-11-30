@@ -31,6 +31,41 @@ struct LaTeXFlowPrintingTests {
         #expect(texts.firstIndex { $0.contains("Closing note") } == page)
     }
 
+    @Test(
+        "ctexbook の前付・本文章・後付が実 TeX と同じページから始まる",
+        .timeLimit(.minutes(1)),
+        arguments: [
+            ("", [0, 2, 4, 6]), ("[openany]", [0, 2, 3, 4]), ("[oneside]", [0, 1, 2, 3]),
+        ])
+    func ctexBookMatterPages(_ options: String, _ pages: [Int]) async throws {
+        let tex = #"""
+            \documentclass\#(options){ctexbook}
+            \begin{document}
+            \frontmatter
+            \chapter{Preface}AlphaPreface
+            \mainmatter
+            \chapter{Bench}BravoBench
+            \chapter{Next}CharlieNext
+            \backmatter
+            DeltaClosing
+            \end{document}
+            """#
+        let info = LaTeXConverter.documentClassInfo(tex)
+        let theme = try #require(
+            PrintThemeLibrary.load().first { $0.id == PrintThemeLibrary.defaultLaTeXStyle(for: info) })
+        var settings = RenderSettings(
+            layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""),
+            options: PrintOptions().defaults(for: .latex))
+        settings.applyLaTeXPage(info)
+        let pdf = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings
+        ).logicalDocument
+        let texts = (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" }
+        let markers = ["AlphaPreface", "BravoBench", "CharlieNext", "DeltaClosing"]
+        #expect(markers.map { marker in texts.firstIndex { $0.contains(marker) } } == pages.map(Optional.some))
+        #expect(pdf.pageCount == (pages.last ?? 0) + 1)
+    }
+
     @Test("2 段組の目次の項目は、右の段の節も組んだページで見つかる", .timeLimit(.minutes(1)))
     func twoColumnOutlineFindsEveryHeading() async throws {
         let paragraph = String(

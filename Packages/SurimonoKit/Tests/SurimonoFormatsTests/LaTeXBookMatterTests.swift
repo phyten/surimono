@@ -79,6 +79,32 @@ struct LaTeXBookMatterTests {
         }
     }
 
+    @Test(
+        "ctexbook は両面の前付と本文を右から始め、章と後付は openany を尊重する",
+        arguments: [
+            ("", "right", "right"), ("[openright]", "right", "right"),
+            ("[openany]", "right", "page"), ("[oneside]", "page", "page"),
+        ])
+    func ctexBookOpening(_ options: String, _ matter: String, _ chapter: String) {
+        let tex = #"""
+            \documentclass\#(options){ctexbook}
+            \begin{document}
+            \frontmatter
+            \chapter{Preface}Alpha preface.
+            \mainmatter
+            \chapter{Bench}Bravo body.
+            \chapter{Next}Charlie body.
+            \backmatter
+            Delta closing.
+            \end{document}
+            """#
+        let body = LaTeXConverter.convert(tex).body
+        let breaks = body.components(separatedBy: #"data-latex-break=""#).dropFirst().map {
+            String($0.prefix { $0 != "\"" })
+        }
+        #expect(breaks == [matter, chapter, matter, chapter, chapter, chapter])
+    }
+
     @Test("amsbook の前付と後付の章も番号を進め、本文の章番号と参照の値を変えない")
     func amsbookKeepsChapterNumbers() {
         let tex = #"""
