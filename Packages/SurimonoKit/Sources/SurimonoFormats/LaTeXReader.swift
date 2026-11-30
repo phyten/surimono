@@ -430,48 +430,23 @@ final class LaTeXReader {
     }
 
     private func groupRestorer() -> (LaTeXReader) -> Void {
-        let previous = (
-            document.macros, document.environments, document.mathDefinitions, document.highlightColor,
-            document.referenceNames
-        )
-        document.mathDefinitions.preview?.insideGroup = true
-        document.mathDefinitions.app.insideGroup = true
+        let snapshot = LaTeXScopeSnapshot(document)
         let outer = declarations.count
-        let previousRowHeight = document.pageSettings.extraRowHeight
-        let tableRegisters = document.pageSettings.tableSpacing
-        let previousSkin = document.pageSettings.boxDefaults
-        let previousLinkColors = document.hyperref
         let previousFace = typewriter
         let previousCentered = centered
-        let previousLanguage = document.language
-        let pictureSettings = (document.pictureStyles, document.plotDefaults, document.colors, document.unitLength)
-        let previousCounts = document.countRegisters
-        let previousCaptions = document.localizedCaptions
-        let numberedBeamerCaptions = document.numberedBeamerCaptions
         let previousScope = scopedLanguage
+        document.mathDefinitions.preview?.insideGroup = true
+        document.mathDefinitions.app.insideGroup = true
         scopedLanguage = true
         return { reader in
-            (
-                reader.document.macros, reader.document.environments, reader.document.mathDefinitions,
-                reader.document.highlightColor, reader.document.referenceNames
-            ) = previous
+            snapshot.restoreDefinitions(in: reader.document)
             reader.closeDeclarations(keeping: outer)
             reader.declarations.removeLast(reader.declarations.count - outer)
-            reader.document.pageSettings.extraRowHeight = previousRowHeight
-            reader.document.pageSettings.tableSpacing = tableRegisters
-            reader.document.pageSettings.boxDefaults = previousSkin
-            reader.document.hyperref = previousLinkColors
+            snapshot.restoreAppearance(in: reader.document)
             reader.typewriter = previousFace
             reader.centered = previousCentered
             reader.scopedLanguage = previousScope
-            (
-                reader.document.pictureStyles, reader.document.plotDefaults, reader.document.colors,
-                reader.document.unitLength
-            ) = pictureSettings
-            reader.document.countRegisters = previousCounts
-            reader.document.language = previousLanguage
-            reader.document.localizedCaptions = previousCaptions
-            reader.document.numberedBeamerCaptions = numberedBeamerCaptions
+            snapshot.restoreRemainingSettings(in: reader.document)
         }
     }
 
