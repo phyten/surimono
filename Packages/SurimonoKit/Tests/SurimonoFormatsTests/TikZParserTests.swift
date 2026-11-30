@@ -289,7 +289,7 @@ extension TikZParserTests {
         "行列の未対応の指定、空セル、存在しないセルへの接続は図全体を退ける",
         arguments: [
             #"\matrix {A};"#,
-            #"\matrix (m)[matrix of nodes,nodes in empty cells]{A&&B\\};"#,
+            #"\matrix (m)[matrix of nodes]{A&&B\\};\draw (m-1-2)--(m-1-3);"#,
             #"\tikzset{row 1/.style={red}}\matrix (m)[matrix of nodes]{A & B \\};"#,
             #"\matrix (m)[matrix of nodes,row sep=-1mm]{A & B \\};"#,
             #"\matrix (m)[matrix of nodes]{A & B \\ C \\};"#,

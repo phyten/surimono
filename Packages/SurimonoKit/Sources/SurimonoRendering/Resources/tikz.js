@@ -1255,6 +1255,7 @@ for (const [index, block] of blocks.entries()) {
         if (row.length !== columns) fail('matrix columns');
         for (const [c, html] of row.entries()) {
           check();
+          if (html === null) continue;
           const name = item.name + '-' + (r + 1) + '-' + (c + 1);
           const group = place({ name, html }, style, point(0, 0)),
             n = named(name);
@@ -1290,7 +1291,7 @@ for (const [index, block] of blocks.entries()) {
         h: vertical.width,
         baseY: vertical.width / 2
       });
-      layer.insertBefore(frame, frames[0].group);
+      if (frames.length) layer.insertBefore(frame, frames[0].group);
       const center = named(item.name).p;
       for (const { group, n, r, c } of frames) {
         const offset = point(horizontal.centers[c] - horizontal.width / 2, vertical.width / 2 - vertical.centers[r]);
