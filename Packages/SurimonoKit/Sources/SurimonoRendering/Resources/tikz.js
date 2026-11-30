@@ -1100,6 +1100,27 @@ for (const [index, block] of blocks.entries()) {
         } else fail(op.op);
         if (p && op.p.relative !== '+') reference = p;
       }
+      if (s['decorates brace']) {
+        if (parts.length !== 2 || parts[0].op !== 'M' || parts[1].op !== 'L' || labels.length
+            || s['rounded corners'] || (s.arrows && s.arrows !== '-') || s.fill !== 'none') fail('brace path');
+        const options = s.brace, start = parts[0].p, end = parts[1].p;
+        const delta = sub(end, start), length = Math.hypot(delta.x, delta.y);
+        const height = size(options.amplitude ?? '2.5pt');
+        if (!(length > 0 && height > 0)) fail('brace dimensions');
+        const middle = number(length * (options.aspect ?? .5));
+        const left = Math.min(height, middle / 2), right = Math.min(height, (length - middle) / 2);
+        const tangent = point(delta.x / length, delta.y / length);
+        const direction = (options.mirror ? -1 : 1) * height;
+        const normal = point(-tangent.y * direction, tangent.x * direction);
+        const onBrace = (x, y) => add(start, add(mul(tangent, x), mul(normal, y)));
+        parts.length = 1;
+        cubic(onBrace(left * .15, .3), onBrace(left * .5, .5), onBrace(left, .5));
+        line(onBrace(middle - left, .5));
+        cubic(onBrace(middle - left * .5, .5), onBrace(middle - left * .15, .7), onBrace(middle, 1));
+        cubic(onBrace(middle + right * .15, .7), onBrace(middle + right * .5, .5), onBrace(middle + right, .5));
+        line(onBrace(length - right, .5));
+        cubic(onBrace(length - right * .5, .5), onBrace(length - right * .15, .3), end);
+      }
       const xy = (p) => number(p.x) + ' ' + number(-p.y);
       const radius = size(s['rounded corners'] || 0);
       function eased(a, b, distance) {

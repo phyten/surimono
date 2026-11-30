@@ -79,6 +79,9 @@ extension TikZParser {
         if !["path", "draw", "fill", "filldraw", "clip"].contains(kind) {
             state.values.removeValue(forKey: Self.toOptionsKey)
         }
+        if state.values["decorates brace"] != nil, state.values["brace"] == nil {
+            throw TikZError("decorate without brace")
+        }
         if kind == "to" {
             // A bend sets both angles relative to the line; mixing it with absolute angles, or a looseness with
             // neither, needs PGF's own bookkeeping, so the picture is refused instead of drawn differently.
@@ -189,6 +192,31 @@ extension TikZParser {
                 if key.hasPrefix("-"), key.count > 2 { try tip(String(key.dropFirst()), to: &state) }
             } else {
                 switch key {
+                case "decorate":
+                    guard ["draw", "path"].contains(kind) else { throw TikZError(key) }
+                    try bare()
+                    state.values["decorates brace"] = true
+                case "decoration":
+                    guard ["draw", "path"].contains(kind), assigned else { throw TikZError(key) }
+                    var style: [String: Any] = [:]
+                    var brace = false
+                    for option in try TikZScanner.split(value, at: ",") {
+                        let pair = try TikZScanner.split(option, at: "=")
+                        switch pair.first {
+                        case "brace" where pair.count == 1: brace = true
+                        case "name" where pair == ["name", "brace"]: brace = true
+                        case "amplitude" where pair.count == 2: style["amplitude"] = try length(pair[1])
+                        case "aspect" where pair.count == 2:
+                            let v = try scalar(pair[1])
+                            guard v > 0, v < 1 else { throw TikZError("brace aspect") }
+                            style["aspect"] = v
+                        case "mirror" where pair.count == 1 || pair == ["mirror", "true"]: style["mirror"] = true
+                        case "mirror" where pair == ["mirror", "false"]: style["mirror"] = false
+                        default: throw TikZError("brace decoration")
+                        }
+                    }
+                    guard brace else { throw TikZError("decoration") }
+                    state.values["brace"] = style
                 case ">": try tip(value, to: &state)
                 case "draw", "fill", "text", "color":
                     if !assigned, key == "draw" || key == "fill" {
