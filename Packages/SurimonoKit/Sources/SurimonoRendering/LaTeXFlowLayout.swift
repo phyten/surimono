@@ -18,18 +18,6 @@ struct LaTeXFlowLayout {
         }
     }
 
-    struct Piece: Encodable {
-        var slice: Slice
-        var x: CGFloat
-        var y: CGFloat
-        var scale: CGFloat
-        var end: CGFloat { y + slice.height * scale }
-        var plusBefore: CGFloat = 0
-        var fill = Fill()
-        private enum CodingKeys: String, CodingKey { case slice, x, y, scale }
-
-    }
-
     struct CompressionTrial {
         var naturalNext: Int
         var fullNext: Int
