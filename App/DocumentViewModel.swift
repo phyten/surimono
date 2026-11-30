@@ -572,15 +572,10 @@ final class DocumentViewModel {
     private(set) var isReviewingSmartRemoval = false {
         didSet { if isReviewingSmartRemoval && !oldValue { cancelReservedPrint() } }
     }
-    /// A review must replace the outlined preview before releasing its output, even if the reader stays open.
-    @ObservationIgnored private var waitingOutput: (action: Output, replacesReview: Bool)?
+    @ObservationIgnored private var waitingOutput = DeferredOutput()
     var outputAfterReview: Output? {
-        get { waitingOutput?.action }
-        set {
-            if newValue != waitingOutput?.action {
-                waitingOutput = newValue.map { ($0, false) }
-            }
-        }
+        get { waitingOutput.action }
+        set { waitingOutput.action = newValue }
     }
     /// Replaces the system output UI in tests, after readiness checks, with the exact sheets being output.
     @ObservationIgnored var outputOverride: ((Output, RenderResult) -> Void)?
@@ -2122,7 +2117,7 @@ final class DocumentViewModel {
                         }
                     }
                 }
-                if self?.mode == .print || self?.waitingOutput?.replacesReview == true {
+                if self?.mode == .print || self?.waitingOutput.requiresUnoutlinedSheets == true {
                     guard let renderer = self?.renderer else { return }
                     self?.composingSheets = true
                     let output = try await renderer.composeSheet(
@@ -4446,7 +4441,7 @@ final class DocumentViewModel {
     func deferUntilReviewEnds(_ output: Output) -> Bool {
         guard isReviewingSmartRemoval else { return false }
         isReviewingSmartRemoval = false
-        waitingOutput = (output, true)
+        waitingOutput.waitForUnoutlinedSheets(output)
         renderForChangedSettings()
         return true
     }
