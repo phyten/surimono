@@ -3566,23 +3566,13 @@ final class DocumentViewModel {
     }
 
     private func savedSettings(for hash: ContentHash) -> DocumentSettings? {
-        guard settingsSession.canPersist else { return nil }
-        if let saved = settingsSession.record(for: hash) {
-            settingsSession.rememberLocation(for: hash)
-            return saved
-        }
-        guard openFailure == nil, let previous = settingsSession.readHashAtLocation(),
-            previous != hash, let saved = settingsSession.record(for: previous)
+        guard let loaded = settingsSession.readSettings(for: hash, allowsLocationFallback: openFailure == nil)
         else { return nil }
-        validatesMigratedContent = saved.imageOrder != nil || saved.smartRemoval?.keptIDs.isEmpty == false
-        // A newly opened window has no ownership token for the previous record. A copy may still use it.
-        do {
-            try settingsSession.writeRecord(saved, for: hash)
-            settingsSession.rememberLocation(for: hash)
-        } catch {
-            Self.logger.error("Saving document settings for the changed file failed.")
+        if loaded.migratedFromLocation {
+            let saved = loaded.settings
+            validatesMigratedContent = saved.imageOrder != nil || saved.smartRemoval?.keptIDs.isEmpty == false
         }
-        return saved
+        return loaded.settings
     }
 
     private func validateMigratedContentIfReady() {
@@ -3814,9 +3804,7 @@ final class DocumentViewModel {
     private func applyDefaultSettings(resizesWindow: Bool) {
         settingsBaseline = nil
         dismissToast()
-        settingsSession.cancelPendingSave()
-        settingsSession.removeLocation()
-        if bookmarks.isEmpty, let contentHash { settingsSession.removeRecordForReset(contentHash) }
+        settingsSession.beginReset(for: contentHash, preservingBookmarks: !bookmarks.isEmpty)
         hasSavedSettings = false
         chosenReadingOrder = (nil, nil)
         transitionFollows = documentKind
@@ -3878,8 +3866,7 @@ final class DocumentViewModel {
         settingsBaseline = rememberedSettings
         if !bookmarks.isEmpty, let contentHash {
             do {
-                try settingsSession.writeResetRecord(DocumentSettings(bookmarks: bookmarks), for: contentHash)
-                hasSavedSettings = settingsSession.canPersist
+                hasSavedSettings = try settingsSession.saveBookmarksAfterReset(bookmarks, for: contentHash)
             } catch {
                 Self.logger.error(
                     "Saving bookmarks after reset failed: \(error.localizedDescription, privacy: .public)")

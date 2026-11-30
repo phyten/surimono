@@ -1848,6 +1848,29 @@ struct DocumentSettingsFlowTests {
         #expect(environment.store.keys().isEmpty)
     }
 
+    @Test("設定を既定に戻してもしおりだけを同じ内容の記録に残す", .timeLimit(.minutes(1)))
+    func resetKeepsOnlyBookmarks() async throws {
+        let fixture = try environment()
+        defer { fixture.cleanUp() }
+        let data = pdf("Bookmarks")
+        let url = try fixture.file(data, named: "bookmark.pdf")
+        let model = fixture.model(data, url: url)
+        defer { model.stop() }
+        try await open(model)
+        model.toggleBookmark(page: 1, visiblePages: [1])
+        model.zoom = 1.75
+        model.rememberedSettingsDidChange()
+        model.flushPendingSettings()
+        #expect(fixture.locations.keys().count == 1)
+
+        model.resetDocumentSettings()
+
+        let record = try #require(fixture.store.record(for: ContentHash.of(data).hex))
+        #expect(fixture.locations.keys().isEmpty)
+        #expect(model.bookmarkPages == [1])
+        #expect(record == DocumentSettings(bookmarks: model.bookmarks))
+    }
+
     @Test("開いている間にファイルが変わったら、表示中の設定を新しいハッシュへ引き継ぐ", .timeLimit(.minutes(1)))
     func carriesSettingsToEditedContent() async throws {
         let environment = try environment()

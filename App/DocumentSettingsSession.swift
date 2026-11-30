@@ -45,12 +45,29 @@ final class DocumentSettingsSession {
         saveTask = nil
     }
 
-    func readHashAtLocation() -> ContentHash? {
-        guard let location else { return nil }
-        return location.store.record(for: location.key)
+    struct ReadResult {
+        let settings: DocumentSettings
+        let migratedFromLocation: Bool
     }
 
-    func record(for hash: ContentHash) -> DocumentSettings? { store?.record(for: hash.hex) }
+    func readSettings(for hash: ContentHash, allowsLocationFallback: Bool) -> ReadResult? {
+        guard let store else { return nil }
+        if let saved = store.record(for: hash.hex) {
+            rememberLocation(for: hash)
+            return ReadResult(settings: saved, migratedFromLocation: false)
+        }
+        guard allowsLocationFallback, let location, let previous = location.store.record(for: location.key),
+            previous != hash, let saved = store.record(for: previous.hex)
+        else { return nil }
+        // A newly opened window has no claim on the previous record. A copy of the file may still use it.
+        do {
+            try writeRecord(saved, for: hash)
+            rememberLocation(for: hash)
+        } catch {
+            Self.logger.error("Saving document settings for the changed file failed.")
+        }
+        return ReadResult(settings: saved, migratedFromLocation: true)
+    }
 
     func writeRecord(_ settings: DocumentSettings, for hash: ContentHash) throws {
         guard let store else { return }
@@ -89,18 +106,19 @@ final class DocumentSettingsSession {
         }
     }
 
-    func removeLocation() {
+    func beginReset(for hash: ContentHash?, preservingBookmarks: Bool) {
+        cancelPendingSave()
         if let location { try? location.store.removeRecord(for: location.key) }
-    }
-
-    func removeRecordForReset(_ hash: ContentHash) {
-        try? store?.removeRecord(for: hash.hex)
-        ownedRecordTokens[hash.hex] = nil
+        if !preservingBookmarks, let hash {
+            try? store?.removeRecord(for: hash.hex)
+            ownedRecordTokens[hash.hex] = nil
+        }
     }
 
     /// Reset deliberately replaces the record and claims the new one; this is not an ordinary save.
-    func writeResetRecord(_ settings: DocumentSettings, for hash: ContentHash) throws {
-        try store?.save(settings, for: hash.hex)
+    func saveBookmarksAfterReset(_ bookmarks: Bookmarks, for hash: ContentHash) throws -> Bool {
+        try store?.save(DocumentSettings(bookmarks: bookmarks), for: hash.hex)
         ownedRecordTokens[hash.hex] = store?.token(for: hash.hex)
+        return canPersist
     }
 }
