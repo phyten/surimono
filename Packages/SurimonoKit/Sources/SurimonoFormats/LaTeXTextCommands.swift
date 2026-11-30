@@ -50,6 +50,7 @@ extension LaTeXDocument {
             let value = note.mark == nil ? Int(note.number) : nil
             let attribute = value.map { " value=\"\($0)\"" } ?? " style=\"list-style:none\""
             var content = note.html ?? ""
+            if language == "ko" { content = LaTeXJapaneseRuns.allowBreaks(in: content) }
             if value == nil && !note.number.isEmpty {
                 // A superscript before a block paragraph takes a line of its own. Put the mark on the
                 // first text baseline, including when the note starts with an explicitly unindented paragraph.

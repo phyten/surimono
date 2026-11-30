@@ -647,6 +647,9 @@ mark.critic { background: #fff2a8; color: inherit; }
 /* Korean breaks lines between words, at the spaces, not between syllables. Set on the root and inherited, so
    .long-token and link destinations still break anywhere and a word longer than the line still wraps. */
 :root:lang(ko) { word-break: keep-all; }
+/* In Korean LaTeX tables and notes, Japanese text can break between characters.
+   The surrounding Korean and its ordinary word boundaries keep their own policy. */
+:root:lang(ko) .format-latex .latex-japanese-run { word-break: normal; }
 /* Letter spacing pulls apart the joined letters of Arabic and Hebrew script, the headline of Devanagari and the
    clusters of Thai. Themes space their headings with selectors of their own that come later, so this one is important. */
 [dir="rtl"], [dir="rtl"] *, :is(:lang(hi), :lang(mr), :lang(ne), :lang(th)) {
