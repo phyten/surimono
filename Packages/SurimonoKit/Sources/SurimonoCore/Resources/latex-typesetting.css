@@ -244,6 +244,13 @@ table.latex-longtable .latex-bottom-hline { border-bottom-color: transparent !im
 /* A short caption shrink-wraps and centers. A longer one fills the text block and justifies. */
 figcaption { width: fit-content; max-width: 100%; margin: 0.7em auto 0; font-size: 1em; text-align: justify; }
 figure[data-latex-float] > figcaption { margin-block: var(--latex-abovecaptionskip) var(--latex-belowcaptionskip); }
+/* acmart puts a caption inside a minipage on a new baseline after the class skip.
+   Keep these separate from the author's vertical glue, which may be negative. */
+body[data-latex-class="acmart"] figure.latex-figure .latex-minipage >
+    :is(p:has(img) + figcaption, p:has(img) + .latex-vspace + figcaption):not(.latex-subcaption) {
+    margin-block-start: var(--latex-abovecaptionskip);
+    padding-block-start: var(--tex-baseline);
+}
 /* The source orders the caption and body. Put the class's skip on the side facing the body. */
 figure.latex-table {
     --latex-caption-table-gap: max(var(--tex-pt), var(--latex-table-caption-skip, var(--latex-abovecaptionskip)));

@@ -59,6 +59,58 @@ struct LaTeXTallFigureTests {
         #expect(image.height > image.width * 5)
     }
 
+    @Test(
+        "acmartのminipage内では画像と図題の間にクラスの間隔を残し、負のvspaceで縮められる",
+        .timeLimit(.minutes(1)))
+    func acmartMinipageCaption() async throws {
+        _ = NSApplication.shared
+        let folder = FileManager.default.temporaryDirectory.appending(
+            path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let image =
+            #" <svg xmlns="http://www.w3.org/2000/svg" width="160" height="100" viewBox="0 0 160 100"><rect width="160" height="100" fill="red"/></svg>"#
+        try Data(image.utf8).write(to: folder.appending(path: "chart.svg"))
+
+        func gap(_ spacing: String, documentClass: String) async throws -> CGFloat {
+            let text = #"""
+                \documentclass\#(documentClass)
+                \begin{document}
+                \begin{figure}[h]\centering
+                \begin{minipage}[t]{0.8\linewidth}
+                \centering
+                \includegraphics[width=\textwidth]{chart.svg}
+                \vspace{\#(spacing)}
+                \caption{Geometry marker}
+                \end{minipage}
+                \end{figure}
+                \end{document}
+                """#
+            let file = folder.appending(path: "main.tex")
+            try Data(text.utf8).write(to: file)
+            let themeID = PrintThemeLibrary.defaultLaTeXStyle(for: LaTeXConverter.documentClassInfo(text))
+            let theme = try #require(PrintThemeLibrary.load().first { $0.id == themeID })
+            let prepared = try await DocumentRenderer().prepare(
+                DocumentSource(data: Data(text.utf8), fileURL: file, format: .latex),
+                settings: .init(
+                    layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""),
+                    options: PrintOptions().defaults(for: .latex)))
+            let pdf = prepared.logicalDocument
+            let caption = try #require(pdf.findString("Geometry marker").first)
+            let page = try #require(caption.pages.first)
+            let image = try #require(try PagePixels(page).bounds { r, g, b in r > 200 && g < 80 && b < 80 })
+            return page.bounds(for: .mediaBox).height - image.maxY - caption.bounds(for: page).maxY
+        }
+
+        let normal = try await gap("0pt", documentClass: "[sigconf,nonacm]{acmart}")
+        let negative = try await gap("-2.5em", documentClass: "[sigconf,nonacm]{acmart}")
+        let article = try await gap("-2.5em", documentClass: "{article}")
+        #expect(normal > 19)
+        #expect(negative >= -1)
+        #expect((19...28).contains(normal - negative))
+        #expect(article < -5)
+    }
+
     @Test("縮める必要のない図は、幅と高さを指定した画像を指定した枠いっぱいに描く", .timeLimit(.minutes(1)))
     func statedBox() async throws {
         _ = NSApplication.shared
