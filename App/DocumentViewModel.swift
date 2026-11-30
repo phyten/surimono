@@ -3269,29 +3269,24 @@ final class DocumentViewModel {
     /// What is remembered for this document by its content. The window size is added when saving, because a resize is
     /// only a change once it ends.
     var rememberedSettings: DocumentSettings {
-        DocumentSettings(
-            view: viewOptions, zoom: (zoom * 100).rounded() / 100, layoutID: layoutID,
-            themeID: usesPrintTheme ? themeID : nil,
-            textScale: usesPrintTheme ? textScale : nil,
-            typeface: usesPrintTheme && typeface != .style ? typeface : nil, presetID: usesHTMLPreset ? presetID : nil,
-            smartRemoval: format == .html && (isSmartRemovalEnabled || !smartRemovalKeptIDs.isEmpty)
-                ? DocumentSettings.SmartRemoval(isEnabled: isSmartRemovalEnabled, keptIDs: smartRemovalKeptIDs) : nil,
+        let values = DocumentSettings(
+            view: viewOptions, zoom: zoom, layoutID: layoutID,
+            themeID: themeID, textScale: textScale, typeface: typeface, presetID: presetID,
+            smartRemoval: .init(isEnabled: isSmartRemovalEnabled, keptIDs: smartRemovalKeptIDs),
             printOptions: printOptions,
             imageOrder: imageBundle.flatMap { $0.isSortedByName ? nil : $0.orderDigests },
-            paperOrientation: paperOrientation, htmlPresentation: usesHTMLPresentation ? htmlPresentation : nil,
-            ignoresSlides: usesHTMLPresentation && ignoresSlides ? true : nil,
+            paperOrientation: paperOrientation, htmlPresentation: htmlPresentation, ignoresSlides: ignoresSlides,
             binderOrder: binder.flatMap { $0.isInStartingOrder ? nil : $0.orderDigests },
-            binderStartsOnFront: binder != nil ? binderStartsOnFront : nil,
-            printFinish: finishAppliesToText ? printFinish : nil,
-            codePaletteID: usesPrintTheme ? codePaletteID : nil,
-            codeBlock: usesPrintTheme ? chosenCodeBlock : nil,
-            bandVisibility: bandVisibility == defaultBandVisibility ? nil : bandVisibility,
-            notes: offersNotes && notes != NotePages() ? notes : nil, bookletBinding: bookletBinding,
-            pageRange: pageRange.isAll ? nil : pageRange, bookmarks: bookmarks.isEmpty ? nil : bookmarks,
-            latexComposition: format == .latex && savedComposition != .document ? savedComposition : nil,
-            contentsPanel: contentsPanel == .init() ? nil : contentsPanel,
-            orgReading: format == .org && binder == nil && orgDocumentReading != .init() ? orgDocumentReading : nil,
+            binderStartsOnFront: binderStartsOnFront, printFinish: printFinish,
+            codePaletteID: codePaletteID, codeBlock: chosenCodeBlock, bandVisibility: bandVisibility,
+            notes: notes, bookletBinding: bookletBinding, pageRange: pageRange, bookmarks: bookmarks,
+            latexComposition: savedComposition, contentsPanel: contentsPanel, orgReading: orgDocumentReading,
             formatReading: formatReading, transitionFollowsKind: transitionFollows)
+        let context = RememberedDocumentSettings.Context(
+            format: format, hasBinder: binder != nil, usesPrintTheme: usesPrintTheme, usesHTMLPreset: usesHTMLPreset,
+            usesHTMLPresentation: usesHTMLPresentation, finishAppliesToText: finishAppliesToText,
+            offersNotes: offersNotes, defaultBandVisibility: defaultBandVisibility)
+        return RememberedDocumentSettings.project(values, context: context)
     }
 
     var currentPrintSettingSet: PrintSettingSet {
