@@ -120,6 +120,27 @@ struct PrintFinishRenderingTests {
         #expect(prepared.addedContentsPages == 1)
     }
 
+    @Test("目次と右ページ用の白紙を足しても、PDF の目次は本文の各章を指す", .timeLimit(.minutes(1)))
+    func frontContentsWithRightPages() async throws {
+        var settings = try settings(.a4Duplex)
+        settings.finish.breaks.h1 = .rightPage
+        settings.finish.legacyPresetContents.mode = .front
+        let prepared = try await DocumentRenderer().prepare(markdown(chapters), settings: settings)
+        let document = prepared.logicalDocument
+        let pages = texts(document)
+        #expect(prepared.addedContentsPages == 1)
+        #expect(prepared.blankPages == [1, 3, 5])
+        let actual = ["第一章", "第二章", "第三章"].compactMap { heading in
+            pages.indices.dropFirst().first { pages[$0].contains(heading) }
+        }
+        #expect(actual == [2, 4, 6])
+        let contents = try #require(document.page(at: 0))
+        let destinations = contents.annotations.compactMap { annotation in
+            ((annotation.action as? PDFActionGoTo)?.destination ?? annotation.destination)?.page
+        }
+        #expect(Set(destinations.map { document.index(for: $0) }) == Set(actual))
+    }
+
     @Test("目次が 2 ページになっても本文の番号と合う", .timeLimit(.minutes(1)))
     func longContents() async throws {
         let titles = (1...40).map { "章\($0)番" }

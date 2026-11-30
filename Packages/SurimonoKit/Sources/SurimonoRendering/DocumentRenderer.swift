@@ -1941,53 +1941,9 @@ public final class DocumentRenderer {
                 plan = planning.plan(contentsPageCount: contents.pageCount)
             }
         }
-        let document = try await FinishedPageAssembly.insertingFront(
-            text.document, contents: contents,
-            links: rowLinks,
-            plan: plan, settings: settings)
-        let mirrored = try await FinishedPageAssembly.mirroringMargins(
-            of: document, settings: settings, plan: notes != nil ? plan : nil, bindsPrintedLinks: true)
-        var finished = WebPaginator.Result(
-            document: mirrored,
-            preparationResult: text.preparationResult, pageRules: text.pageRules,
-            requiredFolderAccess: text.requiredFolderAccess)
-        if !text.diagrams.isEmpty {
-            // assembled() leaves note pages to noted(); the side of the paper already includes them.
-            let beforeNotes = plan.pages.filter { $0 != .note }
-            let bodyPlaces = beforeNotes.indices.filter {
-                if case .body = beforeNotes[$0] { return true }
-                return false
-            }
-            finished.diagrams = text.diagrams.compactMap {
-                guard bodyPlaces.indices.contains($0.pageIndex) else { return nil }
-                var diagram = $0
-                diagram.pageIndex = bodyPlaces[$0.pageIndex]
-                if mirrored !== document {
-                    let shift =
-                        settings.layout.swapsSides(onPage: plan.bodyPageIndices[$0.pageIndex])
-                        ? settings.layout.versoContentShift(options: settings.options) : 0
-                    diagram.rect = DiagramGeometry.redrawn(
-                        diagram.rect, on: document.page(at: diagram.pageIndex), shift: shift)
-                }
-                return diagram
-            }
-        }
-        finished.issues = text.issues.map { issue in
-            var issue = issue
-            issue.pageNumber = issue.pageNumber.flatMap { number in
-                plan.bodyPageIndices.indices.contains(number - 1) ? plan.bodyPageIndices[number - 1] + 1 : number
-            }
-            return issue
-        }
-        let bodyPages = plan.bodyPageIndices
-        facts.headingPages = facts.headingPages.compactMapValues {
-            bodyPages.indices.contains($0) ? bodyPages[$0] : nil
-        }
-        finished.finishing = FinishedPages(
-            latexPages: text.finishing.latexPages, facts: facts, contentsPageCount: contents?.pageCount ?? 0,
-            blankPages: plan.blankPages,
-            plan: notes != nil ? plan : nil, pagePlan: plan, bodyHTML: fragment.body)
-        return finished
+        return try await FinishedPageAssembly.applying(
+            plan, to: text, contents: contents, links: rowLinks, facts: facts,
+            bodyHTML: fragment.body, settings: settings, insertsNotes: notes != nil)
     }
 
     private static let contentsLayoutLimit = 3

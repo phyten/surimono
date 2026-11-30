@@ -232,6 +232,29 @@ struct PrintSheetFlowTests {
         #expect(model.readingPreview == nil && model.paperPageCount == heldPass + 1 && model.isUpToDate)
     }
 
+    @Test("取消とは独立に、新しい組版の識別子だけを受け付け、破棄したらどちらも受け付けない")
+    func renderSlotAdmitsOnlyCurrentIdentity() {
+        var slot = RenderTaskSlot()
+        let older = RenderTaskSlot.Identity()
+        let newer = RenderTaskSlot.Identity()
+        let oldTask = Task {}
+        let newTask = Task {}
+        defer {
+            oldTask.cancel()
+            newTask.cancel()
+        }
+        slot.install(oldTask, as: older)
+        #expect(slot.accepts(older))
+        slot.install(newTask, as: newer)
+        #expect(!oldTask.isCancelled)
+        #expect(!slot.accepts(older))
+        #expect(slot.accepts(newer))
+        slot.cancel()
+        slot.forget()
+        #expect(slot.task == nil)
+        #expect(!slot.accepts(newer))
+    }
+
     @Test("同じ内容・設定で組版し直すと、先に起動した要求が戻っても新しい要求の進捗を奪わない", .timeLimit(.minutes(1)))
     func rerenderSameInputKeepsCurrentProgress() async throws {
         let directory = temporaryDirectory()

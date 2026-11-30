@@ -1,4 +1,5 @@
 import Foundation
+import PDFKit
 import SurimonoCore
 
 extension WebPaginator {
@@ -27,5 +28,39 @@ extension WebPaginator {
             htmlComposition: request.composition, composesLaTeXParagraphs: request.composition != nil)
         guard let html = result.exportedHTML else { throw PaginationError.emptyDocument }
         return HTMLExportResult(html: html, figures: result.richTextFigures)
+    }
+
+    struct HTMLExportMode {
+        let title: String
+        let richText: Bool
+        let typeface: Typeface
+        let composition: HTMLComposition?
+    }
+
+    /// Serializes the prepared DOM without entering the PDF printing path. The caller owns the shared session.
+    func exportPreparedHTML(
+        in session: PaginationSession, pageSize: CGSize, margins: Margins, timeout: Duration, printTimeout: Duration,
+        mode: HTMLExportMode, composesLatin: Bool
+    ) async throws -> Result {
+        let adjusted = try await Self.useHorizontalRootForOutput(in: session.webView, timeout: timeout)
+        if let htmlComposition = mode.composition {
+            if composesLatin {
+                try await LaTeXFlowPaginator.installLatinLines(in: session.webView, until: .now + timeout)
+            }
+            _ = try await LaTeXFlowPaginator.paginate(
+                in: session.webView, pageSize: pageSize, margins: margins, timeout: printTimeout,
+                htmlComposition: htmlComposition)
+            try await Self.waitForResources(in: session.webView, timeout: timeout)
+        }
+        if mode.richText { try await RichTextGraphics.replace(in: session.webView, until: .now + printTimeout) }
+        didStartExporting?(session.webView)
+        let exported = try await HTMLExportSerialization.run(
+            in: session, title: mode.title, richText: mode.richText, richTextTypeface: mode.typeface,
+            composed: mode.composition != nil, printTimeout: printTimeout)
+        var result = Result(document: PDFDocument())
+        if adjusted { result.issues = [Self.verticalWritingIssue] }
+        result.exportedHTML = exported.html
+        result.richTextFigures = exported.figures
+        return result
     }
 }

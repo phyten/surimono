@@ -63,9 +63,7 @@ public struct FinderPreview: Sendable {
                     DocumentFormat(fileExtension: url.pathExtension)
                     ?? (try? url.resourceValues(forKeys: [.contentTypeKey]).contentType).flatMap(
                         DocumentFormat.init(contentType:))
-                guard let format,
-                    [.markdown, .org, .rst, .latex, .notebook, .quarto, .rMarkdown, .mediawiki].contains(format)
-                else {
+                guard let format, format.supportsQuickLook else {
                     throw Failure.unsupported
                 }
                 let limit = DocumentSizeLimits.textBytes

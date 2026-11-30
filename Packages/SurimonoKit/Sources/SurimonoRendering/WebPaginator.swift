@@ -441,26 +441,12 @@ public final class WebPaginator: NSObject {
             }
         }
         if let exportHTMLTitle {
-            let adjusted = try await Self.useHorizontalRootForOutput(in: session.webView, timeout: timeout)
-            if let htmlComposition {
-                if composesLatin {
-                    try await LaTeXFlowPaginator.installLatinLines(in: session.webView, until: .now + timeout)
-                }
-                _ = try await LaTeXFlowPaginator.paginate(
-                    in: session.webView, pageSize: pageSize, margins: margins, timeout: printTimeout,
-                    htmlComposition: htmlComposition)
-                try await Self.waitForResources(in: session.webView, timeout: timeout)
-            }
-            if richText { try await RichTextGraphics.replace(in: session.webView, until: .now + printTimeout) }
-            didStartExporting?(session.webView)
-            let exported = try await HTMLExportSerialization.run(
-                in: session, title: exportHTMLTitle, richText: richText, richTextTypeface: richTextTypeface,
-                composed: htmlComposition != nil, printTimeout: printTimeout)
-            var result = Result(document: PDFDocument())
-            if adjusted { result.issues = [Self.verticalWritingIssue] }
-            result.exportedHTML = exported.html
-            result.richTextFigures = exported.figures
-            return result
+            return try await exportPreparedHTML(
+                in: session, pageSize: pageSize, margins: margins, timeout: timeout, printTimeout: printTimeout,
+                mode: HTMLExportMode(
+                    title: exportHTMLTitle, richText: richText, typeface: richTextTypeface,
+                    composition: htmlComposition),
+                composesLatin: composesLatin)
         }
         let indexToken = UUID().uuidString
         func installFormulaIndex() async throws {
@@ -945,9 +931,9 @@ public final class WebPaginator: NSObject {
         }
     }
 
-    private static let verticalWritingIssue = PrintIssue(id: "vertical-writing", kind: .verticalWriting, detail: "")
+    static let verticalWritingIssue = PrintIssue(id: "vertical-writing", kind: .verticalWriting, detail: "")
 
-    private static func useHorizontalRootForOutput(in webView: WKWebView, timeout: Duration) async throws -> Bool {
+    static func useHorizontalRootForOutput(in webView: WKWebView, timeout: Duration) async throws -> Bool {
         let adjusted = try await useHorizontalRoot(in: webView, timeout: timeout)
         // A root can be horizontal on screen and vertical only when AppKit starts drawing.
         let media = webView.mediaType

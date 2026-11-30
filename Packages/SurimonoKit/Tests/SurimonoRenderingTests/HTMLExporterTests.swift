@@ -6,6 +6,26 @@ import Testing
 
 @MainActor
 struct HTMLExporterTests {
+    @Test("HTML とリッチテキストは同じ準備を通り、PDF 印刷を始めずに書き出す", arguments: [false, true])
+    func exportDoesNotPrint(richText: Bool) async throws {
+        _ = NSApplication.shared
+        let paginator = WebPaginator()
+        var exports = 0
+        paginator.didStartExporting = { _ in exports += 1 }
+        let output = try await paginator.exportHTML(
+            .init(
+                source: .html("<!doctype html><p>Before preparation</p>", baseURL: nil),
+                pageSize: CGSize(width: 400, height: 500), margins: .uniform(millimeters: 10),
+                preparationScript: "document.querySelector('p').textContent = 'After preparation';",
+                title: "Separate phases",
+                richText: richText, richTextTypeface: .style, composition: nil))
+        #expect(output.html.contains("After preparation"))
+        #expect(!output.html.contains("Before preparation"))
+        #expect(exports == 1)
+        #expect(paginator.printStartCount == 0)
+        #expect(paginator.openSessionCount == 0)
+    }
+
     @Test("HTML とリッチテキストには選んだ欧文書体を埋め込む", .timeLimit(.minutes(1)))
     func typefaceForExportAndCopy() async throws {
         let source = DocumentSource(data: Data("# Western 本文\n\n`code`".utf8), format: .markdown)

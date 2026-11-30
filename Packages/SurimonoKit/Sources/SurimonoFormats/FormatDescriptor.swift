@@ -4,6 +4,7 @@ struct FormatDescriptor {
     let usesPrintTheme: Bool
     let extensions: [String]
     let typeIdentifiers: [String]
+    var allowsQuickLook = false
 
     static let catalog = Dictionary(
         uniqueKeysWithValues: DocumentFormat.allCases.map { ($0, definition(for: $0)) })
@@ -23,12 +24,12 @@ struct FormatDescriptor {
             .init(
                 displayName: "Markdown", usesPrintTheme: true,
                 extensions: ["md", "markdown", "mdown", "mkd", "mkdn"],
-                typeIdentifiers: ["net.daringfireball.markdown"])
+                typeIdentifiers: ["net.daringfireball.markdown"], allowsQuickLook: true)
         case .org:
             .init(
                 displayName: "Org", usesPrintTheme: true,
                 extensions: ["org"],
-                typeIdentifiers: ["org.orgmode.org"])
+                typeIdentifiers: ["org.orgmode.org"], allowsQuickLook: true)
         case .plainText:
             .init(
                 displayName: "Plain Text", usesPrintTheme: true,
@@ -69,7 +70,7 @@ struct FormatDescriptor {
             .init(
                 displayName: "LaTeX", usesPrintTheme: true,
                 extensions: ["tex", "latex", "ltx"],
-                typeIdentifiers: ["org.tug.tex"])
+                typeIdentifiers: ["org.tug.tex"], allowsQuickLook: true)
         case .asciidoc:
             .init(
                 displayName: "AsciiDoc", usesPrintTheme: true,
@@ -79,12 +80,12 @@ struct FormatDescriptor {
             .init(
                 displayName: "Quarto", usesPrintTheme: true,
                 extensions: ["qmd"],
-                typeIdentifiers: ["org.quarto.qmarkdown"])
+                typeIdentifiers: ["org.quarto.qmarkdown"], allowsQuickLook: true)
         case .rMarkdown:
             .init(
                 displayName: "R Markdown", usesPrintTheme: true,
                 extensions: ["rmd", "rmarkdown"],
-                typeIdentifiers: ["org.rstudio.rmarkdown"])
+                typeIdentifiers: ["org.rstudio.rmarkdown"], allowsQuickLook: true)
         case .djot:
             .init(
                 displayName: "Djot", usesPrintTheme: true,
@@ -99,12 +100,12 @@ struct FormatDescriptor {
             .init(
                 displayName: "MediaWiki", usesPrintTheme: true,
                 extensions: ["mediawiki", "wiki", "wikitext"],
-                typeIdentifiers: ["org.mediawiki.wikitext"])
+                typeIdentifiers: ["org.mediawiki.wikitext"], allowsQuickLook: true)
         case .rst:
             .init(
                 displayName: "reStructuredText", usesPrintTheme: true,
                 extensions: ["rst", "rest"],
-                typeIdentifiers: ["app.surimono.restructuredtext"])
+                typeIdentifiers: ["app.surimono.restructuredtext"], allowsQuickLook: true)
         case .docx:
             .init(
                 displayName: "Word", usesPrintTheme: true,
@@ -114,7 +115,7 @@ struct FormatDescriptor {
             .init(
                 displayName: "Jupyter Notebook", usesPrintTheme: true,
                 extensions: ["ipynb"],
-                typeIdentifiers: ["org.jupyter.ipynb"])
+                typeIdentifiers: ["org.jupyter.ipynb"], allowsQuickLook: true)
         case .graphviz:
             .init(
                 displayName: "Graphviz", usesPrintTheme: true,
