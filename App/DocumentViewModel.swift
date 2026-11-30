@@ -4575,11 +4575,9 @@ final class DocumentViewModel {
     func makeDuplexTestOperation(for document: PDFDocument, layout: PrintLayout, request: PrintRequest)
         -> NSPrintOperation?
     {
-        let destination = request.printerName.flatMap(NSPrinter.init(name:))
-        return PrintJobFactory().printOperation(
-            for: document, layout: layout, showsPrintPanel: request.showsPanel || destination == nil,
-            printer: destination, pageOrder: .firstSheetFirst,
-            jobTitle: Self.duplexTestJobTitle(language: language))
+        PrintJobSubmission.makeOperation(
+            for: document, layout: layout, request: request, pageOrder: .firstSheetFirst,
+            copies: 1, jobTitle: Self.duplexTestJobTitle(language: language))
     }
 
     private func submitDuplexTest(
@@ -4596,7 +4594,7 @@ final class DocumentViewModel {
         let info = operation.printInfo
         info.dictionary()[NSPrintInfo.AttributeKey.copies] = 1
         info.dictionary()[NSPrintInfo.AttributeKey.allPages] = true
-        PrintCompletion.run(operation, document: document, in: window) { [weak self] success in
+        PrintJobSubmission.run(operation, document: document, in: window) { [weak self] success in
             guard let self else { return }
             guard !isWindowClosed, success, info.jobDisposition == .spool else {
                 complete(nil)
@@ -4718,7 +4716,7 @@ final class DocumentViewModel {
         }
         // The sheets are already the pages asked for, so a page range left over from another job must not cut them.
         operation.printInfo.dictionary()[NSPrintInfo.AttributeKey.allPages] = true
-        PrintCompletion.run(
+        PrintJobSubmission.run(
             operation, document: result.sheetDocument, in: window,
             completion: beginSheetPrint(quickPrinter: quick ? operation.printInfo.printer.name : nil))
     }
@@ -4744,10 +4742,9 @@ final class DocumentViewModel {
     )
         -> NSPrintOperation?
     {
-        let destination = request.printerName.flatMap(NSPrinter.init(name:))
-        return PrintJobFactory().printOperation(
-            for: result.sheetDocument, layout: result.layout, showsPrintPanel: request.showsPanel || destination == nil,
-            printer: destination, pageOrder: pageOrder, copies: request.copies, jobTitle: jobTitle ?? printJobTitle)
+        PrintJobSubmission.makeOperation(
+            for: result.sheetDocument, layout: result.layout, request: request, pageOrder: pageOrder,
+            copies: request.copies, jobTitle: jobTitle ?? printJobTitle)
     }
 
     var additionalExportTask: Task<Void, Never>?
@@ -5071,34 +5068,5 @@ final class DocumentViewModel {
             return String(localized: "The document could not be paginated. Try reloading it.")
         case .composition: return String(localized: "The pages could not be arranged on the paper.")
         }
-    }
-}
-
-private final class PrintCompletion: NSObject {
-    // Closing or re-rendering the window can drop its render result while the print panel is open.
-    private let document: PDFDocument
-    private let operation: NSPrintOperation
-    private let completion: (Bool) -> Void
-    private var lifetime: PrintCompletion?
-
-    private init(_ operation: NSPrintOperation, document: PDFDocument, completion: @escaping (Bool) -> Void) {
-        self.document = document
-        self.operation = operation
-        self.completion = completion
-    }
-
-    static func run(
-        _ operation: NSPrintOperation, document: PDFDocument, in window: NSWindow, completion: @escaping (Bool) -> Void
-    ) {
-        // The window and its model can disappear while the print system still needs the job and delegate.
-        let delegate = PrintCompletion(operation, document: document, completion: completion)
-        delegate.lifetime = delegate
-        operation.runModal(
-            for: window, delegate: delegate, didRun: #selector(didRun(_:success:context:)), contextInfo: nil)
-    }
-
-    @objc func didRun(_ operation: NSPrintOperation, success: Bool, context: UnsafeMutableRawPointer?) {
-        defer { lifetime = nil }
-        completion(success)
     }
 }
