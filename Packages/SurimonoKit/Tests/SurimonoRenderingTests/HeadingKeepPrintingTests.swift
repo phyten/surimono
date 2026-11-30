@@ -108,6 +108,22 @@ struct HeadingKeepPrintingTests {
         #expect(apart == [])
     }
 
+    @Test("行の間で分ける表の見出し行は、最初のデータの行と同じページに置く", .timeLimit(.minutes(1)))
+    func tableHeaderStaysWithItsFirstRow() async throws {
+        let text = lines.map { k in
+            let filler = (0..<k).map { "Filler line \($0) of variant \(k)." }.joined(separator: "\\\n")
+            let rows = (0..<8).map { "| \($0 == 0 ? "HKR\(k)x" : "row \($0)") | value \($0) |" }.joined(separator: "\n")
+            return
+                "\(filler)\n\nThe table below lists the values.\n\n| Name HKH\(k)x | Value |\n| --- | --- |\n\(rows)\n"
+        }.joined(separator: "\n\\newpage\n\n")
+        let (document, _) = try await render(text, settings: try settings())
+        let apart = lines.filter { k in
+            let header = page(of: "HKH\(k)x", in: document)
+            return header == nil || header != page(of: "HKR\(k)x", in: document)
+        }
+        #expect(apart == [])
+    }
+
     @Test("見出しと図を紹介する短い 1 文は、後ろの図と同じページへ送る", .timeLimit(.minutes(1)))
     func shortIntroductionGoesWithItsPicture() async throws {
         let text = lines.map { k in

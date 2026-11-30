@@ -153,6 +153,17 @@ enum HeadingKeepProbe {
                 facts.followFirstPage = index.certainPage(of: range[0]..<min(range[1], range[0] + window))
                 facts.followLastPage = lastPage(in: max(range[0], range[1] - 64)..<range[1])
             }
+            // A heading none of whose characters could be placed lies between the text before it and its own text;
+            // its one loose printed copy on those pages tells which of the two it ended.
+            var loose: (page: Int, offset: Int)?
+            if facts.headingFirstPage == nil, facts.headingLastPage == nil, let previous = facts.previousPage,
+                let next = facts.followFirstPage, next >= previous, next - previous <= 1,
+                let glyph = index.unplacedGlyph(of: start..<end, pages: previous...next)
+            {
+                loose = glyph
+                facts.headingFirstPage = glyph.page
+                facts.headingLastPage = glyph.page
+            }
             guard let headingPage = facts.headingLastPage else { return (HeadingKeep.placement(of: facts), facts) }
             if case .graphic = follow, facts.headingFirstPage == headingPage {
                 facts.drawnBelow = drawn(below: start..<end, on: headingPage)
@@ -165,7 +176,7 @@ enum HeadingKeepProbe {
             var placement = HeadingKeep.placement(of: facts)
             switch placement {
             case .separated(_, let startsPage, _):
-                let room = facts.headingFirstPage.flatMap { moved(from: start, on: $0) }
+                let room = facts.headingFirstPage.flatMap { moved(from: start, on: $0, glyph: loose) }
                 facts.move = room?.move
                 facts.vacated = room?.vacated
                 placement = .separated(move: facts.move, startsPage: startsPage, vacated: facts.vacated)
@@ -231,12 +242,15 @@ enum HeadingKeepProbe {
         /// The height from the top of the group to the lowest text of its first page, as a fraction of the text
         /// area: what goes to the next page if the group does; and the room above the foot of the text area that the
         /// page keeps then.
-        func moved(from start: Int, on page: Int) -> (move: Double, vacated: Double)? {
+        /// - Parameter glyph: The group's first printed character when it could not be placed.
+        func moved(from start: Int, on page: Int, glyph loose: (page: Int, offset: Int)? = nil)
+            -> (move: Double, vacated: Double)?
+        {
             guard textArea.height > 0, let pdfPage = document.page(at: page), let text = pdfPage.string else {
                 return nil
             }
             var i = start
-            var glyph: (page: Int, offset: Int)?
+            var glyph = loose.flatMap { $0.page == page ? $0 : nil }
             while glyph == nil, i < start + 64, i < index.count {
                 glyph = index.glyph(of: i).flatMap { $0.page == page ? $0 : nil }
                 i += 1

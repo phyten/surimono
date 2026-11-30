@@ -99,6 +99,37 @@ struct PrintedTextAlignment {
         return hasRival(of: key, near: page) ? nil : page
     }
 
+    /// The page of DOM text that has no character placed, from the one printed copy of it on `pages` that no other
+    /// DOM text is placed on. A bold term of a list can be extracted out of the reading order (at the top of its
+    /// page), so the walks cannot place it although it is printed; any other loose copy on those pages leaves it
+    /// unknown.
+    func unplacedPage(of range: Range<Int>, pages pageRange: ClosedRange<Int>) -> Int? {
+        unplacedGlyph(of: range, pages: pageRange)?.page
+    }
+
+    /// The first printed character of that copy: its page and its UTF-16 offset in the page's text.
+    func unplacedGlyph(of range: Range<Int>, pages pageRange: ClosedRange<Int>) -> (page: Int, offset: Int)? {
+        let range = range.clamped(to: dom.indices)
+        guard !range.isEmpty, !range.contains(where: { matches[$0] >= 0 }), pageRange.lowerBound >= 0,
+            pageRange.lowerBound < pageStarts.count
+        else { return nil }
+        let text = dom[range]
+        let low = pageStarts[pageRange.lowerBound]
+        let high = pageRange.upperBound + 1 < pageStarts.count ? pageStarts[pageRange.upperBound + 1] : paper.count
+        guard let head = text.first, high - low >= text.count else { return nil }
+        var found: Int?
+        var p = low
+        while p + text.count <= high {
+            defer { p += 1 }
+            guard paper[p] == head, paper[p..<(p + text.count)].elementsEqual(text),
+                !(p..<(p + text.count)).contains(where: { owners[$0] >= 0 })
+            else { continue }
+            guard found == nil else { return nil }
+            found = p
+        }
+        return found.map { (Int(pages[$0]), Int(offsets[$0])) }
+    }
+
     private func hasRival(of key: Range<Int>, near page: Int) -> Bool {
         let text = dom[key]
         let low = pageStarts[min(max(0, page - 1), pageStarts.count - 1)]

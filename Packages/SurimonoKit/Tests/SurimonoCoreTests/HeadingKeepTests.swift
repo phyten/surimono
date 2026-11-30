@@ -180,7 +180,7 @@ struct HeadingKeepTests {
         #expect(planner.next(after: [0: .separated(move: 0.05, startsPage: false)]) == .finish(.settled))
     }
 
-    @Test("見出しのために組み直すのは 4 回までで、それ以上は組んだうちの一番良いものを使う")
+    @Test("見出しのために組み直すのは 6 回までで、それ以上は組んだうちの一番良いものを使う")
     func stopsAtTheBudget() {
         var planner = HeadingKeep.Planner()
         let first: [Int: HeadingKeep.Placement] = [
@@ -192,9 +192,12 @@ struct HeadingKeepTests {
         #expect(planner.next(after: [3: .separated(move: 0.05, startsPage: false)]) == .print([0, 1, 2, 3]))
         #expect(planner.next(after: [4: .separated(move: 0.05, startsPage: false)]) == .print([0, 1, 2, 3, 4]))
         #expect(planner.next(after: [5: .separated(move: 0.05, startsPage: false)]) == .print([0, 1, 2, 3, 4, 5]))
-        #expect(planner.next(after: [6: .separated(move: 0.05, startsPage: false)]) == .reuse([0, 1, 2]))
+        #expect(planner.next(after: [6: .separated(move: 0.05, startsPage: false)]) == .print([0, 1, 2, 3, 4, 5, 6]))
+        #expect(
+            planner.next(after: [7: .separated(move: 0.05, startsPage: false)]) == .print([0, 1, 2, 3, 4, 5, 6, 7]))
+        #expect(planner.next(after: [8: .separated(move: 0.05, startsPage: false)]) == .reuse([0, 1, 2]))
         #expect(planner.stop == .budget)
-        #expect(planner.extraPasses == 4)
+        #expect(planner.extraPasses == 6)
     }
 
     @Test("組み直しが尽きたとき、最後の組版が一番良ければそれを使う")

@@ -74,4 +74,27 @@ struct PrintedTextAlignmentTests {
             pages: first.map { _ in 0 } + second.map { _ in 1 }, offsets: (first + second).indices.map(Int32.init))
         #expect(alignment.certainPage(of: 5..<9) == 0)
     }
+
+    @Test("太字の語が読み順の外に印字されて位置が決まらなくても、前後のページに1つだけある印字から語のページを決める")
+    func unplacedTermIsFoundOnTheNeighbouringPages() throws {
+        // A bold term of a glossary, extracted at the top of its page instead of before its definition; the same
+        // word in the body is that text's own copy.
+        let dom = Array(("bodyabouttheacceptedterm" + "previousdefinition" + "acceptedterm" + "itsowndefinition").utf16)
+        let first = Array(("acceptedterm" + "bodyabouttheacceptedterm" + "previousdefinition").utf16)
+        let second = Array("itsowndefinition".utf16)
+        let alignment = try PrintedTextAlignment(
+            document: PDFDocument(), dom: dom, paper: first + second,
+            pages: first.map { _ in 0 } + second.map { _ in 1 }, offsets: (first + second).indices.map(Int32.init))
+        let term = 42..<54
+        #expect(alignment.page(of: term.lowerBound) == nil)
+        #expect(alignment.unplacedPage(of: term, pages: 0...1) == 0)
+        // Two loose copies on the pages leave the page unknown.
+        let doubled = Array(("acceptedterm" + "acceptedterm" + "bodyabouttheacceptedterm" + "previousdefinition").utf16)
+        let other = Array("itsowndefinition".utf16)
+        let ambiguous = try PrintedTextAlignment(
+            document: PDFDocument(), dom: dom, paper: doubled + other,
+            pages: doubled.map { _ in 0 } + other.map { _ in 1 }, offsets: (doubled + other).indices.map(Int32.init))
+        #expect(ambiguous.page(of: term.lowerBound) == nil)
+        #expect(ambiguous.unplacedPage(of: term, pages: 0...1) == nil)
+    }
 }
