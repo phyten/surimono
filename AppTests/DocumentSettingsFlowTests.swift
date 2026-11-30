@@ -2057,6 +2057,45 @@ struct DocumentSettingsFlowTests {
         #expect(environment.store.record(for: ContentHash.of(edits[1]).hex)?.view?.layout == .single)
     }
 
+    @Test("遅延保存を待たずに窓を閉じても、最後に選んだ値だけを保存する", .timeLimit(.minutes(1)))
+    func closingFlushesLatestSettings() async throws {
+        let fixture = try environment()
+        defer { fixture.cleanUp() }
+        let data = pdf("Close")
+        let model = fixture.model(data)
+        defer { model.stop() }
+        try await open(model)
+        model.zoom = 1.25
+        model.rememberedSettingsDidChange()
+        model.zoom = 1.75
+        model.rememberedSettingsDidChange()
+        #expect(fixture.store.keys().isEmpty)
+
+        model.stop()
+
+        let key = ContentHash.of(data).hex
+        #expect(fixture.store.keys() == [key])
+        #expect(fixture.store.record(for: key)?.zoom == 1.75)
+    }
+
+    @Test("未保存の拡大率を元に戻してから窓を閉じた場合は記録を作らない", .timeLimit(.minutes(1)))
+    func closingDoesNotSaveRevertedZoom() async throws {
+        let fixture = try environment()
+        defer { fixture.cleanUp() }
+        let model = fixture.model(pdf("Revert"))
+        defer { model.stop() }
+        try await open(model)
+        let openingZoom = model.zoom
+        model.zoom = 1.75
+        model.rememberedSettingsDidChange()
+        model.zoom = openingZoom
+        model.rememberedSettingsDidChange()
+
+        model.stop()
+
+        #expect(fixture.store.keys().isEmpty)
+    }
+
     @Test("設定を変えた直後にアプリを終了しても、待っていた保存を終了の前に書き込む", .timeLimit(.minutes(1)))
     func terminationFlushesPendingSave() async throws {
         let environment = try environment()
