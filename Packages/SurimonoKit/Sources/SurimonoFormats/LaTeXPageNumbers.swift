@@ -299,6 +299,15 @@ public struct LaTeXPageNumbers: Equatable, Sendable {
         var rest = source[...]
         var output = ""
         while let ch = rest.popFirst() {
+            if ch == "$", let close = rest.firstIndex(of: "$") {
+                let formula = rest[..<close].trimmingCharacters(in: .whitespaces)
+                rest = rest[rest.index(after: close)...]
+                // A mark after an author's name (`Yang$^{1,*}$`) points to the affiliations on the title page;
+                // a running head has none to point to.
+                if formula.hasPrefix("^") || formula.hasPrefix("_") { continue }
+                output += MathPlainText.text(ofSource: formula) ?? text(formula, page: page, left: left, right: right)
+                continue
+            }
             guard ch == "\\" else {
                 if ch != "{" && ch != "}" { output.append(ch == "~" ? " " : ch) }
                 continue

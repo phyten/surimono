@@ -14,7 +14,10 @@ package enum LaTeXSymbols {
         "textquoteright": "’", "textquotedblleft": "“", "textquotedblright": "”", "textless": "<", "textgreater": ">",
         "textbar": "|", "textasciitilde": "~", "textasciicircum": "^", "textbackslash": "\\", "textunderscore": "_",
         "slash": "/", "textmu": "µ", "textonehalf": "½", "textquarter": "¼", "textthreequarters": "¾",
-        "textsection": "§", "textparagraph": "¶", "checkmark": "✓", "textthreesuperior": "³",
+        "textsection": "§", "textparagraph": "¶", "checkmark": "✓",
+        // bbding's ticks and crosses, common in comparison tables.
+        "Checkmark": "✓", "CheckmarkBold": "✔", "XSolid": "✖", "XSolidBold": "✖", "XSolidBrush": "✘",
+        "textthreesuperior": "³",
         "texttwosuperior": "²", "textonesuperior": "¹", "guillemotleft": "«", "guillemotright": "»",
         "quad": "\u{2003}", "qquad": "\u{2003}\u{2003}", "enspace": "\u{2002}", "thinspace": "\u{2009}",
         "hfill": " ", "hfil": " ", "dotfill": " … ", "relax": "", "protect": "", "noindent": "", "indent": "",

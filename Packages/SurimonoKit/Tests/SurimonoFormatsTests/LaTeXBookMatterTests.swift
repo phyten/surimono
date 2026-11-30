@@ -179,6 +179,12 @@ struct LaTeXBookMatterTests {
         #expect(adjacent.body.contains(#"<span class="latex-jfm-close">。</span><sup class="footnote-ref">"#))
     }
 
+    @Test("柱の著者名に付いた数式の所属記号は原文の $ や ^ を残さず、文中の数式は記号の文字にする")
+    func runningMarkDropsAuthorMarks() {
+        #expect(LaTeXPageNumbers.text(#"Ann Yang$^{1,*, \dagger}$, Bo Zhang$^{2,\dagger}$"#) == "Ann Yang, Bo Zhang")
+        #expect(LaTeXPageNumbers.text(#"Bounds for $\alpha$ and $x_1$"#) == "Bounds for α and x₁")
+    }
+
     @Test("書籍の柱は和文書体と和欧間隔を保持し、欧文の斜体指定を区別する")
     func bookMarkFonts() {
         let tex = #"\documentclass{ltjbook}\begin{document}\chapter{基壇}模型\end{document}"#
