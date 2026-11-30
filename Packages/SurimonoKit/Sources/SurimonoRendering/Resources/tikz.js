@@ -801,6 +801,23 @@ for (const [index, block] of blocks.entries()) {
       return width;
     }
     function place(item, style, where, slope = 0, measured) {
+      if (item.fit) {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (const coordinate of item.fit) {
+          check();
+          const points = coordinate.name && !coordinate.anchor
+            ? ['north', 'south', 'east', 'west'].map(side => anchor(named(coordinate.name), side))
+            : [resolve(coordinate, style)];
+          for (const p of points) {
+            minX = Math.min(minX, p.x);
+            minY = Math.min(minY, p.y);
+            maxX = Math.max(maxX, p.x);
+            maxY = Math.max(maxY, p.y);
+          }
+        }
+        where = point((minX + maxX) / 2, (minY + maxY) / 2);
+        measured = { group: svg('g'), w: maxX-minX, h: maxY-minY, baseY: (maxY-minY)/2 };
+      }
       const f = labelFont(style);
       const label = measured || measure(item.html, style),
         shape = style.shape || 'rectangle';

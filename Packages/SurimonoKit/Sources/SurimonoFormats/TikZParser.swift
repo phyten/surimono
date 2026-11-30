@@ -249,12 +249,29 @@ final class TikZParser {
         }
         let optionsText = options.joined(separator: ",")
         var nodeLabels: [Object] = []
+        var fit: [Object]?
         var shapeKeys: [String] = []
         var distance: String?
-        if allowsLabels, kind == "node", optionsText.contains("label") {
+        if allowsLabels, kind == "node", optionsText.contains("label") || optionsText.contains("fit") {
             for option in try TikZScanner.split(optionsText, at: ",") {
                 let pair = try TikZScanner.split(option, at: "=")
                 switch pair.first {
+                case "fit":
+                    guard pair.count == 2, fit == nil, at == nil, scope.definitions["every fit"] == nil else {
+                        throw TikZError("fit")
+                    }
+                    var scanner = TikZScanner(pair[1].tikzUnbraced)
+                    var coordinates: [Object] = []
+                    scanner.space()
+                    while !scanner.tail.isEmpty {
+                        guard coordinates.count < 64 else { throw TikZError("fit limit") }
+                        let coordinate = try point(&scanner)
+                        guard coordinate["relative"] == nil else { throw TikZError("relative fit point") }
+                        coordinates.append(coordinate)
+                        scanner.space()
+                    }
+                    guard !coordinates.isEmpty else { throw TikZError("fit") }
+                    fit = coordinates
                 case "label distance":
                     guard pair.count == 2, distance == nil else { throw TikZError("label distance") }
                     distance = try length(pair[1])
@@ -286,7 +303,7 @@ final class TikZParser {
         }
         guard distance == nil || !nodeLabels.isEmpty else { throw TikZError("label distance") }
         var appearance = try style(
-            nodeLabels.isEmpty ? optionsText : shapeKeys.joined(separator: ","), scope: scope, kind: kind)
+            nodeLabels.isEmpty && fit == nil ? optionsText : shapeKeys.joined(separator: ","), scope: scope, kind: kind)
         if let legacy = appearance.removeValue(forKey: Self.legacyPlacementKey) as? [Any],
             let reference = legacy.first as? String, let angle = legacy.last as? Double
         {
@@ -303,6 +320,14 @@ final class TikZParser {
         }
         if kind == "node" {
             let text = try input.group("{", "}")
+            if let fit {
+                guard text.tikzTrimmed.isEmpty, at == nil, appearance["rotate"] == nil,
+                    appearance["anchor"] == nil, appearance["text width"] == nil,
+                    !["above", "below", "left", "right", "above left", "above right", "below left", "below right"]
+                        .contains(where: { appearance[$0] != nil })
+                else { throw TikZError("fit layout") }
+                result["fit"] = fit
+            }
             result["html"] = try labelID(text, label: label)
         } else if name == nil {
             throw TikZError("coordinate name")
