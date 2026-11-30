@@ -796,7 +796,8 @@ final class DocumentViewModel {
     @ObservationIgnored private var initialViewOptions: ViewOptions
     let renderer: DocumentRenderer
     @ObservationIgnored private var composingSheets = false
-    private(set) var renderTask: Task<Void, Never>?
+    private var renderSession = RenderTaskSlot()
+    var renderTask: Task<Void, Never>? { renderSession.task }
     @ObservationIgnored private var hasShownVerticalWritingNote = false
     private var toastTask: Task<Void, Never>?
     private var watcher: FileWatcher?
@@ -1444,7 +1445,7 @@ final class DocumentViewModel {
         window?.undoManager?.removeAllActions(withTarget: self)
         drop.end()
         imageBundle?.stopFlashing()
-        renderTask = nil
+        renderSession.forget()
         isRendering = false
         composingSheets = false
         pendingPDF = nil
@@ -1942,7 +1943,7 @@ final class DocumentViewModel {
     }
 
     private func cancelRender() {
-        renderTask?.cancel()
+        renderSession.cancel()
         if readingPreview != nil {
             if shownPageIndex != currentPageIndex { pendingRestoredPage = nil }
             currentPageIndex = shownPageIndex
@@ -2000,7 +2001,7 @@ final class DocumentViewModel {
         let showsLeadingPages =
             result == nil && mode == .view && binder == nil && imageBundle == nil
             && (format == .plainText || format == .csv)
-        renderTask = Task { [weak self, binder, imageBundle] in
+        let task = Task { [weak self, binder, imageBundle] in
             guard !Task.isCancelled else { return }
             var settings = settings
             do {
@@ -2185,6 +2186,7 @@ final class DocumentViewModel {
                 finishFirstRender(succeeded: false)
             }
         }
+        renderSession.install(task)
     }
 
     private func finishFirstRender(succeeded: Bool) {

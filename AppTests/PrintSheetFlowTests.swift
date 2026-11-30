@@ -220,12 +220,15 @@ struct PrintSheetFlowTests {
         try await waitUntil { gate.waiting == 1 }
         if heldPass == 2 { model.performPrintCommand() }
         model.replaceContent(Data("new log".utf8), format: .plainText)
+        let newer = try #require(model.renderTask)
+        #expect(older != newer && older.isCancelled && !newer.isCancelled)
         try await waitUntil { model.isUpToDate }
         let completed = try #require(model.result)
         gate.release()
         await older.value
         #expect(model.mode == .view && model.previewPrintRequest.destination == nil)
         #expect(model.result?.viewDocument === completed.viewDocument)
+        #expect(model.renderTask == newer && model.error == nil)
         #expect(model.readingPreview == nil && model.paperPageCount == heldPass + 1 && model.isUpToDate)
     }
 
@@ -327,7 +330,11 @@ struct PrintSheetFlowTests {
             let prefix = try #require(model.readingPreview?.document)
             model.chooseLayout(PrintLayout.a4Single.id)
             #expect(model.previewPrintRequest.destination == .layout(PrintLayout.a4Single.id))
-            if outcome == .close { model.closeWindow() }
+            if outcome == .close {
+                let inFlight = try #require(model.renderTask)
+                model.closeWindow()
+                #expect(inFlight.isCancelled && model.renderTask == nil)
+            }
             await complete()
             #expect(!model.isPreparingWholeDocument)
             switch outcome {
@@ -338,7 +345,9 @@ struct PrintSheetFlowTests {
                 #expect(!model.canRequestPrint && !model.canExportReading(.png))
                 model.performPrintCommand()
                 #expect(model.previewPrintRequest.destination == nil)
-            case .close: #expect(model.mode == .view && model.isWindowClosed)
+            case .close:
+                #expect(model.mode == .view && model.isWindowClosed)
+                #expect(model.result == nil && model.error == nil && model.renderTask == nil)
             }
         }
     }
