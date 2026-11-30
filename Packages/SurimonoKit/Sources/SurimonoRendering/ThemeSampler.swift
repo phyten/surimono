@@ -183,7 +183,7 @@ public final class ThemeSampler {
                     protrudes || theme.formats == [.latex] && (hasLaTeXMarginInk || LaTeXFlowPaginator.needed(in: html))
             }
             if sampleUsesFlow {
-                if html.contains(" data-latex-line-breaking=\"") {
+                if LaTeXHTMLFeatures.hasLatinLines(in: html) {
                     try await LaTeXFlowPaginator.installLatinLines(in: session.webView, until: .now + timeout)
                 }
                 if let place {
