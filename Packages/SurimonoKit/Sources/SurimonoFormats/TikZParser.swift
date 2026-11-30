@@ -112,7 +112,7 @@ final class TikZParser {
             case "matrix": try matrix(&input, scope: scope, label: label)
             case "pic": try anglePic(&input, scope: scope, label: label)
             case "node", "coordinate":
-                let node = try readNode(&input, scope: scope, kind: command, label: label)
+                let node = try readNode(&input, scope: scope, kind: command, allowsLabels: true, label: label)
                 if input.take(";") {
                     try append(node)
                 } else if command == "node" {
@@ -226,7 +226,7 @@ final class TikZParser {
     }
 
     private func readNode(
-        _ input: inout TikZScanner, scope: TikZScope, kind: String,
+        _ input: inout TikZScanner, scope: TikZScope, kind: String, allowsLabels: Bool = false,
         label: (String) -> String
     ) throws -> Object {
         var at: Object?
@@ -247,7 +247,46 @@ final class TikZParser {
                 break
             }
         }
-        var appearance = try style(options.joined(separator: ","), scope: scope, kind: kind)
+        let optionsText = options.joined(separator: ",")
+        var nodeLabels: [Object] = []
+        var shapeKeys: [String] = []
+        var distance: String?
+        if allowsLabels, kind == "node", optionsText.contains("label") {
+            for option in try TikZScanner.split(optionsText, at: ",") {
+                let pair = try TikZScanner.split(option, at: "=")
+                switch pair.first {
+                case "label distance":
+                    guard pair.count == 2, distance == nil else { throw TikZError("label distance") }
+                    distance = try length(pair[1])
+                case "label":
+                    guard pair.count == 2, nodeLabels.count < 8, scope.definitions["every label"] == nil else {
+                        throw TikZError("node label")
+                    }
+                    let argument = pair[1].tikzUnbraced
+                    let parts = try TikZScanner.split(argument, at: ":")
+                    guard (1...2).contains(parts.count), argument.first != "[" else { throw TikZError("node label") }
+                    let directions: [String: Double] = [
+                        "right": 0, "above right": 45, "above": 90, "above left": 135,
+                        "left": 180, "below left": 225, "below": 270, "below right": 315,
+                    ]
+                    let direction = parts.count == 1 ? "above" : parts[0]
+                    let value = (parts.last ?? "").tikzUnbraced
+                    guard !value.isEmpty, value.utf8.count <= 4096 else { throw TikZError("node label text") }
+                    var extra: Object = ["html": try labelID(value, label: label)]
+                    if direction != "center" {
+                        guard let angle = directions[direction] ?? Double(direction), angle.isFinite, abs(angle) <= 3600
+                        else { throw TikZError("node label direction") }
+                        extra["angle"] = angle
+                    }
+                    try countShape()
+                    nodeLabels.append(extra)
+                default: shapeKeys.append(option)
+                }
+            }
+        }
+        guard distance == nil || !nodeLabels.isEmpty else { throw TikZError("label distance") }
+        var appearance = try style(
+            nodeLabels.isEmpty ? optionsText : shapeKeys.joined(separator: ","), scope: scope, kind: kind)
         if let legacy = appearance.removeValue(forKey: Self.legacyPlacementKey) as? [Any],
             let reference = legacy.first as? String, let angle = legacy.last as? Double
         {
@@ -258,6 +297,10 @@ final class TikZParser {
         }
         var result: Object = ["kind": kind, "style": appearance]
         result["at"] = at
+        if !nodeLabels.isEmpty {
+            result["nodeLabels"] = nodeLabels
+            result["labelDistance"] = distance ?? "0pt"
+        }
         if kind == "node" {
             let text = try input.group("{", "}")
             result["html"] = try labelID(text, label: label)
