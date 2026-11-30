@@ -953,6 +953,11 @@ public final class WebPaginator: NSObject {
             if error is CancellationError || requiresProofLines || htmlComposition != nil { throw error }
             let lostReferences = error is LaTeXPageReferences.MeasurementFailed
             guard usedFlow || lostReferences else { throw error }
+            // Why a LaTeX page layout fell back to one column, without anything of the document's text.
+            Logger(subsystem: "app.surimono.Surimono", category: "Pagination")
+                .notice(
+                    "LaTeX layout fell back to one column: \(String(describing: type(of: error)), privacy: .public)"
+                )
             // Discard this DOM even after a timeout: a late WebKit callback may still hold its measurement tree.
             session.requestClose()
             let cleanPreparation =
