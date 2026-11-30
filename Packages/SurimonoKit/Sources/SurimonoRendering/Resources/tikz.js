@@ -954,6 +954,7 @@ for (const [index, block] of blocks.entries()) {
         }
       }
       if (hits.length < item.aliases.length) fail('intersection alias count');
+      hits.forEach((p, i) => names.set(item.prefix + '-' + (i + 1), { p, w: 0, h: 0, rot: 0, sep: 0 }));
       item.aliases.forEach((name,i) => names.set(name,{ p:hits[i], w:0, h:0, rot:0, sep:0 }));
     }
 
