@@ -206,6 +206,8 @@ struct SmartRemovalSettingsTests {
             request(html)
             #expect(!html.isReviewingSmartRemoval)
             #expect(html.outputAfterReview == output)
+            // Reassigning the same action must still replace the outlined sheet preview.
+            html.outputAfterReview = output
             #expect(!html.canOutput && sent.isEmpty)
             try await waitUntil { !html.isRendering && !html.isExporting && html.outputAfterReview == nil }
             #expect(html.renderedSettings?.smartRemoval?.highlightsCandidates == false)
