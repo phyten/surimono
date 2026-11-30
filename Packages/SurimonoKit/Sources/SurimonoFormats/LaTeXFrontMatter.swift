@@ -651,6 +651,10 @@ extension LaTeXReader {
                 ("rightmark", front.runningTitle ?? front.title ?? ""),
             ]
         }
+        // The author marks of the title block mean nothing in a running head.
+        runningMarks = runningMarks.map { kind, source in
+            (kind, kind == "leftmark" ? LaTeXPageNumbers.withoutAuthorMarks(source) : source)
+        }
         for (kind, source) in runningMarks {
             html +=
                 "<span data-latex-page-action=\"\(kind)\" data-value=\"\(HTML.escape(LaTeXPageNumbers.text(source)))\"></span>"

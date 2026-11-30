@@ -293,12 +293,92 @@ public struct LaTeXPageNumbers: Equatable, Sendable {
 
     /// Furniture is plain PDF text. Read literal characters, escaped symbols and the three
     /// page-dependent commands without evaluating arbitrary macros at every shipout.
+    /// The `$` that closes an inline formula, past any escaped `\$` inside it.
+    private static func closingDollar(in text: Substring) -> Substring.Index? {
+        var index = text.startIndex
+        while index < text.endIndex {
+            let ch = text[index]
+            if ch == "$" { return index }
+            index = text.index(after: index)
+            if ch == "\\", index < text.endIndex { index = text.index(after: index) }
+        }
+        return nil
+    }
+
+    /// An author list for a running head, without the formulas that are only marks after a name (`Yang$^{1,*}$`,
+    /// `Zhang$_{a}^{2}$`): they point to affiliations on the title page, which a running head has none of.
+    static func withoutAuthorMarks(_ source: String) -> String {
+        var rest = source[...]
+        var output = ""
+        while let ch = rest.popFirst() {
+            if ch == "\\", let next = rest.popFirst() {
+                output.append(ch)
+                output.append(next)
+                continue
+            }
+            guard ch == "$", let close = closingDollar(in: rest) else {
+                output.append(ch)
+                continue
+            }
+            let formula = rest[..<close]
+            if !isOnlyScripts(formula) { output += "$" + formula + "$" }
+            rest = rest[rest.index(after: close)...]
+        }
+        return output
+    }
+
+    /// Whether a formula is nothing but sub- and superscripts on no base: `^{1,*}`, `_a^2`.
+    private static func isOnlyScripts(_ formula: Substring) -> Bool {
+        var rest = formula.drop { $0.isWhitespace }
+        guard !rest.isEmpty else { return false }
+        while let ch = rest.first {
+            guard ch == "^" || ch == "_" else { return false }
+            rest = rest.dropFirst().drop { $0.isWhitespace }
+            guard let first = rest.first else { return false }
+            if first == "{" {
+                var depth = 0
+                var end: Substring.Index?
+                var index = rest.startIndex
+                while index < rest.endIndex {
+                    if rest[index] == "\\" {
+                        index = rest.index(after: index)
+                        if index < rest.endIndex { index = rest.index(after: index) }
+                        continue
+                    }
+                    if rest[index] == "{" { depth += 1 }
+                    if rest[index] == "}" {
+                        depth -= 1
+                        if depth == 0 {
+                            end = index
+                            break
+                        }
+                    }
+                    index = rest.index(after: index)
+                }
+                guard let end else { return false }
+                rest = rest[rest.index(after: end)...]
+            } else if first == "\\" {
+                rest = rest.dropFirst().drop { $0.isASCII && $0.isLetter }
+            } else {
+                rest = rest.dropFirst()
+            }
+            rest = rest.drop { $0.isWhitespace }
+        }
+        return true
+    }
+
     static func text(
         _ source: String, page: String = "", left: String = "", right: String = "", totals: [String: String] = [:]
     ) -> String {
         var rest = source[...]
         var output = ""
         while let ch = rest.popFirst() {
+            if ch == "$", let close = Self.closingDollar(in: rest) {
+                let formula = rest[..<close].trimmingCharacters(in: .whitespaces)
+                rest = rest[rest.index(after: close)...]
+                output += MathPlainText.text(ofSource: formula) ?? text(formula, page: page, left: left, right: right)
+                continue
+            }
             guard ch == "\\" else {
                 if ch != "{" && ch != "}" { output.append(ch == "~" ? " " : ch) }
                 continue

@@ -99,6 +99,57 @@ struct PrintedTextAlignment {
         return hasRival(of: key, near: page) ? nil : page
     }
 
+    /// The page of DOM text that has no character placed, from the one printed copy of it on `pages` that no other
+    /// DOM text is placed on. A bold term of a list can be extracted out of the reading order (at the top of its
+    /// page), so the walks cannot place it although it is printed; any other loose copy on those pages leaves it
+    /// unknown.
+    func unplacedPage(of range: Range<Int>, pages pageRange: ClosedRange<Int>) -> Int? {
+        unplacedGlyph(of: range, pages: pageRange)?.page
+    }
+
+    /// The first printed character of that copy: its page and its UTF-16 offset in the page's text.
+    func unplacedGlyph(of range: Range<Int>, pages pageRange: ClosedRange<Int>) -> (page: Int, offset: Int)? {
+        let range = range.clamped(to: dom.indices)
+        guard !range.isEmpty, !range.contains(where: { matches[$0] >= 0 }), pageRange.lowerBound >= 0,
+            pageRange.lowerBound < pageStarts.count
+        else { return nil }
+        let low = pageStarts[pageRange.lowerBound]
+        let high = pageRange.upperBound + 1 < pageStarts.count ? pageStarts[pageRange.upperBound + 1] : paper.count
+        return Self.looseCopy(of: dom[range], in: paper, owners: owners, pages: pages, within: low..<high).map {
+            (Int(pages[$0]), Int(offsets[$0]))
+        }
+    }
+
+    /// The longest term looked for, and the most characters compared, so that a long run of one repeated character
+    /// cannot keep a measurement going past its time.
+    static let looseTermLimit = 256
+    static let looseComparisonLimit = 2_000_000
+
+    /// Where the one copy of `text` that no DOM character is placed on starts in `paper[span]`, whole on one page.
+    /// A copy that runs from one page into the next is two fragments, not the term; two copies leave it unknown.
+    static func looseCopy(
+        of text: ArraySlice<UInt16>, in paper: [UInt16], owners: [Int32], pages: [Int32], within span: Range<Int>
+    ) -> Int? {
+        guard let head = text.first, text.count <= looseTermLimit, span.count >= text.count else { return nil }
+        var found: Int?
+        var compared = 0
+        var p = span.lowerBound
+        while p + text.count <= span.upperBound {
+            defer { p += 1 }
+            if p.isMultiple(of: 4096), Task.isCancelled { return nil }
+            guard paper[p] == head else { continue }
+            compared += text.count
+            if compared > looseComparisonLimit { return nil }
+            let end = p + text.count
+            guard pages[p] == pages[end - 1], paper[p..<end].elementsEqual(text),
+                !(p..<end).contains(where: { owners[$0] >= 0 })
+            else { continue }
+            guard found == nil else { return nil }
+            found = p
+        }
+        return found
+    }
+
     private func hasRival(of key: Range<Int>, near page: Int) -> Bool {
         let text = dom[key]
         let low = pageStarts[min(max(0, page - 1), pageStarts.count - 1)]

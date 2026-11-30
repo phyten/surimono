@@ -205,6 +205,60 @@ struct LaTeXLocalPackageTests {
         #expect(!body.contains("math-error"))
     }
 
+    @Test("自作 .sty が SwaTex の命令を省略可能な引数付きで定義し直したら、その定義で式を組み、[ を引数として読む")
+    func optionalArgumentRedefinitionIsRead() {
+        let sty = #"""
+            \newcommand{\ket}[2][]{\leftidx{}{\left|#2\right\rangle}{_{#1}}}
+            """#
+        let (body, report) = convert(
+            #"\documentclass{article}\usepackage{commands}\begin{document}$\ket[k]{m_a} + \ket{\psi}$\end{document}"#,
+            files: ["commands.sty": sty])
+        #expect(formulaFailures(report).isEmpty)
+        #expect(!body.contains("math-error"))
+        // The bracket is the optional argument, never a drawn glyph.
+        #expect(!body.contains(">[<"), "\(body.prefix(3000))")
+    }
+
+    @Test("自作 .sty の \\providecommand は、SwaTex が描ける数式の命令を任意引数付きでも置き換えない")
+    func provideCommandKeepsSwaTexCommand() {
+        let sty = #"""
+            \RequirePackage{braket}
+            \providecommand{\ket}[2][0]{#1+#2}
+            """#
+        let (body, report) = convert(
+            #"\documentclass{article}\usepackage{commands}\begin{document}$\ket{x}$\end{document}"#,
+            files: ["commands.sty": sty])
+        #expect(formulaFailures(report).isEmpty)
+        #expect(body.contains("⟩") && !body.contains(">+<"), "\(body.prefix(2000))")
+    }
+
+    @Test("SwaTex が自分で任意引数を読む命令（\\smash など）は、自作 .sty の任意引数付きの定義で置き換えない")
+    func optionalReadingSwaTexCommandsKeepTheirMeaning() {
+        let sty = #"""
+            \newcommand{\smash}[2][]{REPLACED#2}
+            """#
+        let (body, _) = convert(
+            #"\documentclass{article}\usepackage{commands}\begin{document}$\smash[b]{y}$\end{document}"#,
+            files: ["commands.sty": sty])
+        #expect(!body.contains(">R<") && !body.contains("REPLACED"))
+    }
+
+    @Test("bbding を読まない文書では、自作 .sty の \\Checkmark の定義がそのまま使われる")
+    func ownCheckmarkWithoutBbding() {
+        let (body, _) = convert(
+            #"\documentclass{article}\usepackage{commands}\begin{document}\Checkmark\end{document}"#,
+            files: ["commands.sty": #"\newcommand{\Checkmark}{\textbf{PASS}}"#])
+        #expect(body.contains("PASS") && !body.contains("✓"))
+    }
+
+    @Test("自作 .sty が \\RequirePackage{bbding} で読み込んでも、表の欄の \\Checkmark は記号の文字になる")
+    func bbdingFromOwnPackage() {
+        let (body, _) = convert(
+            #"\documentclass{article}\usepackage{marks}\begin{document}\begin{tabular}{c}\Checkmark\end{tabular}\end{document}"#,
+            files: ["marks.sty": #"\RequirePackage{bbding}"#])
+        #expect(body.contains("✓"))
+    }
+
     @Test("式の空白の後に、本体が空白で始まるマクロが続いても展開できる")
     func spaceBeforeSpacedBody() throws {
         var expansion = MathExpansion()

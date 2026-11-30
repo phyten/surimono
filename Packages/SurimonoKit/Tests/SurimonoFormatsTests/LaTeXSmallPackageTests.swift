@@ -131,4 +131,12 @@ struct LaTeXSmallPackageTests {
         #expect(result.html.contains(">a</a>."))
         #expect(!result.html.contains("[t]"))
     }
+
+    @Test("bbding の丸印とバツ印の命令は、表の欄で記号の文字になる")
+    func bbdingMarks() {
+        let body = LaTeXConverter.convert(
+            #"\documentclass{article}\usepackage{bbding}\begin{document}\begin{tabular}{cc}\Checkmark & \XSolid\\ \CheckmarkBold & \XSolidBrush\end{tabular}\end{document}"#
+        ).body
+        #expect(body.contains("✓") && body.contains("✕") && body.contains("✔") && body.contains("✘"))
+    }
 }

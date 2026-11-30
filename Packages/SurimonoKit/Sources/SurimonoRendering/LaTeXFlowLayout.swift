@@ -404,6 +404,8 @@ struct LaTeXFlowLayout {
     private var pages: [Page] = []
     private var page = Page()
     private var top: CGFloat = 0
+    /// The floats (by strip) that failed to find room on an empty page and are set as float pages, shrunk if needed.
+    private var oversized: Set<Int> = []
 
     static func pages(
         _ input: Measurement, width: CGFloat, height: CGFloat, recordsBreaks: Bool = false,
@@ -676,6 +678,14 @@ struct LaTeXFlowLayout {
                 return
             }
             if page.pieces.isEmpty && page.footers.isEmpty {
+                if cursor.item == initial.item, let first = cursor.waiting.first, let strip = first.item.slice?.strip,
+                    first.item.placement != nil, !oversized.contains(strip)
+                {
+                    // A float that cannot share even an empty page with its notes (a tall starred figure with a
+                    // footnote) would wait forever; it takes a page of its own, shrunk to leave room for its notes.
+                    oversized.insert(strip)
+                    continue
+                }
                 guard cursor.item != initial.item else { throw CannotFit() }
                 if cursor.waiting.first?.item.wide != true { continue }
             }
@@ -717,7 +727,9 @@ struct LaTeXFlowLayout {
         var base = top
         // In two-column mode LaTeX's @tryfcolumn builds a float column, not a float page, for a column-wide float.
         if let first = cursor.waiting.first, isFloatPage(first.item), page.pieces.isEmpty, page.footers.isEmpty,
-            first.item.wide ? first.page < pages.count : segment.columns == 1
+            first.item.wide
+                ? first.page < pages.count || first.item.slice.map({ oversized.contains($0.strip) }) == true
+                : segment.columns == 1
         {
             return try placeFloatPage(segment, cursor: &cursor, width: width, limit: limit)
         }
@@ -1300,8 +1312,8 @@ struct LaTeXFlowLayout {
             !first.item.wide || first.page < pages.count
         {
             let lane = first.item.wide ? full : Lane(x: 0, width: width)
-            let scale = min(1, height / s.height)
             let y = used + (page.pieces.isEmpty ? 0 : floatSep)
+            let scale = fittedScale(first.item, slice: s, lane: lane, footLane: segment.pageNotes ? full : lane, y: y)
             guard
                 try reserve(
                     first.item, in: lane, footLane: segment.pageNotes ? full : lane,
@@ -1325,8 +1337,8 @@ struct LaTeXFlowLayout {
         var used = base
         while let next = cursor.waiting.first, !next.item.wide, isFloatPage(next.item), let s = next.item.slice {
             // Only a float taller than a whole empty column shrinks. Otherwise it waits for a fresh column.
-            let scale = min(1, height / s.height)
             let y = used + (page.pieces.count > first ? floatSep : 0)
+            let scale = fittedScale(next.item, slice: s, lane: lane, footLane: segment.pageNotes ? full : lane, y: y)
             guard
                 try reserve(
                     next.item, in: lane, footLane: segment.pageNotes ? full : lane, end: y + s.height * scale,
@@ -1345,8 +1357,22 @@ struct LaTeXFlowLayout {
         return used + offset
     }
 
+    /// The scale of a float set on a float page or column: a float taller than the page shrinks to it, and one that
+    /// failed to fit an empty page with its notes shrinks to leave them room.
+    private func fittedScale(_ item: Item, slice: Slice, lane: Lane, footLane: Lane, y: CGFloat) -> CGFloat {
+        var scale = min(1, height / slice.height)
+        guard oversized.contains(slice.strip), !item.notes.isEmpty else { return scale }
+        let original = page.footers[footLane] ?? Footer()
+        var footer = original
+        footer.append(item.notes.compactMap { input.notes[$0] }, skip: noteSkip)
+        let room = height - page.reserved(lane, full: full) - (footer.reservedHeight - original.reservedHeight) - y
+        if room > 0 { scale = min(scale, room / slice.height) }
+        return scale
+    }
+
     private func isFloatPage(_ item: Item) -> Bool {
         guard let spec = item.placement, let s = item.slice else { return false }
+        if oversized.contains(s.strip) { return true }
         let bottomOnly = spec.contains("b") && !spec.contains("t") && !spec.contains("h") && !item.wide
         return !spec.contains(where: { "htbH".contains($0) }) || s.height + textFloatSep > height
             || !spec.contains("!")

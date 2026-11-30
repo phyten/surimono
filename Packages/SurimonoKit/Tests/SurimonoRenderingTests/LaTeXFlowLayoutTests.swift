@@ -800,6 +800,16 @@ struct LaTeXFlowLayoutTests {
         }
     }
 
+    @Test("脚注と合わせると空のページにも入らない段抜きの図は、縮めて脚注と同じページに刷り、段組みを諦めない")
+    func tallWideFloatWithNoteShrinks() throws {
+        let rows = (0..<6).map { item($0, 18) }
+        let result = try pages([segment(rows + [item(50, 90, notes: ["a"], placement: "!tb", wide: true)], columns: 2)])
+        let page = try #require(result.first { $0.pieces.contains { $0.slice.strip == 50 } })
+        let figure = try #require(page.pieces.first { $0.slice.strip == 50 })
+        #expect(page.pieces.contains { $0.slice.strip == 99 })
+        #expect(figure.y + 90 * figure.scale <= 100 - 20 - 5 + 0.001)
+    }
+
     @Test("同じ種類の図は指定順に次段の頭に置き、段抜き図は次ページの頭から始める")
     func floats() throws {
         let result = try pages([

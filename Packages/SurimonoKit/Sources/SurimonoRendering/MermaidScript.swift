@@ -387,9 +387,16 @@ enum MermaidScript {
             dropHyphens(rendered, source.textContent);
             // Some diagrams (radar) set their title or labels a little outside their own view box. The print moves
             // a whole drawing to the next page by its box, which would leave that overflow on the page before.
+            // Gantt's today line sits at today's date, which may be decades away from the chart's own dates;
+            // counting it would shrink the chart to nothing. It stays clipped by the view box as before.
+            const today = rendered.getAttribute('aria-roledescription') === 'gantt'
+              ? Array.from(rendered.querySelectorAll('g.today')) : [];
+            const todayDisplay = today.map(node => node.style.display);
             try {
+              today.forEach(node => { node.style.display = 'none'; });
               const view = rendered.viewBox.baseVal;
               const ink = rendered.getBBox();
+              today.forEach((node, i) => { node.style.display = todayDisplay[i]; });
               if (view && view.width > 0 && view.height > 0 && ink.width > 0 && ink.height > 0) {
                 const left = Math.min(view.x, ink.x), top = Math.min(view.y, ink.y);
                 const right = Math.max(view.x + view.width, ink.x + ink.width);
@@ -401,7 +408,9 @@ enum MermaidScript {
                   if (rendered.style.width) rendered.style.width = parseFloat(rendered.style.width) * scale + 'px';
                 }
               }
-            } catch {}
+            } catch {
+              today.forEach((node, i) => { node.style.display = todayDisplay[i]; });
+            }
             // Gantt lets d3 choose its date ticks regardless of label width; keep every n-th label so none overlap,
             // down to the first label alone. Measured once, with every label shown, then hidden once.
             if (rendered.getAttribute('aria-roledescription') === 'gantt') {

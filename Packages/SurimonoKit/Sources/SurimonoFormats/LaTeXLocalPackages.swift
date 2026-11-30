@@ -119,16 +119,26 @@ extension LaTeXReader {
         }
     }
 
+    /// The symbols a loaded package names (bbding's ticks and crosses), whether the document or one of its own
+    /// package files loads it.
+    func definePackageSymbols(_ packages: [String]) {
+        if packages.contains("bbding") { insertExpansion(LaTeXCompatibility.bbdingDefinitions) }
+    }
+
     /// In a package file, true when the command was taken care of here, including by skipping it.
     func handleLocalPackageCommand(_ name: String) -> Bool {
         switch name {
         case "usepackage", "RequirePackage":
             // Only another of the manuscript's own files; a distribution package's settings are not applied.
             let options = Self.packageOptions(optional() ?? "")
-            for package in (argument() ?? "").split(separator: ",") {
-                readLocalPackage(String(package), options: options)
+            let packages = (argument() ?? "").split(separator: ",").map {
+                $0.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            for package in packages {
+                readLocalPackage(package, options: options)
             }
             _ = optional()
+            definePackageSymbols(packages)
             return true
         case "endinput":
             index = characters.count
@@ -196,13 +206,24 @@ extension LaTeXReader {
     /// A package file may define a name the reader does not know, or one it defined itself. A math command
     /// SwaTex draws (`\right`, `\ket`) keeps SwaTex's meaning: a package's version is often built on a package
     /// Surimono lacks (`\leftidx`, `\aftergroup`), and every formula using the name would stop drawing.
-    func admitsLocalDefinition(_ name: String) -> Bool {
+    /// - Parameter optional: Whether the definition takes an optional first argument. SwaTex's command of the name
+    ///   reads no optional argument, so the paper's calls (`\ket[k]{m}`) would draw the bracket and its contents as
+    ///   the argument; the package's own version is used then, and a formula it cannot draw keeps its source.
+    ///   A `\providecommand` passes false: it defines only a name that has no meaning yet, SwaTex's included.
+    func admitsLocalDefinition(_ name: String, optional: Bool = false) -> Bool {
         // Reference and caption words (\figureautorefname, \figurename) are how the paper reads, not definitions a
         // formula needs.
         if name.hasSuffix("autorefname") || LaTeXLanguage.captions["en"]?[name] != nil || name == "today" {
             return false
         }
         if document.localPackageNames.contains(name) { return true }
-        return !isDefinedCommand(name) && !SwaTexCatalog.isLaTeXCommand("\\" + name)
+        return !isDefinedCommand(name)
+            && ((optional && !Self.readsOptionalArgument(name)) || !SwaTexCatalog.isLaTeXCommand("\\" + name))
+    }
+
+    /// SwaTex's commands that read an optional argument themselves (`\sqrt[3]{x}`, `\smash[b]{y}`), as its catalog
+    /// lists them: their calls already mean what the package's version does.
+    private static func readsOptionalArgument(_ name: String) -> Bool {
+        (SwaTexCatalog.functions["\\" + name]?.optional ?? 0) > 0
     }
 }

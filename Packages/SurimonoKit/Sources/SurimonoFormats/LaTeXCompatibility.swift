@@ -83,6 +83,12 @@ enum LaTeXCompatibility {
         \providecommand{\tr}{\operatorname{tr}}\providecommand{\Tr}{\operatorname{Tr}}\providecommand{\dd}{\mathrm{d}}
         \providecommand{\grad}{\nabla}
         """#
+    /// bbding's ticks and crosses, common in comparison tables, as the characters of the same weight. Defined only
+    /// where the document loads bbding, and only where it has no meaning yet: a paper's own \Checkmark stays its own.
+    static let bbdingDefinitions = #"""
+        \providecommand{\Checkmark}{✓}\providecommand{\CheckmarkBold}{✔}\providecommand{\XSolid}{✕}
+        \providecommand{\XSolidBold}{✖}\providecommand{\XSolidBrush}{✘}
+        """#
     static let astronomyDefinitions = #"""
         \providecommand{\degr}{\ensuremath{^\circ}}\providecommand{\arcmin}{\ensuremath{^\prime}}
         \providecommand{\arcsec}{\ensuremath{^{\prime\prime}}}\providecommand{\sun}{\ensuremath{\odot}}

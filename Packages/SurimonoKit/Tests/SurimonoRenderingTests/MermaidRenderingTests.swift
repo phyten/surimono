@@ -338,6 +338,31 @@ struct MermaidRenderingTests {
         #expect(values["overlaps"] == 0)
     }
 
+    @Test("今日から遠い日付のガントチャートは、今日の線まで枠を広げて縮まず、段の幅いっぱいに作業の棒を描く", .timeLimit(.minutes(1)))
+    func ganttFarFromTodayKeepsItsSize() async throws {
+        let gantt = """
+            gantt
+              dateFormat YYYY-MM-DD
+              section 準備
+              集める :a1, 2091-04-01, 5d
+              組む :a2, after a1, 8d
+            """
+        let json = try await inspect(
+            [gantt],
+            """
+            const block = document.querySelector('.mermaid-block');
+            const svg = block.querySelector(':scope > svg');
+            const bars = Array.from(svg.querySelectorAll('rect.task')).map(r => r.getBoundingClientRect());
+            const left = Math.min(...bars.map(b => b.left)), right = Math.max(...bars.map(b => b.right));
+            return JSON.stringify({svg: svg.getBoundingClientRect().width, bars: right - left,
+              text: Math.max(...Array.from(svg.querySelectorAll('text.taskText')).map(t => t.getBoundingClientRect().height))});
+            """)
+        let values = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Double])
+        let svg = try #require(values["svg"])
+        #expect(try #require(values["bars"]) > svg * 0.5, "\(values)")
+        #expect(try #require(values["text"]) > 8, "\(values)")
+    }
+
     @Test("ガントチャートの日付が2つだけで重なるときは1つだけ残す", .timeLimit(.minutes(1)))
     func ganttKeepsOneOfTwoOverlappingLabels() async throws {
         // A week between two ticks in a narrow column, with labels wider than the gap between them.

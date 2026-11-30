@@ -52,6 +52,8 @@ function afterSubtree(element) {
     return !node || node === document.body ? null : node.nextElementSibling;
 }
 const forcedBreaks = new Set(['page', 'left', 'right', 'recto', 'verso']);
+// Tables whose header already travels with a heading's group.
+const ledTables = new Set();
 const graphic = 'img,svg,canvas,video,picture,iframe,object,embed';
 // A listing's file name or caption opens its code as a heading opens its text, and a notebook's short code cell
 // opens its output.
@@ -80,6 +82,27 @@ function eligible(heading) {
         if (getComputedStyle(node).breakInside.startsWith('avoid')) return false;
     }
     return true;
+}
+// A table's header rows (in thead, or leading rows of th cells only) as one text range, and the start of its first
+// row of data: what a heading before the table and the table's own group both keep together.
+function tableParts(table) {
+    const rows = Array.from(table.rows);
+    let header = 0;
+    while (header < rows.length && (rows[header].parentElement.tagName === 'THEAD' ||
+        (rows[header].cells.length && Array.from(rows[header].cells).every(cell => cell.tagName === 'TH')))) {
+        header++;
+    }
+    let head = null;
+    for (const row of rows.slice(0, header)) {
+        const found = span(row);
+        if (found) head = head ? [head[0], found[1]] : found;
+    }
+    let first = null;
+    for (const row of rows.slice(header)) {
+        first = span(row, 32);
+        if (first) break;
+    }
+    return {head, first};
 }
 const diagrams = '.mermaid-block,.graphviz-block,.plantuml-block';
 // A short paragraph whose next block is a picture without text of its own.
@@ -165,15 +188,11 @@ function follow(cursor, group, items) {
             continue;
         }
         if (cursor.matches('table')) {
-            // A long table may break between rows: the header and one row of data stay with the heading.
-            const rows = [];
-            for (const row of cursor.rows) {
-                const found = span(row, 1);
-                if (found) rows.push(found);
-                if (rows.length > 1) break;
-            }
-            const row = rows[Math.min(1, rows.length - 1)] ?? text;
-            return ['block', row[0], row[0] + 1];
+            // A long table may break between rows: its header rows and first row of data stay with the heading.
+            const parts = tableParts(cursor);
+            if (!parts.first) return ['block', text[0], text[0] + 1];
+            ledTables.add(cursor);
+            return ['block', parts.first[0], parts.first[0] + 1];
         }
         if (cursor.matches('pre,figure,blockquote,.math-block,.mermaid-block,.graphviz-block,.plantuml-block') ||
             style.breakInside.startsWith('avoid') || /^(table|flex|grid|inline-)/.test(style.display)) {
@@ -181,6 +200,13 @@ function follow(cursor, group, items) {
             // may be printed out of order (a floated label is painted before the text around it) or repeat the
             // heading above it, and then cannot be placed.
             // pre, blockquote and figures carry break-inside: avoid in the shared CSS but still split when long.
+            // A captioned table (a figure around it) may break between rows too: its first row of data stays.
+            const table = cursor.matches('figure') ? cursor.querySelector('table') : null;
+            const parts = table && tableParts(table);
+            if (parts?.first) {
+                ledTables.add(table);
+                return ['block', parts.first[0], parts.first[0] + 1];
+            }
             const whole = !cursor.matches('pre,figure,blockquote,.math-block,' + diagrams) &&
                 (style.breakInside.startsWith('avoid') || /^(flex|grid|inline-)/.test(style.display));
             // A block that can split names only its start, long enough (32) to tell it from other copies of its
@@ -210,6 +236,33 @@ try {
         if (lines !== undefined) entry.n = lines;
         groups.push(entry);
         elements.push(heading);
+        if (groups.length > 8192) throw Error('budget');
+    }
+    // A table that breaks between its rows keeps its header rows (and its caption) with its first row of data, as a
+    // heading keeps its text; one that a heading leads is already kept by that heading's group.
+    for (const table of document.body.querySelectorAll('table')) {
+        if (ledTables.has(table) || table.closest('nav,[aria-hidden="true"],.paper-toc-row')) continue;
+        if (getComputedStyle(table).display === 'none') continue;
+        let whole = false;
+        for (let node = table; node && node !== document.body; node = node.parentElement) {
+            if (getComputedStyle(node).breakInside.startsWith('avoid')) { whole = true; break; }
+        }
+        if (whole) continue;
+        const {head: header, first} = tableParts(table);
+        if (!header || !first) continue;
+        let head = header;
+        // A caption opens the group, and a figure that holds only its caption and the table is what moves.
+        let element = table;
+        const caption = table.caption && span(table.caption);
+        if (caption) head = [caption[0], header[1]];
+        const figure = table.parentElement;
+        if (figure?.matches('figure') && figure.children.length === 2 &&
+            figure.firstElementChild.matches('figcaption') && figure.lastElementChild === table) {
+            const found = span(figure.firstElementChild);
+            if (found) { head = [found[0], header[1]]; element = figure; }
+        }
+        groups.push({h: head, k: 'block', f: [first[0], first[1]]});
+        elements.push(element);
         if (groups.length > 8192) throw Error('budget');
     }
     globalThis.surimonoKeepGroups = elements;

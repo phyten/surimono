@@ -55,6 +55,13 @@ enum MathCompatibility {
         {
             table["\\" + name] = Rewrite(parameters: 0, math: [], text: [.native("\\" + target)])
         }
+        // leftidx's indices before and after a symbol: \leftidx{_a^b}{X}{_c^d} sets the first pair on an empty atom.
+        table[#"\leftidx"#] = Rewrite(
+            parameters: 3,
+            math: [
+                .literal("{"), .literal("}"), .argument(0), .literal("{"), .argument(1), .literal("}"), .argument(2),
+            ],
+            text: nil)
         // euscript's Euler script alphabet, drawn with the calligraphic one it resembles.
         table[#"\EuScript"#] = Rewrite(parameters: 1, math: wrap(#"\mathcal"#), text: nil)
         // mathdots and several classes spell the horizontal ellipsis this way.
