@@ -52,9 +52,9 @@ package enum StackSpace {
     package static var hasRoom: Bool { remaining >= reserve }
 
     /// The reading issue of a reader that printed part of a document as text because it nested too deeply.
-    package static let limitIssue = "Nesting limit reached"
+    package static let limitIssue = ReadingDiagnostic.nestingLimit.detail
     /// The reading issue of a reader that left part of a document out because it nested too deeply.
-    package static let omissionIssue = "Nesting limit reached; part left out"
+    package static let omissionIssue = ReadingDiagnostic.nestingOmission.detail
 
     private static let largeStackKey = "app.surimono.largeStack"
     private static let limitKey = "app.surimono.nestingLimitReached"
@@ -255,17 +255,17 @@ package enum StackSpace {
 extension HTMLFragment {
     /// The fragment with the omission reading issue added once, when `omitted`.
     func notingOmission(_ omitted: Bool) -> HTMLFragment {
-        guard omitted, !readingIssues.contains(StackSpace.omissionIssue) else { return self }
+        guard omitted, !readingDiagnostics.contains(.nestingOmission) else { return self }
         var fragment = self
-        fragment.readingIssues.append(StackSpace.omissionIssue)
+        fragment.readingDiagnostics.append(.nestingOmission)
         return fragment
     }
 
     /// The fragment with the nesting-limit reading issue added once, when `reached`.
     func notingLimit(_ reached: Bool) -> HTMLFragment {
-        guard reached, !readingIssues.contains(StackSpace.limitIssue) else { return self }
+        guard reached, !readingDiagnostics.contains(.nestingLimit) else { return self }
         var fragment = self
-        fragment.readingIssues.append(StackSpace.limitIssue)
+        fragment.readingDiagnostics.append(.nestingLimit)
         return fragment
     }
 }

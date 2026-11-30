@@ -1202,12 +1202,6 @@ final class DocumentViewModel {
         guard imageBundle != nil, let sheets = shownSheets, let urls = printTraySourceURLs else { return nil }
         return urls.filter { !sheets.unreadableImageURLs.contains($0) }.map(\.lastPathComponent)
     }
-    /// The review's outlined pages are for the screen only and never reach the printer or a PDF.
-    var canOutput: Bool {
-        isUpToDate && hasCurrentPrintPreview && !isPrinting && !isExporting && !isCapturingWeb && !webCaptureFailed
-            && !isBecomingBinder && !isPageRangeUnreadable
-    }
-
     enum PageRangeProblem: Equatable { case unreadable, noSuchPages }
 
     /// Why the field is marked. A range that cannot be read holds the outputs back; one that names no page of the
@@ -4635,13 +4629,6 @@ final class DocumentViewModel {
         canOutput && pendingPrint == nil && manualDuplexSession == nil && duplexTestResult == nil
     }
 
-    // A command from the reading window may enter the tray or request a fresh capture before output is ready.
-    var canRequestSheetOutput: Bool {
-        readingPreview == nil && !isPrinting && !isExporting
-            && (mode != .print || canOutput || showsWeb || isCapturingWeb
-                || webCaptureFailed || isReviewingSmartRemoval || showsStaleDate)
-    }
-
     var canRequestPrint: Bool {
         pendingPrint == nil && manualDuplexSession == nil && duplexTestResult == nil && canRequestSheetOutput
     }
@@ -4774,22 +4761,11 @@ final class DocumentViewModel {
     private var readingExportTask: Task<Void, Never>?
     @ObservationIgnored private var exportingSourceURLs: [URL] = []
 
-    var canExportReadingPDF: Bool {
-        isUpToDate && !isPrinting && !isExporting && !isCapturingWeb && !webCaptureFailed
-            && !isBecomingBinder && !isReviewingSmartRemoval
-            && renderedSettings?.smartRemoval?.highlightsCandidates != true
-    }
-
     var readingExportName: String {
         let name =
             binder?.title(language: language) ?? imageBundle?.title(language: language)
             ?? title ?? fileURL?.deletingPathExtension().lastPathComponent ?? String(localized: "Document")
         return name.replacingOccurrences(of: ":", with: "-").replacingOccurrences(of: "/", with: "-") + ".pdf"
-    }
-
-    var canRequestReadingOutput: Bool {
-        readingPreview == nil && !isExporting && !isPrinting
-            && (error == nil || showsWeb || isCapturingWeb || webCaptureFailed || isReviewingSmartRemoval)
     }
 
     var canRequestReadingPDF: Bool { readingExportTask == nil && canRequestReadingOutput }

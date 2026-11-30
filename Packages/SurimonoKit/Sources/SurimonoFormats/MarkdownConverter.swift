@@ -63,7 +63,7 @@ public enum MarkdownConverter {
                 StackSpace.noteLimitReached()
                 let body = "<pre class=\"markdown-unread\">" + HTML.escape(text) + "</pre>\n"
                 return MarkdownMappedDocument(
-                    fragment: HTMLFragment(body: body, readingIssues: [MarkdownNesting.issue]), blocks: [])
+                    fragment: HTMLFragment(body: body).notingLimit(true), blocks: [])
             })
     }
 
@@ -77,9 +77,8 @@ public enum MarkdownConverter {
                 text, mapsSource: mapsSource, pageBreakLine: pageBreakLine, proof: proof, embedded: embedded,
                 contentsDepth: contentsDepth, reading: reading, directory: directory, readFile: readFile)
         }
-        guard reachedLimit, !document.fragment.readingIssues.contains(MarkdownNesting.issue) else { return document }
-        var fragment = document.fragment
-        fragment.readingIssues.append(MarkdownNesting.issue)
+        guard reachedLimit, !document.fragment.readingDiagnostics.contains(.nestingLimit) else { return document }
+        let fragment = document.fragment.notingLimit(true)
         return MarkdownMappedDocument(
             fragment: fragment, blocks: document.blocks, embeddedHeadings: document.embeddedHeadings)
     }
@@ -137,17 +136,18 @@ public enum MarkdownConverter {
                 preservesBreaks: options.preservesBreaks)
         if let citations { html = citations.finish(html) }
         // The citations' issues come first: `UnreadFile.issueIndex` counts on it.
-        var issues = citations?.issues ?? []
-        if nesting.changed { issues.append(MarkdownNesting.issue) }
+        var issues = (citations?.issues ?? []).map(ReadingDiagnostic.init(legacyText:))
+        if nesting.changed { issues.append(.nestingLimit) }
         if metadata.hasCSL && notebookTOC == nil {
-            issues.append("CSL styles are not supported; numeric citations are used.")
+            issues.append(.legacy("CSL styles are not supported; numeric citations are used."))
         }
         // At the end of the body, so the theme's rules for the first block still find the document's first block.
         let fonts = notebookTOC == nil ? MathRenderer.fontFaces(for: html) : ""
         var fragment = HTMLFragment(
             body: html + (fonts.isEmpty ? "" : "<style>\n\(fonts)\n</style>\n"), title: title,
-            language: metadata.language, readingIssues: issues, decidesHeadingNumbers: options.ownsNumbers
+            language: metadata.language, decidesHeadingNumbers: options.ownsNumbers
         ).recordingContents(metadata.contentsInstructions)
+        fragment.readingDiagnostics = issues
         fragment.numberInstructions = metadata.numberInstructions
         fragment.unreadFiles = citations?.unreadFiles ?? []
         fragment.inTextContentsMarker = marker
