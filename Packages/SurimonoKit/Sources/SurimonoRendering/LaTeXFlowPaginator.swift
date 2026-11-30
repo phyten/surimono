@@ -243,7 +243,8 @@ enum LaTeXFlowPaginator {
                     let left = textOrigin.x + piece.x / ratio + mark.x * scale
                     if let id = mark.id, targets[id] == nil {
                         // The piece starts at its lane's x; a right-aligned heading in a wide lane still starts at 0.
-                        let trailingTop = piece.x > 0 && pageHeight > 0
+                        let trailingTop =
+                            piece.x > 0 && pageHeight > 0
                             ? Double(min(max((pageHeight - top) / pageHeight, 0), 1)) : nil
                         targets[id] = Anchor(page: index, point: CGPoint(x: left, y: top), trailingTop: trailingTop)
                     }

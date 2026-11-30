@@ -721,7 +721,8 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         let fraction = min(max((box.maxY - onPaper.y) / box.height, 0), 1)
         // At page fit the probe means the first column. Only a horizontally cropped view centered on the right
         // gives a signal that the reader has moved to a later column.
-        let trailing = convert(bounds, to: page).width < box.width
+        let trailing =
+            convert(bounds, to: page).width < box.width
             && onPaper.x > box.midX && onPaper.x <= box.maxX
         return ReadingSpot(page: index, fraction: (fraction * 50).rounded() / 50, isInTrailingColumn: trailing)
     }
