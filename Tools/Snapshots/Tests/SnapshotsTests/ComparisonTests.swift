@@ -240,3 +240,26 @@ func coverage() throws {
         #expect(!document.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
 }
+
+@Test("過去版の単一ファイルと新版の分割メタデータで対応形式を正しく判定する", arguments: [0, 1, 2])
+func historicalFormatSources(layout: Int) throws {
+    let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? fm.removeItem(at: root) }
+    let kit = root.appendingPathComponent("Packages/SurimonoKit/Sources")
+    let module = kit.appendingPathComponent(layout == 0 ? "SurimonoCore" : "SurimonoFormats")
+    let registered = #""md", "html", "tex", "pdf", "png""#
+    let appOptions = #""SurimonoExportPath" "SurimonoHidePrinters" "SurimonoSnapshotQuit""#
+    try write(Data(appOptions.utf8), root.appendingPathComponent("App/Capture.swift"))
+    let sourceCodeExtension = #""rs""#
+    let document = layout == 2 ? sourceCodeExtension : registered + sourceCodeExtension
+    try write(Data(document.utf8), module.appendingPathComponent("DocumentFormat.swift"))
+    if layout == 2 {
+        try write(Data(registered.utf8), module.appendingPathComponent("FormatDescriptor.swift"))
+    }
+    let capabilities = try Capabilities(at: root)
+    for ext in ["md", "HTML", "tex", "pdf", "png", "rs", "unknown"] {
+        let input = "Samples/test." + ext
+        let item = SnapshotCase(id: "sample", kind: .document, input: input, arguments: [], tags: [])
+        #expect(capabilities.missing(item) == (ext == "unknown" ? "input format for " + input : nil))
+    }
+}

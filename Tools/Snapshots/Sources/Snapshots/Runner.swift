@@ -85,9 +85,17 @@ struct Capabilities {
         captureCode =
             (try? String(contentsOf: app.appendingPathComponent("DebugSnapshot.swift"), encoding: .utf8)) ?? code
         let kit = root.appendingPathComponent("Packages/SurimonoKit/Sources")
+        // Use the historical worktree's metadata, including both files after the catalog split.
         formats =
-            ["SurimonoFormats", "SurimonoCore"].compactMap {
-                try? String(contentsOf: kit.appendingPathComponent($0 + "/DocumentFormat.swift"), encoding: .utf8)
+            ["SurimonoFormats", "SurimonoCore"].lazy.compactMap { module -> String? in
+                let sources = kit.appendingPathComponent(module)
+                guard
+                    let document = try? String(
+                        contentsOf: sources.appendingPathComponent("DocumentFormat.swift"), encoding: .utf8)
+                else { return nil }
+                let descriptor = try? String(
+                    contentsOf: sources.appendingPathComponent("FormatDescriptor.swift"), encoding: .utf8)
+                return [document, descriptor].compactMap { $0 }.joined(separator: "\n")
             }.first
         recordsStability = code.contains("snapshot-capability: capture-stability")
         opaqueUI = code.contains("snapshot-capability: opaque-ui")
