@@ -1914,19 +1914,8 @@ final class LaTeXReader {
         let units = LaTeXUnits.expandingInMath(
             clean.replacingOccurrences(of: "\\qedhere", with: ""), unitsPackage: document.loadsUnitsPackage)
         guard let math = mathWithLoopVariables(units) else { return anchor }
-        if math.contains("\\ref") || math.contains("\\eqref") {
-            document.deferredMath.append(
-                .init(
-                    latex: math, display: display, fallback: source,
-                    macros: document.mathDefinitions.preamble(for: math),
-                    numbers: numbers)
-            )
-            return anchor + document.placeholder("M", document.deferredMath.count - 1)
-        }
         return anchor
-            + document.mathHTML(
-                math, display: display, macros: document.mathDefinitions.preamble(for: math), source: source,
-                numbers: numbers)
+            + document.mathWithDeferredReferences(math, display: display, source: source, numbers: numbers)
     }
 
     private func inlineMath(closing: String) {
@@ -2019,9 +2008,8 @@ final class LaTeXReader {
         let value = tag.value
         if value.contains(where: { "\\{}$".contains($0) }) {
             let source = "\\tag" + (tag.starred ? "*" : "") + "{" + value + "}"
-            return document.mathHTML(
-                source, display: false, macros: document.mathDefinitions.preamble(for: source), source: source,
-                numbers: [])
+            return document.mathWithDeferredReferences(
+                source, display: false, source: source, numbers: [], isTag: true)
         }
         return HTML.escape(tag.starred ? value : "(" + value + ")")
     }
