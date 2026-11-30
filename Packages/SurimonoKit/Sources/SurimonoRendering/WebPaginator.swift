@@ -2,7 +2,6 @@ import AppKit
 import PDFKit
 import SurimonoCore
 import SurimonoFormats
-import UniformTypeIdentifiers
 import WebKit
 import os
 
@@ -454,52 +453,13 @@ public final class WebPaginator: NSObject {
             }
             if richText { try await RichTextGraphics.replace(in: session.webView, until: .now + printTimeout) }
             didStartExporting?(session.webView)
-            let imageURLs =
-                try await session.webView.evaluateForPrinting(
-                    HTMLExporter.imageResourceScript, until: .now + printTimeout) as? [String] ?? []
-            var images: [String: String] = [:]
-            for address in Set(imageURLs) {
-                guard let url = URL(string: address) else { continue }
-                let bytes: Data
-                let mime: String
-                if let handler = session.localHandler, url.scheme == LocalResourceSchemeHandler.scheme {
-                    let resource = try handler.resource(at: url)
-                    bytes = resource.data
-                    mime = resource.mimeType
-                } else if url.isFileURL, session.localHandler == nil {
-                    bytes = try Data(contentsOf: url)
-                    mime = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
-                } else {
-                    continue
-                }
-                images[address] = "data:" + mime + ";base64," + bytes.base64EncodedString()
-            }
-            let copiesTypeface = richText && richTextTypeface == .latex
-            let bundledFonts = copiesTypeface ? ThemeFonts.textFamilies : []
-            let serialized =
-                try await session.webView.evaluateForPrinting(
-                    HTMLExporter.serializationScript,
-                    arguments: [
-                        "title": exportHTMLTitle, "embeddedImages": images, "richText": richText,
-                        "systemFonts": richText ? RichTextExport.systemFonts + bundledFonts : [],
-                        "copiesTypeface": copiesTypeface, "composedHTML": htmlComposition != nil,
-                        "pasteCSS": RichTextExport.styleSheet + (copiesTypeface ? "\n" + ThemeFonts.textFaces : ""),
-                    ],
-                    // Given the print's time: the export takes the place of the print.
-                    until: .now + printTimeout)
-            try session.checkPrintNavigation()
+            let exported = try await HTMLExportSerialization.run(
+                in: session, title: exportHTMLTitle, richText: richText, richTextTypeface: richTextTypeface,
+                composed: htmlComposition != nil, printTimeout: printTimeout)
             var result = Result(document: PDFDocument())
             if adjusted { result.issues = [Self.verticalWritingIssue] }
-            if richText, let fields = serialized as? [String: Any], let html = fields["html"] as? String,
-                let figures = fields["figures"] as? [[String: Any]]
-            {
-                result.exportedHTML = html
-                result.richTextFigures = try figures.map { try RichTextFigure(fields: $0) }
-            } else if let html = serialized as? String {
-                result.exportedHTML = html
-            } else {
-                throw PaginationError.emptyDocument
-            }
+            result.exportedHTML = exported.html
+            result.richTextFigures = exported.figures
             return result
         }
         let indexToken = UUID().uuidString
