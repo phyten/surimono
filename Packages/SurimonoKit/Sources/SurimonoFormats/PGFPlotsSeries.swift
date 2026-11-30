@@ -17,6 +17,8 @@ struct PGFPlotsSeries {
     var domain = "-5:5"
     var samples = 25
     var samplesAt: String?
+    var smooth = false
+    var tension = 0.5
 
     init(index: Int, options: String, cycle: Bool, axis: [String: String], colors: [String: (Double, Double, Double)])
         throws
@@ -27,6 +29,8 @@ struct PGFPlotsSeries {
         if let range = axis["domain"] { domain = range }
         if let n = axis["samples"] { samples = try Self.count(n) }
         samplesAt = axis["samples at"]
+        smooth = axis["smooth"] == "true"
+        if let value = axis["tension"] { tension = try Self.plotTension(value) }
         if cycle {
             let colors = [
                 "blue", "red", "brown!60!black", "black", "blue", "red", "brown!60!black", "black", "blue", "red",
@@ -54,6 +58,9 @@ struct PGFPlotsSeries {
             case ("domain", let v?): domain = v
             case ("samples", let v?): samples = try Self.count(v)
             case ("samples at", let v?): samplesAt = v
+            case ("smooth", nil): smooth = true
+            case ("sharp plot", nil): smooth = false
+            case ("tension", let v?): tension = try Self.plotTension(v)
             case ("mark size", let v?): markSize = try PGFPlotsInput.length(v)
             case ("mark", let v?):
                 guard v == "none" || PGFPlotsPlane.marks.contains(v) else { throw TikZError("mark=" + v) }
@@ -77,6 +84,12 @@ struct PGFPlotsSeries {
         if onlyMarks, !tags.contains(where: { $0.key == "mark" }), mark == nil { mark = "*" }
         guard !onlyMarks || !bars else { throw TikZError("only marks,ybar") }
         if bars && !cycle && !paths.contains(where: { $0.hasPrefix("fill=") }) { paths.append("fill=none") }
+    }
+
+    private static func plotTension(_ value: String) throws -> Double {
+        let tension = try PGFPlotsInput.number(value)
+        guard abs(tension) <= 10 else { throw TikZError("plot tension") }
+        return tension
     }
 
     private static func count(_ value: String) throws -> Int {

@@ -194,7 +194,7 @@ struct PGFPlotsTests {
             ("ymode=log", #"\addplot coordinates {(0,0)(1,1)};"#),
             ("scaled ticks=real:32", #"\addplot {x};"#),
             ("", #"\addplot table {file.csv};"#), ("", #"\addplot[samples=2001] {x};"#),
-            ("", #"\addplot {1/(x-x)};"#), ("", #"\addplot[smooth] {x};"#),
+            ("", #"\addplot {1/(x-x)};"#), ("", #"\addplot[smooth cycle] {x};"#),
             ("", #"\addplot {x}; \draw (0,0)--(1,1);"#),
             ("", #"\addplot {x}; \addlegendentry[rotate=10]{A}"#),
             ("xmode=log", #"\addplot coordinates {(-1,1)(2,2)};"#),

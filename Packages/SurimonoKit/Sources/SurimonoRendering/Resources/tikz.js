@@ -716,6 +716,11 @@ for (const [index, block] of blocks.entries()) {
       if (c.calc) {
         const a = resolve(c.a, style, undefined, depth + 1),
           b = resolve(c.b, style, undefined, depth + 1);
+        if (c.calc === 'plot-support') {
+          const next = resolve(c.c, style, undefined, depth + 1), t = number(c.t);
+          const direction = sub(next, b);
+          return add(a, point(direction.x * t, direction.y * t));
+        }
         if (c.calc === 'lerp') return lerp(a, b, number(c.t));
         if (c.calc === 'add') return add(a, sub(b, resolve({ x: 0, y: 0 }, style)));
         if (c.calc === '|-') return point(a.x, b.y);

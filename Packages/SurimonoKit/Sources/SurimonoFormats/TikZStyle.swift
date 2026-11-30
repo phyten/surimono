@@ -41,6 +41,12 @@ extension TikZParser {
         return value
     }
 
+    func plotTension(_ value: String) throws -> Double {
+        let tension = try scalar(value)
+        guard abs(tension) <= 10 else { throw TikZError("plot tension") }
+        return tension
+    }
+
     func normalizedAnchor(_ anchor: String) throws -> String {
         if Self.anchors.contains(anchor) { return anchor }
         return tikzNumber(try scalar(anchor))
@@ -236,6 +242,15 @@ extension TikZParser {
                     let opacity = try scalar(value)
                     guard (0...1).contains(opacity) else { throw TikZError(item) }
                     state.values[key] = opacity
+                case "smooth", "sharp plot":
+                    guard ["path", "draw", "fill", "filldraw", "clip", "scope"].contains(kind)
+                    else { throw TikZError(key) }
+                    try bare()
+                    state.values["smooth"] = key == "smooth"
+                case "tension":
+                    guard ["path", "draw", "fill", "filldraw", "clip", "scope"].contains(kind), assigned
+                    else { throw TikZError(key) }
+                    state.values[key] = try plotTension(value)
                 case "rotate" where kind == "node": state.values[key] = try scalar(value)
                 case "scale", "xscale", "yscale", "rotate", "shift", "xshift", "yshift":
                     var transforms = state.values["transforms"] as? [[Any]] ?? []
