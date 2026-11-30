@@ -584,6 +584,29 @@ final class LaTeXReader {
         return trimmed
     }
 
+    /// The braced short form shares the normal picture parser and keeps its own source spelling.
+    private func readInlineTikZ() {
+        let start = index
+        let options = optional()
+        skipSpaces()
+        if peek() == "{" {
+            index += 1
+            let group = balancedGroup(limit: 200_001)
+            if group.closed {
+                let body = (options.map { "[" + $0 + "]" } ?? "") + group.text
+                let source = "\\tikz" + String(buffer[start..<index])
+                appendHTML(picture(environment: "tikzpicture", body: body, originalSource: source))
+                return
+            }
+        }
+        // Do not swallow the following prose when the short form is not the supported braced form.
+        index = start
+        appendHTML(
+            picture(
+                environment: "tikzpicture", body: "", originalSource: "\\tikz",
+                syntaxIssue: "\\tikz requires a complete braced picture"))
+    }
+
     // MARK: - Arguments
 
     func skipSpaces() {
@@ -601,9 +624,17 @@ final class LaTeXReader {
     /// The source up to the brace that closes the one just read, without it. Escaped braces and comments do not
     /// count; with `comments` off, `%` is an ordinary character, as hyperref reads a URL.
     func balanced(open: Character = "{", close: Character = "}", comments: Bool = true) -> String {
+        balancedGroup(open: open, close: close, comments: comments).text
+    }
+
+    private func balancedGroup(
+        open: Character = "{", close: Character = "}", comments: Bool = true, limit: Int? = nil
+    ) -> (text: String, closed: Bool) {
+        let start = index
         var depth = 1
         var text: [Character] = []
         while let character = peek() {
+            if let limit, index - start >= limit { break }
             if comments, character == "\\", let end = opaqueEnd() {
                 text.append(contentsOf: buffer[index..<end])
                 index = end
@@ -627,11 +658,11 @@ final class LaTeXReader {
                 depth += 1
             } else if character == close {
                 depth -= 1
-                if depth == 0 { break }
+                if depth == 0 { return (String(text), true) }
             }
             text.append(character)
         }
-        return String(text)
+        return (String(text), false)
     }
 
     /// A braced argument's source, or a single token as TeX takes it when there are no braces.
@@ -1032,6 +1063,7 @@ final class LaTeXReader {
         case "makecell":
             _ = optional()
             appendHTML(inline(argument() ?? ""))
+        case "tikz": readInlineTikZ()
         case "includegraphics": appendHTML(image())
         case "scalebox", "resizebox": scaledBox(name)
         case "rule": appendRule()
