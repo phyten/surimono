@@ -741,6 +741,41 @@ struct PrintSheetFlowTests {
         #expect(model.canOutput)
     }
 
+    @Test("古い用紙の失敗が遅れて届いても、新しい印刷画面と出力は変わらない", .timeLimit(.minutes(1)))
+    func lateFailureDoesNotInvalidateNewSheets() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let model = try await renderedModel(suite, directory: directory)
+        var oldComposition: CheckedContinuation<Void, any Error>?
+        defer {
+            oldComposition?.resume(throwing: CompositionFailure())
+            model.stop()
+        }
+        model.renderer.willComposeSheet = {
+            try await withCheckedThrowingContinuation { oldComposition = $0 }
+        }
+        model.printOptions.furniture = .pageNumber
+        model.render()
+        let older = try #require(model.renderTask)
+        try await waitUntil { oldComposition != nil }
+
+        model.renderer.willComposeSheet = nil
+        model.layoutID = PrintLayout.a4Duplex.id
+        model.render()
+        try await waitUntil { !model.isRendering }
+        let current = try #require(model.printResult)
+        #expect(model.error == nil && model.canOutput && current.layout == .a4Duplex)
+
+        let continuation = try #require(oldComposition)
+        oldComposition = nil
+        continuation.resume(throwing: CompositionFailure())
+        await older.value
+        #expect(model.error == nil && model.canOutput && !model.isRendering)
+        #expect(model.printResult?.sheetDocument === current.sheetDocument)
+    }
+
     @Test("用紙を作れなかったら、前の用紙を今の用紙として扱わない", .timeLimit(.minutes(1)))
     func failedCompositionKeepsOldSheetsStale() async throws {
         let directory = temporaryDirectory()
