@@ -236,7 +236,7 @@ struct NotebookContext: Sendable {
         let fragment = MarkdownConverter.embeddedBody(
             source, pageBreakLine: pageBreakLine, proof: proof, options: .init(notebookTOC: tocMarker)
         ).fragment
-        if fragment.readingIssues.contains(StackSpace.limitIssue) { reachedLimit = true }
+        if fragment.readingDiagnostics.contains(.nestingLimit) { reachedLimit = true }
         let prefix = "nb-\(cellIndex)-"
         var body = ""
         // Namespace all anchors, including footnotes, so independent Markdown documents cannot collide.

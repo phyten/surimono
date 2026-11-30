@@ -34,7 +34,11 @@ public struct HTMLFragment: Equatable, Sendable {
     public var title: String?
     public var language: String?
     /// Document-level diagnostics that have no position on a printed page.
-    public var readingIssues: [String]
+    public var readingIssues: [String] {
+        get { readingDiagnostics.map(\.detail) }
+        set { readingDiagnostics = newValue.map(ReadingDiagnostic.init(legacyText:)) }
+    }
+    package var readingDiagnostics: [ReadingDiagnostic]
     /// Each failed read behind the reading issues that say a file could not be read.
     public var unreadFiles: [UnreadFile] = []
     /// Whether the document settles its heading numbers itself, with numbers in the headings or by asking for
@@ -84,7 +88,7 @@ public struct HTMLFragment: Equatable, Sendable {
         self.body = body
         self.title = title
         self.language = language
-        self.readingIssues = readingIssues
+        self.readingDiagnostics = readingIssues.map(ReadingDiagnostic.init(legacyText:))
         self.latexClass = latexClass
     }
 
