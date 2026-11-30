@@ -837,14 +837,7 @@ final class DocumentViewModel {
     var readingSpot: ReadingSpot?
     /// The amount of text; only documents laid out from text have one.
     private(set) var documentStatistics: DocumentStatistics?
-    @ObservationIgnored private var structureTask: Task<Void, Never>?
-    @ObservationIgnored private var readStructure:
-        (
-            source: DocumentSource, proof: ProofMarks, orgReading: OrgReadingSettings, headings: [DocumentHeading],
-            statistics: DocumentStatistics,
-            contents: [String], title: String?
-        )?
-    @ObservationIgnored private var structureDocument: PDFDocument?
+    @ObservationIgnored private let readingOutline = ReadingOutlinePreparation()
     var shortcutListFocused = false
     enum PendingPDF {
         case reading(Data)
@@ -1462,7 +1455,7 @@ final class DocumentViewModel {
         pendingPDF = nil
         printResult = nil
         result = nil
-        structureDocument = nil
+        readingOutline.clearDocument()
         chosenTrial = nil
         themeTrial.clear()
         renderer.clearCache()
@@ -1590,7 +1583,7 @@ final class DocumentViewModel {
         cancelRender()
         toastTask?.cancel()
         hashTask?.cancel()
-        structureTask?.cancel()
+        readingOutline.cancel()
         readingExportTask?.cancel()
         readingExportTask = nil
         flushPendingSettings()
@@ -1759,8 +1752,7 @@ final class DocumentViewModel {
         reloadedPages = .awaitingLayout
         // Companion files can change the headings even when the main LaTeX source is byte-for-byte identical.
         if format == .latex {
-            structureTask?.cancel()
-            readStructure = nil
+            readingOutline.invalidateCompanions()
         }
         cancelAdditionalExport()
         pendingPrintIssue = nil
@@ -2753,7 +2745,7 @@ final class DocumentViewModel {
         for index in indices {
             if let top = outlineEntries[index].topFraction { tops[index] = top } else { unplaced.append(index) }
         }
-        if !unplaced.isEmpty, let pdfPage = structureDocument?.page(at: page), let text = pdfPage.string {
+        if !unplaced.isEmpty, let pdfPage = readingOutline.document?.page(at: page), let text = pdfPage.string {
             let box = pdfPage.bounds(for: .mediaBox)
             let lines = DocumentOutline.headingLines(of: unplaced.map { outlineEntries[$0].title }, inPageText: text)
             for (index, line) in zip(unplaced, lines) {
@@ -2827,77 +2819,16 @@ final class DocumentViewModel {
         enterPrintMode()
     }
 
-    /// Reads the headings of the pages just laid out for reading, and how much text the document holds. Only the
-    /// pages' text is read on the main actor, a page at a time; the conversion runs elsewhere and only when the source
-    /// changed.
+    /// Starts outline preparation for the pages laid out for reading.
     private func refreshStructure(
         of source: DocumentSource, in prepared: PreparedRender, forReading: Bool, settings: RenderSettings
     ) {
-        guard forReading, structureDocument !== prepared.logicalDocument else { return }
-        structureDocument = prepared.logicalDocument
-        structureTask?.cancel()
-        let document = prepared.logicalDocument
-        guard binder == nil, imageBundle == nil, source.images == nil, source.children == nil else { return }
-        if source.format == .pdf {
-            outlineEntries = PDFOutlineReader.entries(of: document)
-            return
-        }
-        if let facts = prepared.facts, let entries = facts.beamerOutline {
-            outlineEntries = entries
-            documentStatistics = facts.statistics
-            return
-        }
-        guard source.format.isWebRendered else { return }
-        let proof = settings.finish.proof
-        let org = settings.orgReading
-        let known =
-            readStructure?.source == source && readStructure?.proof == proof && readStructure?.orgReading == org
-            ? readStructure : nil
-        let includesSourceContents = !finishAppliesToText || printFinish.legacyTOC?.showsSourceContents != false
-        structureTask = Task { [weak self] in
-            let read:
-                (
-                    headings: [DocumentHeading], statistics: DocumentStatistics,
-                    contents: [String], title: String?
-                )?
-            if let facts = prepared.facts {
-                read = (facts.headings, facts.statistics, facts.visibleContentsEntries, facts.title)
-            } else if let known {
-                read = (known.headings, known.statistics, known.contents, known.title)
-            } else {
-                read = await Task.detached(priority: .utility) {
-                    DocumentRenderer.structureHTML(of: source, proof: proof, orgReading: org).map {
-                        (
-                            DocumentOutline.headings(inHTML: $0), DocumentStatistics(html: $0),
-                            DocumentOutline.sourceContentsEntries(inHTML: $0), DocumentOutline.title(ofHTML: $0)
-                        )
-                    }
-                }.value
-            }
-            guard !Task.isCancelled, let read else { return }
-            self?.readStructure = (source, proof, org, read.headings, read.statistics, read.contents, read.title)
-            self?.documentStatistics = read.statistics
-            // Vertical pages carry their headings' measured pages; their text does not read in order. Columns carry
-            // them too, but a heading without an id (a title) is still found in the text.
-            let measured = prepared.facts.flatMap { $0.headingPages.isEmpty ? nil : $0 }
-            let readsText = measured.map(\.searchesUnmeasuredHeadings) ?? true
-            var texts: [String] = []
-            for index in 0..<(read.headings.isEmpty || !readsText ? 0 : document.pageCount) {
-                texts.append(document.page(at: index)?.string ?? "")
-                await Task.yield()
-                guard !Task.isCancelled else { return }
-            }
-            let headings = read.headings
-            let pages = texts
-            // A table the finish hides is not on the pages, and its lines would be taken from the real headings.
-            let contents = includesSourceContents ? read.contents : []
-            let entries = await Task.detached(priority: .utility) {
-                measured?.outlineEntries(inPageTexts: pages, contentsEntries: contents)
-                    ?? DocumentOutline.entries(of: headings, inPageTexts: pages, contentsEntries: contents)
-            }.value
-            guard !Task.isCancelled else { return }
-            self?.outlineEntries = entries
-        }
+        readingOutline.refresh(
+            of: source, in: prepared, forReading: forReading, settings: settings,
+            hasCompositeSource: binder != nil || imageBundle != nil,
+            includesSourceContents: !finishAppliesToText || printFinish.legacyTOC?.showsSourceContents != false,
+            publishStatistics: { [weak self] in self?.documentStatistics = $0 },
+            publishOutline: { [weak self] in self?.outlineEntries = $0 })
     }
 
     // MARK: - Changes in the file
@@ -4803,9 +4734,9 @@ final class DocumentViewModel {
     }
 
     func beginThemedExport() async -> String? {
-        let structure = structureDocument
-        await structureTask?.value
-        guard !Task.isCancelled, structureDocument === structure, canExportReadingPDF,
+        let structure = readingOutline.document
+        await readingOutline.task?.value
+        guard !Task.isCancelled, readingOutline.document === structure, canExportReadingPDF,
             format.usesPrintTheme, binder == nil, imageBundle == nil, let result
         else { return nil }
         isExporting = true
@@ -4831,9 +4762,9 @@ final class DocumentViewModel {
         _ prepare: @MainActor (PreparedRender, RenderSettings) async throws -> Data
     ) async -> Bool {
         let generation = reloadGeneration
-        let structure = structureDocument
-        await structureTask?.value
-        guard !Task.isCancelled, generation == reloadGeneration, structureDocument === structure,
+        let structure = readingOutline.document
+        await readingOutline.task?.value
+        guard !Task.isCancelled, generation == reloadGeneration, readingOutline.document === structure,
             canExportReadingPDF, let current = result, let settings = renderSettings(in: .view)
         else { return false }
         let sources = protectedSourceURLs
@@ -4883,7 +4814,7 @@ final class DocumentViewModel {
                 && protectedSourceURLs == originalURLs
         }
         return ReadingPDFShare(name: readingExportName, protectedURLs: originalURLs) {
-            [weak self, structureTask] in
+            [weak self, structureTask = readingOutline.task] in
             await structureTask?.value
             guard isCurrent(), let produce = self?.readingPDFProducer(from: current, settings: settings)
             else {
@@ -4909,8 +4840,8 @@ final class DocumentViewModel {
                 renderer.latexClassInfo(for: singleSource, composition: settings.latexComposition))
         }
         let usesCurrent = mode == .view && readingSettings == settings
-        let initialHeadings = readStructure?.headings ?? current.facts?.headings ?? []
-        let initialTitle = format == .html ? readStructure?.title : nil
+        let initialHeadings = readingOutline.headings ?? current.facts?.headings ?? []
+        let initialTitle = format == .html ? readingOutline.title : nil
         let includesSourceContents = !finishAppliesToText || settings.finish.legacyTOC?.showsSourceContents != false
         let fallbackTitle = String(readingExportName.dropLast(4))
         return { [outlineEntries, format, fileURL, binder, imageBundle, themeFormat, readingSettings] in
