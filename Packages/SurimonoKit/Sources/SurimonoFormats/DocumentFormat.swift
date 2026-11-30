@@ -23,31 +23,13 @@ public enum DocumentFormat: String, CaseIterable, Codable, Sendable {
     case plantuml
 
     public init?(fileExtension: String) {
-        switch fileExtension.lowercased() {
-        case "md", "markdown", "mdown", "mkd", "mkdn": self = .markdown
-        case "org": self = .org
-        case "txt", "text", "json", "jsonl", "ndjson", "log", "yaml", "yml", "toml", "xml": self = .plainText
-        case "html", "htm": self = .html
-        case "pdf": self = .pdf
-        case "csv", "tsv": self = .csv
-        case "zip": self = .zipArchive
-        case "tex", "latex", "ltx": self = .latex
-        case "qmd": self = .quarto
-        case "rmd", "rmarkdown": self = .rMarkdown
-        case "dj", "djot": self = .djot
-        case "docx": self = .docx
-        case "textile": self = .textile
-        case "rst", "rest": self = .rst
-        case "mediawiki", "wiki", "wikitext": self = .mediawiki
-        case "adoc", "asciidoc": self = .asciidoc
-        case "ipynb": self = .notebook
-        case "dot", "gv": self = .graphviz
-        case "puml", "plantuml", "pu", "iuml", "wsd": self = .plantuml
-        case "png", "jpg", "jpeg", "gif", "tif", "tiff", "heic", "heif", "webp", "bmp", "svg", "ico", "icns":
-            self = .image
-        default:
-            guard Self.sourceCodeExtensions.contains(fileExtension.lowercased()) else { return nil }
+        let suffix = fileExtension.lowercased()
+        if let format = FormatDescriptor.byExtension[suffix] {
+            self = format
+        } else if Self.sourceCodeExtensions.contains(suffix) {
             self = .plainText
+        } else {
+            return nil
         }
     }
 
@@ -62,47 +44,22 @@ public enum DocumentFormat: String, CaseIterable, Codable, Sendable {
         "sql", "dockerfile", "mk", "mak", "diff", "patch", "lua", "r", "jl", "sty", "cls", "hs",
     ]
 
-    public var usesPrintTheme: Bool {
-        [
-            .markdown, .org, .plainText, .csv, .latex, .asciidoc, .quarto, .rMarkdown, .djot, .textile, .mediawiki,
-            .rst,
-            .docx,
-            .notebook,
-            .graphviz, .plantuml,
-        ]
-        .contains(self)
+    private var descriptor: FormatDescriptor {
+        FormatDescriptor.catalog[self] ?? FormatDescriptor.definition(for: self)
     }
+
+    public var usesPrintTheme: Bool { descriptor.usesPrintTheme }
     public var supportsChangeMarks: Bool { usesPrintTheme && self != .graphviz && self != .plantuml }
 
     public var usesHTMLPreset: Bool { self == .html }
     public var isWebRendered: Bool { self != .pdf && self != .image && self != .zipArchive }
 
     public init?(contentType: UTType) {
-        // Recognize known types independently of LaunchServices registration.
-        let known: [String: DocumentFormat] = [
-            "net.daringfireball.markdown": .markdown, "org.orgmode.org": .org,
-            "public.plain-text": .plainText, "public.text": .plainText, "public.utf8-plain-text": .plainText,
-            "public.json": .plainText, "public.yaml": .plainText, "public.xml": .plainText,
-            "public.ndjson": .plainText, "com.apple.log": .plainText, "org.toml-lang.toml": .plainText,
-            "app.surimono.jsonl": .plainText, "app.surimono.source-code": .plainText,
-            "com.apple.property-list": .plainText,
-            "public.xhtml": .html, "public.html": .html, "com.adobe.pdf": .pdf, "public.image": .image,
-            "public.png": .image, "public.jpeg": .image, "public.comma-separated-values-text": .csv,
-            "public.tab-separated-values-text": .csv,
-            "org.graphviz.dot": .graphviz, "net.sourceforge.plantuml": .plantuml,
-            "public.zip-archive": .zipArchive, "org.tug.tex": .latex, "org.jupyter.ipynb": .notebook,
-            "org.quarto.qmarkdown": .quarto, "org.rstudio.rmarkdown": .rMarkdown,
-            "org.openxmlformats.wordprocessingml.document": .docx,
-            "net.djot.djot": .djot,
-            "org.textile-lang.textile": .textile,
-            "app.surimono.restructuredtext": .rst,
-            "org.mediawiki.wikitext": .mediawiki,
-            "org.asciidoc.asciidoc": .asciidoc,
-        ]
         // A video's type never makes text, under `.ts` or any other extension. A `.ts` that is TypeScript is told
         // by its content (`TextFileGate`) and its extension.
         if contentType.conforms(to: .mpeg2TransportStream) { return nil }
-        if let format = known[contentType.identifier] {
+        // Recognize known types independently of LaunchServices registration.
+        if let format = FormatDescriptor.byTypeIdentifier[contentType.identifier] {
             self = format
             return
         }
@@ -153,30 +110,7 @@ public enum DocumentFormat: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    public var displayName: String {
-        switch self {
-        case .markdown: "Markdown"
-        case .org: "Org"
-        case .plainText: "Plain Text"
-        case .html: "HTML"
-        case .pdf: "PDF"
-        case .image: "Image"
-        case .csv: "CSV"
-        case .zipArchive: "ZIP"
-        case .latex: "LaTeX"
-        case .quarto: "Quarto"
-        case .rMarkdown: "R Markdown"
-        case .djot: "Djot"
-        case .textile: "Textile"
-        case .rst: "reStructuredText"
-        case .mediawiki: "MediaWiki"
-        case .docx: "Word"
-        case .asciidoc: "AsciiDoc"
-        case .notebook: "Jupyter Notebook"
-        case .graphviz: "Graphviz"
-        case .plantuml: "PlantUML"
-        }
-    }
+    public var displayName: String { descriptor.displayName }
 }
 
 extension UTType {

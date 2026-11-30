@@ -72,6 +72,18 @@ struct DocumentFormatTests {
             ])
     }
 
+    @Test("拡張子の曖昧さと組版能力は独立して扱う")
+    func preservesFormatBoundaries() {
+        #expect(DocumentFormat(fileExtension: "TS") == .plainText)
+        #expect(DocumentFormat(fileExtension: "mts") == nil)
+        #expect(DocumentFormat(contentType: .mpeg2TransportStream) == nil)
+        #expect(DocumentFormat(fileExtension: "DOT") == .graphviz)
+        #expect(DocumentFormat.graphviz.usesPrintTheme)
+        #expect(!DocumentFormat.graphviz.supportsChangeMarks)
+        #expect(DocumentFormat.html.usesHTMLPreset)
+        #expect(!DocumentFormat.html.usesPrintTheme)
+    }
+
     @Test("ZIPはHTML組版や印刷テーマの対象にしない")
     func zipRenderingFlags() {
         #expect(!DocumentFormat.zipArchive.isWebRendered)
