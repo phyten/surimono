@@ -85,7 +85,7 @@ struct LaTeXUpwardImageTests {
         let candidates = LaTeXFileLookup.upwardCandidates(
             ["images/a.png"], mainFolder: URL(fileURLWithPath: "/private/tmp/demo/paper/latex", isDirectory: true),
             granted: [URL(fileURLWithPath: "/tmp/demo/paper", isDirectory: true)])
-        #expect(candidates.map(\.path) == ["/private/tmp/demo/paper/images/a.png"])
+        #expect(candidates.map(\.url.path) == ["/tmp/demo/paper/images/a.png"])
     }
 
     @Test("許可したフォルダーの中のリンクが外を指していても、その先は探さない")
@@ -114,6 +114,40 @@ struct LaTeXUpwardImageTests {
         #expect(fragment.unreadFiles.first?.upwardNames == ["plot.png", "figs/plot.png"])
     }
 
+    @Test("Data ボリューム経由で許可したフォルダーは、その表記のまま探す")
+    func dataVolumeGrantIsSearchedAsSpelled() {
+        let candidates = LaTeXFileLookup.upwardCandidates(
+            ["images/a.png"], mainFolder: URL(fileURLWithPath: "/Users/x/paper/latex", isDirectory: true),
+            granted: [URL(fileURLWithPath: "/System/Volumes/Data/Users/x/paper", isDirectory: true)])
+        #expect(candidates.map(\.url.path) == ["/System/Volumes/Data/Users/x/paper/images/a.png"])
+    }
+
+    @Test(".. で上る名前は上で探さない")
+    func climbingNamesAreNotSearchedUpward() {
+        #expect(
+            LaTeXFileLookup.upwardCandidates(
+                ["../figs/plot.png", "./plot.png"],
+                mainFolder: URL(fileURLWithPath: "/u/paper/latex", isDirectory: true),
+                granted: [URL(fileURLWithPath: "/u", isDirectory: true)]
+            ).map(\.url.path) == ["/u/paper/plot.png", "/u/plot.png"])
+    }
+
+    @Test("注記に残す上の名前は、.. で上る名前と ./ を除く")
+    func unreadImageUpwardNamesSkipClimbing() throws {
+        let folder = try makeUpload()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let fragment = LaTeXConverter.convert(
+            #"\documentclass{article}\graphicspath{{../figs/}{./pics/}}\begin{document}\includegraphics{plot.png}\end{document}"#,
+            documentURL: folder.appending(path: "paper/latex/main.tex"),
+            imageExists: { FileManager.default.fileExists(atPath: $0.path) })
+        #expect(fragment.unreadFiles.first?.upwardNames == ["plot.png", "pics/plot.png"])
+    }
+
+    @Test("/tmp/.. はディスクと同じく /private")
+    func aliasBeforeDots() {
+        #expect(URL.lexicalPath("/tmp/..") == "/private")
+    }
+
     @Test("Data ボリューム経由の表記もふだんの表記にそろえる")
     func dataVolumeSpelling() {
         #expect(URL.lexicalPath("/System/Volumes/Data/Users/a/./b/../c") == "/Users/a/c")
@@ -126,7 +160,7 @@ struct LaTeXUpwardImageTests {
         let candidates = LaTeXFileLookup.upwardCandidates(
             ["images/a.png", "../../../outside.png"], mainFolder: main,
             granted: [URL(fileURLWithPath: "/u", isDirectory: true)])
-        #expect(candidates.map(\.path) == ["/u/paper/images/a.png", "/u/images/a.png"])
+        #expect(candidates.map(\.url.path) == ["/u/paper/images/a.png", "/u/images/a.png"])
     }
 
     @Test("許可がなければ上の候補を作らない")

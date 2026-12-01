@@ -77,28 +77,50 @@ enum LaTeXFileLookup {
     /// How many folders above the main folder an image is looked for in, at most.
     static let upwardLimit = 8
 
+    /// A place an image may be above the main folder: inside `root`, a folder the reader allowed, at `relative`.
+    struct UpwardCandidate: Equatable {
+        /// The place as the allowed folder spells it, to be read.
+        let url: URL
+        let root: URL
+        let relative: [String]
+    }
+
     /// The places an image the document names relative to the top of its upload (arXiv compiles there, so a main
     /// file in `latex/` names `images/fig` for `../images/fig`) can be, nearest first: each name in each ancestor of
     /// the main folder, kept only where it lies inside a folder the reader allowed. The places are worked out from
-    /// the names alone, so nothing outside the folders the reader chose is looked at.
-    static func upwardCandidates(_ names: [String], mainFolder main: URL?, granted: [URL]) -> [URL] {
+    /// the names alone, compared in one spelling (`URL.lexicallyStandardized`) and spelled for reading as the allowed
+    /// folder is, so nothing outside the folders the reader chose is looked at. A name that climbs with `..` is not
+    /// tried, as `candidates` does not.
+    static func upwardCandidates(_ names: [String], mainFolder main: URL?, granted: [URL]) -> [UpwardCandidate] {
         guard let main, !granted.isEmpty else { return [] }
-        let roots = granted.map { $0.lexicallyStandardized.pathComponents }
+        let names = names.compactMap(upwardParts)
+        let roots = granted.map { (url: $0, key: $0.lexicallyStandardized.pathComponents) }
         var seen = Set<URL>()
-        var result: [URL] = []
-        var folder = main.lexicallyStandardized
-        for _ in 0..<upwardLimit where folder.pathComponents.count > 1 {
-            folder = folder.deletingLastPathComponent()
+        var result: [UpwardCandidate] = []
+        var folder = main.lexicallyStandardized.pathComponents
+        for _ in 0..<upwardLimit where folder.count > 1 {
+            folder.removeLast()
             for name in names {
-                let url = folder.appending(path: name).lexicallyStandardized
-                let parts = url.pathComponents
-                guard roots.contains(where: { parts.count > $0.count && Array(parts.prefix($0.count)) == $0 }),
-                    seen.insert(url).inserted
+                let key = folder + name
+                guard
+                    let root = roots.first(where: {
+                        key.count > $0.key.count && Array(key.prefix($0.key.count)) == $0.key
+                    })
                 else { continue }
-                result.append(url)
+                let relative = Array(key.dropFirst(root.key.count))
+                let url = root.url.appending(path: relative.joined(separator: "/"), directoryHint: .notDirectory)
+                guard seen.insert(url).inserted else { continue }
+                result.append(UpwardCandidate(url: url, root: root.url, relative: relative))
             }
         }
         return result
+    }
+
+    /// A name's parts for the upward search, or nil for one that climbs with `..` or names no folder of its own.
+    static func upwardParts(_ name: String) -> [String]? {
+        let parts = name.split(separator: "/", omittingEmptySubsequences: true).map(String.init).filter { $0 != "." }
+        guard !parts.contains(".."), !parts.isEmpty else { return nil }
+        return parts
     }
 }
 

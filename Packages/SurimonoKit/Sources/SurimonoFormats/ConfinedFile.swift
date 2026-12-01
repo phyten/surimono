@@ -58,6 +58,20 @@ public enum ConfinedFile {
         return descriptor
     }
 
+    /// Whether each part of `relative` below `root` is there and none is a symbolic link, asked part by part with
+    /// `lstat`, which follows no link: so nothing outside `root` is looked at. `root` itself may be reached through a
+    /// link, as the reader chose it.
+    public static func hasNoLinks(_ relative: [String], below root: URL) -> Bool {
+        var path = root.path
+        for part in relative {
+            guard !part.isEmpty, part != ".", part != "..", !part.contains("/") else { return false }
+            path = (path as NSString).appendingPathComponent(part)
+            var info = stat()
+            guard Darwin.lstat(path, &info) == 0, info.st_mode & S_IFMT != S_IFLNK else { return false }
+        }
+        return true
+    }
+
     public static func canonicalPath(_ url: URL) throws -> String {
         try url.withUnsafeFileSystemRepresentation { path in
             guard let path, let resolved = Darwin.realpath(path, nil) else { throw posixError() }
