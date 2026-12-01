@@ -46,7 +46,7 @@ Surimono のアプリと Finder のプレビューは、同じ [MathRenderer](So
 
 ### LaTeX の前処理
 
-xparse、カウンター、利用者環境は数式リーダーが先に扱う。数式内の `\csname` は名前の中身を読む前にその式の `ReaderMathBudget.refused` を立てる。名前を組み立てるために本文用リーダーを起動しない。数式の置換・検査はその予算に記録し、文書全体の `stopsExpanding` を立てない。通常の本文は引き続き 1 置換 100,000 UTF-8 バイト、挿入は文書の残り予算（初期値 2,000,000）まで。[数式の処理](Sources/SurimonoFormats/LaTeXMathMacros.swift)・[名前解決](Sources/SurimonoFormats/LaTeXMacros.swift)
+xparse、カウンター、利用者環境は数式リーダーが先に扱う。数式内の `\csname` は名前の中身を読む前にその式の `ReaderMathBudget.refused` を立てる。名前を組み立てるために本文用リーダーを起動しない。数式の置換・検査はその予算に記録し、文書全体の `stopsExpanding` を立てない。通常の本文は引き続き 1 置換 100,000 UTF-8 バイト、挿入は文書の残り予算（初期値 2,000,000）まで。[数式の処理](Sources/SurimonoFormats/LaTeX/LaTeXMathMacros.swift)・[名前解決](Sources/SurimonoFormats/LaTeX/LaTeXMacros.swift)
 
 ### Finder で展開前のトークンを保護する命令
 
