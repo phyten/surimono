@@ -584,27 +584,79 @@ final class LaTeXReader {
         return trimmed
     }
 
-    /// The braced short form shares the normal picture parser and keeps its own source spelling.
+    /// Both short forms share the normal picture parser and keep their own source spelling. Without braces, TikZ
+    /// takes the commands up to the first semicolon.
     private func readInlineTikZ() {
         let start = index
         let options = optional()
         skipSpaces()
+        let commands: String?
         if peek() == "{" {
             index += 1
             let group = balancedGroup(limit: 200_001)
-            if group.closed {
-                let body = (options.map { "[" + $0 + "]" } ?? "") + group.text
-                let source = "\\tikz" + String(buffer[start..<index])
-                appendHTML(picture(environment: "tikzpicture", body: body, originalSource: source))
-                return
-            }
+            commands = group.closed ? group.text : nil
+        } else {
+            commands = commandUpToSemicolon(limit: 200_001)
         }
-        // Do not swallow the following prose when the short form is not the supported braced form.
+        if let commands {
+            let body = (options.map { "[" + $0 + "]" } ?? "") + commands
+            let source = "\\tikz" + String(buffer[start..<index])
+            appendHTML(picture(environment: "tikzpicture", body: body, originalSource: source))
+            return
+        }
+        // Do not swallow the following prose when the short form does not end where TikZ would end it.
         index = start
         appendHTML(
             picture(
                 environment: "tikzpicture", body: "", originalSource: "\\tikz",
-                syntaxIssue: "\\tikz requires a complete braced picture"))
+                syntaxIssue: "\\tikz requires a braced picture or a command ending with a semicolon"))
+    }
+
+    /// The source through the first semicolon outside braces, or nil when a blank line or the limit comes first.
+    private func commandUpToSemicolon(limit: Int) -> String? {
+        let start = index
+        var depth = 0
+        var text: [Character] = []
+        var blankLine = false
+        while let character = peek(), index - start < limit {
+            if character == "\\", let end = opaqueEnd() {
+                text.append(contentsOf: buffer[index..<end])
+                index = end
+                blankLine = false
+                continue
+            }
+            index += 1
+            if character == "\\", let next = peek() {
+                text += [character, next]
+                index += 1
+                blankLine = false
+                continue
+            }
+            if character == "%" {
+                text.append(character)
+                while let comment = peek(), comment != "\n" {
+                    text.append(comment)
+                    index += 1
+                }
+                continue
+            }
+            if character == "\n" {
+                // A paragraph break ends the short form in TeX; reading on would take the next paragraph.
+                if blankLine, depth == 0 { return nil }
+                blankLine = true
+            } else if character != " " && character != "\t" {
+                blankLine = false
+            }
+            if character == "{" {
+                depth += 1
+            } else if character == "}" {
+                guard depth > 0 else { return nil }
+                depth -= 1
+            }
+            text.append(character)
+            if character == ";", depth == 0 { return String(text) }
+        }
+        return nil
     }
 
     // MARK: - Arguments
