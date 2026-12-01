@@ -15,6 +15,18 @@ struct DisplayLinesMathTests {
         #expect(try svg(input) == svg(expected))
     }
 
+    @Test(
+        "\\displaylines の角括弧で始まる行は行間の指定にならず、角括弧も中身もそのまま組む",
+        arguments: [
+            (#"\displaylines{a=b\cr [x]=y}"#, #"\begin{gathered}a=b\\{}[x]=y\end{gathered}"#),
+            (#"\displaylines{a=b\cr[x]=y}"#, #"\begin{gathered}a=b\\{}[x]=y\end{gathered}"#),
+            (#"\displaylines{a\cr b\cr [2pt]=c}"#, #"\begin{gathered}a\\b\\{}[2pt]=c\end{gathered}"#),
+        ])
+    func rowStartingWithBracket(source: String, expected: String) throws {
+        let input = try #require(AppMathInput.prepare(source, definitions: "")?.input)
+        #expect(try svg(input) == svg(expected))
+    }
+
     @Test("\\displaylines の中の行列の行の区切りは変えない")
     func nestedEnvironment() throws {
         let source = #"\displaylines{\begin{matrix}a&b\\c&d\end{matrix}\cr e}"#

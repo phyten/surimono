@@ -294,6 +294,12 @@ struct MathExpansion {
         }
         guard environments == 0 else { throw Refusal.unsupported }
         if let lastBreak, lastBreak == lastContent { body.removeSubrange(lastBreak...) }
+        // `\cr [` is a row that starts with a bracket, but `\\[` reads the bracket as the row's extra space.
+        // An empty group after the break keeps the bracket in the row, as an empty atom that adds no space.
+        for index in body.indices.reversed() where body[index].native && body[index].text == #"\\"# {
+            guard body[(index + 1)...].first(where: { $0.text != " " })?.text == "[" else { continue }
+            body.insert(contentsOf: ["{", "}"].map { Item(text: $0, call: call, native: true) }, at: index + 1)
+        }
         let head = [#"\begin"#, "{", "g", "a", "t", "h", "e", "r", "e", "d", "}"]
         let tail = [#"\end"#] + head.dropFirst()
         return head.map { Item(text: $0, call: call, native: true) } + body
