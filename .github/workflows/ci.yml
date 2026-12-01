@@ -1,13 +1,10 @@
 name: CI
 
 on:
-  push:
-    branches: [master]
-  pull_request:
-    # labeled: adding the ci:test label starts the tests on a pull request that is already open.
-    types: [opened, synchronize, reopened, labeled]
-  # Started by hand, the workflow runs everything on any branch. `os` picks the runner, to see how the tests do on
-  # another macOS; `snapshots` also renders the snapshot cases there and keeps the pictures as an artifact.
+  # CI runs only when started by hand (`gh workflow run ci.yml --ref <branch>`), at a time the developer chooses.
+  # Pull requests and pushes to master do not start it: tests run locally and in the macOS 26/15 VMs.
+  # `os` picks the runner, to see how the tests do on another macOS; `snapshots` also renders the snapshot cases
+  # there and keeps the pictures as an artifact.
   workflow_dispatch:
     inputs:
       os:
@@ -35,20 +32,17 @@ env:
 
 # Hand-started runs on different runners are different groups, so that one branch can be tested on several at once.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.os }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.os }}
   cancel-in-progress: true
 
-# macOS runner minutes go to the build. Every run builds the package; the tests and the App Store check run only on a
-# pull request that carries the label ci:test, or when the workflow is started by hand (which runs everything on any
-# branch). Authors run lint and the tests locally (make lint, make test).
-# The account runs five macOS jobs at once. The normal jobs and the macOS 15 test matrix use separate paths.
-# The job build-and-test is the required status check of the
-# master ruleset: it waits for all of them and passes only when the package was built and no other job failed.
+# Every hand-started run builds the package and runs the tests and the App Store check (the macOS 15 path runs the
+# prebuilt tests instead). The account runs five macOS jobs at once. The normal jobs and the macOS 15 test matrix use
+# separate paths. The job build-and-test summarises the run: it waits for all of them and passes only when the package
+# was built and no other job failed. It is no longer a required status check of the master ruleset.
 # A job stopped by its time limit fails that check, so each limit leaves a slow runner room: at least three times what
 # the job takes on a typical runner, and 45 minutes for the hosted app tests, which took 12 minutes on a slow one.
 jobs:
   lint-and-core:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci:test'))
     runs-on: ${{ inputs.os == 'macos-26' && 'macos-26' || 'xcode-27' }}
     timeout-minutes: 25
     steps:
@@ -69,7 +63,7 @@ jobs:
   # The Rendering tests drive WebKit against timeouts, so they get a runner of their own and run one at a time on it
   # (see test-kit in the Makefile).
   rendering:
-    if: (github.event_name == 'workflow_dispatch' && inputs.os != 'macos-15') || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci:test'))
+    if: inputs.os != 'macos-15'
     runs-on: ${{ inputs.os || 'xcode-27' }}
     # The suite runs serially and took about 37 minutes on the runner in December 2026 (1,261 tests).
     timeout-minutes: 60
@@ -78,7 +72,7 @@ jobs:
       - run: make test-rendering
 
   app-tests:
-    if: (github.event_name == 'workflow_dispatch' && inputs.os != 'macos-15') || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci:test'))
+    if: inputs.os != 'macos-15'
     runs-on: ${{ inputs.os || 'xcode-27' }}
     timeout-minutes: 45
     steps:
@@ -96,7 +90,6 @@ jobs:
             (.testFailures[]? | "FAIL \(.testName) | \(.failureText[0:1500])")' "$RUNNER_TEMP/summary.json" || true
 
   appstore:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci:test'))
     runs-on: ${{ inputs.os == 'macos-26' && 'macos-26' || 'xcode-27' }}
     timeout-minutes: 25
     steps:
@@ -128,7 +121,7 @@ jobs:
   # took more than 90 minutes on a runner (about five seconds a document), so the default renders the UI cases only,
   # and what was rendered is kept even when the time limit stops the job.
   snapshots:
-    if: github.event_name == 'workflow_dispatch' && inputs.snapshots && inputs.os != 'macos-15'
+    if: inputs.snapshots && inputs.os != 'macos-15'
     runs-on: ${{ inputs.os || 'xcode-27' }}
     timeout-minutes: 120
     # The tool keeps runs outside the worktree by default; keep them in the workspace for the upload.
@@ -157,7 +150,7 @@ jobs:
           if-no-files-found: error
 
   build-macos15-tests:
-    if: github.event_name == 'workflow_dispatch' && inputs.os == 'macos-15'
+    if: inputs.os == 'macos-15'
     runs-on: xcode-27
     timeout-minutes: 45
     outputs:
@@ -323,10 +316,9 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
-  # A job whose needs fail is skipped, and a skipped required check counts as passing, so this job always runs.
-  # always() rather than !cancelled() for the same reason: a cancelled run must not leave a skipped, and so passing,
-  # check behind. The package must have been built. The optional jobs may be skipped (no ci:test label), but one that
-  # ran and failed or was cancelled fails the check.
+  # A job whose needs fail is skipped, so this job always runs and reports the run as a whole. always() rather than
+  # !cancelled(): a cancelled run must not leave a skipped, and so passing-looking, result behind. The package must have
+  # been built. Jobs skipped for the chosen runner are fine, but one that ran and failed or was cancelled fails it.
   build-and-test:
     needs: [lint-and-core, rendering, app-tests, appstore, snapshots, package, build-macos15-tests, macos15-tests]
     if: always()

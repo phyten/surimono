@@ -5,7 +5,7 @@ description: Updates Surimono's snapshot baseline after a reviewed, intended vis
 
 # Surimono のスナップショット基準の更新
 
-必要なときに手で実行する。CI では走らせない。詳細と置き場所は [開発と検証](../../../docs/agent-guide/development.md#スナップショット見た目の回帰)。
+任意の検査で、CI では走らせない。実行するのは、メンテナが指定したときか、エージェントの提案をメンテナが承認したときだけ。詳細と置き場所は [開発と検証](../../../docs/agent-guide/development.md#スナップショット見た目の回帰)。
 
 ## 手順
 

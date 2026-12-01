@@ -1,9 +1,8 @@
 name: Rendering benchmarks
 
 on:
+  # Started by hand only (`gh workflow run bench.yml`); the weekly schedule was dropped.
   workflow_dispatch:
-  schedule:
-    - cron: '0 18 * * 0'
 
 permissions:
   contents: read

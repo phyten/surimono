@@ -1,6 +1,6 @@
 ---
 name: project-surimono-release
-description: Cuts a Surimono release by choosing the version, pinning the commit whose CI passed, pushing a v* tag for exactly that commit to start the Release workflow, and verifying the published DMG, zip, checksums, and the appcast that installed copies update from. Use when asked to release, tag, publish, or ship a new version of Surimono. Not for day-to-day builds (use project-surimono-dev).
+description: Cuts a Surimono release by choosing the version, pinning a commit verified locally, pushing a v* tag for exactly that commit to start the Release workflow, and verifying the published DMG, zip, checksums, and the appcast that installed copies update from. Use when asked to release, tag, publish, or ship a new version of Surimono. Not for day-to-day builds (use project-surimono-dev).
 ---
 
 # project-surimono-release
@@ -16,13 +16,10 @@ description: Cuts a Surimono release by choosing the version, pinning the commit
    SHA=$(git rev-parse origin/master)
    ```
 
-2. **そのコミット**の CI が成功していることを確かめる（master の最新の実行ではなく、SHA で絞る）。
-
-   ```bash
-   gh run list --workflow CI --commit "$SHA" --json conclusion,headSha --jq '.[0]'
-   ```
-
-   `conclusion` が `success` でなければリリースしない。この CI が確かめるのはビルドだけ（テストは `ci:test` のラベルを付けた PR か、手で起動した実行でだけ走る）。Release ワークフローもテストを走らせないので、テストの結果が要るときは手元の `make test` か `gh workflow run ci.yml --ref master` で確かめる。
+2. **そのコミット**が手元で確かめてあることを確かめる。CI は master で走らないので、CI の結果は見ない。
+   - 公開前の検証は手元で行う: macOS 27（ホスト）・26・15（検証 VM）で App と Rendering の全テスト（[開発と検証](../../../docs/agent-guide/development.md#検証用の仮想マシン)）。走らせていない OS があれば、確認のときにユーザーへ伝える。
+   - GitHub 上でのテスト（`gh workflow run ci.yml --ref master`）は任意。ユーザーが頼んだときか、提案して承認されたときだけ起動する。
+   - Release ワークフロー自体はテストを走らせず、タグのコミットを組み立てて公開する。
 3. バージョンを決める（SemVer。1.0 までは機能追加でマイナー、修正でパッチ）。書式は `X.Y.Z` か、ベータの `X.Y.Z-beta.N` だけ（先頭に 0 を付けない。Y と Z は 0〜99、N は 1〜98）。ほかの書式（`-rc.1` など）は Release ワークフローの `Determine version` で止まる。
 4. ユーザーに「v<X.Y.Z> を <SHA> から公開してよいか」を確認する。アプリ内アップデートで、入れてある全員に届くことも伝える（プレリリースは届かない）。
    - `gh secret list` に `SPARKLE_PRIVATE_KEY` があることも確かめる（無いとワークフローは署名の前に止まる）。
