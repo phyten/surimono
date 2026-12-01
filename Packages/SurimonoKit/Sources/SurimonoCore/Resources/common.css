@@ -326,7 +326,12 @@ table.latex-tabular .latex-bottom-double { border-block-end: 2pt double currentC
 /* Outside LaTeX the number sits in room kept on both sides, so a formula as wide as the text shrinks before it
    reaches the number. */
 :is(.format-quarto, .format-rmarkdown, .format-org) .math-block.latex-equation { padding-inline: 3.5em; }
-span.wiki-note, .surimono-missing-image { display: inline-block; }
+/* A note set inline is one box: an inline box would split its border at each line break of a long message,
+   so the dashes would cross the text and the second line would spill out. It never grows past its container,
+   so notes side by side in narrow figures stay apart. */
+span:is(.wiki-note, .reader-note, .latex-unsupported:not([data-latex-picture])), .surimono-missing-image {
+    display: inline-block; box-sizing: border-box; max-width: 100%; overflow-wrap: anywhere;
+}
 .wiki-note,
 .surimono-missing-image,
 .reader-note,
