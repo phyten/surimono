@@ -37,12 +37,23 @@ final class LaTeXReader {
     // Like macro frames, input boundaries follow the unchanged tail when more tokens are inserted.
     var fileFrames: [(tail: Int, chainDepth: Int)] = []
     let isBlock: Bool
-    private var output = ""
-    private var boxes = ""
-    private var boxFill = false
-    private var pendingFill = false
-    private var paragraph = ""
-    private var pendingDestinations = ""
+    /// HTML buffers belong to this reader; they are not shared with nested readers or the document.
+    private final class HTMLOutput {
+        var blocks = ""
+        var paragraph = ""
+        var boxes = ""
+        var boxFill = false
+        var pendingFill = false
+        var pendingDestinations = ""
+        var opened = 0
+
+        func takeDestinations() -> String {
+            defer { pendingDestinations = "" }
+            return pendingDestinations
+        }
+    }
+
+    private let htmlOutput = HTMLOutput()
     private var closesRunInParagraph = false
     private var newlines = 0
     private var pendingSpace: Space?
@@ -52,7 +63,6 @@ final class LaTeXReader {
     private var lastCharacter: Character?
     /// Markup for declarations such as `\bfseries`, which last to the end of their group.
     private var declarations: [(open: String, close: String, size: String?)] = []
-    private var opened = 0
     private var typewriter = false
     /// Whether the text is a table's cell, which TeX reads in restricted horizontal mode.
     private var readsTableCell = false
@@ -126,21 +136,21 @@ final class LaTeXReader {
     func switchTextLanguage(_ tag: String) {
         if !isBlock || scopedLanguage {
             openDeclaration("<span \(LaTeXLanguage.attributes(tag))>", "</span>")
-        } else if paragraph.isEmpty {
+        } else if htmlOutput.paragraph.isEmpty {
             openLanguageSection(tag)
         } else {
             // A language change within a sentence must not create a paragraph break.
             closeDeclarations()
-            if inlineLanguage != nil { paragraph += "</span>" }
-            paragraph += pendingSeparator(before: nil) + "<span \(LaTeXLanguage.attributes(tag))>"
+            if inlineLanguage != nil { htmlOutput.paragraph += "</span>" }
+            htmlOutput.paragraph += pendingSeparator(before: nil) + "<span \(LaTeXLanguage.attributes(tag))>"
             inlineLanguage = tag
         }
         document.language = tag
     }
 
     private func openLanguageSection(_ tag: String) {
-        if hasLanguageWrapper { output += "</div>\n" }
-        output += "<div \(LaTeXLanguage.attributes(tag))>\n"
+        if hasLanguageWrapper { htmlOutput.blocks += "</div>\n" }
+        htmlOutput.blocks += "<div \(LaTeXLanguage.attributes(tag))>\n"
         hasLanguageWrapper = true
     }
 
@@ -168,12 +178,12 @@ final class LaTeXReader {
         readSteps()
         if isBlock {
             flush()
-            output += takeDestinations()
-            return hasLanguageWrapper ? output + "</div>\n" : output
+            htmlOutput.blocks += htmlOutput.takeDestinations()
+            return hasLanguageWrapper ? htmlOutput.blocks + "</div>\n" : htmlOutput.blocks
         }
         finishBoxes()
         closeDeclarations()
-        return paragraph.trimmingCharacters(in: Self.paragraphWhitespace)
+        return htmlOutput.paragraph.trimmingCharacters(in: Self.paragraphWhitespace)
     }
 
     // MARK: - Characters
@@ -326,30 +336,30 @@ final class LaTeXReader {
     /// so their own paragraphs retain their normal type and alignment without a paginated flex container.
     func appendLayoutBox(_ html: String) {
         precedingUnnumberedHeading = nil
-        if boxes.isEmpty && isBlock { flush() }
-        if pendingFill && !boxes.isEmpty {
-            boxes += " "
-            boxFill = true
+        if htmlOutput.boxes.isEmpty && isBlock { flush() }
+        if htmlOutput.pendingFill && !htmlOutput.boxes.isEmpty {
+            htmlOutput.boxes += " "
+            htmlOutput.boxFill = true
         }
-        boxes += takeDestinations() + html
-        pendingFill = false
+        htmlOutput.boxes += htmlOutput.takeDestinations() + html
+        htmlOutput.pendingFill = false
         newlines = 0
         pendingSpace = nil
     }
 
     private func finishBoxes() {
-        guard !boxes.isEmpty else { return }
-        let fill = boxFill ? " latex-box-fill" : ""
-        let html = "<div class=\"latex-box-row\(fill)\">\(boxes)</div>\n"
+        guard !htmlOutput.boxes.isEmpty else { return }
+        let fill = htmlOutput.boxFill ? " latex-box-fill" : ""
+        let html = "<div class=\"latex-box-row\(fill)\">\(htmlOutput.boxes)</div>\n"
         if isBlock {
-            output += html
+            htmlOutput.blocks += html
             noParagraphIndent = true
         } else {
-            paragraph += html
+            htmlOutput.paragraph += html
         }
-        boxes = ""
-        boxFill = false
-        pendingFill = false
+        htmlOutput.boxes = ""
+        htmlOutput.boxFill = false
+        htmlOutput.pendingFill = false
     }
 
     private func startContent() {
@@ -362,7 +372,7 @@ final class LaTeXReader {
     /// drop.
     private func pendingSeparator(before next: Character?) -> String {
         defer { pendingSpace = nil }
-        guard let pendingSpace, !paragraph.isEmpty, !paragraph.hasSuffix(" ") else { return "" }
+        guard let pendingSpace, !htmlOutput.paragraph.isEmpty, !htmlOutput.paragraph.hasSuffix(" ") else { return "" }
         if pendingSpace == .newline, let lastCharacter, let next, LaTeXSymbols.isCJK(lastCharacter),
             LaTeXSymbols.isCJK(next)
         {
@@ -375,24 +385,24 @@ final class LaTeXReader {
         let text = document.uppercase.map { $0 ? text.uppercased() : text.lowercased() } ?? text
         guard let first = text.first else { return }
         startContent()
-        paragraph += pendingSeparator(before: first)
+        htmlOutput.paragraph += pendingSeparator(before: first)
         reopenDeclarations()
-        paragraph += HTML.escape(text)
+        htmlOutput.paragraph += HTML.escape(text)
         lastCharacter = text.last
     }
 
     func trimPunctuationBeforeNote() {
-        guard pendingSpace == nil, let last = paragraph.last, "。、）」』".contains(last) else { return }
-        paragraph.removeLast()
-        paragraph += "<span class=\"latex-jfm-close\">\(last)</span>"
+        guard pendingSpace == nil, let last = htmlOutput.paragraph.last, "。、）」』".contains(last) else { return }
+        htmlOutput.paragraph.removeLast()
+        htmlOutput.paragraph += "<span class=\"latex-jfm-close\">\(last)</span>"
     }
 
     func appendHTML(_ html: String, last: Character? = "x") {
         guard !html.isEmpty else { return }
         startContent()
-        paragraph += pendingSeparator(before: html.first)
+        htmlOutput.paragraph += pendingSeparator(before: html.first)
         reopenDeclarations()
-        paragraph += html
+        htmlOutput.paragraph += html
         lastCharacter = last
     }
 
@@ -400,10 +410,10 @@ final class LaTeXReader {
         startContent()
         if isBlock {
             flush()
-            output += takeDestinations() + html
+            htmlOutput.blocks += htmlOutput.takeDestinations() + html
             noParagraphIndent = continuesParagraph
         } else {
-            paragraph += html
+            htmlOutput.paragraph += html
         }
         pendingSpace = nil
     }
@@ -411,16 +421,11 @@ final class LaTeXReader {
     /// A counter destination in vertical mode must not start an empty paragraph or consume the
     /// first flush-left line after a heading. Keep it with the next piece of printable content.
     func appendDestination(_ html: String) {
-        if isBlock && paragraph.isEmpty && boxes.isEmpty {
-            pendingDestinations += html
+        if isBlock && htmlOutput.paragraph.isEmpty && htmlOutput.boxes.isEmpty {
+            htmlOutput.pendingDestinations += html
         } else {
             appendHTML(html)
         }
-    }
-
-    private func takeDestinations() -> String {
-        defer { pendingDestinations = "" }
-        return pendingDestinations
     }
 
     func paragraphBreak() {
@@ -463,41 +468,41 @@ final class LaTeXReader {
         guard declarations.last?.open != open,
             document.reserveExpansion(characters: open.utf8.count + close.utf8.count)
         else { return }
-        if paragraph.isEmpty {
+        if htmlOutput.paragraph.isEmpty {
             declarations.append((open, close, size))
             return
         }
         reopenDeclarations()
-        guard opened == declarations.count else { return }
+        guard htmlOutput.opened == declarations.count else { return }
         appendHTML(open, last: lastCharacter)
         declarations.append((open, close, size))
-        opened += 1
+        htmlOutput.opened += 1
     }
 
     // HTML inline tags end with their paragraph. A TeX declaration ends with its group,
     // so reopen it only when the next paragraph actually has content.
     private func reopenDeclarations() {
-        guard opened < declarations.count, !document.budget.stopsExpanding else { return }
-        let remaining = declarations.dropFirst(opened)
+        guard htmlOutput.opened < declarations.count, !document.budget.stopsExpanding else { return }
+        let remaining = declarations.dropFirst(htmlOutput.opened)
         guard
             document.reserveExpansion(characters: remaining.reduce(0) { $0 + $1.open.utf8.count + $1.close.utf8.count })
         else { return }
-        for declaration in remaining { paragraph += declaration.open }
-        opened = declarations.count
+        for declaration in remaining { htmlOutput.paragraph += declaration.open }
+        htmlOutput.opened = declarations.count
     }
 
     private func closeDeclarations(keeping count: Int = 0) {
-        while opened > count {
-            opened -= 1
-            paragraph += declarations[opened].close
+        while htmlOutput.opened > count {
+            htmlOutput.opened -= 1
+            htmlOutput.paragraph += declarations[htmlOutput.opened].close
         }
     }
 
     private func flush() {
         finishBoxes()
         closeDeclarations()
-        if inlineLanguage != nil { paragraph += "</span>" }
-        let text = paragraph.trimmingCharacters(in: Self.paragraphWhitespace)
+        if inlineLanguage != nil { htmlOutput.paragraph += "</span>" }
+        let text = htmlOutput.paragraph.trimmingCharacters(in: Self.paragraphWhitespace)
         if !text.isEmpty {
             var attribute = noParagraphIndent ? " class=\"latex-noindent\"" : ""
             // Nested block readers may compact a plain paragraph into a list item or a note.
@@ -526,10 +531,10 @@ final class LaTeXReader {
                     "line-height: calc(\(LaTeXPageSettings.number(pitch)) * var(--tex-pt) * var(--latex-stretch, 1))")
             }
             if !styles.isEmpty { attribute += " style=\"\(styles.joined(separator: "; "))\"" }
-            output += "<p\(attribute)>\(takeDestinations())\(text)</p>\n"
+            htmlOutput.blocks += "<p\(attribute)>\(htmlOutput.takeDestinations())\(text)</p>\n"
         }
         if closesRunInParagraph {
-            output += "</div>\n"
+            htmlOutput.blocks += "</div>\n"
             closesRunInParagraph = false
         }
         if let language = inlineLanguage {
@@ -537,7 +542,7 @@ final class LaTeXReader {
             openLanguageSection(language)
         }
         noParagraphIndent = false
-        paragraph = ""
+        htmlOutput.paragraph = ""
         pendingSpace = nil
         lastCharacter = nil
         newlines = 0
@@ -571,7 +576,7 @@ final class LaTeXReader {
         reader.typewriter = typewriter ?? self.typewriter
         reader.readsTableCell = readsTableCell
         let html = reader.read()
-        let endsInSpace = reader.paragraph.unicodeScalars.last.map(Self.paragraphWhitespace.contains) == true
+        let endsInSpace = reader.htmlOutput.paragraph.unicodeScalars.last.map(Self.paragraphWhitespace.contains) == true
         let trailing = reader.pendingSpace != nil || endsInSpace
         return trailing && !html.isEmpty ? html + " " : html
     }
@@ -1273,7 +1278,7 @@ final class LaTeXReader {
             let legacy = name == "columnbreak" ? "" : " class=\"latex-pagebreak\""
             appendBlock("<div\(legacy) data-latex-break=\"\(kind)\"></div>\n")
         case "noindent":
-            if paragraph.isEmpty { noParagraphIndent = true }
+            if htmlOutput.paragraph.isEmpty { noParagraphIndent = true }
         case "par": paragraphBreak()
         case "bigskip": verticalSpace("12pt")
         case "medskip": verticalSpace("6pt")
@@ -1300,7 +1305,7 @@ final class LaTeXReader {
         case "colorlet", "tikzset", "pgfplotsset", "usetikzlibrary": configurePicture(name)
         case "parbox": layoutBox(from: self, environment: false)
         case "hfill":
-            if boxes.isEmpty { appendText(" ") } else { pendingFill = true }
+            if htmlOutput.boxes.isEmpty { appendText(" ") } else { htmlOutput.pendingFill = true }
         case "subcaption": caption(sub: true)
         case "subfloat", "subfigure", "subcaptionbox": subfigureCommand(name)
         case "tcbox": inlineColorBox()
@@ -1430,7 +1435,11 @@ final class LaTeXReader {
             // A declaration between blocks must not introduce a paragraph (or split an existing one).
             let marker =
                 "<span data-latex-page-action=\"\(HTML.escape(action))\" data-value=\"\(HTML.escape(value))\"></span>"
-            if paragraph.isEmpty && isBlock { output += marker } else { paragraph += marker }
+            if htmlOutput.paragraph.isEmpty && isBlock {
+                htmlOutput.blocks += marker
+            } else {
+                htmlOutput.paragraph += marker
+            }
         }
     }
 
@@ -1618,7 +1627,7 @@ final class LaTeXReader {
                     document.startedDocument = true
                     document.landscapeBody = onlyLandscapeBody()
                     flush()
-                    output = ""
+                    htmlOutput.blocks = ""
                     runBeginDocumentHooks()
                 }
             case "PassOptionsToPackage":
@@ -2037,7 +2046,7 @@ final class LaTeXReader {
             skipSpaces()
             let followedByFill = peek() == "\\" && LaTeXLexer.word(characters, at: index + 1) == "hfill"
             index = after
-            if !boxes.isEmpty || paragraph.isEmpty && followedByFill {
+            if !htmlOutput.boxes.isEmpty || htmlOutput.paragraph.isEmpty && followedByFill {
                 appendLayoutBox(html)
             } else {
                 appendHTML(html)
@@ -2517,9 +2526,11 @@ final class LaTeXReader {
         }
         // A block environment interrupts the HTML paragraph, even when the TeX paragraph continues.
         // Inline math, comments and empty environments have no printed block to continue after.
-        let previousOutput = output.utf8.count
+        let previousOutput = htmlOutput.blocks.utf8.count
         defer {
-            if isBlock && output.utf8.count > previousOutput && paragraph.isEmpty { noParagraphIndent = true }
+            if isBlock && htmlOutput.blocks.utf8.count > previousOutput && htmlOutput.paragraph.isEmpty {
+                noParagraphIndent = true
+            }
         }
         switch name {
         case "document" where !document.inputChain.isEmpty && !document.startedDocument:
@@ -2776,7 +2787,7 @@ final class LaTeXReader {
         // A blank line or explicit paragraph break has already fixed that paragraph's pitch.
         let closesParagraph =
             document.insideBeamerFrame && document.listStack.count > 1 && base != "description"
-            && isBlock && !paragraph.isEmpty
+            && isBlock && !htmlOutput.paragraph.isEmpty
         let attributes =
             attribute + document.contextLineParameterAttribute
             + (closesParagraph ? " data-beamer-closes-paragraph" : "")
