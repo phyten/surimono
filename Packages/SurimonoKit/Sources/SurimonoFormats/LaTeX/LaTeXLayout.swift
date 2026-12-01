@@ -252,7 +252,9 @@ extension LaTeXReader {
             _ = optional()
             _ = argument()
             _ = optional()
-            if selector.hasPrefix("\\"), selector.count > 1, document.reserveExpansion() {
+            if selector.hasPrefix("\\"), selector.count > 1, document.reserveExpansion(),
+                document.chargeStyledDefinitionCopy()
+            {
                 document.macros[String(selector.dropFirst())] = .init(specification: [], body: "")
             }
         case "titleclass":
