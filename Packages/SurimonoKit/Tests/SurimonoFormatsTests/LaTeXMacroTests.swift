@@ -1,9 +1,80 @@
-import SurimonoFormats
 import Testing
+
+@testable import SurimonoFormats
 
 struct LaTeXMacroTests {
     private func body(_ source: String) -> String {
         LaTeXConverter.convert(source).body
+    }
+
+    @Test("太字と入れ子の斜体で定義したマクロはそれぞれの書式引数の外へ漏れない")
+    func formattingArgumentScopesDefinitions() {
+        let html = body(
+            #"\def\who{outer}\textbf{\def\who{inner}\who/\textit{\def\who{middle}\who}/\who}/\who"#)
+        #expect(html.contains("<strong>inner/<em>middle</em>/inner</strong>/outer"))
+    }
+
+    @Test("書式引数内のラベルは局所マクロを戻した後も見つかる")
+    func formattingArgumentRetainsLabels() {
+        let html = body(#"\section{First}\textbf{\label{first}body} then \ref{first}"#)
+        #expect(html.contains("latex-number-ref"))
+        #expect(!html.contains("latex-missing"))
+    }
+
+    @Test("書式引数で設定した文書全体の番号リセットと表示形式を一緒に残す")
+    func formattingArgumentRetainsCounterFormatReset() {
+        let html = body(
+            #"""
+            \newcounter{run}\def\therun{old}
+            \section{First}
+            \textbf{\textit{\counterwithin{run}{section}}}
+            \refstepcounter{run}First run: \therun.
+            \refstepcounter{run}Second run: \therun.
+            \section{Second}
+            \refstepcounter{run}Reset run: \therun.
+            """#)
+        #expect(html.contains("First run: 1.1."))
+        #expect(html.contains("Second run: 1.2."))
+        #expect(html.contains("Reset run: 2.1."))
+        #expect(!html.contains("run: old"))
+    }
+
+    @Test("書式引数で付録になった後は旧来の節表示を復元しない")
+    func formattingArgumentRetainsAppendix() {
+        let html = body(
+            #"\def\thesection{old}\section{First}\textbf{\appendix}\section{Supplement}\label{app}See \ref{app}."#)
+        #expect(html.contains(">old</span>First</h2>"))
+        #expect(html.contains(">A</span>Supplement</h2>"))
+    }
+
+    @Test("書式引数で展開上限に達しても、番号のリセットと表示が一緒に変わる", arguments: [false, true])
+    func counterResetAfterExpansionStop(hasCustomFormat: Bool) {
+        let document = LaTeXDocument(fontIndex: .init(faces: [:]))
+        if hasCustomFormat {
+            document.macros["thefigure"] = .init(parameters: 0, defaultArgument: nil, body: "old")
+        }
+        document.styledArgumentDepth = 1
+        let scope = LaTeXScopeSnapshot(document)
+        document.beginStyledCounterScope()
+        document.needsStyledDefinitionCopyCharge = true
+        document.budget.expansionWork = 50_000_000
+        document.stopExpanding(.work)
+        // Dispatch the structural primitive directly: expansion has stopped, not token reading.
+        let reader = LaTeXReader("{figure}{section}", document: document, isBlock: false)
+        #expect(reader.handleCounter("counterwithin"))
+        scope.restoreDefinitions(in: document)
+        #expect(document.counters.printedParent(of: "figure") == "section")
+        #expect(document.macros["thefigure"] == nil)
+        #expect((document.budget.counterRestoreWorkAfterExpansion > 0) == hasCustomFormat)
+    }
+
+    @Test("書式引数からも明示的な大域レジスタの加算は後続の本文に残る")
+    func formattingArgumentKeepsLegacyRegisterAdvance() {
+        let html = body(
+            #"\newcount\examplecount \examplecount=0 \textbf{\global\advance\examplecount by 1 Heading} Count: \the\examplecount."#
+        )
+        #expect(html.contains("Heading</strong>"))
+        #expect(html.contains("Count: 1."))
     }
 
     @Test("前置きの環境は省略値と必須引数を開始コードに渡す")

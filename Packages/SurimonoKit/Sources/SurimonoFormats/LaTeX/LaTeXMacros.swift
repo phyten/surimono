@@ -18,6 +18,23 @@ extension LaTeXDocument {
         return true
     }
 
+    /// The first definition in a formatting argument may detach the dictionaries retained by its snapshot.
+    func chargeStyledDefinitionCopy() -> Bool {
+        guard needsStyledDefinitionCopyCharge else { return true }
+        guard !budget.stopsExpanding else { return false }
+        let units =
+            macros.count + environments.count + localPackageNames.count + localTextMacros.count
+            + localPackages.count + countRegisters.count + mathDefinitions.copiedEntryCount
+            + localEnvironments.count + localTheorems.count + localStatefulAliases.count + colors.count
+        guard units <= 50_000_000 - budget.expansionWork else {
+            stopExpanding(.work)
+            return false
+        }
+        needsStyledDefinitionCopyCharge = false
+        spendWork(units)
+        return true
+    }
+
     /// Keep the parameter text and replacement together so aliases retain the meaning in force at definition time.
     struct Macro: Equatable {
         /// The calling convention determines where each argument ends and the following prose resumes.
@@ -152,6 +169,10 @@ extension LaTeXReader {
             skipLetSource()
             return
         }
+        guard document.chargeStyledDefinitionCopy() else {
+            skipLetSource()
+            return
+        }
         if localPackage {
             guard admitsLocalDefinition(name) else {
                 skipLetSource()
@@ -273,7 +294,7 @@ extension LaTeXReader {
         }
         let body = argument() ?? ""
         let end = environment ? argument() ?? "" : nil
-        guard let name, !name.isEmpty else { return }
+        guard let name, !name.isEmpty, document.chargeStyledDefinitionCopy() else { return }
         if localPackage {
             // A package file adds environments; it does not replace the ones the reader or document has.
             // Its environments are kept apart and read only where the reader has no environment of the name.
@@ -348,7 +369,7 @@ extension LaTeXReader {
     /// A definition the formulas after it may use; one math expansion cannot read is left out, so it cannot break
     /// the others.
     func addMathDefinition(_ definition: String) {
-        guard !document.budget.stopsExpanding else { return }
+        guard document.chargeStyledDefinitionCopy(), !document.budget.stopsExpanding else { return }
         if document.mathDefinitions.preview != nil {
             document.mathDefinitions.preview?.append(definition[...])
             return
@@ -400,12 +421,13 @@ extension LaTeXReader {
             _ = argument()
             return
         }
+        let (delimiters, valid) = definitionParameters()
+        let body = argument() ?? ""
+        guard document.chargeStyledDefinitionCopy() else { return }
         let admitted = !localPackage || admitsLocalDefinition(name)
         if localPackage, admitted { document.localPackageNames.insert(name) }
         if !localPackage { document.localPackageNames.remove(name) }
         defer { document.didDefineMacro(name) }
-        let (delimiters, valid) = definitionParameters()
-        let body = argument() ?? ""
         if document.mathDefinitions.preview != nil { recordPreviewDefinition("def", name: name, start: start) }
         guard valid else { return }
         if Self.mayUseMathCounter(body) || body.contains("\\If") || body.contains("\\csname") {

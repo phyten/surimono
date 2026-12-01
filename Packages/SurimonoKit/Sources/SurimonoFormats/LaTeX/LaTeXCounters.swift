@@ -87,6 +87,56 @@ final class LaTeXCounters {
     }
 }
 
+extension LaTeXDocument {
+    final class ScopedCounterFormats {
+        let outer: ScopedCounterFormats?
+        let macros: [String: Macro]
+
+        init(outer: ScopedCounterFormats?, macros: [String: Macro]) {
+            self.outer = outer
+            self.macros = macros
+        }
+    }
+
+    func beginStyledCounterScope() {
+        styledCounterFormatRemovals = []
+        styledCounterFormats = .init(outer: styledCounterFormats, macros: macros)
+    }
+
+    /// The counter graph and its display reset are document-wide, even inside a scoped argument.
+    func removeDocumentCounterFormat(_ counter: String) -> Bool {
+        let format = "the" + counter
+        if let removals = styledCounterFormatRemovals, !removals.contains(format) {
+            var cost = 0
+            var scope = styledCounterFormats
+            while let active = scope {
+                if active.macros[format] != nil { cost += active.macros.count + 1 }
+                scope = active.outer
+            }
+            if cost > 0 {
+                // Structural numbering still runs when macro expansion stops.
+                // Reserve any extra scope-table detachments before changing the graph.
+                let mutationCost = macros[format] != nil && needsStyledDefinitionCopyCharge ? macros.count : 0
+                let units = cost + mutationCost
+                if !budget.stopsExpanding && units <= 50_000_000 - budget.expansionWork {
+                    spendWork(units)
+                } else {
+                    guard units <= 2_000_000 - budget.counterRestoreWorkAfterExpansion else {
+                        stopExpanding(.work)
+                        return false
+                    }
+                    stopExpanding(.work)
+                    budget.counterRestoreWorkAfterExpansion += units
+                    budget.charge(work: units)
+                }
+                styledCounterFormatRemovals?.insert(format)
+            }
+        }
+        if macros[format] != nil { macros.removeValue(forKey: format) }
+        return true
+    }
+}
+
 extension LaTeXReader {
     /// Counter commands in prose use the same state that supplies printed numbers and references.
     func handleCounter(_ name: String) -> Bool {
@@ -123,7 +173,7 @@ extension LaTeXReader {
             let preserveFormat = star()
             let counter = key()
             let parent = key()
-            if !preserveFormat { document.macros["the" + counter] = nil }
+            if !preserveFormat, !document.removeDocumentCounterFormat(counter) { return true }
             if name == "counterwithout" {
                 document.counters.without(counter, parent: parent, removePrefix: !preserveFormat)
             } else {

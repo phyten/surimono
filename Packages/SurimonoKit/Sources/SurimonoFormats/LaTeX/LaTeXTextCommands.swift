@@ -97,7 +97,7 @@ extension LaTeXReader {
         case "emph":
             document.emphasisDepth += 1
             defer { document.emphasisDepth -= 1 }
-            let text = inline(argument() ?? "")
+            let text = styledInline(argument() ?? "", preservesTrailingGlue: false)
             appendHTML(
                 document.emphasisDepth.isMultiple(of: 2)
                     ? "<span style=\"font-style:normal\">\(text)</span>" : "<em>\(text)</em>")
@@ -113,7 +113,7 @@ extension LaTeXReader {
         case "sethlcolor": document.highlightColor = color()
         case "hl":
             let style = document.highlightColor.map { " style=\"background-color:\($0)\"" } ?? ""
-            appendHTML("<mark\(style)>\(inline(argument() ?? ""))</mark>")
+            appendHTML("<mark\(style)>\(styledInline(argument() ?? "", preservesTrailingGlue: false))</mark>")
         case "MakeUppercase", "MakeLowercase", "uppercase", "lowercase":
             let previous = document.uppercase
             document.uppercase = name.lowercased().contains("upper")

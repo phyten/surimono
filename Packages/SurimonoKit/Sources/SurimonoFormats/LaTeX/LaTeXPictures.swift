@@ -43,6 +43,7 @@ extension LaTeXReader {
             if libraries.contains(where: { String($0).tikzTrimmed == "arrows.meta" }) { document.usesMetaArrows = true }
         case "colorlet":
             guard let key = argument(), let value = argument() else { return }
+            guard document.chargeStyledDefinitionCopy() else { return }
             document.colors[key] = LaTeXSymbols.rgb(value, model: nil, defined: document.colors)
         case "tikzset":
             if let options = argument(), document.reserveExpansion(characters: options.utf8.count) {

@@ -294,6 +294,7 @@ extension LaTeXReader {
             }
             macro = .init(parameters: count, defaultArgument: defaultArgument, body: "\\begin{tcolorbox}[\(options)]")
         }
+        guard document.chargeStyledDefinitionCopy() else { return }
         document.environments[name] = (macro, "\\end{tcolorbox}")
     }
 }
