@@ -13,7 +13,7 @@ extension LaTeXReader {
             let test = argument() ?? ""
             let body = argument() ?? ""
             var quota = LoopQuota(test, body)
-            while !document.stopsExpanding && condition(test) && quota.next(document) {
+            while !document.budget.stopsExpanding && condition(test) && quota.next(document) {
                 readExpansionBody(body)
             }
         case "multido": multidoLoop()
@@ -52,7 +52,7 @@ extension LaTeXReader {
             kernelList(Self.withoutComments(input), variable: variable, body: body)
         } else {
             var quota = LoopQuota(input, body)
-            while !document.stopsExpanding {
+            while !document.budget.stopsExpanding {
                 let reader = LaTeXReader(input, document: document, isBlock: false)
                 guard reader.primitiveTest("ifnum"), quota.next(document) else { break }
                 readExpansionBody(body)
@@ -118,7 +118,7 @@ extension LaTeXReader {
         guard let initial else { return }
         document.counters[counter] = initial
         var quota = LoopQuota(test, body)
-        while !document.stopsExpanding && condition(test) && quota.next(document) {
+        while !document.budget.stopsExpanding && condition(test) && quota.next(document) {
             readExpansionBody(body)
             document.counters.add(step, to: counter)
         }
@@ -148,7 +148,7 @@ extension LaTeXReader {
                         readExpansionBody(before)
                         let reader = LaTeXReader(after, document: document, isBlock: false)
                         reader.skipSpacesAfterControlWord()
-                        guard !document.stopsExpanding, reader.primitiveTest(test.name) else { break }
+                        guard !document.budget.stopsExpanding, reader.primitiveTest(test.name) else { break }
                         readExpansionBody(reader.rest)
                     }
                     return
@@ -235,7 +235,7 @@ extension LaTeXReader {
             } else {
                 readExpansionBody(body)
             }
-            return !document.stopsExpanding
+            return !document.budget.stopsExpanding
         }
         var position = 0
         while position < entries.count {

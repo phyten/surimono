@@ -72,7 +72,7 @@ extension LaTeXReader {
     /// Run selected source in the current paragraph and float. Macro frame ends belong to the enclosing
     /// source's character array, so they must be restored with its cursor.
     func readExpansionBody(_ source: String) {
-        guard !source.isEmpty, !document.stopsExpanding else { return }
+        guard !source.isEmpty, !document.budget.stopsExpanding else { return }
         guard document.depth < LaTeXDocument.maximumDepth, StackSpace.hasRoom else {
             document.stopExpanding(.depth)
             return
@@ -349,7 +349,8 @@ extension LaTeXReader {
                 let token = controlToken()
                 let name = String(token.dropFirst())
                 if name.first?.isLetter == true { skipSpacesAfterControlWord() }
-                guard expanding, !document.stopsExpanding, let macro = document.macros[name], macro.primitive == nil
+                guard expanding, !document.budget.stopsExpanding, let macro = document.macros[name],
+                    macro.primitive == nil
                 else { return token }
                 _ = handleMacro(name)
             } else {

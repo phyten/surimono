@@ -162,7 +162,7 @@ extension LaTeXReader {
         reader.pictureExpansion = expansion
         reader.readSteps()
         if let failure = expansion.failure { throw TikZError(failure) }
-        guard !document.stopsExpanding else { throw TikZError("expansion limit") }
+        guard !document.budget.stopsExpanding else { throw TikZError("expansion limit") }
         return expansion.source
     }
 
@@ -208,7 +208,7 @@ extension LaTeXReader {
 
     func expandPictureTokens(into expansion: PictureExpansion) {
         var groups: [[String: LaTeXDocument.Macro]] = []
-        while let ch = peek(), expansion.failure == nil, !document.stopsExpanding {
+        while let ch = peek(), expansion.failure == nil, !document.budget.stopsExpanding {
             if PreviewConversion.expired { return }
             if ch == "%" {
                 skipComment()

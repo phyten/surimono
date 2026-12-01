@@ -162,7 +162,7 @@ extension LaTeXReader {
         if name == "equation", let prefix = document.subequationPrefix {
             return prefix + LaTeXSymbols.format(counters[name], as: "alph")
         }
-        if !document.stopsExpanding, document.macros["the" + name] != nil {
+        if !document.budget.stopsExpanding, document.macros["the" + name] != nil {
             // Keep the macro token until the math pass can substitute it, without running text-mode assignments.
             if forMath { return "\\the" + name }
             let html = inline("\\the" + name)

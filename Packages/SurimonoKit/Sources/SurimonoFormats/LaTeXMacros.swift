@@ -7,12 +7,13 @@ extension LaTeXDocument {
         guard !endedDocument else { return false }
         // 200,000 calls allow many short substitutions but bound even empty ones. Two million generated characters
         // leave room for a long paper while also bounding macros that double their output in just a few calls.
-        guard !stopsExpanding, expansions < 200_000, characters <= 2_000_000 - expandedCharacters else {
-            if !stopsExpanding { stopExpanding(expansions < 200_000 ? .characters : .calls, site: site) }
+        guard !budget.stopsExpanding, budget.expansions < 200_000, characters <= 2_000_000 - budget.expandedCharacters
+        else {
+            if !budget.stopsExpanding { stopExpanding(budget.expansions < 200_000 ? .characters : .calls, site: site) }
             return false
         }
-        expansions += 1
-        expandedCharacters += characters
+        budget.expansions += 1
+        budget.expandedCharacters += characters
         budget.charge(calls: 1, characters: characters)
         return true
     }
@@ -347,7 +348,7 @@ extension LaTeXReader {
     /// A definition the formulas after it may use; one math expansion cannot read is left out, so it cannot break
     /// the others.
     func addMathDefinition(_ definition: String) {
-        guard !document.stopsExpanding else { return }
+        guard !document.budget.stopsExpanding else { return }
         if document.mathDefinitions.preview != nil {
             document.mathDefinitions.preview?.append(definition[...])
             return
@@ -360,7 +361,7 @@ extension LaTeXReader {
         }
         // Each definition is read once, here. A formula later carries only the ones it reaches, so one this
         // cannot read affects only the formulas that use it.
-        guard definition.utf8.count <= 50_000_000 - document.expansionWork else {
+        guard definition.utf8.count <= 50_000_000 - document.budget.expansionWork else {
             document.stopExpanding(.work)
             return
         }
@@ -432,7 +433,7 @@ extension LaTeXReader {
         let endsInWord = Self.endsInControlWord(delimiter[...])
         while let character = peek() {
             if character == marker.first {
-                guard marker.count <= 50_000_000 - document.expansionWork else {
+                guard marker.count <= 50_000_000 - document.budget.expansionWork else {
                     document.stopExpanding(.work)
                     return nil
                 }
@@ -493,9 +494,9 @@ extension LaTeXReader {
                 arguments.append(value)
             }
         }
-        guard !document.stopsExpanding else { return nil }
+        guard !document.budget.stopsExpanding else { return nil }
         if mathBudget == nil {
-            guard macro.body.utf8.count <= 50_000_000 - document.expansionWork else {
+            guard macro.body.utf8.count <= 50_000_000 - document.budget.expansionWork else {
                 document.stopExpanding(.work)
                 return nil
             }
@@ -504,7 +505,7 @@ extension LaTeXReader {
         // Allow a substantial paragraph or table in one substitution, but cap it at 100,000 UTF-8 bytes so a single
         // expansion cannot consume the entire document allowance.
         let remaining = mathBudget?.available(pending: characters[index...], depth: macroFrameEnds.count) ?? 100_000
-        let limit = min(remaining, 2_000_000 - document.expandedCharacters)
+        let limit = min(remaining, 2_000_000 - document.budget.expandedCharacters)
         let sizes = arguments.map { $0.utf8.count }
         var size = 0
         var result = ""
@@ -577,7 +578,7 @@ extension LaTeXReader {
         guard let begin else { return }
         let size = begin.utf8.count + body.utf8.count + environment.end.utf8.count
         // Two token separators and the font-switch group can add up to four ASCII bytes.
-        guard size <= 2_000_000 - document.expandedCharacters - 4 else {
+        guard size <= 2_000_000 - document.budget.expandedCharacters - 4 else {
             document.stopExpanding(.characters)
             return
         }
@@ -632,9 +633,9 @@ extension LaTeXReader {
             else { return }
         }
         guard macroFrameEnds.count + document.depth < LaTeXDocument.maximumDepth, StackSpace.hasRoom,
-            remaining + size <= 50_000_000 - document.expansionWork
+            remaining + size <= 50_000_000 - document.budget.expansionWork
         else {
-            document.stopExpanding(remaining + size <= 50_000_000 - document.expansionWork ? .depth : .work)
+            document.stopExpanding(remaining + size <= 50_000_000 - document.budget.expansionWork ? .depth : .work)
             return
         }
         guard document.reserveExpansion(characters: size), size > 0 else { return }

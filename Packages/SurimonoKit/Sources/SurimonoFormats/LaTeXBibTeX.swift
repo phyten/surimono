@@ -81,12 +81,12 @@ struct LaTeXBibTeX {
                 }
             }
             skipSpace()
-        } while take("#") && !document.stopsExpanding
+        } while take("#") && !document.budget.stopsExpanding
         return result
     }
 
     mutating func parse() {
-        while let c = next, !document.stopsExpanding {
+        while let c = next, !document.budget.stopsExpanding {
             if c == "%" {
                 skipSpace()
                 continue
@@ -113,7 +113,7 @@ struct LaTeXBibTeX {
             }
             guard !key.isEmpty, take(",") else { continue }
             var fields: [String: String] = [:]
-            while !document.stopsExpanding {
+            while !document.budget.stopsExpanding {
                 let name = token().lowercased()
                 skipSpace()
                 guard !name.isEmpty, take("=") else { break }

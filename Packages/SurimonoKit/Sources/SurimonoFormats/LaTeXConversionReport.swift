@@ -148,8 +148,17 @@ public struct LaTeXBudgetUse: Equatable, Sendable {
     public init() {}
 }
 
-/// The ledger behind `LaTeXBudgetUse`, kept by the document while it reads.
+/// The document-wide expansion allowance and optional ledger behind `LaTeXBudgetUse`.
 final class LaTeXBudgetLedger {
+    var expansions = 0
+    /// Characters produced by macros, shared among all readers of the document.
+    var expandedCharacters = 0
+    /// Scanning and copying consume work even when the produced text is short.
+    var expansionWork = 0
+    /// Plain source continues to print after expansion stops.
+    var stopsExpanding = false
+    var mathExpansionLimitReached = false
+
     /// Only a report asks for the charges, so the app does not keep them.
     var chargesCommands = false
     var charges: [String: LaTeXBudgetUse.Charge] = [:]
@@ -183,7 +192,7 @@ extension LaTeXDocument {
     /// Stops expansion for the rest of the document, keeping the first limit that did.
     func stopExpanding(_ limit: LaTeXBudgetUse.Limit, site: String = #function) {
         if budget.stop == nil { budget.stop = budgetStop(limit, site: site) }
-        stopsExpanding = true
+        budget.stopsExpanding = true
     }
 
     /// One formula's expansion ran out: the formula keeps its source and the document reads on.
@@ -192,12 +201,12 @@ extension LaTeXDocument {
             budget.mathStop = budgetStop(.math, site: site)
             budget.mathStop?.detail = detail
         }
-        mathExpansionLimitReached = true
+        budget.mathExpansionLimitReached = true
     }
 
     /// Scanning and copying, charged to the command that needed it.
     func spendWork(_ units: Int) {
-        expansionWork += units
+        budget.expansionWork += units
         budget.charge(work: units)
     }
 
@@ -205,16 +214,16 @@ extension LaTeXDocument {
         LaTeXBudgetUse.Stop(
             limit: limit, site: site, command: budget.dispatching.map { "\\" + $0 },
             macro: budget.macro.map { "\\" + $0 }, file: inputChain.last?.lastPathComponent, detail: nil,
-            calls: expansions, characters: expandedCharacters, work: expansionWork)
+            calls: budget.expansions, characters: budget.expandedCharacters, work: budget.expansionWork)
     }
 
     var budgetUse: LaTeXBudgetUse {
         var use = LaTeXBudgetUse()
         use.stop = budget.stop
         use.mathStop = budget.mathStop
-        use.calls = expansions
-        use.characters = expandedCharacters
-        use.work = expansionWork
+        use.calls = budget.expansions
+        use.characters = budget.expandedCharacters
+        use.work = budget.expansionWork
         use.heaviest = budget.heaviest(12)
         return use
     }
@@ -246,7 +255,7 @@ extension LaTeXDocument {
                     kind: .formula, name: String(excerpt),
                     formula: index < formulaFailures.count ? formulaFailures[index] : nil))
         }
-        if stopsExpanding || mathExpansionLimitReached {
+        if budget.stopsExpanding || budget.mathExpansionLimitReached {
             result.append(
                 LaTeXDiagnostic(
                     kind: .expansionLimit, name: (budget.stop ?? budget.mathStop)?.limit.rawValue ?? "",

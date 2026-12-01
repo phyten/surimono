@@ -154,7 +154,7 @@ extension LaTeXReader {
             guard let macro = document.macros[name] else { return false }
             if macro.extendedMath { return true }
             if let cached = dependencies[name] { return cached }
-            guard document.hasExtendedMathDefinitions, !document.stopsExpanding, mathBudget?.refused != true,
+            guard document.hasExtendedMathDefinitions, !document.budget.stopsExpanding, mathBudget?.refused != true,
                 visiting.insert(name).inserted
             else { return false }
             defer { visiting.remove(name) }

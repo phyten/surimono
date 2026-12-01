@@ -57,7 +57,7 @@ struct LaTeXClassRegressionTests {
             let reader = LaTeXReader("", document: document, isBlock: false)
             reader.addMathDefinition(#"\def\!{7}"#)
             #expect(document.mathDefinitions.preamble(for: #"\!"#) == #"\def\!{7}"#)
-            document.expansionWork = 50_000_000 - 1
+            document.budget.expansionWork = 50_000_000 - 1
             reader.addMathDefinition(#"\def\!{9}"#)
             #expect(document.mathDefinitions.preamble(for: #"\!"#) == #"\def\!{7}"#)
             #expect(document.readingIssues.contains("LaTeX expansion limit reached"))

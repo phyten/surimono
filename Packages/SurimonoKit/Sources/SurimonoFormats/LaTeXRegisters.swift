@@ -90,7 +90,7 @@ extension LaTeXReader {
         case "number", "the": return numericAtom(dimension: false, depth: depth + 1)
         default:
             if let key = registerKey(name, depth: depth) { return document.countRegisters[key] ?? 0 }
-            if let macro = document.macros[name], !document.stopsExpanding {
+            if let macro = document.macros[name], !document.budget.stopsExpanding {
                 // Expand only tokens that supply a number, including in math. Never dispatch an assignment here.
                 if let primitive = macro.primitive {
                     guard depth + document.depth < LaTeXDocument.maximumDepth, StackSpace.hasRoom else { return nil }
