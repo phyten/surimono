@@ -31,13 +31,13 @@ extension WebPaginator {
 
     /// Keeps page generation and HTML callers separate, while reusing the same session lifetime for now.
     func exportHTML(_ request: HTMLExportRequest) async throws -> HTMLExportResult {
-        let result = try await paginateWithResult(
+        let result = try await paginateOutput(
             request.source, pageSize: request.pageSize, margins: request.margins, allowsJavaScript: false,
             preparationScript: request.preparationScript, rendersMermaid: true, rendersDiagrams: true,
             exportHTMLTitle: request.title, richText: request.richText, richTextTypeface: request.richTextTypeface,
             htmlComposition: request.composition, composesLaTeXParagraphs: request.composition != nil)
-        guard let html = result.exportedHTML else { throw PaginationError.emptyDocument }
-        return HTMLExportResult(html: html, figures: result.richTextFigures, issues: result.issues)
+        guard case .html(let html) = result else { throw PaginationError.emptyDocument }
+        return html
     }
 
     struct HTMLExportMode {
