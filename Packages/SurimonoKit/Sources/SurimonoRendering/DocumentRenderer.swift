@@ -401,6 +401,8 @@ public struct PreparedRender {
 
 /// What the composed sheets depend on: the logical pages they were made from and the settings of the imposition.
 struct SheetKey: Equatable {
+    // Logical IDs are local to the renderer that prepared the pages.
+    let logicalOwner: UUID
     let logicalID: Int
     let layout: PrintLayout
     let options: PrintOptions
@@ -512,6 +514,7 @@ public final class DocumentRenderer {
     private var sheets: [(key: SheetKey, document: PDFDocument, orientations: [PaperOrientation])] = []
     private static let sheetCacheLimit = 2
     private var generation = 0
+    private let logicalOwner = UUID()
     private var logicalSerial = 0
     private var sourcePageSizes: (source: DocumentSource, sizes: [CGSize])?
     /// The orientation the `@page` rules of an HTML source ask for, known once the source has been laid out.
@@ -636,7 +639,8 @@ public final class DocumentRenderer {
         var options = prepared.options
         if let rotatesBackSides { options.rotatesBackSides = rotatesBackSides }
         let key = SheetKey(
-            logicalID: prepared.sheetKey.logicalID, layout: prepared.layout, options: options,
+            logicalOwner: prepared.sheetKey.logicalOwner, logicalID: prepared.sheetKey.logicalID,
+            layout: prepared.layout, options: options,
             orientsEachPage: prepared.sheetKey.orientsEachPage, furniture: prepared.sheetKey.furniture,
             pages: prepared.sheetKey.pages, sides: prepared.sheetKey.sides)
         try Task.checkCancellation()
@@ -948,7 +952,7 @@ public final class DocumentRenderer {
                         orientsEachPage: orientsEachPage, context: furniture) : [:],
                 sourceBytes: pages.composingSource,
                 sheetKey: SheetKey(
-                    logicalID: pages.id, layout: settings.layout, options: settings.options,
+                    logicalOwner: logicalOwner, logicalID: pages.id, layout: settings.layout, options: settings.options,
                     orientsEachPage: orientsEachPage, furniture: furniture, pages: selection.pages,
                     // As `mirroringMargins` and `noted` moved them: texts and images, and never a note page.
                     sides: PDFComposer.LaidOutSides(
