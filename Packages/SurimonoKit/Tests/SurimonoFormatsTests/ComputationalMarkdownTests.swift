@@ -171,11 +171,14 @@ struct ComputationalMarkdownTests {
         #expect(html.contains("</table>\n</div>\n<p>After.</p>"))
     }
 
-    @Test("表が前にない Quarto の表の題は書いた場所に残る")
-    func quartoCaptionWithoutTable() {
-        let html = ComputationalMarkdown.convert(
-            "Intro.\n\n: Checks {#tbl-checks}\n\n| A | B |\n|---|---|\n| 1 | 2 |", format: .quarto
-        ).body
+    @Test(
+        "表が前にない Quarto の表の題は書いた場所に残り、表に見える字下げのコードには付かない",
+        arguments: [
+            "Intro.\n\n: Checks {#tbl-checks}\n\n| A | B |\n|---|---|\n| 1 | 2 |",
+            "Intro.\n\n    | A | B |\n    |---|---|\n    | 1 | 2 |\n\n: Checks {#tbl-checks}",
+        ])
+    func quartoCaptionWithoutTable(_ source: String) {
+        let html = ComputationalMarkdown.convert(source, format: .quarto).body
         #expect(html.contains(#"<div id="tbl-checks" class="table-caption">Table 1 Checks</div>"#))
         #expect(!html.contains("table-figure"))
     }

@@ -1,4 +1,5 @@
 import Foundation
+import Markdown
 
 struct ComputationalAttributes {
     var classes: [String] = []
@@ -200,9 +201,11 @@ extension ComputationalBody {
             start -= 1
         }
         let rows = output[start..<end]
-        guard rows.count >= 2, rows.allSatisfy({ $0.contains("|") }),
-            rows[start + 1].wholeMatch(of: /\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*/) != nil
-        else { return false }
+        // Only what the Markdown reader takes for a table: rows indented as code, or lines that only look like a
+        // table, keep their caption where it is written. The block starts after a blank line, as it does there.
+        guard rows.count >= 2, rows.allSatisfy({ $0.contains("|") }) else { return false }
+        let blocks = Array(Document(parsing: rows.joined(separator: "\n")).children)
+        guard blocks.count == 1, blocks[0] is Markdown.Table else { return false }
         output.replaceSubrange(
             start..<end,
             with: ["", "<div\(attribute) class=\"table-figure\">", ""] + caption + [""] + rows + ["", "</div>", ""])
