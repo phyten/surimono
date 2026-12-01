@@ -113,4 +113,53 @@ struct FolderAccessTests {
         #expect(active == 0)
     }
 
+    private static let pathBackend = FolderAccess.Backend(
+        create: { Data($0.path.utf8) },
+        resolve: { (URL(fileURLWithPath: String(decoding: $0, as: UTF8.self)), false) },
+        start: { _ in true }, stop: { _ in })
+
+    @Test("文書を含まないフォルダの許可は、その文書のフォルダの文書だけが使う")
+    func farGrantIsForItsDocumentsOnly() throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let far = URL(fileURLWithPath: "/elsewhere/figures", isDirectory: true)
+        let document = URL(fileURLWithPath: "/work/paper/latex/main.tex")
+        try FolderAccess(defaults: suite.defaults, backend: Self.pathBackend).remember(far, for: document)
+        let store = FolderAccess(defaults: suite.defaults, backend: Self.pathBackend)
+        #expect(store.acquireOthers(for: document).map(\.url.path) == [far.path])
+        #expect(store.acquireOthers(for: URL(fileURLWithPath: "/work/other/notes.tex")).isEmpty)
+        #expect(store.acquire(for: document) == nil)
+    }
+
+    @Test("文書を含むフォルダの許可は、これまでどおりそのフォルダの中の文書が使う")
+    func containingGrantIsNotAnOtherFolder() throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let paper = URL(fileURLWithPath: "/work/paper", isDirectory: true)
+        let document = paper.appending(path: "latex/main.tex")
+        let store = FolderAccess(defaults: suite.defaults, backend: Self.pathBackend)
+        try store.remember(paper, for: document)
+        #expect(store.acquireOthers(for: document).isEmpty)
+        #expect(store.acquire(for: document)?.url.path == paper.path)
+    }
+
+    @Test("解決できなくなった別のフォルダの許可は、文書の記録から外す")
+    func unresolvableOtherFolderIsForgotten() throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        var fails = false
+        let backend = FolderAccess.Backend(
+            create: { Data($0.path.utf8) },
+            resolve: {
+                if fails { throw CocoaError(.fileReadCorruptFile) }
+                return (URL(fileURLWithPath: String(decoding: $0, as: UTF8.self)), false)
+            }, start: { _ in true }, stop: { _ in })
+        let document = URL(fileURLWithPath: "/work/paper/latex/main.tex")
+        let store = FolderAccess(defaults: suite.defaults, backend: backend)
+        try store.remember(URL(fileURLWithPath: "/elsewhere/figures", isDirectory: true), for: document)
+        fails = true
+        #expect(store.acquireOthers(for: document).isEmpty)
+        fails = false
+        #expect(store.acquireOthers(for: document).isEmpty)
+    }
 }
