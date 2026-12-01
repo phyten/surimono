@@ -171,7 +171,11 @@ struct PGFPlotsPlane {
                         + PGFPlots.point(px + barOffset + plot.barWidth / 2, py) + ";")
             }
         } else if !plot.onlyMarks {
-            let path = points.map { PGFPlots.point($0.0, $0.1) }.joined(separator: "--")
+            let coordinates = points.map { PGFPlots.point($0.0, $0.1) }
+            let path =
+                plot.smooth
+                ? "plot[smooth,tension=\(PGFPlots.number(plot.tension))] coordinates {\(coordinates.joined(separator: " "))}"
+                : coordinates.joined(separator: "--")
             try add("\\draw[\(style)] " + path + ";")
         }
         if let mark = plot.mark {

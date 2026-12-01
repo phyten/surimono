@@ -626,7 +626,7 @@ final class TikZParser {
                 node["op"] = "node"
                 ops.append(node)
             } else if input.take("plot") {
-                let plot = try plot(&input)
+                let plot = try plot(&input, appearance: appearance)
                 guard ops.isEmpty else { throw TikZError("plot after path") }
                 ops.append(contentsOf: plot)
             } else if ["(", "+"].contains(input.tail.first.map(String.init) ?? "") {
@@ -650,7 +650,7 @@ final class TikZParser {
                 }
                 if token == "--", input.take("plot") {
                     // Unlike a standalone plot, its first sample continues the current subpath.
-                    ops.append(contentsOf: try plot(&input, continuesPath: true))
+                    ops.append(contentsOf: try plot(&input, appearance: appearance, continuesPath: true))
                     continue
                 }
                 var op: Object = [:]
@@ -763,9 +763,24 @@ final class TikZParser {
         ]
     }
 
-    private func plot(_ input: inout TikZScanner, continuesPath: Bool = false) throws -> [Object] {
-        let keys = try input.options()
+    private func plot(
+        _ input: inout TikZScanner, appearance: Object, continuesPath: Bool = false
+    ) throws -> [Object] {
+        var smooth = appearance["smooth"] as? Bool ?? false
+        let parts = try TikZScanner.split(input.options(), at: ",")
+        var assigned: [String] = []
+        for key in parts {
+            switch key {
+            case "smooth": smooth = true
+            case "sharp plot": smooth = false
+            default: assigned.append(key)
+            }
+        }
+        let keys = assigned.joined(separator: ",")
         var options = try shapeOptions(keys)
+        let tension =
+            try options.removeValue(forKey: "tension").map { try plotTension($0) }
+            ?? appearance["tension"] as? Double ?? 0.5
         var points: [Object] = []
         if input.take("coordinates") {
             guard options.isEmpty else { throw TikZError("plot options") }
@@ -808,6 +823,25 @@ final class TikZParser {
         }
         guard !points.isEmpty else { throw TikZError("empty plot") }
         try countOperations(points.count)
-        return points.enumerated().map { ["op": $0.offset == 0 && !continuesPath ? "M" : "L", "p": $0.element] }
+        if !smooth {
+            return points.enumerated().map { ["op": $0.offset == 0 && !continuesPath ? "M" : "L", "p": $0.element] }
+        }
+        guard points.allSatisfy({ $0["relative"] == nil }) else { throw TikZError("smooth relative plot") }
+        // PGF uses 0.2775 times the tension and the vector between each point's two neighbors.
+        let weight = 0.2775 * tension
+        func control(_ i: Int, multiplier: Double) -> Object {
+            guard i > 0, i + 1 < points.count else { return points[i] }
+            return [
+                "calc": "plot-support", "a": points[i], "b": points[i - 1], "c": points[i + 1],
+                "t": weight * multiplier,
+            ]
+        }
+        var operations: [Object] = [["op": continuesPath ? "L" : "M", "p": points[0]]]
+        for i in 1..<points.count {
+            operations.append([
+                "op": "C", "p": points[i], "c1": control(i - 1, multiplier: 1), "c2": control(i, multiplier: -1),
+            ])
+        }
+        return operations
     }
 }
