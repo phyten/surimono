@@ -159,7 +159,12 @@ final class TikZParser {
         var cellOptions = ["anchor=base"]
         var rowSep = "0pt"
         var columnSep = "0pt"
+        var nodesInEmptyCells = false
         for option in options where !option.isEmpty && option != "matrix of nodes" {
+            if option == "nodes in empty cells" {
+                nodesInEmptyCells = true
+                continue
+            }
             let pair = try TikZScanner.split(option, at: "=")
             guard pair.count == 2 else { throw TikZError(option) }
             switch pair[0] {
@@ -196,10 +201,14 @@ final class TikZParser {
         guard input.take(";") else { throw TikZError(#"\matrix"#) }
         names.insert(name)
         anglePoints.removeValue(forKey: name)
-        var labels: [[String]] = []
+        var labels: [[Any]] = []
         for (row, entries) in rows.enumerated() {
-            var ids: [String] = []
+            var ids: [Any] = []
             for (column, entry) in entries.enumerated() {
+                if entry.isEmpty, !nodesInEmptyCells {
+                    ids.append(NSNull())
+                    continue
+                }
                 try countShape()
                 let cellName = "\(name)-\(row + 1)-\(column + 1)"
                 names.insert(cellName)

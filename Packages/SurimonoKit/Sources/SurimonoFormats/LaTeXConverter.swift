@@ -573,7 +573,7 @@ final class LaTeXDocument {
     }
 
     var plainTitle: String? {
-        titleHTML.map { replacing("M", in: replacing("C", in: replacing("R", in: $0))) }
+        titleHTML.map { replacing("N", in: replacing("M", in: replacing("C", in: replacing("R", in: $0)))) }
             .map { $0.replacingOccurrences(of: #"<[^>]+>"#, with: "", options: .regularExpression) }
             .map { HTML.unescape($0).trimmingCharacters(in: .whitespacesAndNewlines) }
             .flatMap { $0.isEmpty ? nil : $0 }
@@ -594,7 +594,8 @@ final class LaTeXDocument {
         let pictures = pictureHeadings.isEmpty ? html : replacing("P", in: html)
         let body = bibDatabase.printCount > 0 ? replacing("B", in: pictures, bibliography: bibliography) : pictures
         resolveCitations()
-        let resolved = replacing("M", in: replacing("C", in: replacing("R", in: replacing("T", in: body))))
+        let resolved = replacing(
+            "N", in: replacing("M", in: replacing("C", in: replacing("R", in: replacing("T", in: body)))))
         // KOMA records non-Arabic heading numbers in the aux file for the next run.
         guard classInfo.profile.headings.endDots == .automatic else { return resolved }
         return resolved.replacingOccurrences(of: placeholder("D", 0), with: hasNonArabicHeading ? "." : "")
@@ -886,7 +887,8 @@ final class LaTeXDocument {
                     continue
                 }
                 let resolved =
-                    kind == "M" ? renderFormula(index) : spacedReference(index, in: nsHTML, range: match.range)
+                    kind == "M" || kind == "N"
+                    ? renderFormula(index) : spacedReference(index, in: nsHTML, range: match.range)
                 if resolved.utf8.count <= budget {
                     output += resolved
                     budget -= resolved.utf8.count

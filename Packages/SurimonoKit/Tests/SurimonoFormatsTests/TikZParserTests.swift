@@ -191,6 +191,18 @@ extension TikZParserTests {
         #expect(ops.compactMap { ($0["p"] as? [String: Any])?["calc"] as? String } == ["add", "|-", "-|"])
     }
 
+    @Test("atanの戻り値は度で、折れ線の式にも使える")
+    func plotArcTangent() throws {
+        #expect(abs(try PGFMath.evaluate("atan(-1)") + 45) < 0.0000001)
+        #expect(try PGFMath.evaluate("atan(0)") == 0)
+        #expect(abs(try PGFMath.evaluate("atan(sqrt(3))") - 60) < 0.0000001)
+        let drawing = try items(#"\draw plot[domain=-1:1,samples=3] (\x,{atan(\x)/45});"#)
+        let ops = try #require(drawing.first?["ops"] as? [[String: Any]])
+        #expect(ops.compactMap { ($0["p"] as? [String: String])?["y"] } == ["-1", "0", "1"])
+        #expect(throws: TikZError.self) { try PGFMath.evaluate("atan(1,2)") }
+        #expect(throws: TikZError.self) { try PGFMath.evaluate("atan(1/0)") }
+    }
+
     @Test("式と座標列から折れ線を作り、上限を超えたサンプルを拒む")
     func plots() throws {
         let values = try items(#"\draw plot[domain=0:2,samples=3] (\x,{\x^2});\draw plot coordinates {(0,0) (1,1)};"#)
@@ -289,7 +301,7 @@ extension TikZParserTests {
         "行列の未対応の指定、空セル、存在しないセルへの接続は図全体を退ける",
         arguments: [
             #"\matrix {A};"#,
-            #"\matrix (m)[matrix of nodes,nodes in empty cells]{A&&B\\};"#,
+            #"\matrix (m)[matrix of nodes]{A&&B\\};\draw (m-1-2)--(m-1-3);"#,
             #"\tikzset{row 1/.style={red}}\matrix (m)[matrix of nodes]{A & B \\};"#,
             #"\matrix (m)[matrix of nodes,row sep=-1mm]{A & B \\};"#,
             #"\matrix (m)[matrix of nodes]{A & B \\ C \\};"#,

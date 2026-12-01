@@ -94,6 +94,7 @@ struct PGFMath {
             case "tan":
                 guard abs(a.truncatingRemainder(dividingBy: 180)) != 90 else { throw TikZError(name) }
                 return tan(a * .pi / 180)
+            case "atan": return atan(a) * 180 / .pi
             case "sqrt": return sqrt(a)
             case "abs": return abs(a)
             case "exp": return exp(a)
