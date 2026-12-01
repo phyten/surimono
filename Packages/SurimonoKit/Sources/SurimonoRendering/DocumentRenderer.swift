@@ -1575,9 +1575,13 @@ public final class DocumentRenderer {
             let failures = Dictionary(
                 fragment.unreadFiles.map { ($0.id, Self.failure(of: $0, access: access)) },
                 uniquingKeysWith: { a, _ in a })
+            let images = Dictionary(
+                fragment.unreadFiles.filter(\.isImage).map { ($0.id, $0.candidates.first) },
+                uniquingKeysWith: { a, _ in a })
             for index in text.issues.indices {
-                guard let id = text.issues[index].unreadFile, let failure = failures[id] else { continue }
-                text.issues[index].referenceFailure = failure
+                guard let id = text.issues[index].unreadFile else { continue }
+                if let failure = failures[id] { text.issues[index].referenceFailure = failure }
+                if let expected = images[id] { text.issues[index].resourceURL = expected }
             }
             // The page keeps a named file's line as written; the list says which file went unread and why.
             let references =
@@ -2178,7 +2182,7 @@ public final class DocumentRenderer {
                 let url = URL(string: issue.detail)
                 let file = url.flatMap { $0.isFileURL ? $0 : LocalResourceSchemeHandler.fileURL(for: $0) }
                 issue.imageFailure = file.map { PrintIssueAnchors.imageFailure($0, access: access) } ?? .other
-                issue.resourceURL = file.flatMap { $0.isFileURL ? $0.standardizedFileURL : nil }
+                issue.resourceURL = file.flatMap { $0.isFileURL ? $0.lexicallyStandardized : nil }
                 issue.detail =
                     (file ?? url).map {
                         PrintIssue.imageName($0, directory: source.fileURL?.deletingLastPathComponent())

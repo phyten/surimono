@@ -56,6 +56,25 @@ struct LaTeXUpwardImageTests {
         #expect(result.body.contains(#"src="../images/fig.png""#))
     }
 
+    @Test("読めない画像の注記は、TeX が読むはずだった場所を画像として残す")
+    func unreadImageKeepsItsExpectedPlace() throws {
+        let folder = try makeUpload()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let main = folder.appending(path: "paper/latex/main.tex")
+        let fragment = LaTeXConverter.convert(
+            source, documentURL: main, imageExists: { FileManager.default.fileExists(atPath: $0.path) })
+        let unread = try #require(fragment.unreadFiles.first)
+        #expect(unread.isImage)
+        #expect(unread.candidates == [folder.appending(path: "paper/latex/images/fig.png").lexicallyStandardized])
+        #expect(fragment.body.contains("data-unread-file=\"\(unread.id)\""))
+    }
+
+    @Test("パスの . と .. は名前だけで解き、/private を残す")
+    func lexicalStandardizing() {
+        let url = URL(fileURLWithPath: "/private/tmp/paper/latex/./../images/a.png")
+        #expect(url.lexicallyStandardized.path == "/private/tmp/paper/images/a.png")
+    }
+
     @Test("上の候補は許可したフォルダーの中だけで、近い順")
     func upwardCandidatesStayInsideGrants() {
         let main = URL(fileURLWithPath: "/u/paper/latex", isDirectory: true)

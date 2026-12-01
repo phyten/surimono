@@ -83,14 +83,14 @@ enum LaTeXFileLookup {
     /// the names alone, so nothing outside the folders the reader chose is looked at.
     static func upwardCandidates(_ names: [String], mainFolder main: URL?, granted: [URL]) -> [URL] {
         guard let main, !granted.isEmpty else { return [] }
-        let roots = granted.map { $0.standardizedFileURL.pathComponents }
+        let roots = granted.map { $0.lexicallyStandardized.pathComponents }
         var seen = Set<URL>()
         var result: [URL] = []
-        var folder = main.standardizedFileURL
+        var folder = main.lexicallyStandardized
         for _ in 0..<upwardLimit where folder.pathComponents.count > 1 {
             folder = folder.deletingLastPathComponent()
             for name in names {
-                let url = folder.appending(path: name).standardizedFileURL
+                let url = folder.appending(path: name).lexicallyStandardized
                 let parts = url.pathComponents
                 guard roots.contains(where: { parts.count > $0.count && Array(parts.prefix($0.count)) == $0 }),
                     seen.insert(url).inserted

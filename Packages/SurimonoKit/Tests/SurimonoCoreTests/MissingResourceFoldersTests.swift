@@ -70,6 +70,14 @@ struct MissingResourceFoldersTests {
             result.first?.files.map(\.path) == ["/work/shots/paper/images/a.png", "/work/shots/paper/figs/c.png"])
     }
 
+    @Test("LaTeX の読めない画像の注記も、見つからない画像として数える")
+    func readerNoteAboutAnImage() {
+        var issue = PrintIssue(id: "latex-unread-0", kind: .latex, detail: "")
+        issue.referenceFailure = .missing
+        issue.resourceURL = URL(fileURLWithPath: "/work/shots/paper/latex/images/a.png")
+        #expect(rows([issue]).map(\.folder.path) == ["/work/shots/paper/images"])
+    }
+
     @Test("上を探さない形式の見つからない画像は勧めない")
     func missingImageWithoutUpwardSearchIsLeftOut() {
         #expect(rows([image("/work/shots/paper/latex/images/a.png", .missing)], searchesUpward: false).isEmpty)

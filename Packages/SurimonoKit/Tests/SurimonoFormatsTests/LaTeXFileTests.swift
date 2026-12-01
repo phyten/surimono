@@ -39,7 +39,8 @@ struct LaTeXFileTests {
             "present.png": "",
         ]) { file in
             let fragment = try convert(file)
-            let frame = #"<span class="latex-unsupported">Image figs/absent could not be read</span>"#
+            let frame =
+                #"<span class="latex-unsupported" data-unread-file="unread-0">Image figs/absent could not be read</span>"#
             #expect(fragment.body.contains(frame))
             #expect(!fragment.body.contains("figs/absent\""))
             #expect(fragment.body.contains(#"src="present.png""#))

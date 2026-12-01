@@ -1,4 +1,5 @@
 import Foundation
+import SurimonoFormats
 
 /// A folder the reader could allow so that files the document could not read may be read: one row of the list.
 public struct MissingResourceFolder: Equatable, Sendable, Identifiable {
@@ -30,9 +31,9 @@ public enum MissingResourceFolders {
         in issues: [PrintIssue], documentURL: URL, permitted: [URL], searchesUpward: Bool,
         home: URL = FileManager.default.homeDirectoryForCurrentUser
     ) -> [MissingResourceFolder] {
-        let documentFolder = documentURL.deletingLastPathComponent().standardizedFileURL
-        let roots = ([documentFolder] + permitted).map(\.standardizedFileURL)
-        let home = home.standardizedFileURL
+        let documentFolder = documentURL.deletingLastPathComponent().lexicallyStandardized
+        let roots = ([documentFolder] + permitted).map(\.lexicallyStandardized)
+        let home = home.lexicallyStandardized
         // The broadest folder the document may read that holds it: a missing image is looked for above that next.
         let readable =
             roots.filter { contains(documentFolder, in: $0) }
@@ -41,13 +42,13 @@ public enum MissingResourceFolders {
         for issue in issues {
             let place: URL?
             if let outside = issue.outsideURL {
-                place = outside.standardizedFileURL
-            } else if issue.kind == .image, let file = issue.resourceURL?.standardizedFileURL {
-                switch issue.imageFailure {
+                place = outside.lexicallyStandardized
+            } else if let file = issue.resourceURL?.lexicallyStandardized {
+                switch issue.kind == .image ? issue.imageFailure : imageFailure(issue.referenceFailure) {
                 case .folderAccess?: place = file
                 case .missing? where searchesUpward:
                     place = relative(file, to: documentFolder).map {
-                        readable.deletingLastPathComponent().appending(path: $0).standardizedFileURL
+                        readable.deletingLastPathComponent().appending(path: $0).lexicallyStandardized
                     }
                 default: place = nil
                 }
@@ -90,8 +91,8 @@ public enum MissingResourceFolders {
 
     /// Whether `url` is `folder` or inside it, by path alone.
     static func contains(_ url: URL, in folder: URL) -> Bool {
-        let parts = url.standardizedFileURL.pathComponents
-        let root = folder.standardizedFileURL.pathComponents
+        let parts = url.lexicallyStandardized.pathComponents
+        let root = folder.lexicallyStandardized.pathComponents
         return parts.count >= root.count && Array(parts.prefix(root.count)) == root
     }
 
@@ -103,10 +104,19 @@ public enum MissingResourceFolders {
     /// The root and the folders right under it, a volume, the home folder and every folder that holds it, which no
     /// list offers.
     static func isTooBroad(_ folder: URL, home: URL) -> Bool {
-        let parts = folder.standardizedFileURL.pathComponents
+        let parts = folder.lexicallyStandardized.pathComponents
         if parts.count <= 2 { return true }
         if parts.count == 3, parts[1] == "Volumes" { return true }
         return contains(home, in: folder)
+    }
+
+    /// A reader's note about an image it could not read says why as a reference does.
+    private static func imageFailure(_ failure: PrintIssue.ReferenceFailure?) -> PrintIssue.ImageFailure? {
+        switch failure {
+        case .folderAccess?: .folderAccess
+        case .missing?: .missing
+        default: nil
+        }
     }
 
     private static func relative(_ url: URL, to folder: URL) -> String? {
