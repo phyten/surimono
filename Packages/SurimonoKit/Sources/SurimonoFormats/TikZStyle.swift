@@ -190,6 +190,11 @@ extension TikZParser {
             } else {
                 switch key {
                 case ">": try tip(value, to: &state)
+                case "even odd rule", "nonzero rule":
+                    guard ["path", "draw", "fill", "filldraw", "clip", "scope"].contains(kind)
+                    else { throw TikZError(key) }
+                    try bare()
+                    state.values["fill rule"] = key == "even odd rule" ? "evenodd" : "nonzero"
                 case "draw", "fill", "text", "color":
                     if !assigned, key == "draw" || key == "fill" {
                         state.values[key] = "currentColor"

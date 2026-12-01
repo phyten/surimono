@@ -755,6 +755,7 @@ for (const [index, block] of blocks.entries()) {
       const contour = svg(out.localName);
       for (const key of ['d', 'x', 'y', 'width', 'height', 'rx', 'ry', 'cx', 'cy'])
         if (out.hasAttribute(key)) contour.setAttribute(key, out.getAttribute(key));
+      if (style['fill rule']) contour.setAttribute('clip-rule', style['fill rule']);
       clip.append(contour);
       definitions.append(clip);
       const hatch = svg('path', {
@@ -1182,6 +1183,7 @@ for (const [index, block] of blocks.entries()) {
         }
       }
       const drawing = svg('path', { d: commands.join(' ') });
+      if (s['fill rule']) drawing.setAttribute(item.kind === 'clip' ? 'clip-rule' : 'fill-rule', s['fill rule']);
       if (item.kind === 'clip') {
         if (labels.length) fail('clip node');
         const id = unique(),
