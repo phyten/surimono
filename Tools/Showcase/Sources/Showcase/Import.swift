@@ -9,10 +9,10 @@ func legacyStem(_ set: SetName, _ doc: ShowcaseDocument) -> String {
     }
 }
 
-/// Statuses of the old `log.csv` rows (`<key columns>, shot status, seconds, pdf status, seconds`), keyed by the
-/// first key column (set 1: the path; set 2 and arXiv: the ID). `log-retry.csv` rows replace the first attempt.
-func legacyStatuses(_ csv: String) -> [String: (window: Status, windowSeconds: Double, pdf: Status, pdfSeconds: Double)]
-{
+/// The steps of the old logs (`<key columns>, shot status, seconds, pdf status, seconds`), keyed by the first key
+/// column (set 1: the path; set 2 and arXiv: the ID). A `log-retry.csv` row is the second attempt after the first
+/// row, so a timeout that passed on the retry stays visible as a flaky step.
+func legacySteps(first: String, retry: String?) -> [String: (window: Step, reading: Step)] {
     func status(_ value: String) -> Status {
         switch value {
         case "ok": return .ok
@@ -22,21 +22,29 @@ func legacyStatuses(_ csv: String) -> [String: (window: Status, windowSeconds: D
         default: return .failed
         }
     }
-    var result: [String: (Status, Double, Status, Double)] = [:]
-    for row in parseCSV(csv) where row.count >= 5 {
-        let n = row.count
-        result[row[0]] = (status(row[n - 4]), Double(row[n - 3]) ?? 0, status(row[n - 2]), Double(row[n - 1]) ?? 0)
+    var attempts: [String: (window: [Attempt], reading: [Attempt])] = [:]
+    for csv in [first, retry ?? ""] {
+        for row in parseCSV(csv) where row.count >= 5 {
+            let n = row.count
+            var entry = attempts[row[0]] ?? ([], [])
+            entry.window.append(Attempt(status: status(row[n - 4]), seconds: Double(row[n - 3]) ?? 0))
+            entry.reading.append(Attempt(status: status(row[n - 2]), seconds: Double(row[n - 1]) ?? 0))
+            attempts[row[0]] = entry
+        }
     }
-    return result
+    return attempts.mapValues { entry in
+        (
+            Step(status: entry.window.last?.status ?? .failed, attempts: entry.window),
+            Step(status: entry.reading.last?.status ?? .failed, attempts: entry.reading)
+        )
+    }
 }
 
 /// Converts a capture folder of the 2026-11 QA scripts into a run, so a new run can be compared with it.
 func importLegacy(corpus: Corpus, from folder: URL, into runFolder: URL, name: String) throws -> RunRecord {
-    var statuses = legacyStatuses(
-        (try? String(contentsOf: folder.appendingPathComponent("log.csv"), encoding: .utf8)) ?? "")
-    if let retry = try? String(contentsOf: folder.appendingPathComponent("log-retry.csv"), encoding: .utf8) {
-        statuses.merge(legacyStatuses(retry)) { _, new in new }
-    }
+    let statuses = legacySteps(
+        first: (try? String(contentsOf: folder.appendingPathComponent("log.csv"), encoding: .utf8)) ?? "",
+        retry: try? String(contentsOf: folder.appendingPathComponent("log-retry.csv"), encoding: .utf8))
     guard !statuses.isEmpty else { throw ShowcaseError("No log.csv in \(folder.path)") }
     var record = RunRecord(
         set: corpus.set, run: name, purpose: .imported, ref: folder.path, commit: "unknown", dirty: false,
@@ -51,10 +59,7 @@ func importLegacy(corpus: Corpus, from folder: URL, into runFolder: URL, name: S
         let png = folder.appendingPathComponent("shots/" + stem + ".png")
         let pdf = folder.appendingPathComponent("pdf/" + stem + ".pdf")
         if fm.fileExists(atPath: png.path) { try fm.copyItem(at: png, to: target.appendingPathComponent("window.png")) }
-        var result = DocumentResult(
-            id: doc.id, path: doc.path,
-            window: Step(status: found.window, attempts: [Attempt(status: found.window, seconds: found.windowSeconds)]),
-            reading: Step(status: found.pdf, attempts: [Attempt(status: found.pdf, seconds: found.pdfSeconds)]))
+        var result = DocumentResult(id: doc.id, path: doc.path, window: found.window, reading: found.reading)
         if fm.fileExists(atPath: pdf.path) {
             let copy = target.appendingPathComponent("reading.pdf")
             try fm.copyItem(at: pdf, to: copy)

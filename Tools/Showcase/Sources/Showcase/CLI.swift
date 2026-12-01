@@ -1,3 +1,4 @@
+import AppKit
 import Darwin
 import Foundation
 
@@ -17,6 +18,28 @@ enum CLI {
         } catch {
             FileHandle.standardError.write(Data("showcase: \(error)\n".utf8))
             exit(2)
+        }
+    }
+
+    /// Adding documents to an existing run is allowed only for the same build, documents and conditions, so one
+    /// run never mixes the results of two commits, two input folders or two machines.
+    static func checkResumable(_ existing: RunRecord, with fresh: RunRecord) throws {
+        var reasons: [String] = []
+        if existing.purpose != fresh.purpose || existing.ref != fresh.ref {
+            reasons.append("a different purpose or ref")
+        }
+        if existing.commit != fresh.commit { reasons.append("commit \(existing.commit.prefix(10))") }
+        if existing.dirty || fresh.dirty { reasons.append("uncommitted changes") }
+        if existing.source != fresh.source { reasons.append("documents from \(existing.source)") }
+        if existing.osMajor != fresh.osMajor || existing.appBuild != fresh.appBuild
+            || existing.displayScale != fresh.displayScale || existing.appearance != fresh.appearance
+        {
+            reasons.append("other conditions (macOS, build, display scale or appearance)")
+        }
+        guard reasons.isEmpty else {
+            throw ShowcaseError(
+                "Run \(existing.run) already exists with " + reasons.joined(separator: ", ")
+                    + "; choose another RUN= or leave it out")
         }
     }
 
@@ -66,35 +89,40 @@ enum CLI {
             let corpus = try loadCorpus()
             let documents = try select(corpus.documents, only: value("only") ?? "")
             let reference = value("ref")
-            let name = value("run") ?? reference.map { referenceRunName(ref: $0, macOSMajor: major) } ?? newRunName()
+            let name = safeName(
+                value("run") ?? reference.map { referenceRunName(ref: $0, macOSMajor: major) } ?? newRunName())
             let folder = store.run(set, name)
-            try fm.createDirectory(at: folder, withIntermediateDirectories: true)
-            let others = processes(of: app)
+            let executable = app.appendingPathComponent("Contents/MacOS/Surimono").resolvingSymlinksInPath().path
+            let others = appProcesses(executable: executable, token: nil)
             guard others.isEmpty else {
                 throw ShowcaseError(
                     "This build is already running (pid \(others.map(String.init).joined(separator: " "))); quit it first"
                 )
             }
-            let source = reference == nil ? root : nil
-            var record =
-                (try? read(RunRecord.self, folder.appendingPathComponent("run.json")))
-                ?? RunRecord(
-                    set: set, run: name, purpose: reference == nil ? .normal : .reference, ref: reference,
-                    commit: value("commit") ?? (try? shell("/usr/bin/git", ["rev-parse", "HEAD"], in: root))
-                        ?? "unknown",
-                    dirty: source.map {
-                        (try? shell("/usr/bin/git", ["status", "--porcelain"], in: $0).isEmpty == false) ?? false
-                    } ?? false,
-                    appVersion: bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-                        ?? "unknown",
-                    macOS: ProcessInfo.processInfo.operatingSystemVersionString, source: corpus.source.path,
-                    started: timestamp(), finished: nil, documents: [])
+            let fresh = RunRecord(
+                set: set, run: name, purpose: reference == nil ? .normal : .reference, ref: reference,
+                commit: value("commit") ?? (try? shell("/usr/bin/git", ["rev-parse", "HEAD"], in: root)) ?? "unknown",
+                dirty: reference == nil
+                    && ((try? shell("/usr/bin/git", ["status", "--porcelain"], in: root).isEmpty == false) ?? false),
+                appVersion: bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown",
+                macOS: ProcessInfo.processInfo.operatingSystemVersionString, source: corpus.source.path,
+                osMajor: major, appBuild: bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
+                displayScale: NSScreen.main.map { Double($0.backingScaleFactor) },
+                appearance: UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark" ? "dark" : "light",
+                started: timestamp(), finished: nil, documents: [])
+            var record = fresh
+            if let existing = try? read(RunRecord.self, folder.appendingPathComponent("run.json")) {
+                try checkResumable(existing, with: fresh)
+                record = existing
+            }
+            try fm.createDirectory(at: folder, withIntermediateDirectories: true)
             record.interrupted = nil
             print("Capturing \(documents.count) documents of \(set.rawValue) into \(folder.path)")
             let interrupt = Interrupt()
             let base = record
+            let started = Date()
+            let capturer = Capturer(app: app, corpus: corpus, runFolder: folder, interrupt: interrupt)
             try preservingRecentFiles {
-                let capturer = Capturer(app: app, corpus: corpus, runFolder: folder, interrupt: interrupt)
                 try capturer.capture(documents) { results in
                     var updated = base
                     updated.merge(results)
@@ -102,6 +130,11 @@ enum CLI {
                     try write(try encoded(updated), folder.appendingPathComponent("run.json"))
                 }
             }
+            // A crash report can arrive after its launch was judged: look once more for every recorded PID.
+            Thread.sleep(forTimeInterval: 2)
+            let late = capturer.recheckCrashes(
+                &record, ids: Set(documents.map(\.id)), since: started.addingTimeInterval(-1))
+            if !late.isEmpty { print("Late crash reports: " + late.joined(separator: " ")) }
             record.finished = timestamp()
             record.interrupted = interrupt.cancelled ? true : nil
             try write(try encoded(record), folder.appendingPathComponent("run.json"))
@@ -121,11 +154,14 @@ enum CLI {
             }
             let folder = store.run(set, safeName(name))
             guard !fm.fileExists(atPath: folder.path) else { throw ShowcaseError("Run \(name) already exists") }
-            let record = try importLegacy(
+            let partial = store.folder(set).appendingPathComponent(".partial-" + UUID().uuidString, isDirectory: true)
+            defer { try? fm.removeItem(at: partial) }
+            var record = try importLegacy(
                 corpus: try loadCorpus(), from: URL(fileURLWithPath: from, relativeTo: root).standardizedFileURL,
-                into: folder,
-                name: safeName(name))
-            try write(try encoded(record), folder.appendingPathComponent("run.json"))
+                into: partial, name: safeName(name))
+            record.run = safeName(name)
+            try write(try encoded(record), partial.appendingPathComponent("run.json"))
+            try fm.moveItem(at: partial, to: folder)
             print("Imported \(record.documents.count) documents into \(folder.path)")
             return 0
         case "compare":

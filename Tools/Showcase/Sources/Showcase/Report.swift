@@ -31,6 +31,10 @@ struct Report: Codable {
     /// Documents of the current run that crashed or timed out on any attempt, whatever the verdict.
     var crashes: [String]
     var timeouts: [String]
+    /// Conditions that differ between the two runs (macOS, display scale, appearance, input files).
+    var warnings: [String]
+    /// Documents whose recorded outputs are missing or unreadable (exit code 2).
+    var artifactErrors: [String]
     var exitCode: Int32
     var documents: [DocumentComparison]
 }
@@ -49,10 +53,12 @@ func makeReport(
     }
     let crashes = any(.crash)
     let timeouts = any(.timeout)
-    let code = against == nil ? 3 : exitCode(sorted)
     return Report(
         set: set, current: RunSummary(current), against: against.map(RunSummary.init), thresholds: thresholds,
-        counts: counts, crashes: crashes, timeouts: timeouts, exitCode: code, documents: sorted)
+        counts: counts, crashes: crashes, timeouts: timeouts,
+        warnings: against.map { conditionWarnings(current, $0) } ?? [],
+        artifactErrors: sorted.filter { !$0.artifactErrors.isEmpty }.map(\.id), exitCode: exitCode(sorted),
+        documents: sorted)
 }
 
 /// One line per document that needs attention, for the terminal.
@@ -64,6 +70,10 @@ func summaryLines(_ report: Report) -> [String] {
     ]
     if !report.crashes.isEmpty { lines.append("CRASHED: " + report.crashes.joined(separator: " ")) }
     if !report.timeouts.isEmpty { lines.append("TIMED OUT: " + report.timeouts.joined(separator: " ")) }
+    if !report.artifactErrors.isEmpty {
+        lines.append("MISSING OR UNREADABLE OUTPUTS: " + report.artifactErrors.joined(separator: " "))
+    }
+    for warning in report.warnings { lines.append("warning: " + warning) }
     for doc in report.documents where doc.verdict.counts {
         var parts = [doc.verdict.rawValue, doc.id, doc.path]
         if doc.window.after != .ok || doc.reading.after != .ok {
@@ -114,6 +124,7 @@ func reportHTML(_ report: Report, sourceRoot: String) -> String {
         body { background:var(--bg); color:var(--fg); font:14px/1.5 -apple-system, "Hiragino Sans", sans-serif; margin:16px; overflow-wrap:anywhere; }
         h1 { font-size:20px; } h2 { font-size:16px; margin-top:28px; border-bottom:1px solid var(--line); }
         .alert { border:2px solid var(--bad); color:var(--bad); padding:8px 12px; border-radius:6px; margin:8px 0; }
+        .warn { border:1px solid var(--warn); color:var(--warn); padding:6px 12px; border-radius:6px; margin:8px 0; }
         .doc { background:var(--card); border-radius:8px; padding:10px 12px; margin:12px 0; }
         .doc h3 { margin:0 0 4px; font-size:15px; } .muted { color:var(--muted); }
         .regressed h3, .failing h3 { color:var(--bad); } .flaky h3 { color:var(--warn); } .fixed h3 { color:var(--ok); }
@@ -136,6 +147,11 @@ func reportHTML(_ report: Report, sourceRoot: String) -> String {
         html +=
             "<div class=\"alert\"><b>タイムアウト \(report.timeouts.count) 件:</b> \(report.timeouts.map(esc).joined(separator: " "))</div>"
     }
+    if !report.artifactErrors.isEmpty {
+        html +=
+            "<div class=\"alert\"><b>記録と合わない出力（ツールの誤り）:</b> \(report.artifactErrors.map(esc).joined(separator: " "))</div>"
+    }
+    for warning in report.warnings { html += "<div class=\"warn\">条件の違い: \(esc(warning))</div>" }
     html += "<table><tr><th>判定</th><th>件数</th></tr>"
     for v in Verdict.allCases {
         if let n = report.counts[v.rawValue] {
@@ -149,7 +165,7 @@ func reportHTML(_ report: Report, sourceRoot: String) -> String {
             section = doc.verdict
             html += "<h2>\(verdictLabel[doc.verdict] ?? doc.verdict.rawValue)</h2>"
         }
-        if doc.verdict == .unchanged || doc.verdict == .noReference {
+        if (doc.verdict == .unchanged || doc.verdict == .noReference) && doc.artifactErrors.isEmpty {
             html +=
                 "<div><code>\(esc(doc.id))</code> \(esc(doc.path)) <span class=\"muted\">\(doc.pagesAfter.map { "\($0) 頁" } ?? "")</span></div>"
             continue
@@ -165,6 +181,7 @@ func reportHTML(_ report: Report, sourceRoot: String) -> String {
                 format: "時間 %@ → %.1f 秒", doc.secondsBefore.map { String(format: "%.1f", $0) } ?? "-", doc.secondsAfter)
         )
         html += "<div>\(facts.map(esc).joined(separator: "　"))</div>"
+        for problem in doc.artifactErrors { html += "<div class=\"alert\">\(esc(problem))</div>" }
         for note in doc.notes + doc.flaky { html += "<div class=\"muted\">\(esc(note))</div>" }
         if !doc.crashes.isEmpty {
             html +=

@@ -23,14 +23,14 @@ enum Verdict: String, Codable, CaseIterable, Comparable {
     case fixed
     /// Works on both sides, and pages, text, images or the window differ.
     case changed
-    /// The other run has no result for this document.
+    /// Works now, but the other run has no result for this document: nothing was compared.
     case noReference
     case unchanged
 
     private var order: Int { Self.allCases.firstIndex(of: self) ?? 0 }
     static func < (a: Verdict, b: Verdict) -> Bool { a.order < b.order }
-    /// Verdicts that make the comparison exit with 1.
-    var counts: Bool { self != .unchanged && self != .noReference }
+    /// Verdicts that make the comparison exit with 1: everything but a compared document without differences.
+    var counts: Bool { self != .unchanged }
 }
 
 struct PageChange: Codable, Equatable {
@@ -77,6 +77,8 @@ struct DocumentComparison: Codable {
     var crashes: [String] = []
     var flaky: [String] = []
     var notes: [String] = []
+    /// Outputs a run records as written that are missing or unreadable; any of these is a tool error.
+    var artifactErrors: [String] = []
     var secondsBefore: Double?
     var secondsAfter: Double
 }
@@ -106,19 +108,21 @@ func verdict(
     before: DocumentResult?, after: DocumentResult, pagesDiffer: Bool, textDiffers: Bool, imagesDiffer: Bool,
     windowDiffers: Bool
 ) -> Verdict {
-    guard let before else { return .noReference }
-    let wasOK = before.window.status == .ok && before.reading.status == .ok
+    // The current run's own failures come first: they count whether or not there is anything to compare with.
     let isOK = after.window.status == .ok && after.reading.status == .ok
-    if wasOK && !isOK { return .regressed }
-    if !isOK { return .failing }
+    let wasOK = before.map { $0.window.status == .ok && $0.reading.status == .ok }
+    if !isOK { return wasOK == true ? .regressed : .failing }
     if after.window.flaky || after.reading.flaky { return .flaky }
-    if !wasOK { return .fixed }
+    guard wasOK != nil else { return .noReference }
+    if wasOK == false { return .fixed }
     return pagesDiffer || textDiffers || imagesDiffer || windowDiffers ? .changed : .unchanged
 }
 
-/// 0 no difference, 1 differences or failures (a crash or timeout in the current run counts even when it is
-/// unchanged), 3 nothing to compare against.
+/// 0 every document compared without difference; 1 differences, failures of the current run (even unchanged
+/// ones) or documents without a counterpart; 2 an output recorded as written is missing or unreadable; 3 nothing
+/// was compared at all.
 func exitCode(_ comparisons: [DocumentComparison]) -> Int32 {
+    if comparisons.contains(where: { !$0.artifactErrors.isEmpty }) { return 2 }
     if comparisons.isEmpty || comparisons.allSatisfy({ $0.verdict == .noReference }) { return 3 }
     return comparisons.contains { $0.verdict.counts } ? 1 : 0
 }
@@ -161,6 +165,18 @@ func compareDocument(
     var textDiffers = false
     var windowDiffers = false
 
+    for (side, record, folder) in [("before", before, beforeFolder), ("after", Optional(after), Optional(afterFolder))]
+    {
+        guard let record, let folder else { continue }
+        for (step, file) in [(record.window, "window.png"), (record.reading, "reading.pdf")] where step.status == .ok {
+            if let problem = outputProblem(folder.appendingPathComponent(file)) {
+                result.artifactErrors.append("\(side): \(problem)")
+            }
+        }
+    }
+    if let mine = after.sourceSHA256, let theirs = before?.sourceSHA256, mine != theirs {
+        result.notes.append("the main file changed between the runs: the input differs, not only the app")
+    }
     let afterPDF = try? ReadingPDF(afterFolder.appendingPathComponent("reading.pdf"))
     let beforePDF = beforeFolder.flatMap { try? ReadingPDF($0.appendingPathComponent("reading.pdf")) }
     if let afterPDF, let beforePDF {
@@ -238,7 +254,7 @@ func compareDocument(
     result.verdict = verdict(
         before: before, after: after, pagesDiffer: pagesDiffer, textDiffers: textDiffers, imagesDiffer: imagesDiffer,
         windowDiffers: windowDiffers)
-    if result.verdict == .unchanged || result.verdict == .noReference {
+    if (result.verdict == .unchanged || result.verdict == .noReference) && result.artifactErrors.isEmpty {
         // Thumbnails are only kept for documents the report lists as changed.
         try? fm.removeItem(at: images)
         result.changedPages = []

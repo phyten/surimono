@@ -54,7 +54,8 @@ help:
 	@echo "           Report exit codes: 0 no difference, 1 differences, 2 tool error, 3 baseline missing or incomplete, 4 baseline from another macOS"
 	@echo "snapshots  Render only; snapshots-report compares, snapshots-ref-run REF=<tag> captures a release, snapshots-verify checks the baselines without the GUI"
 	@echo "showcase-run      On demand, not CI: capture SET=1|2|arxiv [DIR=<papers>] [ONLY=] [REF=<tag>] (window + reading PDF per document)"
-	@echo "showcase-compare  Compare the latest showcase run of SET with the previous one [AGAINST=<run>|REF=<tag>] [RUN=]; same exit codes"
+	@echo "showcase-compare  Compare the latest showcase run of SET with the previous one [AGAINST=<run>|REF=<tag>] [RUN=]"
+	@echo "           Exit codes: 0 no difference, 1 differences, failures or documents without a counterpart, 2 tool error or missing outputs, 3 nothing compared"
 	@echo "bench      Record rendering benchmarks (SURIMONO_BENCH_RUNS / SURIMONO_BENCH_OUT)"
 	@echo "bench-source  Measure source conversion, first/all pages and memory (bench-source-conversion skips WebKit)"
 	@echo "bench-latex-class  Measure main-thread LaTeX class detection in Release"
@@ -396,20 +397,21 @@ math-corpus:
 
 # Showcase: the long documents in Snapshots/showcase (SET=1, SET=2) or arXiv sources outside the repository
 # (SET=arxiv DIR=<one folder per paper>). On demand only. Runs live in the snapshot store under showcase-runs/.
+# DIR and FROM are passed as given (relative to the repository root) so folder names may contain spaces.
 .PHONY: showcase-run showcase-compare showcase-import
 SHOWCASE = swift run -c release --package-path Tools/Showcase surimono-showcase
 showcase-run:
 ifneq ($(strip $(REF)),)
-	@Tools/Showcase/ref-run.sh "$(abspath $(DERIVED_DATA))" "$(SET)" "$(if $(DIR),$(abspath $(DIR)))"
+	@Tools/Showcase/ref-run.sh "$(abspath $(DERIVED_DATA))" "$(SET)" "$(DIR)"
 else
 	$(MAKE) build CONFIGURATION=Debug
-	$(SHOWCASE) run --set "$(SET)" --dir "$(if $(DIR),$(abspath $(DIR)))" --only "$(ONLY)" --run "$(RUN)" \
+	$(SHOWCASE) run --set "$(SET)" --dir "$(DIR)" --only "$(ONLY)" --run "$(RUN)" \
 		--app "$(abspath $(DERIVED_DATA))/Build/Products/Debug/Surimono.app"
 endif
 
 showcase-compare:
-	$(SHOWCASE) compare --set "$(SET)" --dir "$(if $(DIR),$(abspath $(DIR)))" --run "$(RUN)" --against "$(AGAINST)" --ref "$(REF)"
+	$(SHOWCASE) compare --set "$(SET)" --dir "$(DIR)" --run "$(RUN)" --against "$(AGAINST)" --ref "$(REF)"
 
 # Converts a capture folder of the 2026-11 QA scripts (log.csv, pdf/, shots/) into a run: FROM=<folder> NAME=<run>.
 showcase-import:
-	$(SHOWCASE) import --set "$(SET)" --dir "$(if $(DIR),$(abspath $(DIR)))" --from "$(abspath $(FROM))" --name "$(NAME)"
+	$(SHOWCASE) import --set "$(SET)" --dir "$(DIR)" --from "$(FROM)" --name "$(NAME)"

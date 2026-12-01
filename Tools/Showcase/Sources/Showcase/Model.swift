@@ -22,6 +22,8 @@ struct CrashReport: Codable, Equatable, Sendable {
     var file: String
     var pid: Int?
     var exception: String?
+    /// The report's own file name in DiagnosticReports, so a later look does not count it twice.
+    var source: String? = nil
 }
 
 struct Attempt: Codable, Sendable {
@@ -31,6 +33,8 @@ struct Attempt: Codable, Sendable {
     var crashes: [CrashReport] = []
     /// A `sample` of the hung process, inside the document folder.
     var sample: String? = nil
+    /// The app processes seen for this launch, kept to look for late crash reports.
+    var pids: [Int]? = nil
 }
 
 /// One output of a document (the window image or the reading PDF): its final status and every attempt.
@@ -66,6 +70,8 @@ struct DocumentResult: Codable, Sendable {
     var window: Step
     var reading: Step
     var facts: PDFFacts?
+    /// SHA-256 of the main file when it was captured: a different value means the input changed, not the app.
+    var sourceSHA256: String? = nil
     var key: String { safeName(id) }
 }
 
@@ -87,6 +93,12 @@ struct RunRecord: Codable, Sendable {
     var appVersion: String
     var macOS: String
     var source: String
+    /// The conditions a comparison should share: macOS major version, app build, main display scale and the
+    /// system appearance. Nil in runs of older versions of the tool and in imported runs.
+    var osMajor: Int? = nil
+    var appBuild: String? = nil
+    var displayScale: Double? = nil
+    var appearance: String? = nil
     var started: String
     var finished: String?
     var interrupted: Bool?
@@ -158,8 +170,40 @@ func resolveRuns(
         }
         return (current, found)
     }
-    let older = records.filter { $0.run != current.run && ($0.started, $0.run) < (current.started, current.run) }
+    // Automatically only a captured (not imported) run of the same documents on the same macOS major; AGAINST= or
+    // REF= choose any.
+    let older = records.filter {
+        $0.run != current.run && $0.purpose != .imported
+            && ($0.started, $0.run) < (current.started, current.run) && $0.source == current.source
+            && ($0.osMajor == nil || current.osMajor == nil || $0.osMajor == current.osMajor)
+    }
     return (current, older.last)
+}
+
+/// Differences in the conditions of two runs that can change the output without any change in the app.
+func conditionWarnings(_ current: RunRecord, _ other: RunRecord) -> [String] {
+    var warnings: [String] = []
+    func differ<T: Equatable>(_ a: T?, _ b: T?) -> Bool { a != nil && b != nil && a != b }
+    if differ(current.osMajor, other.osMajor) {
+        warnings.append("macOS differs: \(current.macOS) / \(other.macOS)")
+    }
+    if differ(current.displayScale, other.displayScale) {
+        warnings.append("Main display scale differs: \(current.displayScale ?? 0)x / \(other.displayScale ?? 0)x")
+    }
+    if differ(current.appearance, other.appearance) {
+        warnings.append("System appearance differs: \(current.appearance ?? "") / \(other.appearance ?? "")")
+    }
+    if current.source != other.source {
+        warnings.append("Documents come from different folders: \(current.source) / \(other.source)")
+    }
+    let changed = current.documents.filter { doc in
+        guard let mine = doc.sourceSHA256,
+            let theirs = other.documents.first(where: { $0.id == doc.id })?.sourceSHA256
+        else { return false }
+        return mine != theirs
+    }.map(\.id)
+    if !changed.isEmpty { warnings.append("Main files differ (input changed): " + changed.joined(separator: " ")) }
+    return warnings
 }
 
 func referenceRunName(ref: String, macOSMajor: Int) -> String {
