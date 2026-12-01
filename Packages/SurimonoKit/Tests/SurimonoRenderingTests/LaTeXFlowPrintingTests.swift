@@ -104,18 +104,27 @@ struct LaTeXFlowPrintingTests {
         #expect(Array(found.prefix(6)) == [nil, "ii", "iii", "iv", "v", "vi"], "\(found)")
     }
 
-    @Test("部のページの後に挿んだ白ページには、どのクラスでもノンブルを刷らない", .timeLimit(.minutes(1)))
-    func blankAfterPartIsEmpty() async throws {
+    @Test(
+        "白ページのノンブルは、白ページを挿んだ命令で決まる",
+        .timeLimit(.minutes(1)),
+        arguments: [
+            // CTeX's \@endpart puts an empty page behind the part page with openright.
+            ("", nil as String?),
+            // With openany it inserts none; \mainmatter's \cleardoublepage does, in the current (plain) style.
+            ("[openany]", "2"),
+        ])
+    func blankPageFollowsTheCommandThatInsertedIt(_ options: String, _ folio: String?) async throws {
         let found = try await folios(
             #"""
-            \documentclass{ctexbook}
+            \documentclass\#(options){ctexbook}
             \begin{document}
             \part{One}
+            \mainmatter
             \chapter{Bench}BravoBench
             \end{document}
             """#)
         #expect(found.count >= 3)
-        #expect(found.dropFirst().first == .some(nil), "\(found)")
+        #expect(found.dropFirst().first == .some(folio), "\(found)")
     }
 
     @Test(

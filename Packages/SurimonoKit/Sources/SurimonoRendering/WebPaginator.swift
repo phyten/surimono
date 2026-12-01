@@ -717,6 +717,7 @@ public final class WebPaginator: NSObject {
                             let locations: [Int: Int]
                             let count: Int
                             var blankPages: Set<Int> = []
+                            var emptyBlankPages: Set<Int> = []
                             if capturesLaTeXFlow {
                                 measuringColumns = true
                                 let pass = try await LaTeXFlowPaginator.paginate(
@@ -727,6 +728,7 @@ public final class WebPaginator: NSObject {
                                 locations = pass.locations
                                 count = pass.pageCount
                                 blankPages = pass.blankPages
+                                emptyBlankPages = pass.emptyBlankPages
                             } else {
                                 let data = try await pageDataForPass()
                                 passTime = ContinuousClock.now - printStarted
@@ -747,7 +749,7 @@ public final class WebPaginator: NSObject {
                             let map = LaTeXPageReferences.map(
                                 latexPageNumbers, targets: targets,
                                 locations: locations, pageCount: count, restartsAfterTitle: restartsAfterTitle,
-                                blankPages: blankPages)
+                                blankPages: blankPages, emptyBlankPages: emptyBlankPages)
                             texPages = map.pages
                             if var keeping = headings, let observation = headingObservation {
                                 candidates[keeping.planner.forced] = .init(

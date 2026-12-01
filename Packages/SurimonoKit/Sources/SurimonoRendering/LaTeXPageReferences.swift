@@ -12,8 +12,6 @@ enum LaTeXPageReferences {
         var value: String
         var referenced: Bool
         var classPlain: Bool? = nil
-        /// The target is a part's heading: the page inserted after a part page is empty in every class.
-        var part: Bool? = nil
     }
 
     struct Installation: Decodable {
@@ -202,13 +200,12 @@ enum LaTeXPageReferences {
           // can change the running marks on this same page as well.
           const classPlain = plain && action !== 'title' && !el.dataset.latexPageAction &&
             (el.matches('body[data-latex-title-layout="inline"]:not([data-latex-style]) .latex-title-block') || chapters && el.matches('h2[id^="sec-"],[data-latex-chapter-opening],body[data-latex-book-opening] .latex-part'));
-          const part = el.matches('.latex-part');
-          if (!refs.has(el) && !action && !classPlain && !part) continue;
+          if (!refs.has(el) && !action && !classPlain) continue;
           if (el.matches('span[data-latex-page-action]')) el.style.position = 'absolute';
           const index = targets.length;
           if (citations.has(el)) citations.get(el).index = index;
           fields.push(refs.get(el) || []);
-          targets.push({action, value, referenced: refs.has(el), classPlain, part});
+          targets.push({action, value, referenced: refs.has(el), classPlain});
           if (!\(nativePrint) && !el.matches('span:empty')) {
             // Flow already measures this element, including floated and wrapped captions.
             // Reading its top avoids WebKit's static position for an absolutely positioned link.
@@ -264,7 +261,7 @@ enum LaTeXPageReferences {
 
     static func map(
         _ initial: LaTeXPageNumbers, targets: [Target], locations: [Int: Int], pageCount: Int,
-        restartsAfterTitle: Bool, blankPages: Set<Int> = []
+        restartsAfterTitle: Bool, blankPages: Set<Int> = [], emptyBlankPages: Set<Int> = []
     ) -> Map {
         var state = initial
         let byPage = Dictionary(grouping: targets.indices.filter { locations[$0] != nil }) { locations[$0] }
@@ -272,16 +269,13 @@ enum LaTeXPageReferences {
         var result = Map(pages: [], references: [:])
         var journalStates: [LaTeXPageNumbers] = []
         var endOfPaper = pageCount
-        var followsPart = false
         for page in 0..<pageCount {
             let indices = byPage[page] ?? []
             var title = false
-            var part = false
             var score = 0.0
             for index in indices {
                 let target = targets[index]
                 if target.action == "journalSupplement" { endOfPaper = min(endOfPaper, page) }
-                if target.part == true { part = true }
                 if target.classPlain == true { state.apply("classPlain", value: "") }
                 if target.action == "title" {
                     state.apply("thispagestyle", value: "empty")
@@ -299,10 +293,9 @@ enum LaTeXPageReferences {
                 result.examScores.append(ExamScore(label: state.label, points: score))
             }
             // LaTeX's \cleardoublepage leaves the current style on the page it inserts; \@endpart's is empty.
-            if blankPages.contains(page) && (!state.blankPagesKeepStyle || followsPart) {
+            if blankPages.contains(page) && (!state.blankPagesKeepStyle || emptyBlankPages.contains(page)) {
                 state.apply("thispagestyle", value: "empty")
             }
-            followsPart = part
             if initial.usesJournalFurniture {
                 journalStates.append(state)
             } else {

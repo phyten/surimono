@@ -168,6 +168,7 @@ function content(node, parents) {
         if (node.hasAttribute('data-latex-break')) {
             force(node.dataset.latexBreak);
             if (breakFolios.has(node)) segment.items.at(-1).folio = breakFolios.get(node);
+            if (node.hasAttribute('data-latex-empty-blank')) segment.items.at(-1).emptyBlank = true;
             return;
         }
         if (node.hasAttribute('data-latex-columns') || node.hasAttribute('data-latex-spacing')) {

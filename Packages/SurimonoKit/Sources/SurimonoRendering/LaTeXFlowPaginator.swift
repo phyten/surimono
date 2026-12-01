@@ -349,6 +349,8 @@ enum LaTeXFlowPaginator {
     struct Pass {
         var data: Data?
         var blankPages: Set<Int> = []
+        /// The inserted pages that are empty whatever the page style.
+        var emptyBlankPages: Set<Int> = []
         var pageCount: Int
         var locations: [Int: Int]
         /// The composed locations of the headings and link destinations.
@@ -427,7 +429,8 @@ enum LaTeXFlowPaginator {
         if referencesOnly {
             _ = try await run("surimonoRestoreFlow()")
             return Pass(
-                blankPages: Set(pages.indices.filter { pages[$0].isBlankVersoOrRecto }), pageCount: pages.count,
+                blankPages: Set(pages.indices.filter { pages[$0].isBlankVersoOrRecto }),
+                emptyBlankPages: Set(pages.indices.filter { pages[$0].isEmptyBlank }), pageCount: pages.count,
                 locations: locations)
         }
         let slices = pages.flatMap { $0.pieces.map(\.slice) }
