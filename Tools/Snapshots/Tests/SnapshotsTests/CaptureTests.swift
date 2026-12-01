@@ -99,26 +99,37 @@ func opaqueBackdrop() throws {
 
 @Test("不安定なUIの画像差はレポートに残し承認を止める")
 func unstableReport() throws {
-    let base = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-    defer { try? fm.removeItem(at: base) }
-    let dir = base.appendingPathComponent(".runs/test")
+    let base = try scratchRepository()
+    defer { try? fm.removeItem(at: base.deletingLastPathComponent()) }
+    let repository = try BaselineRepository(
+        git: Git(repo: base), store: Store(root: base.deletingLastPathComponent().appendingPathComponent("store")))
+    let dir = base.appendingPathComponent("runs/test")
     let item = SnapshotCase(id: "window", kind: .ui, input: nil, arguments: [], tags: [])
     let output = dir.appendingPathComponent(item.id)
-    let visual = base.appendingPathComponent(".baseline-visual/2x")
+    let visual = base.appendingPathComponent("store/27/2x")
     for folder in [output, visual] { try fm.createDirectory(at: folder, withIntermediateDirectories: true) }
     let name = visualName(item, scale: 2)
     try Imaging.save(Raster(width: 1, height: 1, bytes: [0, 0, 0, 255]), output.appendingPathComponent(name))
     try Imaging.save(Raster(width: 1, height: 1, bytes: [255, 255, 255, 255]), visual.appendingPathComponent(name))
     let capture = RunCase(
         item: item, scale: 2, capture: .init(isKeyWindow: false, appActive: false, attempts: 5, stable: false))
-    let run = Run(commit: "fixture", dirty: false, appVersion: "1", macOS: "fixture", displayScale: 2, cases: [capture])
-    let report = try makeReport(base: base, dir: dir, run: run, tolerance: limits)
+    let run = Run(
+        commit: "fixture", dirty: false, appVersion: "1", macOS: "Version 27.2.1 (Build 26B131)", displayScale: 2,
+        cases: [capture])
+    let numeric = try NumericBaseline(base: base, scale: 2)
+    let report = try makeReport(
+        base: base, dir: dir, run: run, tolerance: limits,
+        against: .approved(numeric: numeric, visual: visual, ref: "refs/test"))
     #expect(report.counts == ["unstable": 1] && report.fails)
     #expect(report.cases[0].regression?.metrics.changedAreaRatio == 1)
     #expect(try readBack(run).cases.first?.capture == capture.capture)
+    let approval = Approval(
+        numeric: numeric, existingVisual: visual, rebaseline: true, manifest: [item], manifestSHA256: "fixture")
     #expect(throws: SnapshotError.self) {
-        try promote(base: base, dir: dir, run: run, rows: [capture], report: report, ref: nil)
+        try promote(
+            approval, dir: dir, runName: "test", run: run, rows: [capture], report: report, repository: repository)
     }
+    #expect(try repository.tip() == nil)
 }
 
 private func readBack(_ run: Run) throws -> Run {
@@ -203,13 +214,14 @@ func backgroundSelfCheck() throws {
     #expect(forced[0].pixelStatus == .identical)
     run.displayScale = 2
     try write(try encoded(run), runFile)
-    let baseline = try ScaleBaseline(base: base, scale: 2)
-    try write(try encoded(["window": "fixture"]), baseline.visual.appendingPathComponent("sources.json"))
+    let visual = base.appendingPathComponent("store/27/2x")
+    try write(try encoded(["window": "fixture"]), visual.appendingPathComponent("sources.json"))
     let color: [UInt8] = [255, 0, 0, 255]
     let red = Array(repeating: color, count: 6).flatMap { $0 }
     let different = try Raster(width: 3, height: 2, bytes: red)
-    try Imaging.save(different, baseline.visual.appendingPathComponent(visualName(item, scale: 2)))
-    let regression = try selfCheck([item], first: first, second: second, tolerance: limits, baselineRoot: base)
+    try Imaging.save(different, visual.appendingPathComponent(visualName(item, scale: 2)))
+    let regression = try selfCheck(
+        [item], first: first, second: second, tolerance: limits, visualBaseline: { $0 == 2 ? visual : nil })
     #expect(regression[0].pixelStatus == .identical && regression[0].fails)
     run.cases[0].capture?.readinessIssue = "waiting for theme"
     try write(try encoded(run), runFile)

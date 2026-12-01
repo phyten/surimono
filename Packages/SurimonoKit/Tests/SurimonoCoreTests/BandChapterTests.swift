@@ -203,6 +203,21 @@ struct BandChapterTests {
         #expect(!folded.showsScrubber && folded.forms == [.margins: .compact, .pageIndicator: .full])
     }
 
+    @Test("ほかの部品の幅に共有幅を足した窓では、共有幅がスライダーの最小幅に満たなければスライダーを畳む")
+    func sharedRoomFoldsSlider() throws {
+        // The snapshot harness sizes a window from the unconstrained plan: required width minus the shared room.
+        let unconstrained = try bottomRow(available: .greatestFiniteMagnitude, title: 400)
+        #expect(unconstrained.sharedRoomWidth == CGFloat(328))  // 16 + 160 + 10 + 142
+        let others = unconstrained.requiredWidth - unconstrained.sharedRoomWidth
+        #expect(others == 168)
+        let folded = try bottomRow(available: others + 110, title: 400)
+        #expect(!folded.showsScrubber && folded.chapterTitleWidth == nil && folded.sharedRoomWidth == 0)
+        let narrow = try bottomRow(available: others + 142, title: 400)
+        #expect(narrow.showsScrubber && narrow.chapterTitleWidth == nil && narrow.sharedRoomWidth == 142)
+        let wide = try bottomRow(available: others + 256, title: 400)
+        #expect(wide.showsScrubber && wide.chapterTitleWidth == 88 && wide.sharedRoomWidth == CGFloat(256))
+    }
+
     @Test("1 ページの文書の下の帯では今の章だけが使える幅の規則に従う")
     func bottomBandWithoutSlider() throws {
         let shown = try bottomRow(available: 168 + 26 + 72, title: 400, scrubber: nil)

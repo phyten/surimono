@@ -1,0 +1,6 @@
+interface:
+  display_name: "Surimono Snapshot Update"
+  short_description: "Surimono のスナップショット基準の承認と公開"
+  default_prompt: "Use $project-surimono-snapshots-update to approve and publish a new Surimono snapshot baseline."
+policy:
+  allow_implicit_invocation: false

@@ -1,20 +1,83 @@
 import Foundation
 
-struct ScaleBaseline {
+struct EnvironmentRecord: Codable, Equatable {
+    let macOS: String
+    let fonts: [String]
+}
+
+/// The numbers and text kept in Git under `Snapshots/baseline/<scale>x/`.
+struct NumericBaseline {
+    let directory: URL
     let scale: Double
-    let numeric: URL
-    let visual: URL
+    let exists: Bool
+    let environment: [String: EnvironmentRecord]
+    let meta: BaselineMeta?
 
     init(base: URL, scale: Double) throws {
         guard scale.isFinite, scale > 0 else { throw SnapshotError("Invalid main display scale") }
         self.scale = scale
-        let folder = (Int(exactly: scale).map(String.init) ?? String(scale)) + "x"
-        numeric = base.appendingPathComponent("baseline/" + folder)
-        visual = base.appendingPathComponent(".baseline-visual/" + folder)
+        directory = base.appendingPathComponent("baseline/" + scaleFolder(scale))
+        let environmentFile = directory.appendingPathComponent("environment.json")
+        exists = fm.fileExists(atPath: environmentFile.path)
+        environment = exists ? try read([String: EnvironmentRecord].self, environmentFile) : [:]
+        let metaFile = directory.appendingPathComponent("meta.json")
+        meta = fm.fileExists(atPath: metaFile.path) ? try read(BaselineMeta.self, metaFile) : nil
     }
 
-    var hasVisual: Bool { fm.fileExists(atPath: visual.appendingPathComponent("sources.json").path) }
-    var exists: Bool { hasVisual || fm.fileExists(atPath: numeric.appendingPathComponent("environment.json").path) }
+    /// How many records each macOS version wrote.
+    var versions: [String: Int] {
+        Dictionary(grouping: environment.values, by: \.macOS).mapValues(\.count)
+    }
+    /// The one major version of the baseline: the meta's, or for an older baseline without one, the version every
+    /// record shares. Nil when the records mix versions or none is readable.
+    var major: Int? {
+        if let meta { return meta.major }
+        let majors = Set(environment.values.map { SystemVersion.parse($0.macOS)?.major })
+        guard majors.count == 1, let only = majors.first else { return nil }
+        return only
+    }
+    var summary: String {
+        if let meta { return "macOS \(meta.macOS) (\(meta.build)) · \(meta.sourceCommit.prefix(10))" }
+        guard exists else { return "none" }
+        let parts = versions.sorted { $0.value > $1.value }.map {
+            (SystemVersion.parse($0.key)?.label ?? $0.key) + " ×\($0.value)"
+        }
+        return (parts.count == 1 ? "" : "mixed: ") + parts.joined(separator: ", ") + " (no meta.json)"
+    }
+}
+
+/// What a run is compared with: the approved baselines, or another run such as a previous release's reference run.
+enum ComparisonBase {
+    case approved(numeric: NumericBaseline, visual: URL?, ref: String)
+    case run(name: String, directory: URL, run: Run)
+
+    func numericFile(_ id: String) -> (json: URL, text: URL)? {
+        let pair: (URL, URL)
+        switch self {
+        case .approved(let numeric, _, _):
+            pair = (
+                numeric.directory.appendingPathComponent(id + ".json"),
+                numeric.directory.appendingPathComponent(id + ".txt")
+            )
+        case .run(_, let directory, _):
+            let folder = directory.appendingPathComponent(id)
+            pair = (folder.appendingPathComponent("document.json"), folder.appendingPathComponent("document.txt"))
+        }
+        return fm.fileExists(atPath: pair.0.path) ? pair : nil
+    }
+    func visualFile(_ item: SnapshotCase, scale: Double?) -> URL? {
+        let url: URL
+        switch self {
+        case .approved(_, let visual, _):
+            guard let visual else { return nil }
+            url = visual.appendingPathComponent(visualName(item, scale: scale))
+        case .run(_, let directory, _):
+            let folder = directory.appendingPathComponent(item.id)
+            url = folder.appendingPathComponent(
+                item.kind == .document ? "document.pdf" : visualName(item, scale: scale))
+        }
+        return fm.fileExists(atPath: url.path) ? url : nil
+    }
 }
 
 struct CaseReport: Codable {
@@ -37,6 +100,19 @@ struct Report: Codable {
     let counts: [String: Int]
     let runScale: Double
     let baselineScale: Double?
+    var run: String?
+    var runOS: String?
+    var baselineOS: String?
+    var visualOS: String?
+    var store: String?
+    var against: String?
+    var banners: [String]?
+    var baselineMissing: Bool?
+    var osMismatch: Bool?
+    /// Fingerprints of the approved baselines this report compared with; approval refuses when they changed since.
+    var numericDigest: String?
+    var visualDigest: String?
+
     init(cases: [CaseReport], tolerances: Tolerance, runScale: Double, baselineScale: Double?) {
         self.runScale = runScale
         self.baselineScale = baselineScale
@@ -44,8 +120,17 @@ struct Report: Codable {
         self.tolerances = tolerances
         counts = Dictionary(grouping: cases, by: { $0.status.rawValue }).mapValues(\.count)
     }
-    var exitCode: Int32 { baselineScale == nil ? 3 : fails ? 1 : 0 }
-    var fails: Bool { cases.contains { [.changed, .unstable, .error, .unbaselined].contains($0.status) } }
+    /// 4 for another macOS version, 3 for a missing or incomplete baseline, 1 for differences, 0 for none.
+    var exitCode: Int32 {
+        if osMismatch == true || cases.contains(where: { $0.status == .osMismatch }) { return 4 }
+        if baselineScale == nil || baselineMissing == true || cases.contains(where: { $0.status == .missingVisual }) {
+            return 3
+        }
+        return fails ? 1 : 0
+    }
+    var fails: Bool {
+        cases.contains { [.changed, .unstable, .error, .unbaselined, .missingVisual, .osMismatch].contains($0.status) }
+    }
 }
 
 func trend(_ old: Magnitude, _ new: Magnitude) -> String {
@@ -106,11 +191,73 @@ private func comparison(
     return result
 }
 
-func makeReport(base: URL, dir: URL, run: Run, tolerance: Tolerance) throws -> Report {
-    let baseline = try ScaleBaseline(base: base, scale: run.displayScale)
-    let available = baseline.exists
-    let visuals = baseline.visual
-    let sources = try visualSources(visuals)
+func makeReport(
+    base: URL, dir: URL, run: Run, tolerance: Tolerance, against: ComparisonBase, store: URL? = nil
+) throws -> Report {
+    let runSystem = run.system
+    let runMajor = runSystem?.major
+    var banners: [String] = []
+    var prefix = "baseline"
+    var baselineScale: Double? = run.displayScale
+    var baselineOS: String
+    var visualOS: String?
+    var baselineMissing = false
+    var osMismatch = false
+    var sources: [String: String] = [:]
+    var visualCases: Set<String>?
+    var otherCases: [String: RunCase] = [:]
+    var againstName: String?
+    switch against {
+    case .approved(let numeric, let visual, let ref):
+        baselineOS = numeric.summary
+        if !numeric.exists {
+            baselineScale = nil
+            baselineMissing = true
+            banners.append(
+                "No numeric baseline in Snapshots/baseline/\(scaleFolder(run.displayScale)). Review this run, then approve every case with REBASELINE=1."
+            )
+        } else if numeric.major == nil || numeric.major != runMajor {
+            osMismatch = true
+            banners.append(
+                "The numeric baseline is from \(numeric.summary); this run is \(runSystem?.label ?? "an unknown macOS"). The numbers are for reference only and approval is refused. After a macOS upgrade, re-baseline every case at once with REBASELINE=1."
+            )
+        }
+        if let visual {
+            sources = try visualSources(visual)
+            let meta = try? read(BaselineMeta.self, visual.appendingPathComponent("meta.json"))
+            visualOS = meta?.label ?? "no meta.json"
+            visualCases = meta.map { Set($0.cases) }
+            if let meta, let numericMeta = numeric.meta, !meta.matches(numericMeta) {
+                banners.append(
+                    "The numeric baseline (\(numericMeta.label)) and the visual baseline (\(meta.label)) come from different approvals."
+                )
+            }
+        } else {
+            baselineMissing = true
+            visualOS = "missing"
+            banners.append(
+                "No visual baseline for macOS \(runMajor.map(String.init) ?? "?") at \(scaleFolder(run.displayScale)) in \(ref)\(store.map { " (store \($0.path))" } ?? ""). Pixel comparisons did not run. make snapshots-check fetches it; if it does not exist yet, review a full run and approve it with REBASELINE=1, then make snapshots-publish."
+            )
+        }
+    case .run(let name, let directory, let other):
+        guard other.system?.major == runMajor, runMajor != nil else {
+            throw ExitError(
+                4,
+                "\(name) was taken on \(other.system?.label ?? other.macOS), this run on \(runSystem?.label ?? run.macOS). Compare runs from the same macOS version."
+            )
+        }
+        guard other.displayScale == run.displayScale else {
+            throw ExitError(
+                2,
+                "\(name) is at \(other.displayScale)×, this run at \(run.displayScale)×. Compare runs at the same scale."
+            )
+        }
+        _ = directory
+        prefix = "against"
+        againstName = name
+        baselineOS = other.system?.label ?? other.macOS
+        otherCases = Dictionary(other.cases.map { ($0.item.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
     var cases: [CaseReport] = []
     for capture in run.cases {
         let item = capture.item
@@ -123,11 +270,28 @@ func makeReport(base: URL, dir: URL, run: Run, tolerance: Tolerance) throws -> R
         }
         do {
             if let error = capture.error { throw SnapshotError(error) }
-            if let unavailable = capture.unavailable { throw SnapshotError(unavailable) }
-            let numeric = baseline.numeric.appendingPathComponent(item.id + ".json")
-            let old = fm.fileExists(atPath: numeric.path) ? try read(Document.self, numeric) : nil
-            if let old {
-                let text = try Data(contentsOf: numeric.deletingPathExtension().appendingPathExtension("txt"))
+            if let unavailable = capture.unavailable {
+                row.status = .unavailable
+                row.notes.append(unavailable)
+                cases.append(row)
+                continue
+            }
+            var unavailableBefore: String?
+            var failedBefore: String?
+            var unstableBefore = false
+            if let againstName {
+                if let entry = otherCases[item.id] {
+                    unavailableBefore = entry.unavailable
+                    failedBefore = entry.error
+                    unstableBefore = entry.capture?.stable == false
+                } else {
+                    row.notes.append("Not in \(againstName)")
+                }
+            }
+            let numeric = unavailableBefore == nil ? against.numericFile(item.id) : nil
+            let old = try numeric.map { try read(Document.self, $0.json) }
+            if let old, let numeric {
+                let text = try Data(contentsOf: numeric.text)
                 guard digest(text) == old.textSHA256, text == Data(old.text.utf8) else {
                     throw SnapshotError("Baseline .txt and .json differ")
                 }
@@ -135,27 +299,44 @@ func makeReport(base: URL, dir: URL, run: Run, tolerance: Tolerance) throws -> R
             let current =
                 item.kind == .document ? try read(Document.self, out.appendingPathComponent("document.json")) : nil
             let name = visualName(item, scale: capture.scale)
-            let visual = visuals.appendingPathComponent(name)
-            let exists = fm.fileExists(atPath: visual.path)
+            let visual = unavailableBefore == nil ? against.visualFile(item, scale: capture.scale) : nil
             row.visualSource = sources[name]
             row.regression = try comparison(
-                item: capture, out: out, oldFile: exists ? visual : nil, old: old, current: current,
-                prefix: "baseline", tolerance: tolerance)
+                item: capture, out: out, oldFile: visual, old: old, current: current, prefix: prefix,
+                tolerance: tolerance)
             row.status = row.regression?.metrics.classify(tolerance) ?? .unbaselined
-            if !available { row.status = .unbaselined }
-            if available && item.kind == .document && old == nil {
-                row.notes.append(
-                    exists
-                        ? "No approved numeric baseline; layout and text are from the visual reference PDF"
-                        : "No approved numeric baseline")
-                if row.status != .changed { row.status = .unbaselined }
+            if item.tags.contains("theme"), let current, current.pageCount != 1 {
+                row.notes.append("Expected a one-page theme specimen; captured \(current.pageCount) pages")
+                row.status = .changed
             }
-            if available && !exists {
+            if let unavailableBefore {
+                row.notes.append("\(againstName ?? "Baseline"): \(unavailableBefore)")
+                row.status = .unavailable
+            } else if item.kind == .document && old == nil {
                 row.notes.append(
-                    sources[item.id]
-                        ?? "No matching visual baseline. Run make snapshots-baseline REF=<ref> or approve a reviewed run."
-                )
-                if item.kind == .ui { row.status = .unavailable }
+                    visual == nil
+                        ? "No numeric baseline"
+                        : "No numeric baseline; layout and text are from the visual baseline PDF")
+                row.status = .unbaselined
+            } else if visual == nil {
+                if case .approved(_, let folder, _) = against, folder != nil,
+                    item.kind == .ui && visualCases?.contains(item.id) == false
+                {
+                    row.notes.append("A new case: the visual baseline has no image for it")
+                    row.status = .unbaselined
+                } else {
+                    row.notes.append("No visual baseline image for this case (\(name))")
+                    row.status = againstName == nil ? .missingVisual : .unbaselined
+                }
+            }
+            if case .approved(let numericBaseline, _, _) = against, item.kind == .document, old != nil {
+                let record = numericBaseline.environment[item.id]
+                if record.flatMap({ SystemVersion.parse($0.macOS)?.major }) != runMajor {
+                    row.notes.append(
+                        "Numeric baseline taken on \(record.map { SystemVersion.parse($0.macOS)?.label ?? $0.macOS } ?? "an unrecorded macOS"); this run is \(runSystem?.label ?? run.macOS)"
+                    )
+                    row.status = .osMismatch
+                }
             }
             if item.kind == .ui, let observation = capture.capture {
                 row.notes.append(
@@ -163,9 +344,14 @@ func makeReport(base: URL, dir: URL, run: Run, tolerance: Tolerance) throws -> R
                 )
                 if !observation.stable { row.status = .unstable }
             }
-            if item.tags.contains("theme"), let current, current.pageCount != 1 {
-                row.notes.append("Expected a one-page theme specimen; captured \(current.pageCount) pages")
-                row.status = .changed
+            // A broken capture on the other side is not a missing feature: it fails like one on this side.
+            if unstableBefore {
+                row.notes.append("\(againstName ?? "Baseline"): unstable capture")
+                row.status = .unstable
+            }
+            if let failedBefore {
+                row.notes.append("\(againstName ?? "Baseline"): \(failedBefore)")
+                row.status = .error
             }
             if let ref = item.reference {
                 let url = base.appendingPathComponent("reference/latex/" + ref + ".pdf")
@@ -192,11 +378,16 @@ func makeReport(base: URL, dir: URL, run: Run, tolerance: Tolerance) throws -> R
     }
     func magnitude(_ row: CaseReport) -> [Double] {
         let m = row.regression?.metrics ?? Magnitude()
+        let rank: Double =
+            switch row.status {
+            case .error, .unstable: 3
+            case .changed, .missingVisual, .osMismatch: 2
+            case .unbaselined: 1
+            default: 0
+            }
         return [
-            row.status == .error || row.status == .unstable
-                ? 3 : row.status == .changed ? 2 : row.status == .unbaselined ? 1 : 0,
-            Double(abs(m.pageDelta)), Double(m.textEdits), max(m.maxShiftPt, m.maxBoxDeltaPt), m.changedAreaRatio,
-            m.maxLuminance,
+            rank, Double(abs(m.pageDelta)), Double(m.textEdits), max(m.maxShiftPt, m.maxBoxDeltaPt),
+            m.changedAreaRatio, m.maxLuminance,
         ]
     }
     cases.sort {
@@ -204,9 +395,31 @@ func makeReport(base: URL, dir: URL, run: Run, tolerance: Tolerance) throws -> R
         let b = magnitude($1)
         return a == b ? $0.id < $1.id : b.lexicographicallyPrecedes(a)
     }
-    return Report(
-        cases: cases, tolerances: tolerance, runScale: run.displayScale,
-        baselineScale: available ? run.displayScale : nil)
+    let missing = cases.filter { $0.status == .missingVisual }.count
+    if missing > 0 && !baselineMissing {
+        banners.append("\(missing) cases have no visual baseline image. They count as a missing baseline (exit 3).")
+    }
+    let unavailable = cases.filter { $0.status == .unavailable }.count
+    if unavailable > 0 {
+        banners.append(
+            "\(unavailable) cases are unavailable: the version \(againstName.map { "in \($0)" } ?? "captured") lacks the feature."
+        )
+    }
+    var report = Report(
+        cases: cases, tolerances: tolerance, runScale: run.displayScale, baselineScale: baselineScale)
+    report.runOS = runSystem?.label ?? run.macOS
+    report.baselineOS = baselineOS
+    report.visualOS = visualOS
+    report.store = store?.path
+    report.against = againstName
+    report.banners = banners
+    report.baselineMissing = baselineMissing
+    report.osMismatch = osMismatch
+    if case .approved(let numeric, let visual, _) = against {
+        report.numericDigest = try directoryDigest(numeric.directory)
+        report.visualDigest = try visual.flatMap { try directoryDigest($0) }
+    }
+    return report
 }
 
 func visualSources(_ directory: URL) throws -> [String: String] {
@@ -214,16 +427,21 @@ func visualSources(_ directory: URL) throws -> [String: String] {
     return fm.fileExists(atPath: file.path) ? try read([String: String].self, file) : [:]
 }
 func summary(_ report: Report) {
-    print(
-        "Run: \(report.runScale)× · baseline: "
-            + (report.baselineScale.map { "\($0)×" } ?? "none for this scale; review this run before approving"))
+    print("Run: \(report.run ?? "?") · \(report.runOS ?? "unknown macOS") · \(report.runScale)×")
+    if let against = report.against {
+        print("Against: \(against) · \(report.baselineOS ?? "unknown macOS")")
+    } else {
+        print(
+            "Baseline: numeric \(report.baselineOS ?? "unknown") · visual \(report.visualOS ?? "unknown")"
+                + (report.baselineScale.map { " · \($0)×" } ?? ""))
+    }
+    if let store = report.store { print("Store: \(store)") }
+    for banner in report.banners ?? [] { print("! " + banner) }
+    let noBaseline = report.baselineScale == nil
     print("status        Δpages   max pt    area %   text ±   case / TeX fidelity")
     for row in report.cases {
-        if report.baselineScale == nil && row.status == .unbaselined && row.fidelity == nil && row.referenceError == nil
-        {
-            continue
-        }
-        let m = report.baselineScale == nil ? nil : row.regression?.metrics
+        if noBaseline && row.status == .unbaselined && row.fidelity == nil && row.referenceError == nil { continue }
+        let m = noBaseline ? nil : row.regression?.metrics
         let values =
             m.map {
                 String(
@@ -236,7 +454,7 @@ func summary(_ report: Report) {
                     format: " · TeX Δp %+d, %.1f pt, %.3f%% · %@", $0.metrics.pageDelta, $0.metrics.maxShiftPt,
                     $0.metrics.changedAreaRatio * 100, row.trend ?? "first comparison")
             } ?? ""
-        let status = report.baselineScale == nil && row.status == .unbaselined ? "TeX" : row.status.rawValue
+        let status = noBaseline && row.status == .unbaselined ? "TeX" : row.status.rawValue
         print("\(status.padding(toLength:12,withPad:" ",startingAt:0)) \(values)   \(row.id)\(fidelity)")
     }
     print(report.counts.keys.sorted().map { "\($0) \(report.counts[$0,default:0])" }.joined(separator: " · "))

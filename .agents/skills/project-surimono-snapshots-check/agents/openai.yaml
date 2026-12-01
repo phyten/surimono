@@ -1,0 +1,4 @@
+interface:
+  display_name: "Surimono Snapshot Check"
+  short_description: "Surimono の見た目を基準や前の版と比べる"
+  default_prompt: "Use $project-surimono-snapshots-check to compare Surimono with the snapshot baseline."

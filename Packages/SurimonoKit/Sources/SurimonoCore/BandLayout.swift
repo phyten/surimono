@@ -326,6 +326,7 @@ public enum BandLayout {
         let room = availableWidth - itemWidth(preferredForms, widths: folding) - geometry(preferredForms).spacingWidth
         var share = ChapterShare()
         var shown = widths
+        var sharedTitleWidth: CGFloat = 0
         if sharesChapter, let part = widths[.chapter] {
             let chrome = measurements.chapterChrome
             var withChapter = preferredForms
@@ -337,6 +338,7 @@ public enum BandLayout {
             if let title = share.titleWidth {
                 preferredForms[.chapter] = .full
                 shown[.chapter] = Widths(full: chrome + title)
+                sharedTitleWidth = chrome + title + gap
             }
         }
         // A shared row that holds the slider, or the title without a slider, has nothing to fold. Otherwise the title
@@ -375,7 +377,8 @@ public enum BandLayout {
             forms: plan.forms, nameWidth: plan.nameWidth,
             minimumWidth: itemWidth(minimumForms, widths: widths) + geometry(minimumForms).spacingWidth,
             geometry: resolvedGeometry, requiredWidth: required + scrubberWidth, showsScrubber: scrubberWidth > 0,
-            chapterTitleWidth: share.titleWidth, statusForm: plan.statusForm)
+            chapterTitleWidth: share.titleWidth, sharedRoomWidth: sharedTitleWidth + scrubberWidth,
+            statusForm: plan.statusForm)
     }
 
     /// The narrowest frame worth a chapter title: below it the title leaves the band rather than show a few letters.

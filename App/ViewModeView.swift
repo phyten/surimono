@@ -168,7 +168,9 @@ struct ViewModeView: View {
                     let row = BandPlans(model: model, menu: menu, availableWidth: .greatestFiniteMagnitude).bottom,
                     row.showsScrubber, let content = window.contentView
                 {
-                    let width = row.requiredWidth - BandLayout.scrubberMinimum + room
+                    // The room is what the chapter title and the slider share, so the band's own rules decide
+                    // whether the title shrinks, leaves, or the slider folds.
+                    let width = row.requiredWidth - row.sharedRoomWidth + room
                     model.snapshotScrubWidth = width
                     window.setContentSize(CGSize(width: width, height: content.bounds.height))
                 }

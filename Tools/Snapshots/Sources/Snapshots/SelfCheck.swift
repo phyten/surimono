@@ -80,7 +80,7 @@ struct SelfCheckRow: Codable {
 
 func selfCheck(
     _ cases: [SnapshotCase], first: URL, second: URL, tolerance: Tolerance,
-    baselineRoot: URL? = nil, forceScale: Bool = false
+    visualBaseline: ((Double) throws -> URL?)? = nil, forceScale: Bool = false
 ) throws -> [SelfCheckRow] {
     let dirs = [first, second]
     let runs = try dirs.map { try read(Run.self, $0.appendingPathComponent("run.json")) }
@@ -89,9 +89,7 @@ func selfCheck(
             "Main display scales differ (\(runs[0].displayScale)× and \(runs[1].displayScale)×). Use FORCE_SCALE=1 for a diagnostic comparison."
         )
     }
-    let baselines = try baselineRoot.map { root in
-        try runs.map { try ScaleBaseline(base: root, scale: $0.displayScale) }
-    }
+    let baselines = try visualBaseline.map { lookup in try runs.map { try lookup($0.displayScale) } }
     return cases.sorted { $0.id < $1.id }.map { item in
         var row = SelfCheckRow(id: item.id)
         do {
@@ -111,8 +109,8 @@ func selfCheck(
                     visualName(item, scale: scale))
                 let image = try Imaging.load(file)
                 images.append(image)
-                if let baseline = baselines?[index], baseline.hasVisual {
-                    let approved = baseline.visual.appendingPathComponent(visualName(item, scale: scale))
+                if let folder = baselines?[index] {
+                    let approved = folder.appendingPathComponent(visualName(item, scale: scale))
                     guard fm.fileExists(atPath: approved.path) else {
                         row.issues.append("pass \(index+1): no approved image at capture scale \(scale)×")
                         continue
