@@ -191,6 +191,13 @@
 
 - 印刷設定セット（`PrintSettingSet`、SurimonoCore）は、名前を付けて別の文書へ当てる設定。レイアウト・用紙の向き・余白・ヘッダーとフッター・仕上げ・メモと、保存した形式に応じたテーマ・文字の大きさまたは HTML プリセットだけを持つ。表示設定・スマート削除・裏面の回転は含まない。`AppPreferences` の `printSettingSets` に JSON 配列として利用者の並び順で保存し、読めない要素だけを除く。適用できない形式の項目と消えた ID を飛ばし、同じ項目で一致を判定する。適用は利用者の変更として文書ごとに保存するが、最近使ったスタイルには記録しない。刷り台・表示のオプション・文書メニュー（印刷レイアウトの隣）は `SettingSetMenu` を共有し、概要を表示する。保存時は `PrintSettingSet.Part` の部分ごとに含める項目を選び、上書きでは元の部分だけを保つ。設定画面では組み込みと自分のセットの概要を表示し、自分のセットを並べ替え・名前変更・削除できる。自分のセットは行ごと、または一括で JSON に書き出せる。読み込みは複数ファイルをすべて読んでから追加し、同名の別内容には 2 から番号を付け、同じ内容は追加済みとして知らせる。形式は `{"surimono":1,"sets":[…]}` または配列で、未対応の版は断る。
 
+## Swift と WebKit の受け渡し
+
+- **実際に組むHTMLが判断元。** [LaTeXHTMLFeatures](../../Packages/SurimonoKit/Sources/SurimonoRendering/LaTeXHTMLFeatures.swift) は、ネイティブ改ページ、欧文段落組版、校正用行番号に必要な印を、渡されたHTMLの現行の文字列条件で調べる。生成した本文だけでなく、外部の断片やスタイルも合成後のHTMLに入る。入力元の種別や本文だけの判定で、この確認を省かない。
+- **測定と紙面配置の単位。** [latex-flow.js](../../Packages/SurimonoKit/Sources/SurimonoRendering/Resources/latex-flow.js) の結果は [LaTeXFlowMeasurement](../../Packages/SurimonoKit/Sources/SurimonoRendering/LaTeXFlowMeasurement.swift) で復号する。区間と項目、脚注、参照プローブの座標は、測定したビューの左上を基準にしたCSS px。PDFのptに換算する箇所を増やさない。キー・省略できる値・単位を変えるときは双方を揃え、動かした箇所を実描画テストで照合する。
+- **診断と索引を混同しない。** [PrintIssueAnchors](../../Packages/SurimonoKit/Sources/SurimonoRendering/PrintIssueAnchors.swift) は準備スクリプトの結果（`previous`）と警告（`issues`）を別々に返し、PDFの一時アンカーで紙面の位置を特定する。`locationKey` は再組版で同じ箇所を追うための鍵、一時アンカーの `id` はその処理内の対応用。数式・図の索引は専用の抽出経路で扱う。
+- **出力・失敗の境界。** [WebPaginator](../../Packages/SurimonoKit/Sources/SurimonoRendering/WebPaginator.swift) は確定ナビゲーションの資源待機、DOM準備、PDF組版／HTML書き出しを順に分ける。HTML・リッチテキストの書き出し時はPDFの印刷経路に入らず、オフライン規則を維持する。LaTeXの段組みに失敗した場合の一段での再試行と、取り消しの返却を同じ扱いにしない。
+
 ## 横組み LaTeX のページ割り
 
 - LaTeX 専用スタイルで、段の切り替え、強制改段・改ページ、脚注、浮動図表を含む本文を対象とする。入力は組版準備を終えた DOM と、論理用紙の寸法・四辺の余白。用紙への面付け、左右の余白の反転、柱とページ番号は後段が担当する。単純な一段の文書は従来の印刷を使う。IEEEtran、acmart の sigconf、REVTeX の reprint、ICML のスタイルは二段で始める。REVTeX の preprint と acmart の manuscript は一段。IEEEtran・acmart・REVTeX・llncs・elsarticle の本文寸法と段間は、文書クラス・オプション・用紙から LaTeXPageBox で決める。二段組みの表題が両段にまたがるクラスでは、表題を全幅で出してから本文を段に流す。
