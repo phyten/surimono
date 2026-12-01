@@ -6,6 +6,8 @@
 #       Marks <commit> (default HEAD) as verified on that macOS: context local/macos-<major>, state success.
 #       Refuses when the checkout has uncommitted changes, when <commit> is not HEAD of that checkout, or when the
 #       commit is not on the remote yet (GitHub accepts statuses only for commits it has).
+#   local-status.sh preflight
+#       The same checks as record for HEAD, without posting anything (run before a long test run).
 #   local-status.sh check [<commit>]
 #       Prints the local/macos-* statuses of <commit> (default HEAD) and exits 1 unless every required macOS has one.
 #
@@ -24,18 +26,25 @@ statuses() { # <sha> -> "context state description" lines for local/macos-*
         awk -F'\t' '!seen[$1]++'
 }
 
+preflight_checks() { # <sha>
+    [[ "$1" == "$(git rev-parse HEAD)" ]] || die "$1 is not HEAD; record from a checkout of the commit that was tested"
+    [[ -z "$(git status --porcelain)" ]] ||
+        die "the checkout has uncommitted or untracked files, so the tests would not run on $1 alone"
+    git fetch --quiet origin
+    [[ -n "$(git branch -r --contains "$1")" ]] || die "$1 is not on origin yet; push it first"
+}
+
 case "${1:-}" in
+preflight)
+    preflight_checks "$(git rev-parse HEAD)"
+    echo "HEAD $(git rev-parse HEAD) can be recorded"
+    ;;
 record)
     [[ $# -ge 3 ]] || die "usage: local-status.sh record <macOS major> <summary> [<commit>]"
     major="$2" summary="$3"
     [[ "$major" =~ ^[0-9]+$ ]] || die "macOS major must be a number, not '$major'"
-    head=$(git rev-parse HEAD)
     sha=$(git rev-parse "${4:-HEAD}^{commit}")
-    [[ "$sha" == "$head" ]] || die "$sha is not HEAD ($head); record from a checkout of the commit that was tested"
-    [[ -z "$(git status --porcelain --untracked-files=no)" ]] ||
-        die "the checkout has uncommitted changes, so the tests did not run on $sha alone"
-    git fetch --quiet origin
-    [[ -n "$(git branch -r --contains "$sha")" ]] || die "$sha is not on origin yet; push it first"
+    preflight_checks "$sha"
     gh api -X POST "repos/$repo/statuses/$sha" \
         -f state=success -f context="local/macos-$major" -f description="${summary:0:140}" --silent
     echo "Recorded local/macos-$major on $sha: $summary"

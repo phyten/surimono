@@ -81,11 +81,12 @@ test: test-kit test-app test-tools snapshots-verify
 # CI does not run on pull requests or master, so a release is tied to locally run tests through commit statuses
 # (local/macos-<major>). Tools/CI/local-status.sh refuses a dirty checkout or a commit that is not HEAD or not pushed.
 .PHONY: verify-host record-verification verification-status
+# The commit is fixed before the tests run, so a pull or commit during the run makes the record step refuse.
 verify-host:
-	@git diff --quiet HEAD -- || { echo "verify-host: commit your changes first" >&2; exit 2; }
-	$(MAKE) test-kit test-app
+	sha=$$(git rev-parse HEAD) && Tools/CI/local-status.sh preflight && \
+	$(MAKE) test-kit test-app && \
 	Tools/CI/local-status.sh record "$$(sw_vers -productVersion | cut -d. -f1)" \
-		"make test-kit + test-app passed on macOS $$(sw_vers -productVersion)"
+		"make test-kit + test-app passed on macOS $$(sw_vers -productVersion)" "$$sha"
 
 record-verification:
 	@test -n "$(OS)" -a -n "$(SUMMARY)" || { echo 'usage: make record-verification OS=<major> SUMMARY="..." [COMMIT=<sha>]' >&2; exit 2; }

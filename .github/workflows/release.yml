@@ -43,8 +43,8 @@ jobs:
         run: |
           missing=()
           for major in 15 26 27; do
-            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/statuses?per_page=100" --paginate \
-              --jq "[.[] | select(.context == \"local/macos-$major\")][0].state // \"none\"" | head -1)
+            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/statuses?per_page=100" \
+              --jq "[.[] | select(.context == \"local/macos-$major\")][0].state // \"none\"")
             echo "local/macos-$major: $state"
             [[ "$state" == success ]] || missing+=("$major")
           done
