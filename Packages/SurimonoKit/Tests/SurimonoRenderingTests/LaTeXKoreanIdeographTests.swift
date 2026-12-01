@@ -35,6 +35,28 @@ struct LaTeXKoreanIdeographTests {
         #expect(faces.values.allSatisfy { !$0.contains("Sans") && !$0.contains("Gothic") }, "\(faces)")
     }
 
+    @Test("韓国語の文書で囲った和文は、\\textsf と見出しの書体を親から受け継ぐ", .timeLimit(.minutes(1)))
+    func japaneseRunsKeepTheParentFace() async throws {
+        _ = NSApplication.shared
+        let source = #"""
+            \documentclass{oblivoir}
+            \begin{document}
+            자료의 \textsf{자료の確認} 상태.
+            \end{document}
+            """#
+        #expect(LaTeXConverter.convert(source).body.contains("latex-japanese-run"))
+        let theme = try #require(PrintThemeLibrary.load().first { $0.id == "latex-plain-ko" })
+        let settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""))
+        let result = try await DocumentRenderer().prepare(
+            .init(data: Data(source.utf8), format: .latex), settings: settings)
+        let hit = try #require(result.viewDocument.findString("確").first)
+        let text = try #require(hit.attributedString)
+        let font = text.length > 0 ? text.attribute(.font, at: 0, effectiveRange: nil) as? NSFont : nil
+        let name = font?.fontName ?? "?"
+        // The sans list of \textsf, not the Mincho of a Japanese serif.
+        #expect(!name.contains("Mincho") && !name.contains("Myungjo"), "\(name)")
+    }
+
     @Test("韓国語の段落セルで和文の字間が広がらず、脚注の内容も残る", .timeLimit(.minutes(1)))
     func japaneseCellSpacing() async throws {
         _ = NSApplication.shared
