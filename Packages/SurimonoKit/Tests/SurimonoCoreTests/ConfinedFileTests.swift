@@ -105,4 +105,23 @@ struct ConfinedFileTests {
             try ConfinedFile.read(file, within: fixture.canonicalInside, maximumSize: 10)
         }
     }
+
+    @Test("開いたものがルートの下の通常ファイルのときだけ、読まずに真を返す")
+    func regularFileWithoutReading() throws {
+        let fixture = try Fixture()
+        defer { fixture.remove() }
+        let file = fixture.inside.appendingPathComponent("a.pdf")
+        try Data("%PDF".utf8).write(to: file)
+        try FileManager.default.createDirectory(
+            at: fixture.inside.appendingPathComponent("folder"), withIntermediateDirectories: true)
+        // A folder on the way that leads outside: what opens is judged, not the path as written.
+        try FileManager.default.createSymbolicLink(
+            at: fixture.inside.appendingPathComponent("way"), withDestinationURL: fixture.outside)
+        let roots = [fixture.canonicalInside]
+        #expect(ConfinedFile.isRegularFile(file, withinAny: roots))
+        #expect(!ConfinedFile.isRegularFile(fixture.inside.appendingPathComponent("folder"), withinAny: roots))
+        #expect(!ConfinedFile.isRegularFile(fixture.outside.appendingPathComponent("secret.md"), withinAny: roots))
+        #expect(!ConfinedFile.isRegularFile(fixture.inside.appendingPathComponent("way/secret.md"), withinAny: roots))
+        #expect(!ConfinedFile.isRegularFile(fixture.inside.appendingPathComponent("missing.pdf"), withinAny: roots))
+    }
 }

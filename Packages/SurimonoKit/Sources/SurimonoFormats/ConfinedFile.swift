@@ -37,6 +37,18 @@ public enum ConfinedFile {
         return try readRegular(descriptor, maximumSize: maximumSize, afterValidation: afterValidation)
     }
 
+    /// Whether what opens at `url` is a regular file under one of `roots`, without reading it. The place and the
+    /// kind are both read from the one opened descriptor, so a folder replaced on the way cannot change the answer.
+    public static func isRegularFile(_ url: URL, withinAny roots: [String]) -> Bool {
+        guard let descriptor = try? open(url) else { return false }
+        defer { Darwin.close(descriptor) }
+        guard let opened = try? openedPath(descriptor),
+            roots.contains(where: { opened.hasPrefix($0.hasSuffix("/") ? $0 : $0 + "/") })
+        else { return false }
+        var info = stat()
+        return Darwin.fstat(descriptor, &info) == 0 && (info.st_mode & S_IFMT) == S_IFREG
+    }
+
     private static func readRegular(
         _ descriptor: Int32, maximumSize: Int, afterValidation: (() throws -> Void)?
     ) throws -> Data {

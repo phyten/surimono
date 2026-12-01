@@ -149,11 +149,8 @@ private struct CompanionTextResources: Sendable {
     /// Whether a regular file is at `url` inside the folders this may read, followed through links to its real place.
     /// It never asks for a folder, and outside the folders the answer is no whether or not something is there.
     func exists(_ url: URL) -> Bool {
-        guard url.isFileURL, access?.permits(url) != false, let canonical = try? ConfinedFile.canonicalPath(url),
-            roots.contains(where: { canonical.hasPrefix($0.hasSuffix("/") ? $0 : $0 + "/") })
-        else { return false }
-        let type = (try? FileManager.default.attributesOfItem(atPath: canonical))?[.type] as? FileAttributeType
-        return type == .typeRegular
+        guard url.isFileURL, access?.permits(url) != false else { return false }
+        return ConfinedFile.isRegularFile(url, withinAny: roots)
     }
 
     func read(_ url: URL, maximumSize: Int = 8_000_004) -> Data? {
