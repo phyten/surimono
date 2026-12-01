@@ -111,7 +111,9 @@ func replacingCommits() throws {
     let store = Store(root: repo.deletingLastPathComponent().appendingPathComponent("store"))
     let baselines = try BaselineRepository(git: git, store: store)
     let first = try commit(baselines, major: 27, image: "first")
-    #expect(try baselines.pending() == PendingState(local: first, base: nil, folders: ["27/2x"]))
+    #expect(
+        try baselines.pending()
+            == PendingState(local: first, base: nil, folders: ["27/2x"], remote: "origin", baseTrees: [:]))
     try commit(baselines, major: 26, image: "older")
     let third = try commit(baselines, major: 27, image: "replaced", commit: "def")
     #expect(try git.run(["rev-list", "--count", third]) == "1")
@@ -123,7 +125,9 @@ func replacingCommits() throws {
             "26/2x/meta.json", "26/2x/window@2x.png", "27/2x/meta.json", "27/2x/window@2x.png",
         ])
     #expect(try git.run(["show-ref", "--hash", "refs/snapshots/baseline"]) == third)
-    #expect(try baselines.pending() == PendingState(local: third, base: nil, folders: ["26/2x", "27/2x"]))
+    #expect(
+        try baselines.pending()
+            == PendingState(local: third, base: nil, folders: ["26/2x", "27/2x"], remote: "origin", baseTrees: [:]))
     #expect(try baselines.meta(major: 27, scale: 2)?.sourceCommit == "def")
     #expect(!(try git.run(["for-each-ref", "refs/heads"]).contains("snapshots")))
 }
@@ -243,6 +247,67 @@ func publishRefusesMovedRemoteAndRebases() throws {
     #expect(try baselines.fetch() == .unchanged(rebased))
     guard case .published(let done) = try baselines.publishPlan() else { throw SnapshotError("expected published") }
     #expect(done == rebased)
+}
+
+@Test("載せ直しは、承認の後にリモートが同じフォルダーを変えていれば上書きせず拒む")
+func rebaseRefusesSameFolderChange() throws {
+    let repo = try repository()
+    let scratch = repo.deletingLastPathComponent()
+    defer { try? fm.removeItem(at: scratch) }
+    let remote = try addRemote(repo)
+    let first = try publishFromAnotherMachine(remote: remote, major: 27, image: "first")
+    let baselines = try BaselineRepository(
+        git: Git(repo: repo), store: Store(root: scratch.appendingPathComponent("store")))
+    #expect(try baselines.fetch() == .updated(first))
+    let local = try commit(baselines, major: 27, image: "mine")
+    let firstTree = try Git(repo: repo).run(["rev-parse", "\(first):27/2x"])
+    #expect(try baselines.pending()?.baseTrees == ["27/2x": firstTree])
+    _ = try publishFromAnotherMachine(remote: remote, major: 27, image: "theirs")
+    let refusal = #expect(throws: ExitError.self) { try baselines.rebase() }
+    #expect(refusal?.code == 2 && refusal?.description.contains("changed 27/2x") == true)
+    #expect(try baselines.tip() == local)
+    #expect(try baselines.pending()?.local == local)
+}
+
+@Test("未公開の承認は持ち主のリモートだけが動かせ、別のリモートからの承認・載せ直し・公開を拒む")
+func pendingOwnedByOneRemote() throws {
+    let repo = try repository()
+    let scratch = repo.deletingLastPathComponent()
+    defer { try? fm.removeItem(at: scratch) }
+    _ = try addRemote(repo)
+    let backup = scratch.appendingPathComponent("backup.git")
+    try Git(repo: scratch).run(["init", "--quiet", "--bare", backup.path])
+    try Git(repo: repo).run(["remote", "add", "backup", backup.path])
+    let store = Store(root: scratch.appendingPathComponent("store"))
+    let origin = try BaselineRepository(git: Git(repo: repo), store: store)
+    let local = try commit(origin, major: 27, image: "mine")
+    let other = try BaselineRepository(git: Git(repo: repo), store: store, environment: ["SNAPSHOT_REMOTE": "backup"])
+    for attempt in [
+        { try commit(other, major: 26, image: "other") }, { try other.rebase() },
+        {
+            guard case .ready(let plan) = try other.publishPlan() else { return "" }
+            return plan.commit
+        },
+    ] as [() throws -> String] {
+        let refusal = #expect(throws: ExitError.self) { _ = try attempt() }
+        #expect(refusal?.description.contains("belongs to origin") == true)
+    }
+    #expect(try origin.tip() == local && origin.pending()?.remote == "origin")
+}
+
+@Test("未公開の記録の更新に失敗すれば、基準の ref も動かさない")
+func refAndRecordMoveTogether() throws {
+    let repo = try repository()
+    defer { try? fm.removeItem(at: repo.deletingLastPathComponent()) }
+    let store = Store(root: repo.deletingLastPathComponent().appendingPathComponent("store"))
+    let baselines = try BaselineRepository(git: Git(repo: repo), store: store)
+    let first = try commit(baselines, major: 27, image: "first")
+    let lock = repo.appendingPathComponent(".git/refs/snapshots-state/snapshots/baseline.lock")
+    try write(Data(), lock)
+    #expect(throws: SnapshotError.self) { try commit(baselines, major: 26, image: "second") }
+    try fm.removeItem(at: lock)
+    #expect(try baselines.tip() == first)
+    #expect(try baselines.pending()?.local == first)
 }
 
 @Test("チェックの取得は画像の基準がなくても撮影へ進み、更新の外では終了コード3で止まる")

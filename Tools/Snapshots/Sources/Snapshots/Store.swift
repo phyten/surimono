@@ -74,20 +74,28 @@ struct ProcessResult {
 }
 
 func runProcess(
-    _ executable: String, _ args: [String], in directory: URL? = nil, environment: [String: String] = [:]
+    _ executable: String, _ args: [String], in directory: URL? = nil, environment: [String: String] = [:],
+    input: Data? = nil
 ) throws -> ProcessResult {
     let process = Process()
     let out = Pipe()
     let err = Pipe()
+    let stdin = Pipe()
     process.executableURL = URL(fileURLWithPath: executable)
     process.arguments = args
     process.currentDirectoryURL = directory
     process.standardOutput = out
     process.standardError = err
+    if input != nil { process.standardInput = stdin }
     if !environment.isEmpty {
         process.environment = ProcessInfo.processInfo.environment.merging(environment) { $1 }
     }
     try process.run()
+    if let input {
+        // Small inputs only (a ref transaction, a JSON record): they fit the pipe buffer.
+        try stdin.fileHandleForWriting.write(contentsOf: input)
+        try stdin.fileHandleForWriting.close()
+    }
     // Drain stderr concurrently so a chatty child cannot block on a full pipe.
     let errors = ErrorBuffer()
     let reader = Thread { errors.set(err.fileHandleForReading.readDataToEndOfFile()) }
@@ -120,15 +128,17 @@ struct Git {
     var environment: [String: String] = [:]
 
     @discardableResult
-    func run(_ args: [String], environment extra: [String: String] = [:]) throws -> String {
-        let result = try attempt(args, environment: extra)
+    func run(_ args: [String], environment extra: [String: String] = [:], input: Data? = nil) throws -> String {
+        let result = try attempt(args, environment: extra, input: input)
         guard result.status == 0 else {
             throw SnapshotError("git \(args.prefix(3).joined(separator: " ")) failed: \(result.error)")
         }
         return result.output
     }
-    func attempt(_ args: [String], environment extra: [String: String] = [:]) throws -> ProcessResult {
-        try runProcess("/usr/bin/git", args, in: repo, environment: environment.merging(extra) { $1 })
+    func attempt(_ args: [String], environment extra: [String: String] = [:], input: Data? = nil) throws
+        -> ProcessResult
+    {
+        try runProcess("/usr/bin/git", args, in: repo, environment: environment.merging(extra) { $1 }, input: input)
     }
     func resolve(_ rev: String) throws -> String? {
         let result = try attempt(["rev-parse", "--verify", "--quiet", rev])
@@ -245,8 +255,8 @@ func directoryDigest(_ folder: URL) throws -> String? {
     return digest(Data(lines.sorted().joined(separator: "\n").utf8))
 }
 
-/// What this repository approved and has not published yet. It lives in the git common directory, keyed by remote and
-/// ref, so a different `SNAPSHOT_STORE` or another worktree sees it too.
+/// What this repository approved and has not published yet. It is a blob under `refs/snapshots-state/`, one per
+/// local baseline ref, moved in the same ref transaction as the baseline ref, so every worktree and store sees it.
 struct PendingState: Codable, Equatable {
     /// The local commit the state describes; a state whose `local` is not the ref's tip is stale.
     var local: String
@@ -254,6 +264,10 @@ struct PendingState: Codable, Equatable {
     var base: String?
     /// The `<major>/<scale>x` folders approved locally since `base`.
     var folders: [String]
+    /// The remote that owns the approval: another remote must not move the same local ref meanwhile.
+    var remote: String
+    /// Each approved folder's tree in `base`; a folder that did not exist there has no entry.
+    var baseTrees: [String: String]
 }
 
 /// The visual baselines are kept on one ref of the repository, one folder per macOS major version and scale. Every
@@ -290,21 +304,46 @@ struct BaselineRepository {
 
     /// Where a fetch puts the remote's copy, apart from the local ref an unpublished update moves.
     var tracking: String { "refs/snapshots-fetched/\(remote)/" + ref.dropFirst("refs/".count) }
+    /// One lock for the repository, whatever the remote, ref or store.
     var lock: URL { state.appendingPathComponent("lock") }
-    private var pendingFile: URL { state.appendingPathComponent("pending/\(remote)/" + ref + ".json") }
+    /// Holds the unpublished record of the local ref.
+    var stateRef: String { "refs/snapshots-state/" + ref.dropFirst("refs/".count) }
     static func path(major: Int, scale: Double) -> String { "\(major)/" + scaleFolder(scale) }
 
     func tip() throws -> String? { try git.resolve(ref + "^{commit}") }
 
     /// The unpublished state, only when it still describes the ref's tip.
     func pending() throws -> PendingState? {
-        guard let data = try? Data(contentsOf: pendingFile),
-            let state = try? JSONDecoder().decode(PendingState.self, from: data), try tip() == state.local
+        guard let record = try git.resolve(stateRef) else { return nil }
+        let blob = try git.attempt(["cat-file", "blob", record])
+        guard blob.status == 0, let state = try? JSONDecoder().decode(PendingState.self, from: Data(blob.output.utf8)),
+            try tip() == state.local
         else { return nil }
         return state
     }
-    private func setPending(_ state: PendingState?) throws {
-        if let state { try write(try encoded(state), pendingFile) } else { try? fm.removeItem(at: pendingFile) }
+    /// Refuses while the unpublished approval belongs to another remote.
+    func requireOwner(_ pending: PendingState?) throws {
+        guard let pending, pending.remote != remote else { return }
+        throw ExitError(
+            2,
+            "The unpublished approval on \(ref) belongs to \(pending.remote). Publish or rebase it with SNAPSHOT_REMOTE=\(pending.remote) first."
+        )
+    }
+    /// Moves refs in one transaction, each from its expected old value (nil: must not exist); a nil new deletes.
+    private func transact(_ updates: [(ref: String, new: String?, old: String?)]) throws {
+        var lines = ["start"]
+        for update in updates {
+            if let new = update.new {
+                lines.append("update \(update.ref) \(new) \(update.old ?? Self.zero)")
+            } else if let old = update.old {
+                lines.append("delete \(update.ref) \(old)")
+            }
+        }
+        lines += ["prepare", "commit"]
+        try git.run(["update-ref", "--stdin"], input: Data((lines.joined(separator: "\n") + "\n").utf8))
+    }
+    private func record(_ state: PendingState) throws -> String {
+        try git.run(["hash-object", "-w", "--stdin"], input: try encoded(state))
     }
 
     /// Fails unless the remote is configured in this repository, so the name can never reach git as an option.
@@ -353,7 +392,7 @@ struct BaselineRepository {
         let local = try tip()
         if try pending() != nil, let local {
             if local == fetched {
-                try setPending(nil)
+                try transact([(stateRef, nil, try git.resolve(stateRef))])
                 return .unchanged(fetched)
             }
             return .keptUnpublished(local: local, remote: fetched)
@@ -390,7 +429,8 @@ struct BaselineRepository {
         guard tar.status == 0 else { throw SnapshotError("tar failed: \(tar.error)") }
         try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
         try swapDirectory(unpacked.appendingPathComponent(path), into: target)
-        try write(Data((tree + "\n").utf8), marker)
+        // Only a cache: without it the next call extracts again.
+        try? write(Data((tree + "\n").utf8), marker)
         return target
     }
 
@@ -428,33 +468,56 @@ struct BaselineRepository {
         return PreparedCommit(commit: commit, previous: previous, path: path)
     }
 
-    /// Moves the ref to a prepared commit, refusing when the ref moved since, and records the approval as unpublished.
+    /// Moves the ref to a prepared commit and records the approval as unpublished, in one ref transaction that
+    /// refuses when either ref moved since. The extraction marker is only a cache: a stale one re-extracts.
     func switchRef(to prepared: PreparedCommit) throws {
         let old = try pending()
-        try git.run(["update-ref", ref, prepared.commit, prepared.previous ?? Self.zero])
+        try requireOwner(old)
         // Keep the first base while approvals stack: the remote must still be there when they are published.
         let base = old.map(\.base) ?? prepared.previous
-        let folders = Set((old?.folders ?? []) + [prepared.path]).sorted()
-        try setPending(PendingState(local: prepared.commit, base: base, folders: folders))
-        if let subtree = try git.resolve(prepared.commit + ":" + prepared.path),
+        var trees = old?.baseTrees ?? [:]
+        if !(old?.folders.contains(prepared.path) ?? false), let base,
+            let tree = try git.resolve(base + ":" + prepared.path)
+        {
+            trees[prepared.path] = tree
+        }
+        let state = PendingState(
+            local: prepared.commit, base: base, folders: Set((old?.folders ?? []) + [prepared.path]).sorted(),
+            remote: remote, baseTrees: trees)
+        try transact([
+            (ref, prepared.commit, prepared.previous), (stateRef, try record(state), try git.resolve(stateRef)),
+        ])
+        if let subtree = try? git.resolve(prepared.commit + ":" + prepared.path),
             let major = Int(prepared.path.split(separator: "/")[0]),
             let scale = Double(prepared.path.split(separator: "/")[1].dropLast())
         {
-            try write(Data((subtree + "\n").utf8), store.marker(major: major, scale: scale))
+            try? write(Data((subtree + "\n").utf8), store.marker(major: major, scale: scale))
         }
     }
 
     /// Rebuilds the unpublished approvals on the remote's current tree: a new parentless commit with the remote's
-    /// folders and the locally approved ones on top, whose base is the remote's tip.
+    /// folders and the locally approved ones on top, whose base is the fetched tip. Refuses when the remote changed
+    /// one of the approved folders since the base, which re-applying would overwrite.
     @discardableResult
     func rebase() throws -> String {
         guard let local = try tip(), let pending = try pending() else {
             throw ExitError(2, "There is no unpublished approval on \(ref) to re-apply.")
         }
+        try requireOwner(pending)
         let name = try checkedRemote()
-        let remote = try remoteTip()
-        if remote != nil {
+        var remote: String?
+        if try remoteTip() != nil {
             try git.run(["fetch", "--quiet", "--no-tags", "--no-write-fetch-head", name, "+\(ref):\(tracking)"])
+            remote = try git.resolve(tracking + "^{commit}")
+        }
+        for folder in pending.folders {
+            let now = try remote.flatMap { try git.resolve($0 + ":" + folder) }
+            guard now == pending.baseTrees[folder] else {
+                throw ExitError(
+                    2,
+                    "\(name) changed \(folder) since your approval. Re-applying would overwrite it. Drop the local approval (git update-ref -d \(stateRef); git update-ref -d \(ref)), then make snapshots-fetch, make snapshots-report and approve again."
+                )
+            }
         }
         let scratch = try git.commonDirectory().appendingPathComponent("surimono-snapshots-index-" + UUID().uuidString)
         defer { try? fm.removeItem(at: scratch) }
@@ -468,8 +531,13 @@ struct BaselineRepository {
         let original = try git.run(["log", "-1", "--format=%B", local])
         let note = "\(name) の \(remote.map { String($0.prefix(10)) } ?? "空の ref") に載せ直した"
         let commit = try git.run(["commit-tree", tree, "-m", original + "\n\n" + note])
-        try git.run(["update-ref", ref, commit, local])
-        try setPending(PendingState(local: commit, base: remote, folders: pending.folders))
+        var trees: [String: String] = [:]
+        for folder in pending.folders {
+            if let tree = try remote.flatMap({ try git.resolve($0 + ":" + folder) }) { trees[folder] = tree }
+        }
+        let state = PendingState(
+            local: commit, base: remote, folders: pending.folders, remote: pending.remote, baseTrees: trees)
+        try transact([(ref, commit, local), (stateRef, try record(state), try git.resolve(stateRef))])
         return commit
     }
 
@@ -498,7 +566,9 @@ struct BaselineRepository {
         }
         let current = try remoteTip()
         if current == commit { return .published(commit) }
-        guard let pending = try pending() else {
+        let recorded = try pending()
+        try requireOwner(recorded)
+        guard let pending = recorded else {
             throw ExitError(
                 2,
                 "The local \(ref) (\(commit.prefix(10))) is not a recorded unpublished approval. Run make snapshots-fetch to follow \(remote), or approve again."
@@ -530,7 +600,9 @@ struct BaselineRepository {
     }
 
     func markPublished(_ commit: String) throws {
-        try git.run(["update-ref", tracking, commit, try git.resolve(tracking) ?? Self.zero])
-        if try pending()?.local == commit { try setPending(nil) }
+        let clear = try pending()?.local == commit
+        try transact(
+            [(tracking, commit, try git.resolve(tracking))]
+                + (clear ? [(stateRef, nil, try git.resolve(stateRef))] : []))
     }
 }

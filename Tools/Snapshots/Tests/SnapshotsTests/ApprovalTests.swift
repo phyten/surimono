@@ -58,17 +58,23 @@ private struct PaperFixture {
                 numeric: NumericBaseline(base: base, scale: run.displayScale),
                 visual: try visual ?? currentVisual(run), ref: repository.ref))
     }
-    func approval(_ run: Run, rebaseline: Bool, manifest: [SnapshotCase]? = nil) throws -> Approval {
-        Approval(
+    func approval(
+        _ run: Run, rebaseline: Bool, manifest: [SnapshotCase]? = nil, stopAfter: String? = nil
+    ) throws -> Approval {
+        var approval = Approval(
             numeric: try NumericBaseline(base: base, scale: run.displayScale), existingVisual: try currentVisual(run),
             rebaseline: rebaseline, manifest: manifest ?? [item], manifestSHA256: "manifest")
+        approval.stopAfter = stopAfter
+        return approval
     }
     @discardableResult
     func promote(
-        _ run: Run, rebaseline: Bool, name: String = "test", report: Report? = nil, manifest: [SnapshotCase]? = nil
+        _ run: Run, rebaseline: Bool, name: String = "test", report: Report? = nil, manifest: [SnapshotCase]? = nil,
+        stopAfter: String? = nil
     ) throws -> ApprovalResult {
         try Snapshots.promote(
-            approval(run, rebaseline: rebaseline, manifest: manifest), dir: dir, runName: name, run: run,
+            approval(run, rebaseline: rebaseline, manifest: manifest, stopAfter: stopAfter), dir: dir, runName: name,
+            run: run,
             rows: run.cases, report: report ?? self.report(run), repository: repository)
     }
     /// Approves the whole manifest from macOS 27 and returns the approved visual folder.
@@ -271,6 +277,108 @@ func approvalRollsBack() throws {
     #expect(try directoryDigest(fixture.numericFolder) == numericBefore)
     #expect(try directoryDigest(fixture.visual) == visualBefore)
     #expect(try fm.contentsOfDirectory(atPath: fixture.base.appendingPathComponent("baseline").path) == ["2x"])
+}
+
+@Test("未公開の記録の更新に失敗した承認は ref を動かさず、入れ替えた数値と画像を戻す")
+func approvalRecordFailureRollsBack() throws {
+    let fixture = try PaperFixture()
+    defer { try? fm.removeItem(at: fixture.scratch) }
+    try fixture.approveAll()
+    let tip = try fixture.repository.tip()
+    let numericBefore = try directoryDigest(fixture.numericFolder)
+    let visualBefore = try directoryDigest(fixture.visual)
+    let lock = fixture.base.appendingPathComponent(".git/refs/snapshots-state/snapshots/baseline.lock")
+    try write(Data(), lock)
+    #expect(throws: SnapshotError.self) { try fixture.promote(fixture.run(macOS27b), rebaseline: true) }
+    try fm.removeItem(at: lock)
+    #expect(try fixture.repository.tip() == tip)
+    #expect(try directoryDigest(fixture.numericFolder) == numericBefore)
+    #expect(try directoryDigest(fixture.visual) == visualBefore)
+    #expect(!fm.fileExists(atPath: ApprovalJournal.file(fixture.repository).path))
+}
+
+@Test("取り出しの印を書けなくても承認は終わり、画像の基準は ref から取り出し直せる")
+func markerIsOnlyACache() throws {
+    let fixture = try PaperFixture()
+    defer { try? fm.removeItem(at: fixture.scratch) }
+    let marker = fixture.repository.store.marker(major: 27, scale: 2)
+    try fm.createDirectory(at: marker, withIntermediateDirectories: true)
+    let result = try fixture.promote(fixture.run(), rebaseline: true)
+    #expect(try fixture.repository.tip() == result.commit)
+    try fm.removeItem(at: fixture.visual)
+    let folder = try #require(try fixture.repository.extract(major: 27, scale: 2))
+    #expect(
+        try read(BaselineMeta.self, folder.appendingPathComponent("meta.json")).approvalID == result.meta.approvalID)
+}
+
+@Test("数値を入れ替えた直後に止まった承認は、次の実行で元の基準に戻す")
+func interruptedBeforeRefIsUndone() throws {
+    let fixture = try PaperFixture()
+    defer { try? fm.removeItem(at: fixture.scratch) }
+    try fixture.approveAll()
+    let tip = try fixture.repository.tip()
+    let numericBefore = try directoryDigest(fixture.numericFolder)
+    let visualBefore = try directoryDigest(fixture.visual)
+    #expect(throws: ApprovalStopped.self) {
+        try fixture.promote(fixture.run(macOS27b), rebaseline: true, stopAfter: "numeric")
+    }
+    #expect(try directoryDigest(fixture.numericFolder) != numericBefore)
+    let message = try recoverApproval(repository: fixture.repository)
+    #expect(message?.hasPrefix("Undid") == true)
+    #expect(try fixture.repository.tip() == tip)
+    #expect(try directoryDigest(fixture.numericFolder) == numericBefore)
+    #expect(try directoryDigest(fixture.visual) == visualBefore)
+    #expect(try fm.contentsOfDirectory(atPath: fixture.base.appendingPathComponent("baseline").path) == ["2x"])
+    #expect(try recoverApproval(repository: fixture.repository) == nil)
+}
+
+@Test("ref を動かした後に止まった承認は、次の実行で新しい基準のまま片付ける")
+func interruptedAfterRefIsFinished() throws {
+    let fixture = try PaperFixture()
+    defer { try? fm.removeItem(at: fixture.scratch) }
+    try fixture.approveAll()
+    #expect(throws: ApprovalStopped.self) {
+        try fixture.promote(fixture.run(macOS27b), rebaseline: true, stopAfter: "ref")
+    }
+    let journal = try read(ApprovalJournal.self, ApprovalJournal.file(fixture.repository))
+    #expect(try fixture.repository.tip() == journal.commit)
+    let message = try recoverApproval(repository: fixture.repository)
+    #expect(message?.hasPrefix("Finished") == true)
+    let numeric = try read(BaselineMeta.self, fixture.numericFolder.appendingPathComponent("meta.json"))
+    #expect(numeric.approvalID == journal.approvalID && numeric.macOS == "27.3")
+    #expect(try fixture.repository.pending()?.local == journal.commit)
+    #expect(try fm.contentsOfDirectory(atPath: fixture.base.appendingPathComponent("baseline").path) == ["2x"])
+    #expect(
+        try fm.contentsOfDirectory(atPath: fixture.visual.deletingLastPathComponent().path).sorted() == [
+            "2x", "2x.tree",
+        ])
+}
+
+@Test("STRICT=1 では git の中の設定の誤りを検査の誤りにし、git の外では照合を省いて警告にする")
+func verifySetupErrors() throws {
+    let repo = try scratchRepository()
+    defer { try? fm.removeItem(at: repo.deletingLastPathComponent()) }
+    let bad = ["SNAPSHOT_BASELINE_REF": "refs/heads/master"]
+    let (strictRepository, strict) = verifySetup(root: repo, environment: bad, strict: true)
+    #expect(strictRepository == nil && strict.count == 1 && strict[0].error)
+    let (_, relaxed) = verifySetup(root: repo, environment: bad, strict: false)
+    #expect(relaxed.count == 1 && !relaxed[0].error)
+    #expect(verifySetup(root: repo, environment: [:], strict: true).1.isEmpty)
+    let outside = repo.deletingLastPathComponent().appendingPathComponent("plain")
+    try fm.createDirectory(at: outside, withIntermediateDirectories: true)
+    let (none, skipped) = verifySetup(root: outside, environment: bad, strict: true)
+    #expect(none == nil && skipped.count == 1 && !skipped[0].error)
+}
+
+@Test("保存済みの自己検査は両方の巡の macOS メジャーを読み、違えば比較を拒む")
+func selfCheckMajors() throws {
+    let first = Run(commit: "a", dirty: false, appVersion: "1", macOS: macOS27, displayScale: 2, cases: [])
+    var second = first
+    second.macOS = macOS27b
+    #expect(try selfCheckMajor([first, second]) == 27)
+    second.macOS = macOS26
+    let refusal = #expect(throws: ExitError.self) { try selfCheckMajor([first, second]) }
+    #expect(refusal?.code == 4)
 }
 
 @Test("その倍率の数値の基準がなければ終了コード3を返し、ほかの倍率の基準を変えない")

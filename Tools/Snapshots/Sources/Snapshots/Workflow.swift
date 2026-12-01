@@ -27,6 +27,57 @@ struct Approval {
     let manifestSHA256: String
     var date = Date()
     var approvalID = UUID().uuidString.lowercased()
+    /// Tests stop the switch after a step ("numeric", "visual" or "ref") as a crash would: no rollback, journal kept.
+    var stopAfter: String? = nil
+}
+
+/// Raised by `Approval.stopAfter`.
+struct ApprovalStopped: Error {}
+
+/// Written before an approval switches anything, removed when it is finished or rolled back. If the process dies in
+/// between, `recoverApproval` finishes or undoes the switch from it.
+struct ApprovalJournal: Codable, Equatable {
+    struct Pair: Codable, Equatable {
+        /// Holds the new data before the switch and the previous data after it.
+        let stage: String
+        let target: String
+        let existed: Bool
+    }
+    let approvalID: String
+    let ref: String
+    let commit: String
+    let previous: String?
+    let pairs: [Pair]
+
+    static func file(_ repository: BaselineRepository) -> URL {
+        repository.state.appendingPathComponent("approval-journal.json")
+    }
+}
+
+/// Finishes an approval whose ref transaction went through, or puts the previous folders back when it did not.
+func recoverApproval(repository: BaselineRepository) throws -> String? {
+    let file = ApprovalJournal.file(repository)
+    guard fm.fileExists(atPath: file.path) else { return nil }
+    let journal = try read(ApprovalJournal.self, file)
+    if try repository.git.resolve(journal.ref + "^{commit}") == journal.commit {
+        for pair in journal.pairs { try? fm.removeItem(at: URL(fileURLWithPath: pair.stage)) }
+        try fm.removeItem(at: file)
+        return "Finished the interrupted approval \(journal.approvalID): the baseline ref already moved."
+    }
+    for pair in journal.pairs.reversed() {
+        let stage = URL(fileURLWithPath: pair.stage)
+        let target = URL(fileURLWithPath: pair.target)
+        // The new data carries the approval's ID in meta.json: that tells whether this pair was switched.
+        let switched =
+            (try? read(BaselineMeta.self, target.appendingPathComponent("meta.json")))?.approvalID
+            == journal.approvalID
+        if switched {
+            if pair.existed { try exchange(stage, target) } else { try fm.moveItem(at: target, to: stage) }
+        }
+        try? fm.removeItem(at: stage)
+    }
+    try fm.removeItem(at: file)
+    return "Undid the interrupted approval \(journal.approvalID): the previous baselines are back."
 }
 
 struct ApprovalResult {
@@ -161,16 +212,32 @@ func promote(
         """
     let prepared = try repository.prepare(
         major: system.major, scale: run.displayScale, folder: visualStage, message: message)
+    let pairs = [("numeric", numericStage, numeric.directory), ("visual", visualStage, visual)]
+    let journal = ApprovalJournal(
+        approvalID: approval.approvalID, ref: repository.ref, commit: prepared.commit, previous: prepared.previous,
+        pairs: pairs.map { .init(stage: $0.1.path, target: $0.2.path, existed: fm.fileExists(atPath: $0.2.path)) })
+    let journalFile = ApprovalJournal.file(repository)
+    try write(try encoded(journal), journalFile)
+    func step(_ name: String) throws {
+        if approval.stopAfter == name {
+            keepStages = true
+            throw ApprovalStopped()
+        }
+    }
     var undo: [(String, () throws -> Void)] = []
     do {
-        for (stage, target) in [(numericStage, numeric.directory), (visualStage, visual)] {
+        for (name, stage, target) in pairs {
             if try exchange(stage, target) {
                 undo.append((target.path, { try exchange(stage, target) }))
             } else {
                 undo.append((target.path, { try fm.moveItem(at: target, to: stage) }))
             }
+            try step(name)
         }
         try repository.switchRef(to: prepared)
+        try step("ref")
+    } catch let stopped as ApprovalStopped {
+        throw stopped
     } catch {
         for (target, restore) in undo.reversed() {
             do { try restore() } catch let failure {
@@ -181,8 +248,10 @@ func promote(
                             .utf8))
             }
         }
+        if !keepStages { try? fm.removeItem(at: journalFile) }
         throw error
     }
+    try? fm.removeItem(at: journalFile)
     return ApprovalResult(meta: meta, commit: prepared.commit)
 }
 
@@ -216,6 +285,36 @@ func runFetch(repository: BaselineRepository, major: Int, scale: Double, allowMi
     }
     print("Visual baseline: macOS \(major) · \(scaleFolder(scale))")
     return 0
+}
+
+/// The one macOS major version of two self-check passes; passes from different majors are refused like AGAINST.
+func selfCheckMajor(_ passes: [Run]) throws -> Int {
+    let majors = passes.map { $0.system?.major }
+    guard let first = majors.first, let major = first else {
+        throw SnapshotError("run.json records no macOS version")
+    }
+    guard majors.allSatisfy({ $0 == major }) else {
+        throw ExitError(
+            4,
+            "The passes were taken on macOS \(majors.map { $0.map(String.init) ?? "?" }.joined(separator: " and ")). Compare passes from the same macOS major version."
+        )
+    }
+    return major
+}
+
+/// The baseline ref for `verify`. Outside a git checkout the ref check is skipped with a warning; inside one, a setup
+/// error such as an invalid `SNAPSHOT_BASELINE_REF` is a warning by default and an error with `strict`.
+func verifySetup(root: URL, environment: [String: String], strict: Bool) -> (BaselineRepository?, [VerifyIssue]) {
+    let git = Git(repo: root)
+    guard (try? git.attempt(["rev-parse", "--is-inside-work-tree"]).status) == 0 else {
+        return (nil, [VerifyIssue(error: false, message: "Not a git checkout: the baseline ref check was skipped")])
+    }
+    do {
+        let store = try Store.resolve(repo: root, environment: environment)
+        return (try BaselineRepository(git: git, store: store, environment: environment), [])
+    } catch {
+        return (nil, [VerifyIssue(error: strict, message: "Cannot check the baseline ref: \(error)")])
+    }
 }
 
 /// The run a report or approval reads: `RUN=<id>`, or the latest run of this worktree.
@@ -264,17 +363,10 @@ enum CLI {
         let git = Git(repo: root)
 
         if args.first == "verify" {
-            // GUI-free and read-only: no lock, no migration. Outside a git checkout the ref cross-check is skipped.
-            var repository: BaselineRepository?
-            var notes: [VerifyIssue] = []
-            do {
-                repository = try BaselineRepository(
-                    git: git, store: try Store.resolve(repo: root, environment: env), environment: env)
-            } catch {
-                notes.append(VerifyIssue(error: false, message: "No baseline ref check: \(error)"))
-            }
-            let issues =
-                try notes + verify(base: base, cases: cases, repository: repository, strict: env["STRICT"] == "1")
+            // GUI-free and read-only: no lock, no migration.
+            let strict = env["STRICT"] == "1"
+            let (repository, notes) = verifySetup(root: root, environment: env, strict: strict)
+            let issues = try notes + verify(base: base, cases: cases, repository: repository, strict: strict)
             for issue in issues { print((issue.error ? "error: " : "warning: ") + issue.message) }
             let errors = issues.filter(\.error).count
             print("Snapshot baselines: \(errors) errors, \(issues.count - errors) warnings")
@@ -292,6 +384,7 @@ enum CLI {
         defer { close(lock) }
         guard flock(lock, LOCK_EX | LOCK_NB) == 0 else { throw SnapshotError("Another snapshot command is running") }
         try store.migrateLegacy(from: base, repo: root)
+        if let recovered = try recoverApproval(repository: repository) { print(recovered) }
 
         switch args.first {
         case "selfcheck", "selfcheck-files":
@@ -325,7 +418,7 @@ enum CLI {
             }
             let passes = try [first, second].map { try read(Run.self, $0.appendingPathComponent("run.json")) }
             let scales = passes.map(\.displayScale)
-            guard let major = passes[0].system?.major else { throw SnapshotError("run.json records no macOS version") }
+            let major = try selfCheckMajor(passes)
             var visuals: [Double: URL] = [:]
             for scale in Set(scales) { visuals[scale] = try repository.extract(major: major, scale: scale) }
             let force = env["FORCE_SCALE"] == "1"
