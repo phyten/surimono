@@ -1,0 +1,29 @@
+@startgantt
+Project starts 2091-05-01
+[原稿] lasts 4 days
+[図の照合] lasts 3 days
+[図の照合] starts at [原稿]'s end
+[試し刷り] lasts 2 days
+[試し刷り] starts at [図の照合]'s end
+@endgantt
+
+@startjson
+{
+  "展示": "架空の月灯展",
+  "箱": [
+    {"番号": "F-01", "資料数": 12},
+    {"番号": "F-02", "資料数": 8}
+  ],
+  "公開済": false
+}
+@endjson
+
+@startsalt
+{+
+架空の貸出札
+番号 | "F-031   "
+区画 | ^紙棚^
+[ ] 延長を希望
+[照合] | [閉じる]
+}
+@endsalt

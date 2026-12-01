@@ -1,0 +1,180 @@
+{"event_id": "EV-00001", "time": "2026-11-28T08:00:00+09:00", "record_id": "KH-00001", "event": "received", "actor": "operator-1", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00002", "time": "2026-11-28T08:01:00+09:00", "record_id": "KH-00002", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00003", "time": "2026-11-28T08:02:00+09:00", "record_id": "KH-00003", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00004", "time": "2026-11-28T08:03:00+09:00", "record_id": "KH-00004", "event": "published", "actor": "operator-4", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00005", "time": "2026-11-28T08:04:00+09:00", "record_id": "KH-00005", "event": "received", "actor": "operator-1", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00006", "time": "2026-11-28T08:05:00+09:00", "record_id": "KH-00006", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00007", "time": "2026-11-28T08:06:00+09:00", "record_id": "KH-00007", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00008", "time": "2026-11-28T08:07:00+09:00", "record_id": "KH-00008", "event": "published", "actor": "operator-4", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00009", "time": "2026-11-28T08:08:00+09:00", "record_id": "KH-00009", "event": "received", "actor": "operator-1", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00010", "time": "2026-11-28T08:09:00+09:00", "record_id": "KH-00010", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00011", "time": "2026-11-28T08:10:00+09:00", "record_id": "KH-00011", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00012", "time": "2026-11-28T08:11:00+09:00", "record_id": "KH-00012", "event": "published", "actor": "operator-4", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00013", "time": "2026-11-28T08:12:00+09:00", "record_id": "KH-00013", "event": "received", "actor": "operator-1", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00014", "time": "2026-11-28T08:13:00+09:00", "record_id": "KH-00014", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00015", "time": "2026-11-28T08:14:00+09:00", "record_id": "KH-00015", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00016", "time": "2026-11-28T08:15:00+09:00", "record_id": "KH-00016", "event": "published", "actor": "operator-4", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00017", "time": "2026-11-28T08:16:00+09:00", "record_id": "KH-00017", "event": "received", "actor": "operator-1", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00018", "time": "2026-11-28T08:17:00+09:00", "record_id": "KH-00018", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00019", "time": "2026-11-28T08:18:00+09:00", "record_id": "KH-00019", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00020", "time": "2026-11-28T08:19:00+09:00", "record_id": "KH-00020", "event": "published", "actor": "operator-4", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00021", "time": "2026-11-28T08:20:00+09:00", "record_id": "KH-00021", "event": "received", "actor": "operator-1", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00022", "time": "2026-11-28T08:21:00+09:00", "record_id": "KH-00022", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00023", "time": "2026-11-28T08:22:00+09:00", "record_id": "KH-00023", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00024", "time": "2026-11-28T08:23:00+09:00", "record_id": "KH-00024", "event": "published", "actor": "operator-4", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00025", "time": "2026-11-28T08:24:00+09:00", "record_id": "KH-00025", "event": "received", "actor": "operator-1", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00026", "time": "2026-11-28T08:25:00+09:00", "record_id": "KH-00026", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00027", "time": "2026-11-28T08:26:00+09:00", "record_id": "KH-00027", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00028", "time": "2026-11-28T08:27:00+09:00", "record_id": "KH-00028", "event": "published", "actor": "operator-4", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00029", "time": "2026-11-28T08:28:00+09:00", "record_id": "KH-00029", "event": "received", "actor": "operator-1", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00030", "time": "2026-11-28T08:29:00+09:00", "record_id": "KH-00030", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00031", "time": "2026-11-28T08:30:00+09:00", "record_id": "KH-00031", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00032", "time": "2026-11-28T08:31:00+09:00", "record_id": "KH-00032", "event": "published", "actor": "operator-4", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00033", "time": "2026-11-28T08:32:00+09:00", "record_id": "KH-00033", "event": "received", "actor": "operator-1", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00034", "time": "2026-11-28T08:33:00+09:00", "record_id": "KH-00034", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00035", "time": "2026-11-28T08:34:00+09:00", "record_id": "KH-00035", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00036", "time": "2026-11-28T08:35:00+09:00", "record_id": "KH-00036", "event": "published", "actor": "operator-4", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00037", "time": "2026-11-28T08:36:00+09:00", "record_id": "KH-00037", "event": "received", "actor": "operator-1", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00038", "time": "2026-11-28T08:37:00+09:00", "record_id": "KH-00038", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00039", "time": "2026-11-28T08:38:00+09:00", "record_id": "KH-00039", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00040", "time": "2026-11-28T08:39:00+09:00", "record_id": "KH-00040", "event": "published", "actor": "operator-4", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00041", "time": "2026-11-28T08:40:00+09:00", "record_id": "KH-00041", "event": "received", "actor": "operator-1", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00042", "time": "2026-11-28T08:41:00+09:00", "record_id": "KH-00042", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00043", "time": "2026-11-28T08:42:00+09:00", "record_id": "KH-00043", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00044", "time": "2026-11-28T08:43:00+09:00", "record_id": "KH-00044", "event": "published", "actor": "operator-4", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00045", "time": "2026-11-28T08:44:00+09:00", "record_id": "KH-00045", "event": "received", "actor": "operator-1", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00046", "time": "2026-11-28T08:45:00+09:00", "record_id": "KH-00046", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00047", "time": "2026-11-28T08:46:00+09:00", "record_id": "KH-00047", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00048", "time": "2026-11-28T08:47:00+09:00", "record_id": "KH-00048", "event": "published", "actor": "operator-4", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00049", "time": "2026-11-28T08:48:00+09:00", "record_id": "KH-00049", "event": "received", "actor": "operator-1", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00050", "time": "2026-11-28T08:49:00+09:00", "record_id": "KH-00050", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00051", "time": "2026-11-28T08:50:00+09:00", "record_id": "KH-00051", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00052", "time": "2026-11-28T08:51:00+09:00", "record_id": "KH-00052", "event": "published", "actor": "operator-4", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00053", "time": "2026-11-28T08:52:00+09:00", "record_id": "KH-00053", "event": "received", "actor": "operator-1", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00054", "time": "2026-11-28T08:53:00+09:00", "record_id": "KH-00054", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00055", "time": "2026-11-28T08:54:00+09:00", "record_id": "KH-00055", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00056", "time": "2026-11-28T08:55:00+09:00", "record_id": "KH-00056", "event": "published", "actor": "operator-4", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00057", "time": "2026-11-28T08:56:00+09:00", "record_id": "KH-00057", "event": "received", "actor": "operator-1", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00058", "time": "2026-11-28T08:57:00+09:00", "record_id": "KH-00058", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00059", "time": "2026-11-28T08:58:00+09:00", "record_id": "KH-00059", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00060", "time": "2026-11-28T08:59:00+09:00", "record_id": "KH-00060", "event": "published", "actor": "operator-4", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00061", "time": "2026-11-28T09:00:00+09:00", "record_id": "KH-00061", "event": "received", "actor": "operator-1", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00062", "time": "2026-11-28T09:01:00+09:00", "record_id": "KH-00062", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00063", "time": "2026-11-28T09:02:00+09:00", "record_id": "KH-00063", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00064", "time": "2026-11-28T09:03:00+09:00", "record_id": "KH-00064", "event": "published", "actor": "operator-4", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00065", "time": "2026-11-28T09:04:00+09:00", "record_id": "KH-00065", "event": "received", "actor": "operator-1", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00066", "time": "2026-11-28T09:05:00+09:00", "record_id": "KH-00066", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00067", "time": "2026-11-28T09:06:00+09:00", "record_id": "KH-00067", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00068", "time": "2026-11-28T09:07:00+09:00", "record_id": "KH-00068", "event": "published", "actor": "operator-4", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00069", "time": "2026-11-28T09:08:00+09:00", "record_id": "KH-00069", "event": "received", "actor": "operator-1", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00070", "time": "2026-11-28T09:09:00+09:00", "record_id": "KH-00070", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00071", "time": "2026-11-28T09:10:00+09:00", "record_id": "KH-00071", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00072", "time": "2026-11-28T09:11:00+09:00", "record_id": "KH-00072", "event": "published", "actor": "operator-4", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00073", "time": "2026-11-28T09:12:00+09:00", "record_id": "KH-00073", "event": "received", "actor": "operator-1", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00074", "time": "2026-11-28T09:13:00+09:00", "record_id": "KH-00074", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00075", "time": "2026-11-28T09:14:00+09:00", "record_id": "KH-00075", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00076", "time": "2026-11-28T09:15:00+09:00", "record_id": "KH-00076", "event": "published", "actor": "operator-4", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00077", "time": "2026-11-28T09:16:00+09:00", "record_id": "KH-00077", "event": "received", "actor": "operator-1", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00078", "time": "2026-11-28T09:17:00+09:00", "record_id": "KH-00078", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00079", "time": "2026-11-28T09:18:00+09:00", "record_id": "KH-00079", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00080", "time": "2026-11-28T09:19:00+09:00", "record_id": "KH-00080", "event": "published", "actor": "operator-4", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00081", "time": "2026-11-28T09:20:00+09:00", "record_id": "KH-00081", "event": "received", "actor": "operator-1", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00082", "time": "2026-11-28T09:21:00+09:00", "record_id": "KH-00082", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00083", "time": "2026-11-28T09:22:00+09:00", "record_id": "KH-00083", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00084", "time": "2026-11-28T09:23:00+09:00", "record_id": "KH-00084", "event": "published", "actor": "operator-4", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00085", "time": "2026-11-28T09:24:00+09:00", "record_id": "KH-00085", "event": "received", "actor": "operator-1", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00086", "time": "2026-11-28T09:25:00+09:00", "record_id": "KH-00086", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00087", "time": "2026-11-28T09:26:00+09:00", "record_id": "KH-00087", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00088", "time": "2026-11-28T09:27:00+09:00", "record_id": "KH-00088", "event": "published", "actor": "operator-4", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00089", "time": "2026-11-28T09:28:00+09:00", "record_id": "KH-00089", "event": "received", "actor": "operator-1", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00090", "time": "2026-11-28T09:29:00+09:00", "record_id": "KH-00090", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00091", "time": "2026-11-28T09:30:00+09:00", "record_id": "KH-00091", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00092", "time": "2026-11-28T09:31:00+09:00", "record_id": "KH-00092", "event": "published", "actor": "operator-4", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00093", "time": "2026-11-28T09:32:00+09:00", "record_id": "KH-00093", "event": "received", "actor": "operator-1", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00094", "time": "2026-11-28T09:33:00+09:00", "record_id": "KH-00094", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00095", "time": "2026-11-28T09:34:00+09:00", "record_id": "KH-00095", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00096", "time": "2026-11-28T09:35:00+09:00", "record_id": "KH-00096", "event": "published", "actor": "operator-4", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00097", "time": "2026-11-28T09:36:00+09:00", "record_id": "KH-00097", "event": "received", "actor": "operator-1", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00098", "time": "2026-11-28T09:37:00+09:00", "record_id": "KH-00098", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00099", "time": "2026-11-28T09:38:00+09:00", "record_id": "KH-00099", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00100", "time": "2026-11-28T09:39:00+09:00", "record_id": "KH-00100", "event": "published", "actor": "operator-4", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00101", "time": "2026-11-28T09:40:00+09:00", "record_id": "KH-00101", "event": "received", "actor": "operator-1", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00102", "time": "2026-11-28T09:41:00+09:00", "record_id": "KH-00102", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00103", "time": "2026-11-28T09:42:00+09:00", "record_id": "KH-00103", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00104", "time": "2026-11-28T09:43:00+09:00", "record_id": "KH-00104", "event": "published", "actor": "operator-4", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00105", "time": "2026-11-28T09:44:00+09:00", "record_id": "KH-00105", "event": "received", "actor": "operator-1", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00106", "time": "2026-11-28T09:45:00+09:00", "record_id": "KH-00106", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00107", "time": "2026-11-28T09:46:00+09:00", "record_id": "KH-00107", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00108", "time": "2026-11-28T09:47:00+09:00", "record_id": "KH-00108", "event": "published", "actor": "operator-4", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00109", "time": "2026-11-28T09:48:00+09:00", "record_id": "KH-00109", "event": "received", "actor": "operator-1", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00110", "time": "2026-11-28T09:49:00+09:00", "record_id": "KH-00110", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00111", "time": "2026-11-28T09:50:00+09:00", "record_id": "KH-00111", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00112", "time": "2026-11-28T09:51:00+09:00", "record_id": "KH-00112", "event": "published", "actor": "operator-4", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00113", "time": "2026-11-28T09:52:00+09:00", "record_id": "KH-00113", "event": "received", "actor": "operator-1", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00114", "time": "2026-11-28T09:53:00+09:00", "record_id": "KH-00114", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00115", "time": "2026-11-28T09:54:00+09:00", "record_id": "KH-00115", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00116", "time": "2026-11-28T09:55:00+09:00", "record_id": "KH-00116", "event": "published", "actor": "operator-4", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00117", "time": "2026-11-28T09:56:00+09:00", "record_id": "KH-00117", "event": "received", "actor": "operator-1", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00118", "time": "2026-11-28T09:57:00+09:00", "record_id": "KH-00118", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00119", "time": "2026-11-28T09:58:00+09:00", "record_id": "KH-00119", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00120", "time": "2026-11-28T09:59:00+09:00", "record_id": "KH-00120", "event": "published", "actor": "operator-4", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00121", "time": "2026-11-28T10:00:00+09:00", "record_id": "KH-00121", "event": "received", "actor": "operator-1", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00122", "time": "2026-11-28T10:01:00+09:00", "record_id": "KH-00122", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00123", "time": "2026-11-28T10:02:00+09:00", "record_id": "KH-00123", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00124", "time": "2026-11-28T10:03:00+09:00", "record_id": "KH-00124", "event": "published", "actor": "operator-4", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00125", "time": "2026-11-28T10:04:00+09:00", "record_id": "KH-00125", "event": "received", "actor": "operator-1", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00126", "time": "2026-11-28T10:05:00+09:00", "record_id": "KH-00126", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00127", "time": "2026-11-28T10:06:00+09:00", "record_id": "KH-00127", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00128", "time": "2026-11-28T10:07:00+09:00", "record_id": "KH-00128", "event": "published", "actor": "operator-4", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00129", "time": "2026-11-28T10:08:00+09:00", "record_id": "KH-00129", "event": "received", "actor": "operator-1", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00130", "time": "2026-11-28T10:09:00+09:00", "record_id": "KH-00130", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00131", "time": "2026-11-28T10:10:00+09:00", "record_id": "KH-00131", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00132", "time": "2026-11-28T10:11:00+09:00", "record_id": "KH-00132", "event": "published", "actor": "operator-4", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00133", "time": "2026-11-28T10:12:00+09:00", "record_id": "KH-00133", "event": "received", "actor": "operator-1", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00134", "time": "2026-11-28T10:13:00+09:00", "record_id": "KH-00134", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00135", "time": "2026-11-28T10:14:00+09:00", "record_id": "KH-00135", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00136", "time": "2026-11-28T10:15:00+09:00", "record_id": "KH-00136", "event": "published", "actor": "operator-4", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00137", "time": "2026-11-28T10:16:00+09:00", "record_id": "KH-00137", "event": "received", "actor": "operator-1", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00138", "time": "2026-11-28T10:17:00+09:00", "record_id": "KH-00138", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00139", "time": "2026-11-28T10:18:00+09:00", "record_id": "KH-00139", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00140", "time": "2026-11-28T10:19:00+09:00", "record_id": "KH-00140", "event": "published", "actor": "operator-4", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00141", "time": "2026-11-28T10:20:00+09:00", "record_id": "KH-00141", "event": "received", "actor": "operator-1", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00142", "time": "2026-11-28T10:21:00+09:00", "record_id": "KH-00142", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00143", "time": "2026-11-28T10:22:00+09:00", "record_id": "KH-00143", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00144", "time": "2026-11-28T10:23:00+09:00", "record_id": "KH-00144", "event": "published", "actor": "operator-4", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00145", "time": "2026-11-28T10:24:00+09:00", "record_id": "KH-00145", "event": "received", "actor": "operator-1", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00146", "time": "2026-11-28T10:25:00+09:00", "record_id": "KH-00146", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00147", "time": "2026-11-28T10:26:00+09:00", "record_id": "KH-00147", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00148", "time": "2026-11-28T10:27:00+09:00", "record_id": "KH-00148", "event": "published", "actor": "operator-4", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00149", "time": "2026-11-28T10:28:00+09:00", "record_id": "KH-00149", "event": "received", "actor": "operator-1", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00150", "time": "2026-11-28T10:29:00+09:00", "record_id": "KH-00150", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00151", "time": "2026-11-28T10:30:00+09:00", "record_id": "KH-00151", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00152", "time": "2026-11-28T10:31:00+09:00", "record_id": "KH-00152", "event": "published", "actor": "operator-4", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00153", "time": "2026-11-28T10:32:00+09:00", "record_id": "KH-00153", "event": "received", "actor": "operator-1", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00154", "time": "2026-11-28T10:33:00+09:00", "record_id": "KH-00154", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00155", "time": "2026-11-28T10:34:00+09:00", "record_id": "KH-00155", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00156", "time": "2026-11-28T10:35:00+09:00", "record_id": "KH-00156", "event": "published", "actor": "operator-4", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00157", "time": "2026-11-28T10:36:00+09:00", "record_id": "KH-00157", "event": "received", "actor": "operator-1", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00158", "time": "2026-11-28T10:37:00+09:00", "record_id": "KH-00158", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00159", "time": "2026-11-28T10:38:00+09:00", "record_id": "KH-00159", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00160", "time": "2026-11-28T10:39:00+09:00", "record_id": "KH-00160", "event": "published", "actor": "operator-4", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00161", "time": "2026-11-28T10:40:00+09:00", "record_id": "KH-00161", "event": "received", "actor": "operator-1", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00162", "time": "2026-11-28T10:41:00+09:00", "record_id": "KH-00162", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00163", "time": "2026-11-28T10:42:00+09:00", "record_id": "KH-00163", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00164", "time": "2026-11-28T10:43:00+09:00", "record_id": "KH-00164", "event": "published", "actor": "operator-4", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00165", "time": "2026-11-28T10:44:00+09:00", "record_id": "KH-00165", "event": "received", "actor": "operator-1", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00166", "time": "2026-11-28T10:45:00+09:00", "record_id": "KH-00166", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00167", "time": "2026-11-28T10:46:00+09:00", "record_id": "KH-00167", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00168", "time": "2026-11-28T10:47:00+09:00", "record_id": "KH-00168", "event": "published", "actor": "operator-4", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00169", "time": "2026-11-28T10:48:00+09:00", "record_id": "KH-00169", "event": "received", "actor": "operator-1", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00170", "time": "2026-11-28T10:49:00+09:00", "record_id": "KH-00170", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00171", "time": "2026-11-28T10:50:00+09:00", "record_id": "KH-00171", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00172", "time": "2026-11-28T10:51:00+09:00", "record_id": "KH-00172", "event": "published", "actor": "operator-4", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00173", "time": "2026-11-28T10:52:00+09:00", "record_id": "KH-00173", "event": "received", "actor": "operator-1", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00174", "time": "2026-11-28T10:53:00+09:00", "record_id": "KH-00174", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}
+{"event_id": "EV-00175", "time": "2026-11-28T10:54:00+09:00", "record_id": "KH-00175", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "裏面に撮影年月の書き込み。提供者の証言と照合予定。"}
+{"event_id": "EV-00176", "time": "2026-11-28T10:55:00+09:00", "record_id": "KH-00176", "event": "published", "actor": "operator-4", "synthetic": true, "note": "見開きで一つの図になる。順序を保持して登録する。"}
+{"event_id": "EV-00177", "time": "2026-11-28T10:56:00+09:00", "record_id": "KH-00177", "event": "received", "actor": "operator-1", "synthetic": true, "note": "題名に「港, 仕事, 記録」を含む。カンマを保持する。"}
+{"event_id": "EV-00178", "time": "2026-11-28T10:57:00+09:00", "record_id": "KH-00178", "event": "catalogued", "actor": "operator-2", "synthetic": true, "note": "原文の引用は \"未整理\"。引用符を保持する。"}
+{"event_id": "EV-00179", "time": "2026-11-28T10:58:00+09:00", "record_id": "KH-00179", "event": "reviewed", "actor": "operator-3", "synthetic": true, "note": "旧称と現在の呼称を別の項目で管理する。"}
+{"event_id": "EV-00180", "time": "2026-11-28T10:59:00+09:00", "record_id": "KH-00180", "event": "published", "actor": "operator-4", "synthetic": true, "note": "表面の説明\n裏面の補足を同じセルに記録する。"}

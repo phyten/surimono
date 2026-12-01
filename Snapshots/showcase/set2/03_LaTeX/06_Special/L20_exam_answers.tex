@@ -1,0 +1,42 @@
+\documentclass[a4paper,11pt,answers]{exam}
+\usepackage{amsmath,tikz}
+\addpoints
+\firstpageheader{架空倉庫の確認問題}{解答版}{全四問}
+\runningheader{確認問題 続き}{}{\thepage}
+\runningfooter{}{設問と解答の対応を確認}{\numpoints 点}
+\begin{document}
+\begin{center}\Large 架空の倉庫配列を考える\end{center}
+全\numquestions 問、合計\numpoints 点。数値と倉庫はすべて架空である。
+\gradetable[h][questions]
+\begin{questions}
+\question[8] 棚甲に12箱、棚乙に7箱、棚丙に5箱ある。棚甲から3箱を乙へ移すと、全体は何箱か。
+\begin{choices}\choice 21箱\CorrectChoice 24箱\choice 27箱\choice 31箱\end{choices}
+\begin{solution}移動は箱を増減させない。$12+7+5=24$ であり、移動後は $9+10+5=24$ になる。\end{solution}
+\question[10] 第 $k$ 区画の通路長を $2k+1$ とする。五区画の合計を求めよ。
+\fillwithlines{25mm}
+\begin{solution}\begin{align*}\sum_{k=1}^{5}(2k+1)&=2\frac{5\cdot6}{2}+5\\&=35.\end{align*}五区画を個別に足しても $3+5+7+9+11=35$ で一致する。\end{solution}
+\question[10] 受付から完了までの経路を読み、検査を通らない移動を選べ。
+\begin{center}\begin{tikzpicture}\node[draw] (a) at (0,0){受付};\node[draw] (b) at (3,0){検査};\node[draw] (c) at (6,0){完了};\draw[->] (a)--(b);\draw[->] (b)--(c);\draw[->,dashed] (a) to[bend right=35] (c);\end{tikzpicture}\end{center}
+\begin{oneparchoices}\choice 受付→検査\choice 検査→完了\CorrectChoice 受付→完了\end{oneparchoices}
+\begin{solution}破線の受付→完了が検査を通らない。この経路を許すなら、別の場所で検査済みである根拠を必要とする。\end{solution}
+\newpage
+\question[12] 同じ識別子を二度加えない集計を説明せよ。未確定の箱を除外して総数を良く見せる扱いがなぜ問題になるかも述べよ。
+\begin{solution}
+第一に、識別子は箱そのものに対応させる。移動先の棚が変わっても識別子は変わらない。同じ箱が二度現れた場合は数量を足す前に重複として扱う。
+
+第二に、初回確認と再確認を別の行に保存しても、箱の数は一つである。観察の回数と対象の数を区別する必要がある。再確認の記録には前の記録を参照する識別子を残す。
+
+第三に、未確定の箱は存在しない箱ではない。確認済みが18箱、未確定が6箱なら、対象は24箱である。18箱だけを分母にすると、確認の進み具合を過大に表す。
+
+第四に、箱の状態は少なくとも確認済み、保留、退出に分ける。退出には理由を付け、単に記録から消す処理を行わない。保留を解決したときは前の記録を訂正する代わりに新しい確認を追加する。
+
+第五に、集計の検査では対象番号を先に並べる。棚ごとの件数を足すだけでは、移動中の箱が出発棚と到着棚に重複する可能性を見つけられない。集計時点を固定して照合する。
+
+第六に、結論には適用した規則を付ける。すべての箱が一意に識別できるという仮定が崩れるなら、総数の等式だけでは正しさを証明できない。識別できなかった箱を別の一覧に残す。
+
+解答の終端は SOLUTION-END-L20 である。枠がページをまたぐ場合も、この文字列まで解答が欠けず、枠線が本文に重ならないことを確認する。
+\end{solution}
+\end{questions}
+\pointtable[v][questions]
+\noindent END-L20
+\end{document}

@@ -1,0 +1,137 @@
+% Showcase 2 / L27 / All people, institutions and data in this manuscript are fictional.
+\documentclass[a4paper,11pt]{ltjsreport}
+\usepackage{hyperref}
+\usepackage{tikz,pgfplots}
+
+\pgfplotsset{compat=1.18}
+\title{薄明照度の架空測定を図にする}
+\author{架空編集班 27}
+\date{架空暦 2043 年 第 4 期}
+\begin{document}
+\maketitle
+\tableofcontents
+架空の薄明回廊について、距離に応じた照度の記録を人工的に作成した。折れ線、散布図、群別棒、対数軸では読み取れる関係が異なる。本報告は同じ数値を使い回さず、それぞれの図に適した小さな実験を組み立てる。
+
+\chapter{距離と観測を示す}
+\section{照度の識別}\label{sec:27-1}
+折れ線は距離1から8の順に点を結ぶ。観測した順番が違う場合でも、この図の線は移動の時間順ではなく空間の並びを示す。比較系列は各点を三だけ上へずらし、二つの線の関係を読み違えないよう凡例を付けた。
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[width=12cm,height=6cm,xlabel={区間},ylabel={合成量},grid=both,legend pos=north west]
+\addplot[blue,mark=*] coordinates {(1,4) (2,9) (3,14) (4,19) (5,7) (6,12) (7,17) (8,5)};\addlegendentry{観測系列}
+\addplot[red,dashed,mark=square*] coordinates {(1,7) (2,12) (3,17) (4,22) (5,10) (6,15) (7,20) (8,8)};\addlegendentry{比較系列}
+\end{axis}
+\end{tikzpicture}
+\caption{plotline の独立した架空系列}\label{fig:plotline27}
+\end{figure}
+
+\section{距離の記録方法}\label{sec:27-2}
+散布図では点を線で結ばない。ここで確かめたいのは観測の順序ではなく、同じ距離付近で応答がどれだけ違うかだからである。八点のうち一つが離れて見えても、記録された点を勝手に省かない。
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[width=12cm,height=6cm,xlabel={距離},ylabel={合成応答},grid=major,legend pos=outer north east]
+\addplot[only marks,mark=diamond*,blue] coordinates {(1,4) (2,9) (3,14) (4,19) (5,7) (6,12) (7,17) (8,5)};\addlegendentry{八観測}
+\end{axis}
+\end{tikzpicture}
+\caption{plotscatter の独立した架空系列}\label{fig:plotscatter27}
+\end{figure}
+
+\chapter{条件と残差を比べる}
+\section{遮蔽を比べる条件}\label{sec:27-3}
+群別棒は甲から戊の五条件について初回と再検を隣り合わせる。棒の並びを系列ごとにまとめると同じ条件を探す距離が長くなる。初回の値8,11,9,14,10と再検の値10,12,7,11,13を本文にも残した。
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[width=12cm,height=6cm,ybar,bar width=8pt,xlabel={条件},ylabel={件数},xtick={1,2,3,4,5},xticklabels={甲,乙,丙,丁,戊},legend pos=north west]
+\addplot[fill=blue!40] coordinates {(1,8)(2,11)(3,9)(4,14)(5,10)};\addlegendentry{初回}
+\addplot[fill=orange!50] coordinates {(1,10)(2,12)(3,7)(4,11)(5,13)};\addlegendentry{再検}
+\end{axis}
+\end{tikzpicture}
+\caption{plotbar の独立した架空系列}\label{fig:plotbar27}
+\end{figure}
+
+\section{反射の照合}\label{sec:27-4}
+残差の例では反復数を倍にするごとに値を半分にした。両対数軸ではこの規則が直線として現れる。ゼロはこの軸に載せられないため、ゼロを小さな正数に置き換える処理を加えず、正値だけの例を独立させる。
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{loglogaxis}[width=12cm,height=6cm,xlabel={反復数},ylabel={正の残差},grid=both,legend pos=north east]
+\addplot[mark=o,blue] coordinates {(1,1)(2,.5)(4,.25)(8,.125)(16,.0625)};\addlegendentry{逆比例}
+\end{loglogaxis}
+\end{tikzpicture}
+\caption{plotlog の独立した架空系列}\label{fig:plotlog27}
+\end{figure}
+
+\chapter{関数と外部データ}
+\section{系列の未確定記録}\label{sec:27-5}
+関数の例は角度を度で扱い、sinと半分のcosを0から360まで描く。標本数37は10度間隔に相当する。横軸の値をラジアンとして解釈すると波の数が変わるので、軸の単位を本文と揃えた。
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[width=12cm,height=6cm,xlabel={角度},ylabel={合成波},axis lines=middle,grid=major,legend pos=north east]
+\addplot[blue,domain=0:360,samples=37] {sin(x)};\addlegendentry{sin}
+\addplot[red,dashed,domain=0:360,samples=37] {.5*cos(x)};\addlegendentry{half cos}
+\end{axis}
+\end{tikzpicture}
+\caption{plotformula の独立した架空系列}\label{fig:plotformula27}
+\end{figure}
+
+\section{残差に関する判断}\label{sec:27-6}
+データを本文へ埋め込む図と、CSVから読む記法の図を分ける。外部表が読み取り範囲外なら、同梱の代替図へ切り替わったことを診断に残す。代替図がない例で、途中まで描いた線を正しい図として見せないことも確認する。
+
+
+
+\chapter{同梱データと外部表の対照}
+この章は実装範囲を確認する診断である。最初の図は本文内のデータ表で描く。次の図は同じ六点を同梱CSVから読む記法と、あらかじめ用意した代替SVGを組み合わせる。外部tableが現行実装で描画対象外であることを隠さない。
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}\begin{axis}[width=12cm,height=6cm,xlabel={time},ylabel={value},grid=major]
+\addplot[blue,mark=*] table[x=time,y=value] {
+time value
+1 4
+2 7
+3 5
+4 11
+5 9
+6 14
+};
+\end{axis}\end{tikzpicture}
+\caption{本文内tableの六点}\label{fig:inline-L27}
+\end{figure}
+\tikzexternalize[prefix=assets/]
+\tikzsetnextfilename{external-L27}
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}\begin{axis}[width=12cm,height=6cm]
+\addplot table[x=time,y=value,col sep=comma] {assets/plot-L27.csv};
+\end{axis}\end{tikzpicture}
+\caption{外部CSVと同梱代替SVG}\label{fig:external-L27}
+\end{figure}
+図\ref{fig:external-L27}は未対応の外部tableを部分描画せず、assets/external-L27.svgへ置き換える対照例である。図の点は左から4,7,5,11,9,14の順となる。
+\tikzsetnextfilename{missing-L27}
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}\begin{axis}[width=12cm,height=6cm]
+\addplot table[x=time,y=value,col sep=comma] {assets/INTENTIONALLY-MISSING-L27.csv};
+\end{axis}\end{tikzpicture}
+\caption{外部CSVも代替図もない対照}\label{fig:missing-L27}
+\end{figure}
+未着のCSVと代替画像は故意に作っていない。図\ref{fig:missing-L27}の診断が出ても、後続の本文は失われない。
+\tikzsetnextfilename{parent-L27}
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}\begin{axis}[width=12cm,height=6cm]
+\addplot table[x=time,y=value,col sep=comma] {../plot-parent-L27.csv};
+\end{axis}\end{tikzpicture}
+\caption{親フォルダーのCSVを参照する対照}\label{fig:parent-L27}
+\end{figure}
+親フォルダーのファイルは実在するが、外部tableが未対応であることは変わらない。将来の対応時にもこの図を比較に使える。EXTERNAL-AFTER-L27 は診断の後にある。
+
+\section*{判断と残る条件}
+図の種類を先に決めず、比較したい関係に応じて軸と系列を選ぶ。
+補足帳\cite{manual27a}と覚書\cite{manual27b}を参照する。
+\begin{thebibliography}{9}
+\bibitem{manual27a} 架空編集班 27, \emph{薄明照度の架空測定を図にする 補足帳}, 架空の記録室, 2040.
+\bibitem{manual27b} 架空照合班 27, \emph{独立観察の覚書 27}, 2042.
+\end{thebibliography}
+
+\par\noindent END-L27：本文末の到達確認。
+\end{document}

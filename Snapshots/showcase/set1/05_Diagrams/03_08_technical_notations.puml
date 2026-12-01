@@ -1,0 +1,59 @@
+@startuml
+title Request timing example
+robust "Reader" as R
+robust "Viewer" as V
+concise "Output" as O
+@0
+R is Idle
+V is Waiting
+O is Empty
+@10
+R is Requesting
+V is Reading
+@25
+V is Preparing
+@50
+V is Paginating
+O is Partial
+@90
+V is Ready
+R is Reviewing
+O is Complete
+@120
+R is Printing
+V is Ready
+@150
+R is Done
+O is Saved
+@enduml
+
+@startebnf
+title Record identifier grammar
+record = prefix, "-", year, "-", serial;
+prefix = "SM" | "AR";
+year = digit, digit, digit, digit;
+serial = digit, digit, digit, digit;
+digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
+@endebnf
+
+@startregex
+title Record identifier pattern
+(SM|AR)-[0-9]{4}-[0-9]{4}
+@endregex
+
+@startnwdiag
+nwdiag {
+  network office {
+    address = "192.0.2.0/24";
+    reader [address = "192.0.2.10"];
+    editor [address = "192.0.2.11"];
+    archive [address = "192.0.2.20"];
+  }
+  network printroom {
+    address = "198.51.100.0/24";
+    archive [address = "198.51.100.20"];
+    printdesk [address = "198.51.100.30"];
+    printer [address = "198.51.100.40"];
+  }
+}
+@endnwdiag

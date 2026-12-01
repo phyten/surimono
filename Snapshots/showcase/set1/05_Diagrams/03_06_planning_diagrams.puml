@@ -1,0 +1,63 @@
+@startmindmap
+title Booklet planning topics
+* Booklet
+** Reader
+*** Purpose
+*** Reading place
+*** Prior knowledge
+** Content
+*** Chapter outline
+*** Evidence
+*** Figures
+*** Glossary
+** Paper
+*** Final dimensions
+*** Margins
+*** Binding
+*** Notes
+** Verification
+*** Wording
+*** Figure labels
+*** Reading order
+*** Edition control
+@endmindmap
+
+@startwbs
+title Archive publication work breakdown
+* Publish pilot collection
+** Prepare records
+*** Assign identifiers
+*** Describe sources
+*** Check rights
+** Prepare content
+*** Transcribe text
+*** Review captions
+*** Draw figures
+** Prepare outputs
+*** Build reading copy
+*** Check paper proof
+*** Create booklet sheets
+** Close release
+*** Approve edition
+*** Preserve source copy
+*** Record changes
+@endwbs
+
+@startgantt
+title Fictional publication schedule
+Project starts 2027-01-04
+[Select records] lasts 5 days
+[Draft chapters] lasts 8 days
+[Draft chapters] starts at [Select records]'s end
+[Prepare figures] lasts 6 days
+[Prepare figures] starts 2027-01-11
+[Review sources] lasts 4 days
+[Review sources] starts at [Draft chapters]'s end
+[Typeset pages] lasts 5 days
+[Typeset pages] starts at [Review sources]'s end
+[Print proof] lasts 3 days
+[Print proof] starts at [Typeset pages]'s end
+[Approve edition] happens at [Print proof]'s end
+[Prepare copies] lasts 3 days
+[Prepare copies] starts at [Approve edition]'s end
+@endgantt

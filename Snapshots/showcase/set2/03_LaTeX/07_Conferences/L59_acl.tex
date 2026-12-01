@@ -1,0 +1,103 @@
+\documentclass{article}
+\usepackage[review]{acl}
+\usepackage{hyperref,listings}\author{Fictional ACL Study Unit}
+\title{Reference resolution in an invented bell language}
+\usepackage[round]{natbib}
+\begin{document}
+\maketitle
+\begin{abstract}An invented bell language uses a small vocabulary to refer to objects introduced earlier in a dialogue. We construct examples with ambiguous references and preserve multiple candidate interpretations. No corpus, speaker, or language community is real.\end{abstract}
+\section{Definitions and scope}\label{sec:59-1}
+The nine-symbol vocabulary is invented for this paper and has no real speech community. Three symbols introduce objects, three point backward, and three close contexts. Their printed spellings are chosen to remain visibly distinct in a compact code listing.
+\section{Recording convention}\label{sec:59-2}
+Introducing an object creates a referent identifier independent of the token position. A later edit can move the utterance while the object remains the same. The annotation records where the referent was introduced and where it is mentioned again.
+\section{Controlled comparison}\label{sec:59-3}
+The nearest earlier object may violate the reference token's type constraint. A resolver that always chooses the nearest token therefore fails on the constructed dialogue. The candidate list is filtered by the stated constraints before distance is considered.
+\section{Reconstruction}\label{sec:59-4}
+Annotators in this fictional exercise retain all surviving candidates. Agreement means matching candidate sets, not merely choosing the same favorite. The footnotes identify examples where two interpretations remain equally admissible.
+\begin{lstlisting}[language=Ruby,numbers=left,firstnumber=1,breaklines=true,caption={utteranceの差分集計},label={lst:ledger59}]
+# A local, deterministic inspection ledger.
+# No network or file modifications are performed.
+Record = Struct.new(:id, :before, :after, keyword_init: true)
+
+def compare(records)
+  ids = {}
+  records.map do |record|
+    raise "duplicate" if ids[record.id]
+    ids[record.id] = true
+    [record.id, record.after - record.before]
+  end
+end
+
+records = [
+  Record.new(id: "F59-01", before: 70, after: 71), 
+  Record.new(id: "F59-02", before: 71, after: 73), 
+  Record.new(id: "F59-03", before: 72, after: 75), 
+  Record.new(id: "F59-04", before: 73, after: 77), 
+  Record.new(id: "F59-05", before: 74, after: 74), 
+  Record.new(id: "F59-06", before: 75, after: 76), 
+  Record.new(id: "F59-07", before: 76, after: 78), 
+  Record.new(id: "F59-08", before: 77, after: 80), 
+  Record.new(id: "F59-09", before: 78, after: 82), 
+  Record.new(id: "F59-10", before: 79, after: 79), 
+  Record.new(id: "F59-11", before: 80, after: 81), 
+  Record.new(id: "F59-12", before: 81, after: 83), 
+  Record.new(id: "F59-13", before: 82, after: 85), 
+  Record.new(id: "F59-14", before: 83, after: 87), 
+  Record.new(id: "F59-15", before: 84, after: 84), 
+  Record.new(id: "F59-16", before: 85, after: 86), 
+  Record.new(id: "F59-17", before: 86, after: 88), 
+  Record.new(id: "F59-18", before: 87, after: 90), 
+  Record.new(id: "F59-19", before: 88, after: 92), 
+  Record.new(id: "F59-20", before: 89, after: 89), 
+  Record.new(id: "F59-21", before: 90, after: 91), 
+  Record.new(id: "F59-22", before: 91, after: 93), 
+  Record.new(id: "F59-23", before: 92, after: 95), 
+  Record.new(id: "F59-24", before: 93, after: 97), 
+  Record.new(id: "F59-25", before: 94, after: 94), 
+  Record.new(id: "F59-26", before: 95, after: 96), 
+  Record.new(id: "F59-27", before: 96, after: 98), 
+  Record.new(id: "F59-28", before: 97, after: 100), 
+  Record.new(id: "F59-29", before: 98, after: 102), 
+  Record.new(id: "F59-30", before: 99, after: 99), 
+  Record.new(id: "F59-31", before: 100, after: 101), 
+  Record.new(id: "F59-32", before: 101, after: 103), 
+  Record.new(id: "F59-33", before: 102, after: 105), 
+  Record.new(id: "F59-34", before: 103, after: 107), 
+  Record.new(id: "F59-35", before: 104, after: 104), 
+  Record.new(id: "F59-36", before: 105, after: 106), 
+  Record.new(id: "F59-37", before: 106, after: 108), 
+  Record.new(id: "F59-38", before: 107, after: 110), 
+]
+
+compare(records).each do |id, delta|
+  puts "#{id}: #{delta}"
+end
+# END-CODE
+\end{lstlisting}
+\section{Unresolved cases}\label{sec:59-5}
+A dialogue boundary clears the available context. Reusing an identifier from the previous dialogue would create a reference that no current participant has introduced. The listing includes an explicit reset operation and a test of the empty context.
+Observation 1\footnote{Conference note 1: The invented vocabulary contains nine symbols.} keeps the condition explicit.
+
+Observation 2\footnote{Conference note 2: A new referent receives an independent identifier.} keeps the condition explicit.
+
+Observation 3\footnote{Conference note 3: The nearest antecedent is not always valid.} keeps the condition explicit.
+
+Observation 4\footnote{Conference note 4: Annotations preserve the set of candidates.} keeps the condition explicit.
+
+Observation 5\footnote{Conference note 5: Dialogue boundaries reset the available context.} keeps the condition explicit.
+
+Observation 6\footnote{Conference note 6: The final example deliberately remains unresolved.} keeps the condition explicit.
+
+Observation 7\footnote{Conference note 7: The invented vocabulary contains nine symbols.} keeps the condition explicit.
+
+Observation 8\footnote{Conference note 8: A new referent receives an independent identifier.} keeps the condition explicit.
+\section{Decision boundary}\label{sec:59-6}
+The final dialogue deliberately has two valid antecedents. No extra rule is added just to force a unique answer. The unresolved example demonstrates the limit of the grammar and supplies a clear expected output for later implementations.
+\section{Limitations}
+The traces are constructed examples. They do not establish performance on real devices, real users, or a real population. The manuscript is a document-rendering fixture.
+We compare the fictional basis \citet{basis59} and observations \citep{trial59,audit59}.
+\bibliographystyle{plainnat}
+\bibliography{assets/refs-59.bib}
+
+\noindent END-L59
+\end{document}

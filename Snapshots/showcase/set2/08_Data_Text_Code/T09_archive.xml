@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 全件架空。外部DTD・外部エンティティは使用しない。 -->
+<catalog xmlns="urn:fictional:catalog" edition="2">
+  <title>薄明書庫の目録</title>
+  <box id="X-01" checked="false">
+    <label>架空の箱 01 &amp; 補助札</label>
+    <count>2</count>
+    <note><![CDATA[区画 <1> の原文。記号をそのまま示す。]]></note>
+  </box>
+  <box id="X-02" checked="true">
+    <label>架空の箱 02 &amp; 補助札</label>
+    <count>3</count>
+    <note><![CDATA[区画 <2> の原文。記号をそのまま示す。]]></note>
+  </box>
+  <box id="X-03" checked="false">
+    <label>架空の箱 03 &amp; 補助札</label>
+    <count>4</count>
+    <note><![CDATA[区画 <3> の原文。記号をそのまま示す。]]></note>
+  </box>
+  <box id="X-04" checked="true">
+    <label>架空の箱 04 &amp; 補助札</label>
+    <count>5</count>
+    <note><![CDATA[区画 <4> の原文。記号をそのまま示す。]]></note>
+  </box>
+  <box id="X-05" checked="false">
+    <label>架空の箱 05 &amp; 補助札</label>
+    <count>1</count>
+    <note><![CDATA[区画 <5> の原文。記号をそのまま示す。]]></note>
+  </box>
+  <box id="X-06" checked="true">
+    <label>架空の箱 06 &amp; 補助札</label>
+    <count>2</count>
+    <note><![CDATA[区画 <6> の原文。記号をそのまま示す。]]></note>
+  </box>
+  <box id="X-07" checked="false">
+    <label>架空の箱 07 &amp; 補助札</label>
+    <count>3</count>
+    <note><![CDATA[区画 <7> の原文。記号をそのまま示す。]]></note>
+  </box>
+  <box id="X-08" checked="true">
+    <label>架空の箱 08 &amp; 補助札</label>
+    <count>4</count>
+    <note><![CDATA[区画 <8> の原文。記号をそのまま示す。]]></note>
+  </box>
+  <box id="X-09" checked="false">
+    <label>架空の箱 09 &amp; 補助札</label>
+    <count>5</count>
+    <note><![CDATA[区画 <9> の原文。記号をそのまま示す。]]></note>
+  </box>
+  <box id="X-10" checked="true">
+    <label>架空の箱 10 &amp; 補助札</label>
+    <count>1</count>
+    <note><![CDATA[区画 <10> の原文。記号をそのまま示す。]]></note>
+  </box>
+  <box id="X-11" checked="false">
+    <label>架空の箱 11 &amp; 補助札</label>
+    <count>2</count>
+    <note><![CDATA[区画 <11> の原文。記号をそのまま示す。]]></note>
+  </box>
+  <box id="X-12" checked="true">
+    <label>架空の箱 12 &amp; 補助札</label>
+    <count>3</count>
+    <note><![CDATA[区画 <12> の原文。記号をそのまま示す。]]></note>
+  </box>
+  <box id="X-13" checked="false">
+    <label>架空の箱 13 &amp; 補助札</label>
+    <count>4</count>
+    <note><![CDATA[区画 <13> の原文。記号をそのまま示す。]]></note>
+  </box>
+  <box id="X-14" checked="true">
+    <label>架空の箱 14 &amp; 補助札</label>
+    <count>5</count>
+    <note><![CDATA[区画 <14> の原文。記号をそのまま示す。]]></note>
+  </box>
+  <box id="X-15" checked="false">
+    <label>架空の箱 15 &amp; 補助札</label>
+    <count>1</count>
+    <note><![CDATA[区画 <15> の原文。記号をそのまま示す。]]></note>
+  </box>
+  <box id="X-16" checked="true">
+    <label>架空の箱 16 &amp; 補助札</label>
+    <count>2</count>
+    <note><![CDATA[区画 <16> の原文。記号をそのまま示す。]]></note>
+  </box>
+  <box id="X-17" checked="false">
+    <label>架空の箱 17 &amp; 補助札</label>
+    <count>3</count>
+    <note><![CDATA[区画 <17> の原文。記号をそのまま示す。]]></note>
+  </box>
+  <box id="X-18" checked="true">
+    <label>架空の箱 18 &amp; 補助札</label>
+    <count>4</count>
+    <note><![CDATA[区画 <18> の原文。記号をそのまま示す。]]></note>
+  </box>
+  <last>XML-END</last>
+</catalog>

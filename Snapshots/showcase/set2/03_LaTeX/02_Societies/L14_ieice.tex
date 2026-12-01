@@ -1,0 +1,130 @@
+% Showcase 2 / L14 / All people, institutions and data in this manuscript are fictional.
+\documentclass[paper]{ieice}
+\usepackage{amsmath,hyperref}
+\usepackage{tikz,listings}
+\usetikzlibrary{matrix,arrows.meta}
+\title{A finite code for a fictional mechanical message drum}
+\date{架空暦 2043 年 第 3 期}
+\authorlist{\authorentry{Fictional Drum Recorder}{unit}}\affiliate[unit]{Fictional Message Drum Unit}
+\begin{document}
+\maketitle
+\begin{summary}A fictional mechanical drum encodes messages with short and long notches. The reader can miss a notch during a restart. We define a small code with an explicit restart symbol and evaluate it on invented traces so that ambiguous recovery is visible rather than silently corrected.\end{summary}
+A fictional mechanical drum encodes messages with short and long notches. The reader can miss a notch during a restart. We define a small code with an explicit restart symbol and evaluate it on invented traces so that ambiguous recovery is visible rather than silently corrected.
+
+\section{Definitions and scope}\label{sec:14-1}
+The restart notch is reserved and cannot appear as payload. This reduces the number of available symbols but gives the reader a recognizable recovery point. Without that reservation, an ordinary payload pattern could be mistaken for a restart.
+
+
+\section{Recording convention}\label{sec:14-2}
+A partial rotation changes the observed suffix without completing a message. The message counter advances only after the closing guard is read. Recording the partial turn separately prevents a restarted reader from skipping the message number.
+
+
+\section{Controlled comparison}\label{sec:14-3}
+Two adjacent guard notches mark a boundary. A single guard notch remains insufficient because it can result from a missed observation. The decoder therefore waits for the full pair rather than accepting a likely boundary early.
+
+\begin{align}
+S_n &= \sum_{k=1}^n (6k+1) = 6\frac{n(n+1)}{2}+n,\label{eq:sum14}\\
+d_k &= x_{k+1}-x_k,\qquad k=1,2,\ldots,n-1,\\
+d_k &\ne 0\quad\text{when the two records differ.}
+\end{align}
+\[
+f(x)=\begin{cases}0&x<0,\\6x&0\le x\le1,\\6&x>1,\end{cases}
+\qquad
+A=\begin{pmatrix}1&6&0\\0&1&6\\0&0&1\end{pmatrix}.
+\]
+式~\eqref{eq:sum14}では有限和の添字と省略点を区別する。
+\[ B=\begin{bmatrix}1&2&\cdots&n\\2&3&\cdots&n+1\\\vdots&\vdots&\ddots&\vdots\\n&n+1&\cdots&2n-1\end{bmatrix}. \]
+
+\section{Reconstruction}\label{sec:14-4}
+The undecided suffix is retained as a sequence of observations. It is not converted into a guessed symbol. When a later restart arrives, the suffix can be labeled incomplete and closed without contaminating the next message.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[>=Latex]
+\matrix (m) [matrix of nodes,nodes={draw,minimum width=1.2cm,minimum height=.6cm},row sep=.8cm,column sep=.8cm] {
+受付 & 確認 & 保留 \\
+準備 & 実施 & 検査 \\
+保存 & 照会 & 完了 \\
+};
+\draw[->,blue] (m-1-1)--(m-1-2);\draw[->,blue] (m-1-2)--(m-2-2);
+\draw[->,blue] (m-2-2)--(m-2-3);\draw[->,blue] (m-2-3)--(m-3-3);
+\end{tikzpicture}
+\caption{九つの状態と四本の主経路}\label{fig:matrix14}
+\end{figure}
+
+\begin{lstlisting}[language=Ruby,numbers=left,firstnumber=1,breaklines=true,caption={drumの差分集計},label={lst:ledger14}]
+# A local, deterministic inspection ledger.
+# No network or file modifications are performed.
+Record = Struct.new(:id, :before, :after, keyword_init: true)
+
+def compare(records)
+  ids = {}
+  records.map do |record|
+    raise "duplicate" if ids[record.id]
+    ids[record.id] = true
+    [record.id, record.after - record.before]
+  end
+end
+
+records = [
+  Record.new(id: "F14-01", before: 25, after: 26), 
+  Record.new(id: "F14-02", before: 26, after: 28), 
+  Record.new(id: "F14-03", before: 27, after: 30), 
+  Record.new(id: "F14-04", before: 28, after: 32), 
+  Record.new(id: "F14-05", before: 29, after: 29), 
+  Record.new(id: "F14-06", before: 30, after: 31), 
+  Record.new(id: "F14-07", before: 31, after: 33), 
+  Record.new(id: "F14-08", before: 32, after: 35), 
+  Record.new(id: "F14-09", before: 33, after: 37), 
+  Record.new(id: "F14-10", before: 34, after: 34), 
+  Record.new(id: "F14-11", before: 35, after: 36), 
+  Record.new(id: "F14-12", before: 36, after: 38), 
+  Record.new(id: "F14-13", before: 37, after: 40), 
+  Record.new(id: "F14-14", before: 38, after: 42), 
+  Record.new(id: "F14-15", before: 39, after: 39), 
+  Record.new(id: "F14-16", before: 40, after: 41), 
+  Record.new(id: "F14-17", before: 41, after: 43), 
+  Record.new(id: "F14-18", before: 42, after: 45), 
+  Record.new(id: "F14-19", before: 43, after: 47), 
+  Record.new(id: "F14-20", before: 44, after: 44), 
+  Record.new(id: "F14-21", before: 45, after: 46), 
+  Record.new(id: "F14-22", before: 46, after: 48), 
+  Record.new(id: "F14-23", before: 47, after: 50), 
+  Record.new(id: "F14-24", before: 48, after: 52), 
+  Record.new(id: "F14-25", before: 49, after: 49), 
+  Record.new(id: "F14-26", before: 50, after: 51), 
+  Record.new(id: "F14-27", before: 51, after: 53), 
+  Record.new(id: "F14-28", before: 52, after: 55), 
+  Record.new(id: "F14-29", before: 53, after: 57), 
+  Record.new(id: "F14-30", before: 54, after: 54), 
+  Record.new(id: "F14-31", before: 55, after: 56), 
+  Record.new(id: "F14-32", before: 56, after: 58), 
+  Record.new(id: "F14-33", before: 57, after: 60), 
+  Record.new(id: "F14-34", before: 58, after: 62), 
+  Record.new(id: "F14-35", before: 59, after: 59), 
+  Record.new(id: "F14-36", before: 60, after: 61), 
+  Record.new(id: "F14-37", before: 61, after: 63), 
+  Record.new(id: "F14-38", before: 62, after: 65), 
+]
+
+compare(records).each do |id, delta|
+  puts "#{id}: #{delta}"
+end
+# END-CODE
+\end{lstlisting}
+
+\section{Unresolved cases}\label{sec:14-5}
+The five-observation example admits two payload interpretations after one missed notch. Both candidates satisfy the local length rule. It demonstrates why the local rule can reject some errors while still failing to uniquely recover every message.
+
+
+\section{Decision boundary}\label{sec:14-6}
+The checksum rejects the ambiguous trace because neither candidate matches the transmitted check value. It does not identify which notch was missed. The interface must therefore request a restart instead of claiming that the checksum repaired the message.
+
+
+\section*{判断と残る条件}
+Expose undecided suffixes to the operator and require a restart symbol before accepting further payload.
+架空の原理帳\cite{basis14}、比較記録\cite{trial14}、照合手順\cite{audit14}を参照した。
+\bibliographystyle{unsrt}
+\bibliography{assets/refs-14.bib}
+
+\par\noindent END-L14：本文末の到達確認。
+\end{document}

@@ -1,0 +1,143 @@
+% Showcase 2 / L33 / All people, institutions and data in this manuscript are fictional.
+\documentclass[a4paper,11pt]{jarticle}
+\usepackage{amsmath,hyperref}
+\usepackage{listings}
+\title{月麦食堂の配膳順序を考える}
+\author{架空編集班 33}
+\date{架空暦 2043 年 第 10 期}
+\begin{document}
+\maketitle
+\tableofcontents
+架空の月麦食堂で、配膳の順序を変える小さな試行を行った。待ち時間を短くするだけでなく、配膳済みの盆が戻ってきたときの扱いを確かめる。人数、時間、数量はいずれも人工的に作成した値である。
+
+\section{盆の識別}\label{sec:33-1}
+盆の札には料理名を直接使わず、受付時の番号を付ける。同じ料理が続くと名前だけでは順番を区別できない。料理を変更した場合でも盆の番号はそのままにし、変更内容だけを記録する。
+
+
+\section{配膳の記録方法}\label{sec:33-2}
+待機中の盆はまだ盛付が終わっていない。厨房の入口に並んでいる数を完成数とみなすと、配膳できる数を多く報告してしまう。受付済み、盛付中、配膳待ち、引渡し済みの四状態に分けた。
+
+\begin{table}[htbp]
+\centering
+\caption{盆と配膳の比較}\label{tab:ledger33}
+\begin{tabular}{r r r p{0.50\textwidth}}
+番号 & 初回 & 再検 & 記録内容 \\ \hline
+01 & 24 & 3 & 盆の状態を確認し、前後の記録を対応させる。 \\
+02 & 31 & 8 & 配膳の状態を確認し、前後の記録を対応させる。 \\
+03 & 38 & 4 & 待機の状態を確認し、前後の記録を対応させる。 \\
+04 & 45 & 9 & 盛付の状態を確認し、前後の記録を対応させる。 \\
+05 & 52 & 5 & 返却の状態を確認し、前後の記録を対応させる。 \\
+06 & 12 & 1 & 札の状態を確認し、前後の記録を対応させる。 \\
+07 & 19 & 6 & 盆の状態を確認し、前後の記録を対応させる。 \\
+08 & 26 & 2 & 配膳の状態を確認し、前後の記録を対応させる。 \\
+09 & 33 & 7 & 待機の状態を確認し、前後の記録を対応させる。 \\
+10 & 40 & 3 & 盛付の状態を確認し、前後の記録を対応させる。 \\
+11 & 47 & 8 & 返却の状態を確認し、前後の記録を対応させる。 \\
+12 & 54 & 4 & 札の状態を確認し、前後の記録を対応させる。 \\
+\hline\end{tabular}
+\end{table}
+表~\ref{tab:ledger33}は12件の架空記録を含む。
+\section{待機を比べる条件}\label{sec:33-3}
+引渡し後に戻された盆は、同じ番号を使って返却として記録する。新規受付にすると注文数が増え、配膳数との照合が崩れる。作り直した盆がある場合は元の盆との対応を残した。
+
+\begin{align}
+S_n &= \sum_{k=1}^n (5k+1) = 5\frac{n(n+1)}{2}+n,\label{eq:sum33}\\
+d_k &= x_{k+1}-x_k,\qquad k=1,2,\ldots,n-1,\\
+d_k &\ne 0\quad\text{when the two records differ.}
+\end{align}
+\[
+f(x)=\begin{cases}0&x<0,\\5x&0\le x\le1,\\5&x>1,\end{cases}
+\qquad
+A=\begin{pmatrix}1&5&0\\0&1&5\\0&0&1\end{pmatrix}.
+\]
+式~\eqref{eq:sum33}では有限和の添字と省略点を区別する。
+\[ B=\begin{bmatrix}1&2&\cdots&n\\2&3&\cdots&n+1\\\vdots&\vdots&\ddots&\vdots\\n&n+1&\cdots&2n-1\end{bmatrix}. \]
+
+\section{盛付の照合}\label{sec:33-4}
+配膳口が一時閉鎖された時間も、利用者にとっては待ち時間である。厨房側の都合でその区間を除くと、実際の待ち方を説明できない。処理に使った時間と待たせた時間を分けて示す。
+
+\begin{lstlisting}[language=Ruby,numbers=left,firstnumber=1,breaklines=true,caption={盆の差分集計},label={lst:ledger33}]
+# A local, deterministic inspection ledger.
+# No network or file modifications are performed.
+Record = Struct.new(:id, :before, :after, keyword_init: true)
+
+def compare(records)
+  ids = {}
+  records.map do |record|
+    raise "duplicate" if ids[record.id]
+    ids[record.id] = true
+    [record.id, record.after - record.before]
+  end
+end
+
+records = [
+  Record.new(id: "F33-01", before: 44, after: 45), 
+  Record.new(id: "F33-02", before: 45, after: 47), 
+  Record.new(id: "F33-03", before: 46, after: 49), 
+  Record.new(id: "F33-04", before: 47, after: 51), 
+  Record.new(id: "F33-05", before: 48, after: 48), 
+  Record.new(id: "F33-06", before: 49, after: 50), 
+  Record.new(id: "F33-07", before: 50, after: 52), 
+  Record.new(id: "F33-08", before: 51, after: 54), 
+  Record.new(id: "F33-09", before: 52, after: 56), 
+  Record.new(id: "F33-10", before: 53, after: 53), 
+  Record.new(id: "F33-11", before: 54, after: 55), 
+  Record.new(id: "F33-12", before: 55, after: 57), 
+  Record.new(id: "F33-13", before: 56, after: 59), 
+  Record.new(id: "F33-14", before: 57, after: 61), 
+  Record.new(id: "F33-15", before: 58, after: 58), 
+  Record.new(id: "F33-16", before: 59, after: 60), 
+  Record.new(id: "F33-17", before: 60, after: 62), 
+  Record.new(id: "F33-18", before: 61, after: 64), 
+  Record.new(id: "F33-19", before: 62, after: 66), 
+  Record.new(id: "F33-20", before: 63, after: 63), 
+  Record.new(id: "F33-21", before: 64, after: 65), 
+  Record.new(id: "F33-22", before: 65, after: 67), 
+  Record.new(id: "F33-23", before: 66, after: 69), 
+  Record.new(id: "F33-24", before: 67, after: 71), 
+  Record.new(id: "F33-25", before: 68, after: 68), 
+  Record.new(id: "F33-26", before: 69, after: 70), 
+  Record.new(id: "F33-27", before: 70, after: 72), 
+  Record.new(id: "F33-28", before: 71, after: 74), 
+  Record.new(id: "F33-29", before: 72, after: 76), 
+  Record.new(id: "F33-30", before: 73, after: 73), 
+  Record.new(id: "F33-31", before: 74, after: 75), 
+  Record.new(id: "F33-32", before: 75, after: 77), 
+  Record.new(id: "F33-33", before: 76, after: 79), 
+  Record.new(id: "F33-34", before: 77, after: 81), 
+  Record.new(id: "F33-35", before: 78, after: 78), 
+  Record.new(id: "F33-36", before: 79, after: 80), 
+  Record.new(id: "F33-37", before: 80, after: 82), 
+  Record.new(id: "F33-38", before: 81, after: 84), 
+]
+
+compare(records).each do |id, delta|
+  puts "#{id}: #{delta}"
+end
+# END-CODE
+\end{lstlisting}
+
+\section{返却の未確定記録}\label{sec:33-5}
+順序変更の前後で受付数を同じにしても、料理の組合せが違えば比較は難しい。この架空例では同じ組合せを二度使い、投入順だけを変えた。盛付が遅い料理を後半へ寄せて結果を良く見せない。
+
+\subsection{\texorpdfstring{$x_1\ne x_2$}{x1 differs from x2} と \texttt{record-33} の確認}\label{sec:rich33}
+見出しの数式とコードが紙面・目次・現在の章の表示で欠落しないかを比較する。
+\subsection{注を含む見出し\footnote{見出し注 HEAD-NOTE-33}}
+見出しから始まる注記を本文の脚注と区別する。
+\subsection{\hyperref[sec:33-1]{最初の説明へ戻る}}
+内部リンクは同じ文書の最初の節へ戻る。
+
+\section{札に関する判断}\label{sec:33-6}
+終了時に残った盆は未完了として数える。完了した盆だけの平均を見せると、最後に待たされた盆が消えてしまう。報告には完了件数、未完了件数、最長待機の番号を並べた。
+
+
+\section*{判断と残る条件}
+盆の状態を四段階で記録し、順序の比較には未完了分も含める。
+補足帳\cite{manual33a}と覚書\cite{manual33b}を参照する。
+\begin{thebibliography}{9}
+\bibitem{manual33a} 架空編集班 33, \emph{月麦食堂の配膳順序を考える 補足帳}, 架空の記録室, 2040.
+\bibitem{manual33b} 架空照合班 33, \emph{独立観察の覚書 33}, 2042.
+\end{thebibliography}
+
+\par\noindent END-L33：本文末の到達確認。
+\end{document}

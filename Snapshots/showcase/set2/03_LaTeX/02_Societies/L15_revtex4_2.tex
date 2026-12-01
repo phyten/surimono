@@ -1,0 +1,77 @@
+% Showcase 2 / L15 / All people, institutions and data in this manuscript are fictional.
+\documentclass[aps,prl,reprint]{revtex4-2}
+\usepackage{amsmath,hyperref}
+\usepackage{tikz,pgfplots}
+\usetikzlibrary{arrows.meta}
+\pgfplotsset{compat=1.18}
+\title{Coupled phase markers in a fictional ring bench}
+\author{架空編集班 15}
+\date{架空暦 2043 年 第 4 期}
+\affiliation{Fictional Ring Bench Unit}
+\begin{document}
+\maketitle
+We consider a synthetic ring bench with four phase markers. The coupling law is chosen for a controlled typesetting example, not as a physical claim. The manuscript compares a symmetric perturbation with a one-marker perturbation and tracks how the reported phase offset depends on the reference choice.
+
+\section{Definitions and scope}\label{sec:15-1}
+The observable is a difference between marker phases. Adding the same offset to all four markers leaves that observable unchanged. We use this invariance to check the arithmetic before discussing how a perturbation spreads around the ring.
+
+
+\section{Recording convention}\label{sec:15-2}
+A global phase shift changes the plotted absolute values if the reference is left implicit. The relative curves remain the same. The manuscript fixes the reference at the first marker and states that convention beside the equations.
+
+\begin{figure*}[t]\centering
+\begin{tikzpicture}
+\draw[blue,thick,->] (0,0)--(11,0);
+\node[draw] at (1,0){受付};\node[draw] at (5,0){比較};\node[draw] at (9,0){確定};
+\end{tikzpicture}
+\caption{二段をまたぐ全体の経路}\label{fig:wide15}
+\end{figure*}
+\begin{table*}[t]\centering\caption{二段幅の条件表}\label{tab:wide15}
+\begin{tabular}{lrrrrrr}条件&A&B&C&D&E&F\\\hline
+初回&3&5&7&9&11&13\\再検&4&6&8&10&12&14\\\end{tabular}
+\end{table*}
+
+\section{Controlled comparison}\label{sec:15-3}
+The symmetric perturbation moves two opposite markers together. The resulting trace preserves a pair structure that is visible in the matrix representation. Treating the four entries as independent measurements would obscure this imposed symmetry.
+
+\begin{align}
+S_n &= \sum_{k=1}^n (2k+1) = 2\frac{n(n+1)}{2}+n,\label{eq:sum15}\\
+d_k &= x_{k+1}-x_k,\qquad k=1,2,\ldots,n-1,\\
+d_k &\ne 0\quad\text{when the two records differ.}
+\end{align}
+\[
+f(x)=\begin{cases}0&x<0,\\2x&0\le x\le1,\\2&x>1,\end{cases}
+\qquad
+A=\begin{pmatrix}1&2&0\\0&1&2\\0&0&1\end{pmatrix}.
+\]
+式~\eqref{eq:sum15}では有限和の添字と省略点を区別する。
+\[ B=\begin{bmatrix}1&2&\cdots&n\\2&3&\cdots&n+1\\\vdots&\vdots&\ddots&\vdots\\n&n+1&\cdots&2n-1\end{bmatrix}. \]
+
+\section{Reconstruction}\label{sec:15-4}
+The one-marker perturbation breaks the pair structure. Its residuals cannot be compared with the symmetric case after an arbitrary rescaling of the reference. We keep the original constructed amplitudes and show their different decay patterns.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{loglogaxis}[width=7.5cm,height=6cm,xlabel={反復数},ylabel={正の残差},grid=both,legend pos=north east]
+\addplot[mark=o,blue] coordinates {(1,1)(2,.5)(4,.25)(8,.125)(16,.0625)};\addlegendentry{逆比例}
+\end{loglogaxis}
+\end{tikzpicture}
+\caption{plotlog の独立した架空系列}\label{fig:plotlog15}
+\end{figure}
+
+\section{Unresolved cases}\label{sec:15-5}
+The reported zero is re-established before each run. A shift introduced after the run would change the apparent sign of a residual. The record therefore includes the reference state as part of the run definition, not as a plotting preference.
+
+
+\section{Decision boundary}\label{sec:15-6}
+Every residual on the logarithmic graph is strictly positive. A zero residual would require a different representation and cannot be quietly removed. The five points illustrate an inverse proportional sequence without claiming a physical relaxation law.
+
+
+\section*{判断と残る条件}
+Publish the reference convention with the residual plot and avoid interpreting the synthetic coupling as a material property.
+架空の原理帳\cite{basis15}、比較記録\cite{trial15}、照合手順\cite{audit15}を参照した。
+\bibliographystyle{unsrt}
+\bibliography{assets/refs-15.bib}
+
+\par\noindent END-L15：本文末の到達確認。
+\end{document}

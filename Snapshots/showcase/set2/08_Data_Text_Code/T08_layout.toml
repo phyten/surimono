@@ -1,0 +1,108 @@
+# これは架空の紙面設定である。
+title = "星舟記録室"
+fictional = true
+version = 2
+description = """
+札を区画順に並べ、説明を折り返す。
+複数行の文字列は改行したまま示す。
+"""
+[paper]
+size = "A4"
+margin_mm = 18.5
+duplex = false
+
+[[sections]]
+id = "SC-01"
+title = "架空の節 1"
+weights = [1, 2, 3]
+style = { emphasis = true, size = 11 }
+
+[[sections]]
+id = "SC-02"
+title = "架空の節 2"
+weights = [2, 3, 4]
+style = { emphasis = true, size = 11 }
+
+[[sections]]
+id = "SC-03"
+title = "架空の節 3"
+weights = [3, 4, 5]
+style = { emphasis = true, size = 11 }
+
+[[sections]]
+id = "SC-04"
+title = "架空の節 4"
+weights = [4, 5, 6]
+style = { emphasis = true, size = 11 }
+
+[[sections]]
+id = "SC-05"
+title = "架空の節 5"
+weights = [5, 6, 7]
+style = { emphasis = true, size = 11 }
+
+[[sections]]
+id = "SC-06"
+title = "架空の節 6"
+weights = [6, 7, 8]
+style = { emphasis = true, size = 11 }
+
+[[sections]]
+id = "SC-07"
+title = "架空の節 7"
+weights = [7, 8, 9]
+style = { emphasis = true, size = 11 }
+
+[[sections]]
+id = "SC-08"
+title = "架空の節 8"
+weights = [8, 9, 10]
+style = { emphasis = true, size = 11 }
+
+[[sections]]
+id = "SC-09"
+title = "架空の節 9"
+weights = [9, 10, 11]
+style = { emphasis = true, size = 11 }
+
+[[sections]]
+id = "SC-10"
+title = "架空の節 10"
+weights = [10, 11, 12]
+style = { emphasis = true, size = 11 }
+
+[[sections]]
+id = "SC-11"
+title = "架空の節 11"
+weights = [11, 12, 13]
+style = { emphasis = true, size = 11 }
+
+[[sections]]
+id = "SC-12"
+title = "架空の節 12"
+weights = [12, 13, 14]
+style = { emphasis = true, size = 11 }
+
+[[sections]]
+id = "SC-13"
+title = "架空の節 13"
+weights = [13, 14, 15]
+style = { emphasis = true, size = 11 }
+
+[[sections]]
+id = "SC-14"
+title = "架空の節 14"
+weights = [14, 15, 16]
+style = { emphasis = true, size = 11 }
+
+[[sections]]
+id = "SC-15"
+title = "架空の節 15"
+weights = [15, 16, 17]
+style = { emphasis = true, size = 11 }
+
+[[sections]]
+id = "SC-16"
+title = "架空の節 16"
+weights = [16, 17, 18]
+style = { emphasis = true, size = 11 }

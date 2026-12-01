@@ -1,0 +1,235 @@
+{
+  "scope": "Independent review of 08_Data_Text_Code and 09_HTML_Images only",
+  "source_commit": "995f1bbd971dc411aa8a3d2a87294ae5afecb078",
+  "status": "pass",
+  "fixes": [
+    "H11 title corrected from five formats to five images (four actual formats)",
+    "Encoding checks distinguish BOM-bearing and BOM-less files and specify each encoding accurately",
+    "Bash/PHP source escapes preserved via raw Python strings; C++/R generated escapes made explicit without reliance on postprocessing",
+    "Vue-specific syntax note limited to Vue entry",
+    "H05 catalog explicitly states four real code lines; existing generated code verified"
+  ],
+  "checks": [
+    {
+      "check": "metadata",
+      "status": "pass",
+      "detail": "43 data/code and 12 HTML/image main files; unique IDs/paths; all declared dependencies present"
+    },
+    {
+      "check": "T01",
+      "status": "pass",
+      "detail": "36 data rows x 16 columns; source-specific cell invariants match catalog"
+    },
+    {
+      "check": "T02",
+      "status": "pass",
+      "detail": "144 data rows x 5 columns; source-specific cell invariants match catalog"
+    },
+    {
+      "check": "T03",
+      "status": "pass",
+      "detail": "32 data rows x 5 columns; source-specific cell invariants match catalog"
+    },
+    {
+      "check": "T04",
+      "status": "pass",
+      "detail": "64 data rows x 4 columns; source-specific cell invariants match catalog"
+    },
+    {
+      "check": "T05",
+      "status": "pass",
+      "detail": "JSON parsed; 18 boxes; null, boolean, escaped newline and quotes retained"
+    },
+    {
+      "check": "T06",
+      "status": "pass",
+      "detail": "72 independently valid JSON lines; seq13 false"
+    },
+    {
+      "check": "T07",
+      "status": "pass",
+      "detail": "YAML parsed including anchor/merge, literal and folded blocks; 16 sections"
+    },
+    {
+      "check": "T08",
+      "status": "pass",
+      "detail": "TOML parsed; 16 array tables; float, boolean, inline table and multiline string"
+    },
+    {
+      "check": "T09",
+      "status": "pass",
+      "detail": "XML parsed with namespace; 18 boxes; no DTD; CDATA and entity syntax retained"
+    },
+    {
+      "check": "T10",
+      "status": "pass",
+      "detail": "120 sequential timestamped log records, one indented detail line, terminal marker"
+    },
+    {
+      "check": "source inventory",
+      "status": "pass",
+      "detail": "22 language/source variants; all individual end markers present once"
+    },
+    {
+      "check": "Python",
+      "status": "pass",
+      "detail": "AST parse and execution succeeded, including embedded assertions: 架空キューの照合が完了"
+    },
+    {
+      "check": "JavaScript",
+      "status": "pass",
+      "detail": "Node syntax and execution passed, including embedded assertions: {\n  accepted: [\n    { id: 'JS-01', start: 9, end: 11 },\n    { id: 'JS-03', start: 11, end: 13 },\n    { id: 'JS-04', start: 13, end: 14 }\n  ],\n  rejected: [ { id: 'JS-02', start: 10, end: 12 } ]\n}"
+    },
+    {
+      "check": "Bash",
+      "status": "pass",
+      "detail": "Syntax/execution passed; six labels total56; quoted heredoc keeps literal variable/command text; source escape sequences retained"
+    },
+    {
+      "check": "checksum.c",
+      "status": "pass",
+      "detail": "Compiled with warnings as errors and ran successfully: C-001 sheets=12 check=36402\nC-002 sheets=8 check=36403\nC-003 sheets=4 check=36404\nC-004 sheets=16 check=36405\nC-005 sheets=6 check=36406\nC-006 sheets=10 check=36407"
+    },
+    {
+      "check": "shelves.cpp",
+      "status": "pass",
+      "detail": "Compiled with warnings as errors and ran successfully: 架空棚 1: 10\n  A\n  F\n架空棚 2: 9\n  B\n  E\n架空棚 3: 9\n  C\n  D"
+    },
+    {
+      "check": "SQL",
+      "status": "pass",
+      "detail": "SQLite in-memory execution returned three expected grouped rows: [('布棚', 3, 21, 15, 'SQ-04'), ('模型棚', 2, 6, 4, 'SQ-05'), ('紙棚', 3, 36, 36, 'SQ-07')]"
+    },
+    {
+      "check": "Makefile",
+      "status": "pass",
+      "detail": "All four targets parse in dry-run; recipe tabs and variable expansions intact"
+    },
+    {
+      "check": "T37",
+      "status": "pass",
+      "detail": "utf-8: exact decode/encode round trip; correct BOM policy; eight sections and terminal marker"
+    },
+    {
+      "check": "T38",
+      "status": "pass",
+      "detail": "utf-8-sig: exact decode/encode round trip; correct BOM policy; eight sections and terminal marker"
+    },
+    {
+      "check": "T39",
+      "status": "pass",
+      "detail": "utf-16: exact decode/encode round trip; correct BOM policy; eight sections and terminal marker"
+    },
+    {
+      "check": "T40",
+      "status": "pass",
+      "detail": "utf-16-be: exact decode/encode round trip; correct BOM policy; eight sections and terminal marker"
+    },
+    {
+      "check": "T41",
+      "status": "pass",
+      "detail": "shift_jis: exact decode/encode round trip; correct BOM policy; eight sections and terminal marker"
+    },
+    {
+      "check": "T42",
+      "status": "pass",
+      "detail": "euc_jp: exact decode/encode round trip; correct BOM policy; eight sections and terminal marker"
+    },
+    {
+      "check": "T43",
+      "status": "pass",
+      "detail": "iso2022_jp: exact decode/encode round trip; correct BOM policy; eight sections and terminal marker"
+    },
+    {
+      "check": "H01 structure",
+      "status": "pass",
+      "detail": "HTML parser has no errors; unique IDs, resolved local images/internal links; no scripts/external resources"
+    },
+    {
+      "check": "H02 structure",
+      "status": "pass",
+      "detail": "HTML parser has no errors; unique IDs, resolved local images/internal links; no scripts/external resources"
+    },
+    {
+      "check": "H03 structure",
+      "status": "pass",
+      "detail": "HTML parser has no errors; unique IDs, resolved local images/internal links; no scripts/external resources"
+    },
+    {
+      "check": "H04 structure",
+      "status": "pass",
+      "detail": "HTML parser has no errors; unique IDs, resolved local images/internal links; no scripts/external resources"
+    },
+    {
+      "check": "H05 structure",
+      "status": "pass",
+      "detail": "HTML parser has no errors; unique IDs, resolved local images/internal links; no scripts/external resources"
+    },
+    {
+      "check": "H01 content",
+      "status": "pass",
+      "detail": "10 chapter markers once each; 2 images; 3 tables of 3 data rows; screen-only navigation hidden by print CSS"
+    },
+    {
+      "check": "H02 content",
+      "status": "pass",
+      "detail": "No CSS; 8 body sections plus actions heading; 8 quotations; 3 actions; decision link targets section7"
+    },
+    {
+      "check": "H03 content",
+      "status": "pass",
+      "detail": "6 article sections; four distinct noise markers and article terminal marker; inert sample button"
+    },
+    {
+      "check": "H04 content",
+      "status": "pass",
+      "detail": "First table12 columns x12 data rows; second72 rows; tall row16 paragraphs followed by AFTER-HIGH"
+    },
+    {
+      "check": "H05 content",
+      "status": "pass",
+      "detail": "Code has four real lines; Arabic/Hebrew RTL blocks; one tall figure; terminal appendix marker"
+    },
+    {
+      "check": "H06",
+      "status": "pass",
+      "detail": "PNG actual decoded image, (600, 2400), RGB"
+    },
+    {
+      "check": "H07",
+      "status": "pass",
+      "detail": "JPEG actual decoded image, (2400, 600), RGB"
+    },
+    {
+      "check": "H08",
+      "status": "pass",
+      "detail": "WEBP actual decoded image, (96, 64), RGB"
+    },
+    {
+      "check": "H09",
+      "status": "pass",
+      "detail": "PNG actual decoded image, (800, 800), RGBA; all four corners transparent"
+    },
+    {
+      "check": "H10",
+      "status": "pass",
+      "detail": "SVG XML parses; expected viewBox, gradient, even-odd window; no external href"
+    },
+    {
+      "check": "H11",
+      "status": "pass",
+      "detail": "5 actual decodable images plus README; CRC/paths/uniqueness passed; source accepts all four extensions"
+    },
+    {
+      "check": "H12",
+      "status": "pass",
+      "detail": "6 actual decodable images plus README; CRC/paths/uniqueness passed; source accepts all four extensions"
+    }
+  ],
+  "limits": [
+    "Surimono macOS runtime was not executed; page ranges remain design estimates",
+    "Other source languages were inspected as display fixtures and not compiled or executed",
+    "No browser print rendering or CSS layout execution was performed in this scoped review",
+    "Image ZIP sorting acceptance was checked against source logic; interactive reordering/export was not executed"
+  ]
+}

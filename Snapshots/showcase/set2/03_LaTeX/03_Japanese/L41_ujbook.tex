@@ -1,0 +1,90 @@
+% Showcase 2 / L41 / All people, institutions and data in this manuscript are fictional.
+\documentclass[a4paper,11pt,twoside,openany]{ujbook}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\title{蒼窪探査隊の架空野帳}
+\author{架空編集班 41}
+\date{架空暦 2043 年 第 6 期}
+\begin{document}
+\maketitle
+\frontmatter
+\chapter*{この本の使い方}
+架空の蒼窪を歩く探査隊の野帳を作成した。地名、観測値、試料はすべて架空であり、現地調査の指南を目的としない。見開きで位置、採取番号、帰路の記録を照合するための文書である。
+\tableofcontents
+\listoffigures
+\listoftables
+\mainmatter
+架空の蒼窪を歩く探査隊の野帳を作成した。地名、観測値、試料はすべて架空であり、現地調査の指南を目的としない。見開きで位置、採取番号、帰路の記録を照合するための文書である。
+
+\chapter{区画と観測}
+\section{区画の識別}\label{sec:41-1}
+区画番号に座標を埋め込むと、境界を描き直した際に番号まで変わる。野帳では区画の識別子を固定し、地図上の範囲を別に示す。二つに分けた区画には新しい番号を発行し、元の区画との関係を記した。
+
+区画の説明1\footnote{注1：区画名には位置を直接埋め込まない。記録札 NOTE-41-01 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+標尺の説明2\footnote{注2：標尺の読みは撮影番号と結ぶ。記録札 NOTE-41-02 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+採取袋の説明3\footnote{注3：採取袋を移す前に封印を確認する。記録札 NOTE-41-03 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+方位の説明4\footnote{注4：方位の変更は新しい観測として記録する。記録札 NOTE-41-04 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+足場の説明5\footnote{注5：足場が変わった区画は比較対象から分ける。記録札 NOTE-41-05 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+帰路の説明6\footnote{注6：帰路の記録を往路の修正に使わない。記録札 NOTE-41-06 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+区画の説明7\footnote{注7：区画名には位置を直接埋め込まない。記録札 NOTE-41-07 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+標尺の説明8\footnote{注8：標尺の読みは撮影番号と結ぶ。記録札 NOTE-41-08 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+\section{標尺の記録方法}\label{sec:41-2}
+標尺の読みは写真番号と対にする。ただし写真に尺が写っているだけでは読み取った位置が分からない。観察した端点を文章でも記し、視差で違う値を読んだ可能性を後から調べられるようにする。
+
+
+\chapter{試料と向き}
+\section{採取袋を比べる条件}\label{sec:41-3}
+採取袋を移す前に封印を確認し、破れていた場合は移動を止めて状態を記録する。到着後だけの確認では、いつ破れたか分からない。移送担当は中身を評価せず、識別と封印の状態だけを引き継ぐ。
+
+
+\section{方位の照合}\label{sec:41-4}
+観測する向きを変えたら新しい観測として記す。同じ位置でも、別の面を見れば異なる特徴が現れる。最も見やすい面だけを元の記録へ置き換えず、方位と観察順を保つ。
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\draw[step=1cm,gray!35] (0,0) grid (6,4);
+\filldraw[draw=blue,fill=blue!12] (1,1) rectangle (3,3);
+\draw[thick,red,->] (0,0) to[bend left=25] (5,3);
+\draw[green!60!black,thick] (4,2) circle (.6);
+\draw[dashed] (3,0)--(3,4);\node at (2,2){塗り領域};
+\node[above] at (5,3){移動先};
+\end{tikzpicture}
+\caption{塗りと経路を区別した配置図}\label{fig:geometry41}
+\end{figure}
+
+\chapter{条件と帰路}
+\section{足場の未確定記録}\label{sec:41-5}
+足場を追加した区画は、追加前と視点の高さが違う。見える範囲が広がったことを対象の変化と誤認しないよう、足場の条件を図に書き込む。比較は同じ視点を再現できる記録に限った。
+
+
+\section{帰路に関する判断}\label{sec:41-6}
+帰路に別の特徴へ気付いても、往路の観察を訂正しない。光の向きや進行方向が違うからである。帰路の記録を独立した欄に置き、両者が一致した箇所と違った箇所を照合する。
+
+
+\section*{判断と残る条件}
+観測、試料、移動をそれぞれの番号で結ぶ。
+\appendix
+\chapter{照合に使う付録}\label{app:41}
+付録は本文の節番号から独立し、A から始まる。本文中の対象 区画 と 標尺 を同じ記録番号で照合する。
+\begin{enumerate}
+\item 区画名には位置を直接埋め込まない。
+\item 標尺の読みは撮影番号と結ぶ。
+\item 採取袋を移す前に封印を確認する。
+\item 方位の変更は新しい観測として記録する。
+\end{enumerate}
+付録~\ref{app:41}への参照を確認する。
+\backmatter
+架空の原理帳\cite{basis41}、比較記録\cite{trial41}、照合手順\cite{audit41}を参照した。
+\bibliographystyle{unsrt}
+\bibliography{assets/refs-41.bib}
+
+\par\noindent END-L41：本文末の到達確認。
+\end{document}

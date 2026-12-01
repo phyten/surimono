@@ -1,0 +1,196 @@
+% Original synthetic verification manuscript. Not a real publication or measured benchmark.
+\documentclass[a4paper,11pt]{article}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,matrix,trees,patterns,angles,quotes}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{hyperref}
+\newcommand{\packet}{\mathcal{P}}
+\newcommand{\revset}{\mathcal{R}}
+\title{Geometry and Structure in Local Vector Figures}
+\author{Paper Systems Studio, fictional}
+\date{2026-11-28}
+\begin{document}
+\maketitle
+\tableofcontents
+\section{Purpose and reading method}
+This original workbook explains eight compact vector figures. It is a document specimen, not a measurement report. Each drawing has a stated relationship, an inspectable source, and a caption that preserves its meaning when copied into another document. The examples deliberately use a small number of shapes so that a reader can identify omissions, misplaced labels, and unintended transformations.
+
+The figures are drawn from local TikZ descriptions. They do not depend on downloaded photographs, remote diagram services, or external data files. A viewer may implement only part of the full TikZ language; these examples target the subset documented in the supplied Surimono source. Successful source inspection does not by itself establish that the final application rendering is correct. The output should still be checked at the physical size intended for printing.
+
+For each figure, read the explanatory paragraphs before examining its line and text placement. Check the caption, the relationship represented by each arrow, and the visual distinction between primary geometry and auxiliary construction. After changing page size or column count, confirm that labels remain legible and that the figure is not split across pages. A separate vector export should retain the same meaning as the figure in the document.
+\section{A pipeline with an explicit branch}
+The branch expresses a decision about completeness. It does not represent two outputs that occur at the same time. A reviewer should be able to identify the condition without reading the source code. The caption states what completeness means, while the diamond contains a short question. This division keeps the drawing readable at a modest physical width.
+
+Rounded rectangles, a decision node, named anchors, arrowheads, and labels are all visible. The two outgoing paths should remain distinct after reduction to column width. If the drawing is exported on its own, the decision labels should still be readable. No remote image or executable diagram service is required.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=12mm]
+\node[draw,rounded corners,fill=blue!10,text width=25mm,align=center] (a) {Source\\packet};
+\node[draw,rounded corners,below=of a,text width=25mm,align=center] (b) {Reference\\check};
+\node[draw,diamond,minimum width=24mm,minimum height=14mm,below=of b] (c) {Complete?};
+\node[draw,below left=12mm and 8mm of c] (d) {Review};
+\node[draw,below right=12mm and 8mm of c] (e) {Layout};
+\draw[-{Stealth}] (a)--(b);\draw[-{Stealth}] (b)--(c);
+\draw[-{Stealth}] (c)--node[above left]{No}(d);
+\draw[-{Stealth}] (c)--node[above right]{Yes}(e);
+\end{tikzpicture}
+\caption{A pipeline with an explicit branch. This is an explanatory construction, not observed data.}\label{fig:geometry0}
+\end{figure}
+\paragraph{Inspection question.} Does the printed drawing preserve the relationship stated in the first paragraph, including the role of every label and line style?
+
+\section{Geometry with named coordinates}
+The midpoint is derived from two named coordinates rather than typed as an unrelated number. Moving an endpoint therefore preserves the intended geometric relationship. The dashed segment is an auxiliary construction and is styled differently from the boundary. The shaded area carries no numerical measurement; it only helps the reader identify the region under discussion.
+
+The midpoint formula is a label, not a separate data source. Its mathematical glyphs should remain aligned with ordinary labels. The angle arc should connect visually to the left vertex without obscuring the boundary. This example exercises coordinate interpolation, a polygon fill, line styles, and mathematical labels in one compact figure.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.1]
+\coordinate (A) at (0,0);\coordinate (B) at (5,0);\coordinate (C) at (1.5,2.8);
+\fill[blue!8] (A)--(B)--(C)--cycle;
+\draw[thick] (A)--(B)--(C)--cycle;
+\coordinate (M) at ($(A)!0.5!(B)$);
+\draw[dashed] (C)--(M);
+\node[below] at (A) {$A$};\node[below] at (B) {$B$};\node[above] at (C) {$C$};
+\node[below] at (M) {$M=(A+B)/2$};
+\draw[red] (0.8,0) arc[start angle=0,end angle=62,radius=0.8];
+\node at (1.2,0.45) {$\theta$};
+\end{tikzpicture}
+\caption{Geometry with named coordinates. This is an explanatory construction, not observed data.}\label{fig:geometry1}
+\end{figure}
+\paragraph{Inspection question.} Does the printed drawing preserve the relationship stated in the first paragraph, including the role of every label and line style?
+
+\section{A matrix whose cells can be referenced}
+The matrix represents positions in a small storage grid. Cell names identify a row and column, while arrows show two allowed movements. This is different from a table of numerical observations: spatial adjacency is the point of the representation. Every row is complete, so the layout does not depend on how empty or irregular cells are interpreted.
+
+The central cell should keep the same size as its neighbors despite receiving two arrows. Labels should be centered and the connection points should terminate at the cell boundaries. The source uses the matrix-generated node names, making the relationship between row, column, and connection inspectable. The example remains small enough to print clearly without enlarging the paper.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\matrix (m) [matrix of nodes,nodes={draw,minimum width=16mm,minimum height=9mm},row sep=5mm,column sep=5mm] {
+A1 & A2 & A3 \\
+B1 & B2 & B3 \\
+C1 & C2 & C3 \\
+};
+\draw[-{Stealth},blue,thick] (m-1-2)--(m-2-2);
+\draw[-{Stealth},red,thick] (m-2-2)--(m-2-3);
+\end{tikzpicture}
+\caption{A matrix whose cells can be referenced. This is an explanatory construction, not observed data.}\label{fig:geometry2}
+\end{figure}
+\paragraph{Inspection question.} Does the printed drawing preserve the relationship stated in the first paragraph, including the role of every label and line style?
+
+\section{A hierarchy with distinct outcomes}
+A hierarchy shows classification rather than chronological execution. The root is the record, the first division is whether its identity can be matched, and the leaves describe its treatment in this simplified example. A real workflow could contain more conditions, but adding them here would make the drawing harder to inspect without contributing a new rendering feature.
+
+The child branches should remain symmetric and their labels should not overlap. The intended hierarchy is top to bottom. It should not be mistaken for a claim that every matched record is scientifically valid; the word usable belongs to this simplified example. This distinction is explained in the caption and repeated in the prose because a diagram can otherwise overstate a decision rule.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[level distance=15mm,sibling distance=37mm]
+\node[draw,rounded corners] {Record}
+child {node[draw] {Matched} child {node[draw] {Usable}}}
+child {node[draw] {Unmatched} child {node[draw] {Review}}};
+\end{tikzpicture}
+\caption{A hierarchy with distinct outcomes. This is an explanatory construction, not observed data.}\label{fig:geometry3}
+\end{figure}
+\paragraph{Inspection question.} Does the printed drawing preserve the relationship stated in the first paragraph, including the role of every label and line style?
+
+\section{Curves and control geometry}
+The solid cubic curve is determined by four control points. The dashed polygon exposes the construction so that a reader can distinguish the curve from its control geometry. The two interior control points need not lie on the curve. The light grid supports visual inspection of the coordinates and is not a measurement uncertainty band.
+
+When exported as a vector image, the curve should remain smooth at higher magnification. Dashed construction lines should remain lighter than the curve and should not be filled as closed polygons. The point labels use subscripts, providing an additional check that mathematical text and ordinary path geometry are positioned consistently.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\draw[step=1cm,gray!25] (0,0) grid (6,3);
+\coordinate (A) at (0,0.5);\coordinate (B) at (2,3);\coordinate (C) at (4,0);\coordinate (D) at (6,2.5);
+\draw[dashed,gray] (A)--(B)--(C)--(D);
+\draw[blue,very thick] (A).. controls (B) and (C) ..(D);
+\fill (A) circle (2pt);\fill (B) circle (2pt);\fill (C) circle (2pt);\fill (D) circle (2pt);
+\node[below] at (A) {$P_0$};\node[above] at (B) {$P_1$};\node[below] at (C) {$P_2$};\node[above] at (D) {$P_3$};
+\end{tikzpicture}
+\caption{Curves and control geometry. This is an explanatory construction, not observed data.}\label{fig:geometry4}
+\end{figure}
+\paragraph{Inspection question.} Does the printed drawing preserve the relationship stated in the first paragraph, including the role of every label and line style?
+
+\section{Clipping and monochrome hatching}
+The circular boundary clips the hatch pattern so that no line extends beyond the region. One half is lightly shaded while the other retains the visible hatch. The labels identify regions without depending only on color. This is useful for monochrome print inspection, where two pale color fills could otherwise become indistinguishable.
+
+Clipping must affect the hatch and fill while preserving the visible outer boundary. The dashed divider is drawn afterward and should not disappear at the clipped edge. The white background behind one label intentionally improves contrast. This example tests a bounded pattern, nested scope, fill order, and label placement without using external raster assets.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{scope}
+\clip (0,0) circle (1.6);
+\fill[pattern=north east lines] (-2,-2) rectangle (2,2);
+\fill[blue!12] (-2,-2) rectangle (0,2);
+\end{scope}
+\draw[thick] (0,0) circle (1.6);
+\draw[dashed] (0,-1.8)--(0,1.8);
+\node at (-0.7,0) {A};\node[fill=white] at (0.8,0) {B};
+\end{tikzpicture}
+\caption{Clipping and monochrome hatching. This is an explanatory construction, not observed data.}\label{fig:geometry5}
+\end{figure}
+\paragraph{Inspection question.} Does the printed drawing preserve the relationship stated in the first paragraph, including the role of every label and line style?
+
+\section{Coordinates after a local transformation}
+The base rectangle and the transformed rectangle have the same local dimensions. A translated and rotated scope changes their placement, while the labels retain a deliberate text treatment. This makes the drawing a useful check of whether transformations are applied in the intended order and whether coordinates outside the scope remain unaffected.
+
+The axis labels and base rectangle establish a reference frame. The transformed shape should appear displaced and rotated, with a clearly bounded fill. A renderer that accidentally retains the scope transformation could move the later base label or axis. The final image should therefore be inspected as a whole, not only at the transformed rectangle.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\draw[->] (-0.4,0)--(6,0) node[right] {$x$};
+\draw[->] (0,-0.4)--(0,4) node[above] {$y$};
+\draw[blue] (0.5,0.5) rectangle (2.5,1.5);
+\begin{scope}[shift={(3,1.5)},rotate=25]
+\filldraw[draw=red,fill=red!10] (0,0) rectangle (2,1);
+\node at (1,0.5) {Local};
+\end{scope}
+\node at (1.5,1) {Base};
+\end{tikzpicture}
+\caption{Coordinates after a local transformation. This is an explanatory construction, not observed data.}\label{fig:geometry6}
+\end{figure}
+\paragraph{Inspection question.} Does the printed drawing preserve the relationship stated in the first paragraph, including the role of every label and line style?
+
+\section{A bounded repeated construction}
+The repeated rectangles are generated by a short bounded loop. Their numerical labels make omissions or duplicate placement easy to detect. This is a small construction rather than a stress test: six shapes are sufficient to exercise expansion, relative coordinates, and the separation between the loop body and the final annotation.
+
+The loop variable affects both the position and the text label. The rectangles should retain equal width, equal height, and even spacing. The arrow is outside the loop and should appear exactly once. This check is particularly helpful when a diagram engine supports a safe subset of a larger language and must keep repeated expansion within predictable limits.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\foreach \x in {0,1,2,3,4,5} {
+\draw[fill=blue!12] (\x,0) rectangle +(0.65,0.5);
+\node at (\x+0.325,0.25) {\x};
+}
+\draw[-{Stealth}] (0,-0.5)--(5.65,-0.5);
+\node at (2.8,-0.9) {Increasing position};
+\end{tikzpicture}
+\caption{A bounded repeated construction. This is an explanatory construction, not observed data.}\label{fig:geometry7}
+\end{figure}
+\paragraph{Inspection question.} Does the printed drawing preserve the relationship stated in the first paragraph, including the role of every label and line style?
+
+\section{Using the figures in a report}
+A figure is complete only when its reader can connect the visible geometry with the surrounding argument. A precise vector path cannot compensate for an undefined arrow or an unexplained abbreviation. Keep labels short, state units when quantities are present, and distinguish schematic relationships from measurements. If a simplified figure removes a condition from a larger model, say so in its caption.
+
+The workbook also provides a practical export check. Save one diagram as a vector image and one as a raster image, then compare the labels, hatch boundary, and arrowheads with the original page. The vector copy should be inspected at a larger scale, while the raster copy should be inspected at its intended display size. These are proposed manual checks; this document does not claim that an application has already passed them.
+
+Before printing the entire workbook, inspect a page containing a matrix, a curved path, and a hatched region. These examples expose different failure modes. Finally inspect the final page and bibliography so that a successful first drawing is not mistaken for a complete document conversion. The fictional review guide~\cite{protocol} records this sequence as a reusable checklist.
+\begin{thebibliography}{9}
+\bibitem{guide}Harbour Archive Design Group.
+\emph{Observation identifiers and revision boundaries}.
+Fictional internal specification HA-01, 2026. Created solely for this demonstration.
+\bibitem{ledger}Seabright Instrument Workshop.
+\emph{Constructed observation ledger and exact arithmetic checks}.
+Fictional internal data note SW-02, 2026. No field measurements are reported.
+\bibitem{reading}Paper Systems Studio.
+\emph{Reading order, captions, and sheet editions}.
+Fictional design memorandum PS-03, 2026. Not a published research result.
+\bibitem{protocol}Demonstration Methods Group.
+\emph{A proposed review protocol for self-contained technical packets}.
+Fictional protocol DM-04, 2026. Included to exercise local bibliography links.
+\end{thebibliography}
+
+\end{document}

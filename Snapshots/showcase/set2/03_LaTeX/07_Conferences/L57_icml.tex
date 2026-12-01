@@ -1,0 +1,67 @@
+\documentclass{article}
+\usepackage[accepted]{icml2026}
+\usepackage{amsmath,hyperref,tikz,pgfplots}\pgfplotsset{compat=1.18}\author{Fictional ICML Study Unit}
+\title{Uncertainty labels for a fictional tide notebook}
+\begin{document}
+\twocolumn[
+\icmltitle{Uncertainty labels for a fictional tide notebook}
+\begin{icmlauthorlist}\icmlauthor{Fictional Notebook Recorder}{unit}\end{icmlauthorlist}
+\icmlaffiliation{unit}{Fictional Tide Notebook Unit}
+]
+\printAffiliationsAndNotice{}
+\begin{abstract}A fictional tide notebook receives partial annotations over several revisions. We study whether a confidence label can be reconstructed from the evidence available at each revision. The constructed dataset contains no real observations or annotators.\end{abstract}
+\section{Definitions and scope}\label{sec:57-1}
+A revision adds evidence without changing the confidence assigned at earlier revisions. Historical queries should reconstruct what could have been concluded then. Overwriting an old label with the latest confidence would erase the effect of new evidence.
+\section{Recording convention}\label{sec:57-2}
+Each annotation points to a bounded trace window. A confidence label without that window cannot be independently checked. The notebook therefore stores the evidence revision and the beginning and ending trace identifiers beside the label.
+\begin{align}
+S_n &= \sum_{k=1}^n (4k+1) = 4\frac{n(n+1)}{2}+n,\label{eq:sum57}\\
+d_k &= x_{k+1}-x_k,\qquad k=1,2,\ldots,n-1,\\
+d_k &\ne 0\quad\text{when the two records differ.}
+\end{align}
+\[
+f(x)=\begin{cases}0&x<0,\\4x&0\le x\le1,\\4&x>1,\end{cases}
+\qquad
+A=\begin{pmatrix}1&4&0\\0&1&4\\0&0&1\end{pmatrix}.
+\]
+式~\eqref{eq:sum57}では有限和の添字と省略点を区別する。
+\[ B=\begin{bmatrix}1&2&\cdots&n\\2&3&\cdots&n+1\\\vdots&\vdots&\ddots&\vdots\\n&n+1&\cdots&2n-1\end{bmatrix}. \]
+\section{Controlled comparison}\label{sec:57-3}
+A missing annotation is neither low confidence nor a negative judgment. It means the task has not supplied a judgment. The table uses a separate state so that coverage can be measured without reinterpreting absence as disagreement.
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[width=7.5cm,height=6cm,xlabel={距離},ylabel={合成応答},grid=major,legend pos=outer north east]
+\addplot[only marks,mark=diamond*,blue] coordinates {(1,9) (2,14) (3,19) (4,7) (5,12) (6,17) (7,5) (8,10)};\addlegendentry{八観測}
+\end{axis}
+\end{tikzpicture}
+\caption{plotscatter の独立した架空系列}\label{fig:plotscatter57}
+\end{figure}
+\section{Reconstruction}\label{sec:57-4}
+A query returns both the label and the evidence version. Two equal labels can rest on different traces, which matters when one trace is later withdrawn. The answer remains reproducible because it identifies the material that supported it.
+\section{Unresolved cases}\label{sec:57-5}
+The scatter plot compares confidence and agreement only within the constructed sample. Its eight points were chosen to exercise the display. They cannot estimate calibration in a real annotation population, and the text does not attach such a claim to the curve.
+Observation 1\footnote{Conference note 1: A later revision does not rewrite the earlier confidence.} keeps the condition explicit.
+
+Observation 2\footnote{Conference note 2: Every label points to a specific trace window.} keeps the condition explicit.
+
+Observation 3\footnote{Conference note 3: A missing annotation remains a separate state.} keeps the condition explicit.
+
+Observation 4\footnote{Conference note 4: The query returns the evidence version as well as the label.} keeps the condition explicit.
+
+Observation 5\footnote{Conference note 5: Calibration is evaluated only within the constructed sample.} keeps the condition explicit.
+
+Observation 6\footnote{Conference note 6: The analysis keeps abstentions in the denominator.} keeps the condition explicit.
+
+Observation 7\footnote{Conference note 7: A later revision does not rewrite the earlier confidence.} keeps the condition explicit.
+
+Observation 8\footnote{Conference note 8: Every label points to a specific trace window.} keeps the condition explicit.
+\section{Decision boundary}\label{sec:57-6}
+Abstentions remain in the coverage denominator. Removing them would make a system that answers only easy cases look universally complete. We report answered cases and agreement among answered cases as separate quantities.
+\section{Limitations}
+The traces are constructed examples. They do not establish performance on real devices, real users, or a real population. The manuscript is a document-rendering fixture.
+架空の原理帳\cite{basis57}、比較記録\cite{trial57}、照合手順\cite{audit57}を参照した。
+\bibliographystyle{unsrt}
+\bibliography{assets/refs-57.bib}
+
+\noindent END-L57
+\end{document}

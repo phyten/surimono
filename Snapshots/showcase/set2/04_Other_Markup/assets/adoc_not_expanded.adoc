@@ -1,0 +1,3 @@
+= 展開しない架空付録
+
+ADOC-EXTERNAL-ONLY この文字はincludeで自動展開しません。

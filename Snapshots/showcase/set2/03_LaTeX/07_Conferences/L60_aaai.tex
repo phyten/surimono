@@ -1,0 +1,46 @@
+\documentclass{article}
+\usepackage[submission]{aaai2027}
+\usepackage{amsmath,hyperref,tikz}\author{Fictional Cart Planner}\affiliations{Fictional Aisle Laboratory}
+\title{Reversible plans for a fictional greenhouse cart}
+\begin{document}
+\maketitle
+\begin{abstract}A fictional greenhouse cart moves trays through narrow aisles. We represent plans as reversible reservations so that a blocked aisle can be released without erasing completed movements. The examples are synthetic and do not control a physical machine.\end{abstract}
+\section{Definitions and scope}\label{sec:60-1}
+A reservation grants permission to attempt a move; it is not evidence that the tray has moved. The plan therefore contains reserved and completed steps separately. A blocked aisle can release the unused reservation without changing the tray's last confirmed location.
+\section{Recording convention}\label{sec:60-2}
+Each tray has exactly one active location, even while a move is being attempted. The destination becomes active only when the arrival receipt is committed. This rule prevents a tray from appearing in both the origin and destination inventories.
+\begin{align}
+S_n &= \sum_{k=1}^n (2k+1) = 2\frac{n(n+1)}{2}+n,\label{eq:sum60}\\
+d_k &= x_{k+1}-x_k,\qquad k=1,2,\ldots,n-1,\\
+d_k &\ne 0\quad\text{when the two records differ.}
+\end{align}
+\[
+f(x)=\begin{cases}0&x<0,\\2x&0\le x\le1,\\2&x>1,\end{cases}
+\qquad
+A=\begin{pmatrix}1&2&0\\0&1&2\\0&0&1\end{pmatrix}.
+\]
+式~\eqref{eq:sum60}では有限和の添字と省略点を区別する。
+\[ B=\begin{bmatrix}1&2&\cdots&n\\2&3&\cdots&n+1\\\vdots&\vdots&\ddots&\vdots\\n&n+1&\cdots&2n-1\end{bmatrix}. \]
+\section{Controlled comparison}\label{sec:60-3}
+Rollback releases reservations after the last completed step. It does not reverse a movement that physically occurred in the fictional trace. A new plan begins from the confirmed location rather than from the route's original starting point.
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[level distance=1.4cm,sibling distance=3.6cm,every node/.style={draw,circle,fill=blue!8}]
+\node {入口} child {node {左} [sibling distance=1.8cm] child {node {甲}} child {node {乙}}} child {node {右} [sibling distance=1.8cm] child {node {丙}} child {node {丁}}};
+\end{tikzpicture}
+\caption{cartの分岐を示す七節点の木}\label{fig:tree60}
+\end{figure}
+図~\ref{fig:tree60}は入口一つ、分岐二つ、末端四つからなる。辺は六本である。
+\section{Reconstruction}\label{sec:60-4}
+Completed moves retain their receipts when a plan is replaced. Those receipts explain why the tray is at its current location. Removing them would make the next plan depend on a state that could no longer be reconstructed.
+\section{Unresolved cases}\label{sec:60-5}
+The narrow aisle admits one reservation at a time. Two carts may reserve different wide areas, but the shared bottleneck requires a single owner. The seven-node tree depicts possible plan branches rather than simultaneous movements.
+\section{Decision boundary}\label{sec:60-6}
+The dead-end trace cannot be repaired by releasing unused slots alone. Its confirmed location has no admissible continuation under the current target. The planner must request a new target or route and should report this limitation instead of claiming successful recovery.
+\section{Limitations}
+The traces are constructed examples. They do not establish performance on real devices, real users, or a real population. The manuscript is a document-rendering fixture.
+架空の原理帳\cite{basis60}、比較記録\cite{trial60}、照合手順\cite{audit60}を参照した。
+\bibliographystyle{unsrt}
+\bibliography{assets/refs-60.bib}
+
+\noindent END-L60
+\end{document}

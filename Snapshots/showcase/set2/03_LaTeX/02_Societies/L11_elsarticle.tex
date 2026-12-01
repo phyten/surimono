@@ -1,0 +1,140 @@
+% Showcase 2 / L11 / All people, institutions and data in this manuscript are fictional.
+\documentclass[preprint]{elsarticle}
+\usepackage{longtable,hyperref}
+\usepackage{tikz,pgfplots}
+
+\pgfplotsset{compat=1.18}
+\title{Reversible color drift in invented porous beads}
+\date{架空暦 2043 年 第 12 期}
+\begin{document}
+\begin{frontmatter}
+\title{Reversible color drift in invented porous beads}
+\author{Fictional Bead Recorder}
+\address{Fictional Porous Pattern Unit}
+\begin{abstract}Invented porous beads are assigned synthetic color readings before and after a rinse cycle. This manuscript studies how the reporting method changes the apparent reversibility. The numbers are constructed for document inspection and do not describe a physical chemical substance.\end{abstract}
+\begin{keyword}synthetic records \sep paired observations \sep reporting\end{keyword}
+\end{frontmatter}
+Invented porous beads are assigned synthetic color readings before and after a rinse cycle. This manuscript studies how the reporting method changes the apparent reversibility. The numbers are constructed for document inspection and do not describe a physical chemical substance.
+
+\section{Definitions and scope}\label{sec:11-1}
+Each bead receives its own baseline shade value before the first rinse. Subtracting a batch mean would mix initial differences with changes caused by the constructed rinse sequence. The paired columns keep those two sources of variation separate.
+
+
+\section{Recording convention}\label{sec:11-2}
+A missing second reading remains an empty measurement, not a zero drift. Assigning zero would imply complete stability for the least observed beads. The long table includes the bead identifier and a separate status so that the missing pair is visible.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[width=12cm,height=6cm,xlabel={距離},ylabel={合成応答},grid=major,legend pos=outer north east]
+\addplot[only marks,mark=diamond*,blue] coordinates {(1,7) (2,12) (3,17) (4,5) (5,10) (6,15) (7,3) (8,8)};\addlegendentry{八観測}
+\end{axis}
+\end{tikzpicture}
+\caption{plotscatter の独立した架空系列}\label{fig:plotscatter11}
+\end{figure}
+
+\section{Controlled comparison}\label{sec:11-3}
+Two batches intentionally contain different numbers of beads. Averaging the batch means gives each batch equal weight, while averaging all beads gives the larger batch more weight. Both summaries answer defensible but different questions and must be labeled.
+
+\begin{longtable}{r r r p{0.50\textwidth}}
+\caption{beadの全記録 72 行}\label{tab:ledger11}\\
+番号 & 初回 & 再検 & 記録内容 \\ \hline
+\endfirsthead
+\multicolumn{4}{c}{継続表 同じ列順を維持} \\
+番号 & 初回 & 再検 & 記録内容 \\ \hline
+\endhead
+\hline \multicolumn{4}{r}{次ページへ続く} \\ \endfoot
+\hline \multicolumn{4}{r}{最終行 72 END-LEDGER} \\ \endlastfoot
+01 & 52 & 8 & bead: retain both the initial and the final record. \\
+02 & 12 & 4 & shade: retain both the initial and the final record. \\
+03 & 19 & 9 & rinse: retain both the initial and the final record. \\
+04 & 26 & 5 & batch: retain both the initial and the final record. \\
+05 & 33 & 1 & porosity: retain both the initial and the final record. \\
+06 & 40 & 6 & cycle: retain both the initial and the final record. \\
+07 & 47 & 2 & bead: retain both the initial and the final record. \\
+08 & 54 & 7 & shade: retain both the initial and the final record. \\
+09 & 14 & 3 & rinse: retain both the initial and the final record. \\
+10 & 21 & 8 & batch: retain both the initial and the final record. \\
+11 & 28 & 4 & porosity: retain both the initial and the final record. \\
+12 & 35 & 9 & cycle: retain both the initial and the final record. \\
+13 & 42 & 5 & bead: retain both the initial and the final record. \\
+14 & 49 & 1 & shade: retain both the initial and the final record. \\
+15 & 56 & 6 & rinse: retain both the initial and the final record. \\
+16 & 16 & 2 & batch: retain both the initial and the final record. \\
+17 & 23 & 7 & porosity: retain both the initial and the final record. \\
+18 & 30 & 3 & cycle: retain both the initial and the final record. \\
+19 & 37 & 8 & bead: retain both the initial and the final record. \\
+20 & 44 & 4 & shade: retain both the initial and the final record. \\
+21 & 51 & 9 & rinse: retain both the initial and the final record. \\
+22 & 58 & 5 & batch: retain both the initial and the final record. \\
+23 & 18 & 1 & porosity: retain both the initial and the final record. \\
+24 & 25 & 6 & cycle: retain both the initial and the final record. \\
+25 & 32 & 2 & bead: retain both the initial and the final record. \\
+26 & 39 & 7 & shade: retain both the initial and the final record. \\
+27 & 46 & 3 & rinse: retain both the initial and the final record. \\
+28 & 53 & 8 & batch: retain both the initial and the final record. \\
+29 & 13 & 4 & porosity: retain both the initial and the final record. \\
+30 & 20 & 9 & cycle: retain both the initial and the final record. \\
+31 & 27 & 5 & bead: retain both the initial and the final record. \\
+32 & 34 & 1 & shade: retain both the initial and the final record. \\
+33 & 41 & 6 & rinse: retain both the initial and the final record. \\
+34 & 48 & 2 & batch: retain both the initial and the final record. \\
+35 & 55 & 7 & porosity: retain both the initial and the final record. \\
+36 & 15 & 3 & cycle: retain both the initial and the final record. \\
+37 & 22 & 8 & bead: retain both the initial and the final record. \\
+38 & 29 & 4 & shade: retain both the initial and the final record. \\
+39 & 36 & 9 & rinse: retain both the initial and the final record. \\
+40 & 43 & 5 & batch: retain both the initial and the final record. \\
+41 & 50 & 1 & porosity: retain both the initial and the final record. \\
+42 & 57 & 6 & cycle: retain both the initial and the final record. \\
+43 & 17 & 2 & bead: retain both the initial and the final record. \\
+44 & 24 & 7 & shade: retain both the initial and the final record. \\
+45 & 31 & 3 & rinse: retain both the initial and the final record. \\
+46 & 38 & 8 & batch: retain both the initial and the final record. \\
+47 & 45 & 4 & porosity: retain both the initial and the final record. \\
+48 & 52 & 9 & cycle: retain both the initial and the final record. \\
+49 & 12 & 5 & bead: retain both the initial and the final record. \\
+50 & 19 & 1 & shade: retain both the initial and the final record. \\
+51 & 26 & 6 & rinse: retain both the initial and the final record. \\
+52 & 33 & 2 & batch: retain both the initial and the final record. \\
+53 & 40 & 7 & porosity: retain both the initial and the final record. \\
+54 & 47 & 3 & cycle: retain both the initial and the final record. \\
+55 & 54 & 8 & bead: retain both the initial and the final record. \\
+56 & 14 & 4 & shade: retain both the initial and the final record. \\
+57 & 21 & 9 & rinse: retain both the initial and the final record. \\
+58 & 28 & 5 & batch: retain both the initial and the final record. \\
+59 & 35 & 1 & porosity: retain both the initial and the final record. \\
+60 & 42 & 6 & cycle: retain both the initial and the final record. \\
+61 & 49 & 2 & bead: retain both the initial and the final record. \\
+62 & 56 & 7 & shade: retain both the initial and the final record. \\
+63 & 16 & 3 & rinse: retain both the initial and the final record. \\
+64 & 23 & 8 & batch: retain both the initial and the final record. \\
+65 & 30 & 4 & porosity: retain both the initial and the final record. \\
+66 & 37 & 9 & cycle: retain both the initial and the final record. \\
+67 & 44 & 5 & bead: retain both the initial and the final record. \\
+68 & 51 & 1 & shade: retain both the initial and the final record. \\
+69 & 58 & 6 & rinse: retain both the initial and the final record. \\
+70 & 18 & 2 & batch: retain both the initial and the final record. \\
+71 & 25 & 7 & porosity: retain both the initial and the final record. \\
+72 & 32 & 3 & cycle: retain both the initial and the final record. \\
+\end{longtable}
+表~\ref{tab:ledger11}の最終記録は72である。
+\section{Reconstruction}\label{sec:11-4}
+The middle rinse cycle reverses the sign of the constructed drift. A line joining the first and last readings would conceal that reversal. We therefore retain the intermediate point and discuss the sequence rather than only its net change.
+
+
+\section{Unresolved cases}\label{sec:11-5}
+One observation is placed away from the main scatter cloud. It is not deleted as an outlier because no measurement failure is specified. The reader can see how that point changes the mean and how little it changes the paired ordering.
+
+
+\section{Decision boundary}\label{sec:11-6}
+Some final readings remain separated from their baselines. The term reversible is therefore limited to the direction of the middle change, not complete restoration. The conclusion states this narrower meaning to avoid implying a chemical property from fictional values.
+
+
+\section*{判断と残る条件}
+Report paired observations and show the unpaired readings instead of merging them into the recovery average.
+架空の原理帳\cite{basis11}、比較記録\cite{trial11}、照合手順\cite{audit11}を参照した。
+\bibliographystyle{unsrt}
+\bibliography{assets/refs-11.bib}
+
+\par\noindent END-L11：本文末の到達確認。
+\end{document}

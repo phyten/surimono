@@ -1,0 +1,177 @@
+% Original synthetic verification manuscript. Not a real publication or measured benchmark.
+\documentclass[11pt]{amsbook}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,matrix,trees,patterns,angles,quotes}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{hyperref}
+\newcommand{\packet}{\mathcal{P}}
+\newcommand{\revset}{\mathcal{R}}
+\title{Deterministic Bounds for Revised Weighted Summaries}
+\author{Mio Shiosaki and Ren Aonagi}
+\date{2026-11-28}
+\begin{document}
+\frontmatter
+\maketitle
+\tableofcontents
+\chapter*{About this comparison manuscript}
+We derive an elementary deterministic bound for a revised weighted mean. Fixed weights yield a sharp bound by the triangle inequality, while changing weights introduce a separate reweighting term. A four-coordinate worked example, sparse revisions, interval propagation, and reproducible checking procedures illustrate the assumptions. This is an original demonstration manuscript with constructed values, not an empirical publication.
+\mainmatter
+\chapter{A small model of bounded revision error}\label{sec:s0}
+This demonstration manuscript develops an elementary error bound for a sequence of revised summaries. All numerical examples are constructed, and the named archive is fictional. The purpose is to provide a mathematically coherent long document with definitions, a proof, aligned equations, tables, and cross-references. No experimental claim or published theorem is attributed to an invented author.
+
+Suppose a document summarizes a vector $x\in\mathbb{R}^n$ through a linear functional $s(x)=w^\mathsf{T}x$. A revision changes some coordinates of $x$ and may also change the weights $w$. A reader wants to know whether a small collection of corrections can substantially alter the summary. We first keep the weights fixed, derive a sharp elementary bound, and then examine the additional term introduced by changing the weights. The distinction matters whenever revisions alter both values and the population being summarized.
+
+\chapter{Definitions and assumptions}\label{sec:s1}
+Let $w=(w_1,\ldots,w_n)$ satisfy $w_i\geq0$ and $\sum_i w_i=1$. The vector is a set of averaging weights, not a probability model for the truth of individual observations. A revised observation vector is $x'=x+e$, where each error coordinate satisfies $|e_i|\leq\varepsilon_i$. The numbers $\varepsilon_i$ are deterministic bounds chosen for the example. They are not estimated standard errors and should not be interpreted as statistical confidence limits.
+
+We use the norm $\|x\|_\infty=\max_i|x_i|$ and the weighted radius $R(w,\varepsilon)=\sum_iw_i\varepsilon_i$. The support of a revision is the set of coordinates for which $e_i\ne0$. An empty support leaves the summary unchanged. A nonempty support can still leave the summary unchanged when positive and negative corrections cancel, but a guarantee must not rely on such cancellation unless its sign structure is known.
+
+\chapter{The weighted error bound}\label{sec:s2}
+By linearity, $s(x')-s(x)=\sum_iw_ie_i$. Applying the triangle inequality yields $|s(x')-s(x)|\leq\sum_iw_i|e_i|\leq R(w,\varepsilon)$. This proof requires no independence assumption. It remains valid when the corrections are perfectly correlated, because it bounds each admissible error vector directly rather than averaging over a distribution.
+
+The bound is sharp when the nonzero errors take the same sign and attain their allowed magnitudes. For example, setting $e_i=\varepsilon_i$ gives a positive change equal to $R(w,\varepsilon)$. A smaller uniform guarantee is therefore impossible without additional information. This observation also explains why replacing a worst-case bound with a root-sum-of-squares expression would be unjustified here: that expression would introduce assumptions about how errors combine that the model does not contain.
+
+\chapter{Sparse revisions}\label{sec:s3}
+If only coordinates in a set $S$ can change, the bound reduces to $\sum_{i\in S}w_i\varepsilon_i$. When all error radii are at most $\varepsilon$ and $|S|=k$, uniform weights give $|s(x')-s(x)|\leq k\varepsilon/n$. The number of corrected entries is thus meaningful only in relation to their weights. Correcting one heavily weighted station can matter more than correcting several lightly weighted stations.
+
+The fictional archive uses this result to prioritize review, not to hide changes below a threshold. Every correction is retained in the revision record. A reviewer first inspects changes with the greatest contribution $w_i\varepsilon_i$, then confirms whether their actual signs reinforce or offset one another. The final report states the actual revised value. The bound serves as a planning tool that identifies where attention is most likely to affect the interpretation.
+
+\subsection{A transparent consistency check}
+The following identities define the compact worked checks used in this packet.
+They are algebraic examples, not confidence estimates or software benchmarks.
+\begin{align}
+C &= \frac{n_{\mathrm{usable}}}{n_{\mathrm{expected}}}=\frac{10}{12}=\frac{5}{6},\\
+s(x+e)-s(x)&=\sum_{i=1}^{n}w_i e_i,\\
+\left|s(x+e)-s(x)\right|&\leq\sum_{i=1}^{n}w_i\varepsilon_i.
+\end{align}
+\begin{equation}
+Q=\begin{cases}
+1,&\text{if all required references resolve},\\
+0,&\text{otherwise}.
+\end{cases}\label{eq:quality}
+\end{equation}
+The binary indicator in Equation~\ref{eq:quality} checks reference completeness only.
+It does not certify the truth of any observation. Figure~\ref{fig:pipeline}
+shows where the reference check belongs in the proposed workflow.
+\begin{table}[tb]
+\centering
+\caption{Inspection responsibilities in the fictional packet. The entries are categories, not measured benchmark results.}
+\label{tab:workflow}
+\begin{tabular}{lll}
+\toprule
+Stage & Primary check & Evidence \\
+\midrule
+Input & Revision identity & Manifest \\
+Meaning & Units and counts & Ledger \\
+Layout & Reading order & Pages \\
+Figures & Labels and axes & Captions \\
+References & Target identity & Links \\
+Export & Edition purpose & Metadata \\
+Print & Sheet order & Imposition \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[node distance=11mm]
+\node[draw,rounded corners,fill=blue!8,text width=28mm,align=center] (source) {Source\\revision};
+\node[draw,rounded corners,fill=green!8,text width=28mm,align=center,below=of source] (check) {Meaning\\and references};
+\node[draw,rounded corners,fill=orange!10,text width=28mm,align=center,below=of check] (pages) {Logical\\pages};
+\node[draw,rounded corners,text width=25mm,align=center,below left=12mm and 4mm of pages] (read) {Reading\\edition};
+\node[draw,rounded corners,text width=25mm,align=center,below right=12mm and 4mm of pages] (print) {Sheet\\edition};
+\draw[-{Stealth}] (source)--(check);
+\draw[-{Stealth}] (check)--(pages);
+\draw[-{Stealth}] (pages)--(read);
+\draw[-{Stealth}] (pages)--(print);
+\end{tikzpicture}
+\caption{The reading edition and the sheet edition share logical pages but serve different purposes. This is an explanatory model, not an observed application trace.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Proof of the elementary bound}
+\begin{proof}
+Since $w_i\geq0$ and $|e_i|\leq\varepsilon_i$,
+\[
+\left|\sum_{i=1}^{n}w_i e_i\right|
+\leq\sum_{i=1}^{n}|w_i e_i|
+=\sum_{i=1}^{n}w_i|e_i|
+\leq\sum_{i=1}^{n}w_i\varepsilon_i.
+\]
+Equality is attained when $e_i=\varepsilon_i$ for every coordinate.
+Thus the bound is sharp over the stated rectangular admissible set.
+\end{proof}
+
+\subsection{Evidence and review notes}
+The packet specification~\cite{guide} defines identifiers; the constructed ledger~\cite{ledger}
+defines the arithmetic examples. The reading memorandum~\cite{reading} and the review
+protocol~\cite{protocol} are fictional internal references included to verify citation handling.
+\begin{enumerate}
+\item Confirm the revision and the denominator before reading any percentage.
+\item Follow the figure and table references after changing the page layout.
+\item Inspect the bibliography and final page in the reading edition.
+\item Inspect the center spread and last sheet separately in a booklet edition.
+\end{enumerate}
+The source is self-contained\footnote{No local class file, downloaded image, executable
+notebook, or network resource is included. The selected class is interpreted by the viewer.}.
+\chapter{A worked numerical example}\label{sec:s4}
+Take $n=4$, $w=(0.1,0.2,0.3,0.4)$, and error radii $(1,2,1,0.5)$. The weighted radius is $0.1+0.4+0.3+0.2=1.0$. For the particular correction $e=(1,-2,0,0.5)$, the summary changes by $0.1-0.4+0+0.2=-0.1$. The actual change is small, but the guaranteed bound remains $1.0$ because other permitted error vectors could align in the same direction.
+
+If only the first and fourth observations may change, the radius falls to $0.3$. This reduction follows from a smaller admissible set, not from a better rendering or a more attractive graph. A complete report must say which coordinates are eligible for correction. Otherwise readers cannot tell whether a narrow interval reflects strong evidence or an unexplained restriction. Table~\ref{tab:workflow} is a layout specimen; the numerical reasoning in this paragraph is the authoritative worked example.
+
+\chapter{Changing the averaging weights}\label{sec:s5}
+Now let $w'=w+d$, where both $w$ and $w'$ are nonnegative and sum to one. The change in summary is $w'^\mathsf{T}(x+e)-w^\mathsf{T}x=d^\mathsf{T}x+w'^\mathsf{T}e$. Consequently, its absolute value is at most $\|d\|_1\|x\|_\infty+\sum_iw'_i\varepsilon_i$. This separates the effect of reweighting from the effect of correcting observations.
+
+The decomposition is especially useful when missing records become available. Adding a station can change every normalized weight even if the old observations remain unchanged. Reporting only the new station's value would conceal that reweighting. The revision record should therefore retain both the old and new denominator and the corresponding weight vectors. A figure of the two weight vectors can support inspection, but the stated normalization rule is what makes the comparison mathematically interpretable.
+
+\chapter{Centering the reweighting term}\label{sec:s6}
+Because $\sum_i d_i=0$, the expression $d^\mathsf{T}x$ equals $d^\mathsf{T}(x-c\mathbf{1})$ for any constant $c$. Choosing the midpoint of the smallest interval containing the observations gives $|d^\mathsf{T}x|\leq\|d\|_1(\max_i x_i-\min_i x_i)/2$. This can be substantially smaller than the bound using $\|x\|_\infty$ when all observations share a large common offset.
+
+For temperatures near a common baseline, for example, the spread may matter more than the absolute numerical level. This statement concerns an algebraic bound and does not depend on the physical unit chosen. Translating all observations by the same constant leaves the reweighting effect unchanged. The report should still state the measurement unit because the final bound has that unit. Rescaling from one unit to another rescales both observations and error radii consistently.
+
+\chapter{Interval propagation}\label{sec:s7}
+Each observation can alternatively be represented by an interval $[a_i,b_i]$. With nonnegative fixed weights, the summary lies in $[\sum_iw_ia_i,\sum_iw_ib_i]$. The endpoints are attainable when the coordinates may vary independently within the rectangular admissible set. If the observations obey additional joint constraints, the interval remains valid but may be wider than necessary.
+
+The rectangular set is intentionally simple. It is easy to document and easy for a reader to recompute. A more elaborate joint model can produce a tighter interval, but its assumptions become part of the evidence. The fictional archive records whether each restriction comes from a physical constraint, a data-cleaning rule, or a convenience assumption. This prevents a narrow interval from being presented as an automatic consequence of having many observations.
+
+\chapter{Sensitivity and interpretation}\label{sec:s8}
+For fixed weights, the partial derivative of the summary with respect to $x_i$ is $w_i$. This local sensitivity agrees with the global linear bound. The agreement is special to the linear model: in a nonlinear summary, derivatives at one point may fail to control large revisions. A document should therefore identify which conclusions are exact algebraic statements and which are approximations valid only near a chosen reference point.
+
+Sensitivity is also different from importance. A low-weight observation may still reveal a serious labeling error or a previously unknown operating condition. The bound measures the effect on one selected numerical summary, not the practical significance of the underlying event. Reviewers should avoid using mathematical influence scores as a substitute for understanding the observation. The score is one piece of a wider evidence trail that includes provenance, context, and the consequences of a wrong decision.
+
+\chapter{A reproducible checking procedure}\label{sec:s9}
+The checking procedure begins by verifying that the weights are nonnegative and sum to one. It then computes the old summary, the revised summary, the actual change, and the stated bound. The actual change must not exceed the bound except for a documented numerical rounding tolerance. A failed check points to an invalid assumption, an arithmetic error, or an implementation defect; it does not justify silently increasing the tolerance.
+
+For the four-coordinate example, all calculations can be performed with terminating decimals. This choice keeps the demonstration inspectable without specialist software. A larger implementation should retain exact input decimals or state its floating-point convention. The report should avoid printing more digits than its inputs support. Appendix calculations are included so that readers can follow the derivation even if they ignore the accompanying diagram or inspect a monochrome printed copy.
+
+\chapter{What this analysis does not establish}\label{sec:s10}
+The error bounds do not establish unbiasedness, sensor calibration, or the probability that a correction occurs. They do not justify pooling incompatible units or averaging categories with no numerical meaning. They also do not rescue a dataset whose identifiers cannot be matched across revisions. These limitations are not edge cases; they define the boundary of the mathematical question being answered.
+
+The model assumes a known finite set of coordinates. If the reporting population changes, the comparison should first specify a common representation or explicitly treat the change of population. A report that moves from four stations to six stations has changed more than two numerical entries. Its denominator, weights, and interpretation may all differ. A careful document exposes those changes before presenting a concise headline number.
+
+\chapter{Conclusion}\label{sec:s11}
+A linear summary admits a transparent deterministic revision bound. The fixed-weight result follows directly from the triangle inequality, and the changing-weight result separates observation corrections from reweighting. Both are simple enough to recompute from a printed table. Their usefulness depends on explicit assumptions and on preserving the distinction between an actual change and a worst-case guarantee.
+
+For document review, the practical lesson is to publish the inputs required for independent interpretation: weights, units, correction bounds, and revision scope. Equations, proofs, captions, and cross-references should reinforce that explanation. The same mathematical manuscript is intentionally used for the AMS article, proceedings, and book specimens, allowing the reader to compare class-specific theorem styles and numbering without changing the problem. It is a controlled typography comparison, not three separate research results.
+
+\appendix
+\chapter{Revision inspection protocol}
+Confirm the source revision, contents, chapter openings, and final bibliography in that order. Inspect the final page as well as a middle spread. The fictional guide~\cite{guide} defines the vocabulary of this demonstration; it is not evidence from an external experiment.
+\begin{thebibliography}{9}
+\bibitem{guide}Harbour Archive Design Group.
+\emph{Observation identifiers and revision boundaries}.
+Fictional internal specification HA-01, 2026. Created solely for this demonstration.
+\bibitem{ledger}Seabright Instrument Workshop.
+\emph{Constructed observation ledger and exact arithmetic checks}.
+Fictional internal data note SW-02, 2026. No field measurements are reported.
+\bibitem{reading}Paper Systems Studio.
+\emph{Reading order, captions, and sheet editions}.
+Fictional design memorandum PS-03, 2026. Not a published research result.
+\bibitem{protocol}Demonstration Methods Group.
+\emph{A proposed review protocol for self-contained technical packets}.
+Fictional protocol DM-04, 2026. Included to exercise local bibliography links.
+\end{thebibliography}
+
+\end{document}

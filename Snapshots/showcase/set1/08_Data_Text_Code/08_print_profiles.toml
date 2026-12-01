@@ -1,0 +1,293 @@
+# 印刷用プロファイルの読み取り見本。実行用の設定ではない。
+schema_version = 1
+synthetic = true
+locale = "ja-JP"
+
+[[profiles]]
+id = "profile-01"
+title = "港の仕事 配布版"
+paper = "A4"
+copies = 1
+source_is_read_only = true
+tags = ["配布", "校正", "架空"]
+
+[profiles.typography]
+body_font = "Noto Sans JP"
+body_size = 11.0
+line_height = 1.7
+
+[profiles.output]
+filename = "collection-01.pdf"
+embed_fonts = true
+include_toc = true
+
+[[profiles]]
+id = "profile-02"
+title = "商店街の記録 配布版"
+paper = "A5"
+copies = 2
+source_is_read_only = true
+tags = ["配布", "校正", "架空"]
+
+[profiles.typography]
+body_font = "Noto Sans JP"
+body_size = 11.0
+line_height = 1.7
+
+[profiles.output]
+filename = "collection-02.pdf"
+embed_fonts = true
+include_toc = true
+
+[[profiles]]
+id = "profile-03"
+title = "祭りの支度 配布版"
+paper = "Letter"
+copies = 3
+source_is_read_only = true
+tags = ["配布", "校正", "架空"]
+
+[profiles.typography]
+body_font = "Noto Sans JP"
+body_size = 11.0
+line_height = 1.7
+
+[profiles.output]
+filename = "collection-03.pdf"
+embed_fonts = true
+include_toc = true
+
+[[profiles]]
+id = "profile-04"
+title = "学校の暮らし 配布版"
+paper = "B5"
+copies = 4
+source_is_read_only = true
+tags = ["配布", "校正", "架空"]
+
+[profiles.typography]
+body_font = "Noto Sans JP"
+body_size = 11.0
+line_height = 1.7
+
+[profiles.output]
+filename = "collection-04.pdf"
+embed_fonts = true
+include_toc = true
+
+[[profiles]]
+id = "profile-05"
+title = "道具と手仕事 配布版"
+paper = "A4"
+copies = 5
+source_is_read_only = true
+tags = ["配布", "校正", "架空"]
+
+[profiles.typography]
+body_font = "Noto Sans JP"
+body_size = 11.0
+line_height = 1.7
+
+[profiles.output]
+filename = "collection-05.pdf"
+embed_fonts = true
+include_toc = true
+
+[[profiles]]
+id = "profile-06"
+title = "海辺の風景 配布版"
+paper = "A5"
+copies = 1
+source_is_read_only = true
+tags = ["配布", "校正", "架空"]
+
+[profiles.typography]
+body_font = "Noto Sans JP"
+body_size = 11.0
+line_height = 1.7
+
+[profiles.output]
+filename = "collection-06.pdf"
+embed_fonts = true
+include_toc = true
+
+[[profiles]]
+id = "profile-07"
+title = "暮らしの音 配布版"
+paper = "Letter"
+copies = 2
+source_is_read_only = true
+tags = ["配布", "校正", "架空"]
+
+[profiles.typography]
+body_font = "Noto Sans JP"
+body_size = 11.0
+line_height = 1.7
+
+[profiles.output]
+filename = "collection-07.pdf"
+embed_fonts = true
+include_toc = true
+
+[[profiles]]
+id = "profile-08"
+title = "地域の刊行物 配布版"
+paper = "B5"
+copies = 3
+source_is_read_only = true
+tags = ["配布", "校正", "架空"]
+
+[profiles.typography]
+body_font = "Noto Sans JP"
+body_size = 11.0
+line_height = 1.7
+
+[profiles.output]
+filename = "collection-08.pdf"
+embed_fonts = true
+include_toc = true
+
+[[profiles]]
+id = "profile-09"
+title = "港の仕事 配布版"
+paper = "A4"
+copies = 4
+source_is_read_only = true
+tags = ["配布", "校正", "架空"]
+
+[profiles.typography]
+body_font = "Noto Sans JP"
+body_size = 11.0
+line_height = 1.7
+
+[profiles.output]
+filename = "collection-09.pdf"
+embed_fonts = true
+include_toc = true
+
+[[profiles]]
+id = "profile-10"
+title = "商店街の記録 配布版"
+paper = "A5"
+copies = 5
+source_is_read_only = true
+tags = ["配布", "校正", "架空"]
+
+[profiles.typography]
+body_font = "Noto Sans JP"
+body_size = 11.0
+line_height = 1.7
+
+[profiles.output]
+filename = "collection-10.pdf"
+embed_fonts = true
+include_toc = true
+
+[[profiles]]
+id = "profile-11"
+title = "祭りの支度 配布版"
+paper = "Letter"
+copies = 1
+source_is_read_only = true
+tags = ["配布", "校正", "架空"]
+
+[profiles.typography]
+body_font = "Noto Sans JP"
+body_size = 11.0
+line_height = 1.7
+
+[profiles.output]
+filename = "collection-11.pdf"
+embed_fonts = true
+include_toc = true
+
+[[profiles]]
+id = "profile-12"
+title = "学校の暮らし 配布版"
+paper = "B5"
+copies = 2
+source_is_read_only = true
+tags = ["配布", "校正", "架空"]
+
+[profiles.typography]
+body_font = "Noto Sans JP"
+body_size = 11.0
+line_height = 1.7
+
+[profiles.output]
+filename = "collection-12.pdf"
+embed_fonts = true
+include_toc = true
+
+[[profiles]]
+id = "profile-13"
+title = "道具と手仕事 配布版"
+paper = "A4"
+copies = 3
+source_is_read_only = true
+tags = ["配布", "校正", "架空"]
+
+[profiles.typography]
+body_font = "Noto Sans JP"
+body_size = 11.0
+line_height = 1.7
+
+[profiles.output]
+filename = "collection-13.pdf"
+embed_fonts = true
+include_toc = true
+
+[[profiles]]
+id = "profile-14"
+title = "海辺の風景 配布版"
+paper = "A5"
+copies = 4
+source_is_read_only = true
+tags = ["配布", "校正", "架空"]
+
+[profiles.typography]
+body_font = "Noto Sans JP"
+body_size = 11.0
+line_height = 1.7
+
+[profiles.output]
+filename = "collection-14.pdf"
+embed_fonts = true
+include_toc = true
+
+[[profiles]]
+id = "profile-15"
+title = "暮らしの音 配布版"
+paper = "Letter"
+copies = 5
+source_is_read_only = true
+tags = ["配布", "校正", "架空"]
+
+[profiles.typography]
+body_font = "Noto Sans JP"
+body_size = 11.0
+line_height = 1.7
+
+[profiles.output]
+filename = "collection-15.pdf"
+embed_fonts = true
+include_toc = true
+
+[[profiles]]
+id = "profile-16"
+title = "地域の刊行物 配布版"
+paper = "B5"
+copies = 1
+source_is_read_only = true
+tags = ["配布", "校正", "架空"]
+
+[profiles.typography]
+body_font = "Noto Sans JP"
+body_size = 11.0
+line_height = 1.7
+
+[profiles.output]
+filename = "collection-16.pdf"
+embed_fonts = true
+include_toc = true
+

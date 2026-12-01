@@ -1,0 +1,543 @@
+{
+  "source_archive": "surimono-master-20261128-163450.zip",
+  "mermaid": {
+    "version": "12.2.0",
+    "evidence": [
+      "Packages/SurimonoKit/Sources/SurimonoRendering/Resources/mermaid.min.js: getRegisteredDiagramsMetadata()",
+      "Packages/SurimonoKit/Sources/SurimonoRendering/MermaidScript.swift",
+      "Packages/SurimonoKit/Sources/SurimonoFormats/MermaidBlock.swift"
+    ],
+    "registered": [
+      {
+        "id": "error"
+      },
+      {
+        "id": "---"
+      },
+      {
+        "id": "flowchart-elk"
+      },
+      {
+        "id": "mindmap"
+      },
+      {
+        "id": "architecture"
+      },
+      {
+        "id": "agentflow"
+      },
+      {
+        "id": "c4"
+      },
+      {
+        "id": "kanban"
+      },
+      {
+        "id": "classDiagram"
+      },
+      {
+        "id": "er"
+      },
+      {
+        "id": "gantt"
+      },
+      {
+        "id": "info"
+      },
+      {
+        "id": "pie"
+      },
+      {
+        "id": "requirement"
+      },
+      {
+        "id": "sequence"
+      },
+      {
+        "id": "swimlane"
+      },
+      {
+        "id": "flowchart-v2"
+      },
+      {
+        "id": "timeline"
+      },
+      {
+        "id": "gitGraph"
+      },
+      {
+        "id": "stateDiagram"
+      },
+      {
+        "id": "journey"
+      },
+      {
+        "id": "quadrantChart"
+      },
+      {
+        "id": "sankey"
+      },
+      {
+        "id": "packet"
+      },
+      {
+        "id": "xychart"
+      },
+      {
+        "id": "block"
+      },
+      {
+        "id": "eventmodeling"
+      },
+      {
+        "id": "treeView"
+      },
+      {
+        "id": "radar"
+      },
+      {
+        "id": "ishikawa"
+      },
+      {
+        "id": "treemap"
+      },
+      {
+        "id": "railroad"
+      },
+      {
+        "id": "railroadEbnf"
+      },
+      {
+        "id": "railroadAbnf"
+      },
+      {
+        "id": "railroadPeg"
+      },
+      {
+        "id": "venn"
+      },
+      {
+        "id": "wardley"
+      },
+      {
+        "id": "cynefin"
+      },
+      {
+        "id": "usecase"
+      }
+    ],
+    "included": [
+      {
+        "kind": "flowchart-v2",
+        "path": "05_Diagrams/01_1_mermaid_atlas.md",
+        "title": "公開前の確認と差戻し"
+      },
+      {
+        "kind": "sequence",
+        "path": "05_Diagrams/01_1_mermaid_atlas.md",
+        "title": "要求と保存済み版の受渡し"
+      },
+      {
+        "kind": "classDiagram",
+        "path": "05_Diagrams/01_1_mermaid_atlas.md",
+        "title": "資料と版と派生ファイル"
+      },
+      {
+        "kind": "stateDiagram",
+        "path": "05_Diagrams/01_1_mermaid_atlas.md",
+        "title": "校正の状態遷移"
+      },
+      {
+        "kind": "er",
+        "path": "05_Diagrams/01_1_mermaid_atlas.md",
+        "title": "貸出記録のデータ構造"
+      },
+      {
+        "kind": "requirement",
+        "path": "05_Diagrams/01_1_mermaid_atlas.md",
+        "title": "出力要件と確認手段"
+      },
+      {
+        "kind": "c4",
+        "path": "05_Diagrams/01_1_mermaid_atlas.md",
+        "title": "文書公開の利用者と外部関係"
+      },
+      {
+        "kind": "architecture",
+        "path": "05_Diagrams/01_1_mermaid_atlas.md",
+        "title": "読み取りパイプラインの構成"
+      },
+      {
+        "kind": "block",
+        "path": "05_Diagrams/01_1_mermaid_atlas.md",
+        "title": "ページを作る部品の配置"
+      },
+      {
+        "kind": "usecase",
+        "path": "05_Diagrams/01_1_mermaid_atlas.md",
+        "title": "閲覧者と管理担当の操作"
+      },
+      {
+        "kind": "gantt",
+        "path": "05_Diagrams/01_2_mermaid_atlas.md",
+        "title": "展示冊子の制作日程"
+      },
+      {
+        "kind": "timeline",
+        "path": "05_Diagrams/01_2_mermaid_atlas.md",
+        "title": "資料が公開されるまでの経緯"
+      },
+      {
+        "kind": "journey",
+        "path": "05_Diagrams/01_2_mermaid_atlas.md",
+        "title": "初めて冊子を印刷する人の体験"
+      },
+      {
+        "kind": "mindmap",
+        "path": "05_Diagrams/01_2_mermaid_atlas.md",
+        "title": "冊子編集で考える観点"
+      },
+      {
+        "kind": "kanban",
+        "path": "05_Diagrams/01_2_mermaid_atlas.md",
+        "title": "編集作業の進み具合"
+      },
+      {
+        "kind": "gitGraph",
+        "path": "05_Diagrams/01_2_mermaid_atlas.md",
+        "title": "改訂版を分けて管理する"
+      },
+      {
+        "kind": "swimlane",
+        "path": "05_Diagrams/01_2_mermaid_atlas.md",
+        "title": "受入担当と編集担当の引継ぎ"
+      },
+      {
+        "kind": "agentflow",
+        "path": "05_Diagrams/01_2_mermaid_atlas.md",
+        "title": "原稿確認を支援する作業の流れ"
+      },
+      {
+        "kind": "eventmodeling",
+        "path": "05_Diagrams/01_2_mermaid_atlas.md",
+        "title": "貸出の情報が変わる順序"
+      },
+      {
+        "kind": "pie",
+        "path": "05_Diagrams/01_3_mermaid_atlas.md",
+        "title": "公開資料の内訳"
+      },
+      {
+        "kind": "quadrantChart",
+        "path": "05_Diagrams/01_3_mermaid_atlas.md",
+        "title": "改善案を検討するための仮置き"
+      },
+      {
+        "kind": "sankey",
+        "path": "05_Diagrams/01_3_mermaid_atlas.md",
+        "title": "資料の公開区分へ分かれる量"
+      },
+      {
+        "kind": "xychart",
+        "path": "05_Diagrams/01_3_mermaid_atlas.md",
+        "title": "月別の校正完了件数"
+      },
+      {
+        "kind": "radar",
+        "path": "05_Diagrams/01_3_mermaid_atlas.md",
+        "title": "校正観点の確認状況"
+      },
+      {
+        "kind": "treemap",
+        "path": "05_Diagrams/01_3_mermaid_atlas.md",
+        "title": "資料種別と保存領域の仮内訳"
+      },
+      {
+        "kind": "venn",
+        "path": "05_Diagrams/01_3_mermaid_atlas.md",
+        "title": "説明に必要な三種類の確認"
+      },
+      {
+        "kind": "ishikawa",
+        "path": "05_Diagrams/01_3_mermaid_atlas.md",
+        "title": "紙面で読みにくくなる原因の候補"
+      },
+      {
+        "kind": "wardley",
+        "path": "05_Diagrams/01_3_mermaid_atlas.md",
+        "title": "読める資料を届ける価値のつながり"
+      },
+      {
+        "kind": "cynefin",
+        "path": "05_Diagrams/01_3_mermaid_atlas.md",
+        "title": "問題の性質に応じて対応を考える"
+      },
+      {
+        "kind": "packet",
+        "path": "05_Diagrams/01_4_mermaid_atlas.md",
+        "title": "小さな記録ヘッダーの構成"
+      },
+      {
+        "kind": "treeView",
+        "path": "05_Diagrams/01_4_mermaid_atlas.md",
+        "title": "原稿と成果物を混同しないフォルダー"
+      },
+      {
+        "kind": "railroadEbnf",
+        "path": "05_Diagrams/01_4_mermaid_atlas.md",
+        "title": "資料識別子のEBNF表現"
+      },
+      {
+        "kind": "railroadAbnf",
+        "path": "05_Diagrams/01_4_mermaid_atlas.md",
+        "title": "短い公開トークンのABNF表現"
+      },
+      {
+        "kind": "railroadPeg",
+        "path": "05_Diagrams/01_4_mermaid_atlas.md",
+        "title": "見出し番号を読むPEG表現"
+      },
+      {
+        "kind": "railroad",
+        "path": "05_Diagrams/01_4_mermaid_atlas.md",
+        "title": "構文の部品を直接組み合わせる"
+      },
+      {
+        "kind": "flowchart-elk",
+        "path": "05_Diagrams/01_4_mermaid_atlas.md",
+        "title": "別レイアウトで見る依存関係"
+      }
+    ],
+    "excluded": [
+      {
+        "kind": "error",
+        "reason": "内部のエラー表示"
+      },
+      {
+        "kind": "---",
+        "reason": "フロントマター認識"
+      },
+      {
+        "kind": "info",
+        "reason": "ライブラリー情報表示"
+      }
+    ],
+    "verification": "同梱パーサーの文法解析。Node実行用のラベルサニタイズ代替を使用。Mac WebKitでのSVG描画・組版は未確認。"
+  },
+  "graphviz": {
+    "evidence": [
+      "Packages/SurimonoKit/Sources/SurimonoFormats/DiagramConverter.swift",
+      "Packages/SurimonoKit/Sources/SurimonoRendering/DiagramScript.swift: vizLoading",
+      "Packages/SurimonoKit/Sources/SurimonoRendering/Resources/diagrams.js"
+    ],
+    "included": [
+      {
+        "kind": "dot",
+        "path": "05_Diagrams/02_01_archive_pipeline.dot"
+      },
+      {
+        "kind": "dot",
+        "path": "05_Diagrams/02_02_schema_ports.dot"
+      },
+      {
+        "kind": "neato",
+        "path": "05_Diagrams/02_03_community_network.dot"
+      },
+      {
+        "kind": "twopi",
+        "path": "05_Diagrams/02_04_radial_catalogue.dot"
+      },
+      {
+        "kind": "fdp",
+        "path": "05_Diagrams/02_05_fdp_collaboration.dot"
+      },
+      {
+        "kind": "sfdp",
+        "path": "05_Diagrams/02_06_sfdp_collaboration.dot"
+      },
+      {
+        "kind": "circo",
+        "path": "05_Diagrams/02_07_circo_collaboration.dot"
+      },
+      {
+        "kind": "osage",
+        "path": "05_Diagrams/02_08_osage_allocation.dot"
+      },
+      {
+        "kind": "patchwork",
+        "path": "05_Diagrams/02_09_patchwork_allocation.dot"
+      }
+    ],
+    "verification": "同梱Viz/Graphvizで全作例のSVG生成成功。外部画像・実行要素なし。Mac WebKit組版は未確認。"
+  },
+  "plantuml": {
+    "evidence": [
+      "Packages/SurimonoKit/Sources/SurimonoFormats/DiagramConverter.swift: sections",
+      "Packages/SurimonoKit/Sources/SurimonoRendering/DiagramScript.swift: plantUMLLoading",
+      "Packages/SurimonoKit/Sources/SurimonoRendering/Resources/diagrams.js"
+    ],
+    "included": [
+      {
+        "kind": "sequence",
+        "path": "05_Diagrams/03_01_sequence_workflows.puml",
+        "index": 0
+      },
+      {
+        "kind": "sequence-alt-loop",
+        "path": "05_Diagrams/03_01_sequence_workflows.puml",
+        "index": 1
+      },
+      {
+        "kind": "sequence-notes",
+        "path": "05_Diagrams/03_01_sequence_workflows.puml",
+        "index": 2
+      },
+      {
+        "kind": "class",
+        "path": "05_Diagrams/03_02_domain_models.puml",
+        "index": 0
+      },
+      {
+        "kind": "object",
+        "path": "05_Diagrams/03_02_domain_models.puml",
+        "index": 1
+      },
+      {
+        "kind": "entity",
+        "path": "05_Diagrams/03_02_domain_models.puml",
+        "index": 2
+      },
+      {
+        "kind": "activity-partitions",
+        "path": "05_Diagrams/03_03_activity_handoffs.puml",
+        "index": 0
+      },
+      {
+        "kind": "activity-repeat",
+        "path": "05_Diagrams/03_03_activity_handoffs.puml",
+        "index": 1
+      },
+      {
+        "kind": "activity-fork",
+        "path": "05_Diagrams/03_03_activity_handoffs.puml",
+        "index": 2
+      },
+      {
+        "kind": "state-composite",
+        "path": "05_Diagrams/03_04_state_lifecycles.puml",
+        "index": 0
+      },
+      {
+        "kind": "state-notes",
+        "path": "05_Diagrams/03_04_state_lifecycles.puml",
+        "index": 1
+      },
+      {
+        "kind": "state-lifecycle",
+        "path": "05_Diagrams/03_04_state_lifecycles.puml",
+        "index": 2
+      },
+      {
+        "kind": "component",
+        "path": "05_Diagrams/03_05_architecture_views.puml",
+        "index": 0
+      },
+      {
+        "kind": "deployment",
+        "path": "05_Diagrams/03_05_architecture_views.puml",
+        "index": 1
+      },
+      {
+        "kind": "usecase",
+        "path": "05_Diagrams/03_05_architecture_views.puml",
+        "index": 2
+      },
+      {
+        "kind": "mindmap",
+        "path": "05_Diagrams/03_06_planning_diagrams.puml",
+        "index": 0
+      },
+      {
+        "kind": "wbs",
+        "path": "05_Diagrams/03_06_planning_diagrams.puml",
+        "index": 1
+      },
+      {
+        "kind": "gantt",
+        "path": "05_Diagrams/03_06_planning_diagrams.puml",
+        "index": 2
+      },
+      {
+        "kind": "json",
+        "path": "05_Diagrams/03_07_structured_inputs.puml",
+        "index": 0
+      },
+      {
+        "kind": "yaml",
+        "path": "05_Diagrams/03_07_structured_inputs.puml",
+        "index": 1
+      },
+      {
+        "kind": "salt",
+        "path": "05_Diagrams/03_07_structured_inputs.puml",
+        "index": 2
+      },
+      {
+        "kind": "timing",
+        "path": "05_Diagrams/03_08_technical_notations.puml",
+        "index": 0
+      },
+      {
+        "kind": "ebnf",
+        "path": "05_Diagrams/03_08_technical_notations.puml",
+        "index": 1
+      },
+      {
+        "kind": "regex",
+        "path": "05_Diagrams/03_08_technical_notations.puml",
+        "index": 2
+      },
+      {
+        "kind": "nwdiag",
+        "path": "05_Diagrams/03_08_technical_notations.puml",
+        "index": 3
+      }
+    ],
+    "verification": "同梱PlantUMLで全作例のSVG生成成功。Node DOM代替とcanvas測定を使用。構文エラー・禁止SVG要素なし。実WebKit組版は未確認。",
+    "limits": [
+      "外部include、追加スプライト、外部テーマ、外部アイコンは使わない",
+      "PlantUMLの拡張全種類を網羅したという意味ではない"
+    ]
+  },
+  "validation_summary": {
+    "diagram_count": 130,
+    "mermaid_parser": 80,
+    "graphviz_svg": 17,
+    "plantuml_svg": 33,
+    "errors": 0,
+    "includes_other_agents_markdown_org": true
+  },
+  "other_markup": {
+    "formats": {
+      "adoc": 3,
+      "djot": 3,
+      "mediawiki": 3,
+      "rst": 3,
+      "textile": 3,
+      "qmd": 3,
+      "Rmd": 3
+    },
+    "comparison_groups": 7,
+    "comparison_policy": "同じ長文原稿を各3形式に展開し、読み取りの形式間比較に使う。独立した21研究という意味ではない。"
+  },
+  "notebooks": {
+    "count": 4,
+    "cells_per_file": 19,
+    "stored_outputs": [
+      "HTML table with 24 rows",
+      "SVG chart with 24 points",
+      "stdout summaries"
+    ],
+    "synthetic": true
+  }
+}

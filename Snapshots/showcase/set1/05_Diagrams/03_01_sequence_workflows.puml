@@ -1,0 +1,101 @@
+@startuml
+title Reading a fixed edition
+autonumber
+actor Reader
+participant Viewer
+participant Catalogue
+participant Renderer
+database LocalFiles
+Reader -> Viewer : read selected record
+Viewer -> Catalogue : resolve approved edition
+Catalogue --> Viewer : edition and asset list
+Viewer -> LocalFiles : open source and local images
+LocalFiles --> Viewer : original bytes
+group Validation
+Viewer -> Viewer : verify referenced files
+alt all inputs available
+Viewer -> Renderer : create document body
+Renderer -> Renderer : prepare math and diagrams
+Renderer --> Viewer : logical pages
+else missing input
+Viewer --> Reader : show precise missing resource
+end
+end
+loop each logical page
+Viewer -> Renderer : render page
+Renderer --> Viewer : page content
+end
+Viewer --> Reader : display completed edition
+note over Reader,Viewer
+Fictional workflow for document rendering tests.
+Original files are treated as inputs.
+end note
+@enduml
+
+@startuml
+title Creating a reading PDF
+autonumber
+actor Reader
+participant Viewer
+participant Catalogue
+participant Renderer
+database LocalFiles
+Reader -> Viewer : export selected record
+Viewer -> Catalogue : resolve approved edition
+Catalogue --> Viewer : edition and asset list
+Viewer -> LocalFiles : open source and local images
+LocalFiles --> Viewer : original bytes
+group Validation
+Viewer -> Viewer : verify referenced files
+alt all inputs available
+Viewer -> Renderer : create document body
+Renderer -> Renderer : prepare math and diagrams
+Renderer --> Viewer : logical pages
+else missing input
+Viewer --> Reader : show precise missing resource
+end
+end
+loop each logical page
+Viewer -> Renderer : render page
+Renderer --> Viewer : page content
+end
+Viewer --> Reader : display completed edition
+note over Reader,Viewer
+Fictional workflow for document rendering tests.
+Original files are treated as inputs.
+end note
+@enduml
+
+@startuml
+title Preparing a booklet proof
+autonumber
+actor Reader
+participant Viewer
+participant Catalogue
+participant Renderer
+database LocalFiles
+Reader -> Viewer : prepare selected record
+Viewer -> Catalogue : resolve approved edition
+Catalogue --> Viewer : edition and asset list
+Viewer -> LocalFiles : open source and local images
+LocalFiles --> Viewer : original bytes
+group Validation
+Viewer -> Viewer : verify referenced files
+alt all inputs available
+Viewer -> Renderer : create document body
+Renderer -> Renderer : prepare math and diagrams
+Renderer --> Viewer : logical pages
+else missing input
+Viewer --> Reader : show precise missing resource
+end
+end
+loop each logical page
+Viewer -> Renderer : render page
+Renderer --> Viewer : page content
+end
+Viewer --> Reader : display completed edition
+note over Reader,Viewer
+Fictional workflow for document rendering tests.
+Original files are treated as inputs.
+end note
+@enduml

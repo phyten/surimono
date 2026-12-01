@@ -1,0 +1,86 @@
+\documentclass{article}
+\usepackage{iclr2027_conference}
+\usepackage{hyperref,tikz,minted}\usetikzlibrary{matrix,arrows.meta}\iclrfinalcopy
+\author{Fictional ICLR Study Unit}
+\title{Grammar-constrained routes in a fictional map language}
+\usepackage[round]{natbib}
+\begin{document}
+\maketitle
+\begin{abstract}We define an invented map language in which every route must close the gates it opens. A parser can reject an impossible route before any movement occurs. The paper compares a flat symbol filter with a stack-based rule on a deliberately small synthetic corpus.\end{abstract}
+\section{Definitions and scope}\label{sec:56-1}
+The alphabet has six invented symbols: two opening gates, their matching closes, a step, and a stop. Symbols are tokens rather than real words. The grammar distinguishes their structural roles before a route receives any spatial interpretation.
+\section{Recording convention}\label{sec:56-2}
+An empty route is accepted as a route that has performed no movement. It is not an error and does not consume a step. This base case makes the recursive definition total and gives the implementation a simple test for an exhausted input.
+\section{Controlled comparison}\label{sec:56-3}
+A closing token must match the gate currently on top of the stack. Matching any previously opened gate would permit crossing pairs. The example parser therefore checks the top entry before removing it and preserves the original token position on failure.
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[>=Latex]
+\matrix (m) [matrix of nodes,nodes={draw,minimum width=1.2cm,minimum height=.6cm},row sep=.8cm,column sep=.8cm] {
+受付 & 確認 & 保留 \\
+準備 & 実施 & 検査 \\
+保存 & 照会 & 完了 \\
+};
+\draw[->,blue] (m-1-1)--(m-1-2);\draw[->,blue] (m-1-2)--(m-2-2);
+\draw[->,blue] (m-2-2)--(m-2-3);\draw[->,blue] (m-2-3)--(m-3-3);
+\end{tikzpicture}
+\caption{九つの状態と四本の主経路}\label{fig:matrix56}
+\end{figure}
+\section{Reconstruction}\label{sec:56-4}
+The flat filter counts opens and closes correctly but accepts a crossing pattern. Equal totals are necessary and insufficient for proper nesting. The rejected example isolates that difference without relying on a large generated corpus.
+\begin{minted}[linenos,firstnumber=42,breaklines]{python}
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Record:
+    identifier: str
+    before: int
+    after: int
+
+def differences(records):
+    seen = set()
+    result = []
+    for record in records:
+        if record.identifier in seen:
+            raise ValueError("duplicate identifier")
+        seen.add(record.identifier)
+        delta = record.after - record.before
+        result.append((record.identifier, delta))
+    return result
+
+# fictional series 56: grammar
+records = [
+    Record("F56-01", 57, 57),
+    Record("F56-02", 58, 59),
+    Record("F56-03", 59, 61),
+    Record("F56-04", 60, 59),
+    Record("F56-05", 61, 61),
+    Record("F56-06", 62, 63),
+    Record("F56-07", 63, 65),
+    Record("F56-08", 64, 63),
+    Record("F56-09", 65, 65),
+    Record("F56-10", 66, 67),
+    Record("F56-11", 67, 69),
+    Record("F56-12", 68, 67),
+    Record("F56-13", 69, 69),
+    Record("F56-14", 70, 71),
+    Record("F56-15", 71, 73),
+    Record("F56-16", 72, 71),
+]
+
+for key, delta in differences(records):
+    print(key, delta)
+
+# END-CODE
+\end{minted}
+\section{Unresolved cases}\label{sec:56-5}
+The constructed corpus bounds nesting depth so that every case can be inspected by hand. This limit belongs to the experiment, not to the grammar's expressive power. A later stress study would have to state a separate memory and depth policy.
+\section{Decision boundary}\label{sec:56-6}
+On rejection, the parser retains the prefix already accepted and the suffix that caused the mismatch. Returning only false would hide the location of the problem. The record is explanatory output, not a repaired route that should be executed.
+\section{Limitations}
+The traces are constructed examples. They do not establish performance on real devices, real users, or a real population. The manuscript is a document-rendering fixture.
+We compare the fictional basis \citet{basis56} and observations \citep{trial56,audit56}.
+\bibliographystyle{plainnat}
+\bibliography{assets/refs-56.bib}
+
+\noindent END-L56
+\end{document}

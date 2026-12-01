@@ -1,0 +1,4 @@
+# Keep the documents byte for byte: some are Shift_JIS, UTF-16 or CRLF on purpose, and the catalogs record checksums.
+** -text
+# Test documents, not project code.
+** linguist-documentation

@@ -1,0 +1,207 @@
+% Original synthetic verification manuscript. Not a real publication or measured benchmark.
+\documentclass[aspectratio=43,10pt]{beamer}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,matrix,trees,patterns,angles,quotes}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{hyperref}
+\newcommand{\packet}{\mathcal{P}}
+\newcommand{\revset}{\mathcal{R}}
+\usefonttheme{serif}
+\title{From source evidence to a readable packet}
+\subtitle{A fictional workshop on documents, figures, and print}
+\author{Mio Shiosaki and Ren Aonagi}
+\institute{Harbour Archive Design Group, fictional institution}
+\date{28 November 2026}
+\setbeamertemplate{caption}[numbered]
+\begin{document}
+\begin{frame}[plain]\titlepage\end{frame}
+\begin{frame}{Workshop map}\tableofcontents\end{frame}
+\section{Evidence}
+\begin{frame}{A document that remains readable after the network disappears}
+\begin{block}{Working principle}
+A field team can collect useful evidence and still fail to produce a usable report. The failure often occurs after collection: a graph depends on a remote script, a caption is separated from its drawing, or a reader cannot identify which observations supported a decision.
+\end{block}
+\begin{itemize}
+\item We study a deliberately small document pipeline in which sources, derived tables, vector figures, and page references can be inspected without contacting a server.
+\end{itemize}
+\note{This manuscript describes a fictional design exercise, not an evaluation of Surimono or an observed field deployment. The invented Harbour Archive contains inspection records for six coastal stations. The objective is to turn a bounded set of observations into an auditable reading packet. Speed matters only after the packet is complete, legible, and traceable. The same manuscript is used in several explicitly identified class-comparison specimens so that typographic differences can be isolated from changes in the prose.}
+\end{frame}
+\begin{frame}{Scope and the unit of preservation}
+\begin{block}{Working principle}
+A preserved unit is a document revision together with its declared local resources. A filename alone is insufficient because the same name can refer to different bytes on different days.
+\end{block}
+\begin{itemize}
+\item We therefore assign the revision a content digest and store a separate human-readable description of its purpose.
+\item The digest establishes identity; it does not establish that the observations are true.
+\end{itemize}
+\note{The exercise distinguishes three products. The source packet contains editable text and the compact data ledger. The reading edition presents logical pages in ordinary order. The sheet edition arranges those pages for a selected physical output. A sheet edition is reproducible only when its paper size, binding direction, and placement rules are retained. Reordering pages for a booklet must never silently change the logical reading edition or the observation identifiers in the source packet.}
+\end{frame}
+\begin{frame}{Requirements and acceptance criteria}
+\begin{block}{Working principle}
+The principal acceptance criterion is recoverability: a person with the packet alone must be able to reconstruct the reason for each recommendation. Each observation carries a station identifier, a measurement window, a unit, and a quality status.
+\end{block}
+\begin{itemize}
+\item A missing value is represented explicitly and is never converted to a numerical zero.
+\item The report must state whether a statistic describes individual readings, stations, or complete inspection rounds, because these denominators are not interchangeable.
+\end{itemize}
+\note{We also require stable document navigation. A section reference must target the intended section after pagination changes. A figure reference must survive movement of the figure to the next page. Mathematical symbols must remain searchable when they represent ordinary text labels. The acceptance checklist includes the first page, a middle page with a table, the bibliography, and the final page. These checks are performed separately for the reading edition and any imposed sheet edition.}
+\end{frame}
+\section{Data and meaning}
+\begin{frame}{Data model and revision boundaries}
+\begin{block}{Working principle}
+The source model contains stations, observation rounds, observations, and decisions. An observation belongs to exactly one round.
+\end{block}
+\begin{itemize}
+\item A decision cites one or more observations and records a short explanation of how conflicting evidence was resolved.
+\item Corrections create a new revision with a reason; they do not erase the prior observation.
+\end{itemize}
+\note{The model intentionally keeps document presentation outside the observation record. A change of font, margin, or binding style should not create a new scientific observation. Conversely, correcting a station identifier must create a new semantic revision even if the visible report looks almost identical. A manifest records these distinctions before rendering begins. The report generator consumes an immutable snapshot, so a background edit cannot combine a new table with an old caption in the same reading edition.}
+\end{frame}
+\begin{frame}{Conversion stages and invariants}
+\begin{block}{Working principle}
+Conversion proceeds through parsing, normalization, layout, and export. Parsing recognizes document structure but does not execute embedded programs.
+\end{block}
+\begin{itemize}
+\item Normalization resolves units, local references, and display labels.
+\item Layout assigns content to logical pages.
+\end{itemize}
+\note{Three invariants connect the stages. First, every visible measurement originates from a retained observation. Second, every reference either resolves or is reported as unresolved. Third, the order of logical pages is preserved until an explicit imposition step. These invariants are stronger than a successful file-open operation. A conversion can finish quickly and still violate them by dropping a footnote, flattening a missing value to zero, or placing a table under the wrong heading.}
+\end{frame}
+\begin{frame}{A compact deterministic example}
+\begin{block}{Working principle}
+Consider six fictional stations inspected twice. Four stations have complete records in both rounds, one has a missing humidity observation, and one has a damaged label that prevents reliable matching.
+\end{block}
+\begin{itemize}
+\item The correct summary reports four paired stations for change estimates, five usable humidity readings in the second round, and one unmatched label.
+\item Reporting six observations for every statistic would conceal two different kinds of uncertainty.
+\end{itemize}
+\note{We define completion as $C = n_{\mathrm{usable}}/n_{\mathrm{expected}}$. For an expected set of twelve station-round records with ten usable records, $C=10/12\approx0.8333$. This is a descriptive ratio for the constructed example. It is not a confidence interval and it does not measure the accuracy of the sensors. The inspection checklist separates semantic completeness from visual checks so that a polished page cannot be mistaken for verified source data.}
+\end{frame}
+\section{Pages and outputs}
+\begin{frame}{Handling incomplete input}
+\begin{block}{Working principle}
+A useful reader should preserve recoverable content when one feature cannot be interpreted. For a missing diagram resource, the report retains the figure caption and a visible description of the missing content.
+\end{block}
+\begin{itemize}
+\item For an unsupported control sequence, the safest presentation depends on whether its arguments contain meaningful text.
+\item The system should not silently discard an entire paragraph simply because its decoration is unfamiliar.
+\end{itemize}
+\note{Partial recovery has limits. An observation whose unit cannot be determined cannot enter a numerical comparison. A table whose row boundaries are ambiguous cannot support a count without further review. The exercise records these cases in a reading note alongside the affected section. It avoids presenting a generic success indicator that would force the user to discover omissions only after printing. The retained source remains the final reference when a decorative or structural feature cannot be recovered.}
+\end{frame}
+\begin{frame}{Pagination as a meaning-preserving operation}
+\begin{block}{Working principle}
+Pagination is often treated as cosmetic, but a page break can alter how evidence is read. A table header must remain associated with its rows.
+\end{block}
+\begin{itemize}
+\item A short warning should stay with the procedure it qualifies.
+\item A caption should not imply that it describes the nearest picture when it actually refers to a figure on the next page.
+\end{itemize}
+\note{For the fictional packet, the layout policy keeps figure and caption together and permits a long table to continue with repeated headings. A paragraph is allowed to break between lines, but not inside an inline formula or a source identifier. A section heading is moved with at least its opening text. The final page is inspected for a stranded heading or an unexplained blank region. A deliberate blank page for book opening is documented separately from an accidental empty page.}
+\end{frame}
+\begin{frame}{Reliability without a benchmark claim}
+\begin{block}{Working principle}
+The constructed workload contains twelve observation records, four table styles, and two vector figures. It is chosen to expose semantic transitions rather than to simulate a maximum-size file.
+\end{block}
+\begin{itemize}
+\item The exercise makes no claim about rendering latency, throughput, memory usage, or application stability.
+\item Those quantities require measurements on an identified computer with an identified build and a repeatable procedure.
+\end{itemize}
+\note{A future measurement should distinguish cold opening from reopening, parsing from page generation, and logical export from sheet composition. It should also retain any recovered-content notes. A faster result that omitted a figure would not be comparable with a complete result. The appropriate output of this exercise is therefore an inspection checklist and a compact reproducible document, not a performance leaderboard. Timing can be added later without changing the semantic ground truth.}
+\end{frame}
+\section{Review and release}
+\begin{frame}{Revisions, comparison, and reviewer workflow}
+\begin{block}{Working principle}
+Reviewers begin with the manifest, then inspect the abstract, one evidence table, and the decision section. They compare the source identifiers in those sections with the ledger.
+\end{block}
+\begin{itemize}
+\item A revision that changes only typography is reviewed for readability and page continuity.
+\item A revision that changes data is reviewed for both provenance and downstream interpretation.
+\end{itemize}
+\note{When two class specimens share this manuscript, the shared wording is intentional. It permits direct comparison of title treatment, column width, bibliography placement, and running headings. The files remain standalone: no relative input file is required, and no remote image is fetched. The class and option information appears in the accompanying corpus manifest. This prevents the specimen from relying on a particular directory structure while preserving a precise account of what is being compared.}
+\end{frame}
+\begin{frame}{Limitations and alternative designs}
+\begin{block}{Working principle}
+An immutable packet simplifies review but is less convenient for live collaboration. A shared database can expose corrections immediately, whereas a frozen packet requires a new revision.
+\end{block}
+\begin{itemize}
+\item The trade-off is acceptable for an issued report because the reader needs a stable account of what was known at the decision time.
+\item Working notes may remain collaborative, provided that issuing a report produces a clear, inspectable snapshot.
+\end{itemize}
+\note{The exercise does not address encrypted archives, interactive maps, video evidence, or executable notebooks. It also does not prove that identical source bytes will produce identical pixels across operating systems. Font versions and layout engines may differ. A practical archive should preserve both source meaning and a reference reading edition when exact appearance matters. These two products serve different purposes and should be identified explicitly in the packet manifest.}
+\end{frame}
+\begin{frame}{Conclusions and a practical release checklist}
+\begin{block}{Working principle}
+The proposed packet treats reading, export, and physical output as connected stages. Its value comes from maintaining the relationship between observation, explanation, and presentation.
+\end{block}
+\begin{itemize}
+\item Local resources, immutable revisions, explicit missing values, and stable references make the report inspectable even when the original author is unavailable.
+\item None of these properties requires a large synthetic dataset or a complicated interactive application.
+\end{itemize}
+\note{Before issuing the fictional report, the reviewer confirms the revision identifier, checks the denominators, follows two cross-references, reads the missing-data note, and inspects the first and final sheets. If those checks fail, the report returns to preparation with a specific reason. If they pass, the reading edition and sheet edition are saved with their distinct purposes. The next improvement should address an observed failure in this workflow, rather than add another option without a clear reader need.}
+\end{frame}
+\section{Worked examples}
+\begin{frame}{Completion is not accuracy}
+\begin{columns}\begin{column}{0.48\textwidth}
+\begin{block}{Constructed ledger}Twelve expected records, ten usable records, one missing observation, and one unmatched label.\end{block}
+\end{column}\begin{column}{0.48\textwidth}
+\[C=\frac{10}{12}=\frac{5}{6}\]
+The denominator is expected records. The ratio says nothing about sensor accuracy.
+\end{column}\end{columns}
+\end{frame}
+\begin{frame}{A correction can alter the denominator}
+\begin{itemize}[<+->]
+\item A missing record becomes available in a later revision.
+\item The set of usable records changes.
+\item Normalized weights may change even for unchanged observations.
+\item The report must retain the old and new denominators.
+\end{itemize}
+\note{This is an overlay specimen. The handout should combine content according to handout semantics.}
+\end{frame}
+\begin{frame}{A small matrix of responsibilities}
+\begin{tabular}{lll}\toprule Stage & Check & Evidence\\\midrule
+Input & Identity & Manifest\\Meaning & Units & Ledger\\Layout & Order & Pages\\Export & Purpose & Metadata\\\bottomrule\end{tabular}
+\begin{alertblock}{Interpretation}A complete-looking page is not proof that its observations are correct.\end{alertblock}
+\end{frame}
+\begin{frame}{A bounded revision}
+\begin{exampleblock}{Fixed nonnegative weights}
+If $|e_i|\leq\varepsilon_i$, then
+\[\left|\sum_i w_i e_i\right|\leq\sum_i w_i\varepsilon_i.\]
+\end{exampleblock}
+The bound is deterministic. It does not require independent errors.
+\end{frame}
+\begin{frame}{Reading and printing have distinct outputs}
+\begin{tikzpicture}[node distance=12mm]
+\node[draw,fill=blue!10] (logical) {Logical pages};
+\node[draw,below left=of logical] (reading) {Reading edition};
+\node[draw,below right=of logical] (sheet) {Sheet edition};
+\draw[-{Stealth}](logical)--(reading);\draw[-{Stealth}](logical)--(sheet);
+\end{tikzpicture}
+\end{frame}
+\begin{frame}{A deliberate pause before release}
+\begin{enumerate}
+\item Read the abstract and confirm its scope.
+\item Check the denominators in one complete table.
+\item Follow a section reference and a figure reference.
+\item Inspect the final page and the last sheet.
+\end{enumerate}
+\end{frame}
+\begin{frame}{Questions for the reviewer}
+Which output would you preserve for future editing?\pause
+
+Which output would you preserve to show the issued appearance?\pause
+
+What evidence would change your decision about a missing observation?
+\end{frame}
+\appendix
+\section{Appendix}
+\begin{frame}{Fictional source notes}
+Harbour Archive Design Group. Observation identifiers and revision boundaries. Fictional internal specification, 2026.
+
+Paper Systems Studio. Reading order and sheet editions. Fictional design memorandum, 2026.
+
+No empirical application benchmark or real field result is reported.
+\end{frame}
+\end{document}

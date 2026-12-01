@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="440" viewBox="0 0 760 440">
+<defs><linearGradient id="g"><stop stop-color="#dbe9f0"/><stop offset="1" stop-color="#e6c57e"/></linearGradient></defs>
+<rect x="2" y="2" width="756" height="436" fill="#fffdf5" stroke="#18394c" stroke-width="4"/>
+<g font-family="Hiragino Sans,Noto Sans CJK JP,sans-serif" fill="#18394c">
+<text x="32" y="44" font-size="25">架空の検査盤  六つの形</text>
+<rect x="42" y="80" width="150" height="115" rx="12" fill="url(#g)" stroke="#18394c"/>
+<circle cx="350" cy="138" r="57" fill="#b6d9d8" stroke="#18394c"/>
+<path d="M540 195 L600 80 L660 195 Z" fill="#efd194" stroke="#18394c"/>
+<path d="M42 325 Q110 205 195 325" fill="none" stroke="#267f83" stroke-width="7"/>
+<ellipse cx="350" cy="300" rx="85" ry="42" fill="#e7c5bd" stroke="#18394c"/>
+<path d="M520 260 H680 V340 H520 Z M550 280 H650 V320 H550 Z" fill="#18394c" fill-rule="evenodd"/>
+<g font-size="19"><text x="70" y="222">01 角丸</text><text x="320" y="222">02 円</text><text x="566" y="222">03 三角</text>
+<text x="70" y="375">04 曲線</text><text x="310" y="375">05 楕円</text><text x="560" y="375">06 窓</text></g>
+<text x="32" y="418" font-size="17">端点 A • 日本語 ABC 123 αβ • 端点 Z</text></g></svg>

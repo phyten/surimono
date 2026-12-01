@@ -1,0 +1,184 @@
+% Original synthetic verification manuscript. Not a real publication or measured benchmark.
+\documentclass[a4paper,11pt]{article}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,matrix,trees,patterns,angles,quotes}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{hyperref}
+\newcommand{\packet}{\mathcal{P}}
+\newcommand{\revset}{\mathcal{R}}
+\title{Scientific Plotting with Explicit Assumptions}
+\author{Demonstration Methods Group, fictional}
+\date{2026-11-28}
+\begin{document}\maketitle\tableofcontents
+\section{What a graph can establish}
+This workbook contains eight original plotting examples with locally embedded values. It demonstrates linear and logarithmic axes, grouped bars, scatter markers, sampled expressions, and named-column tables. Every series is synthetic or exactly defined by an equation. The figures do not report an application benchmark, a physical experiment, or a trained model's performance.
+
+A graph can expose a relationship only when the reader understands its axes and data-generation rule. Equal distances on a logarithmic axis represent equal ratios, while equal distances on a linear axis represent equal differences. A smooth line can describe a mathematical model without implying that measurements were taken at every point. A categorical bar chart should not suggest a continuous path between unrelated categories.
+
+The inspection procedure therefore begins with meaning before geometry. Read the caption, verify the units, and recompute one or two points from the stated rule. Then inspect the legend, tick labels, marker shapes, and placement of the axis title. Finally view the figure at the intended printed size. A chart that appears clear only when enlarged is not ready for a small-column report.
+\section{Cooling curves on linear axes}
+Both series start at the same excess temperature and use the same ambient reference. Only the time constant changes. The slower curve therefore remains higher at each positive time. The points are constructed from exponential functions and are not sensor readings. Connecting them with lines describes the model rather than an interpolation justified by field observations.
+
+At ten minutes, the first curve has an excess temperature of approximately 7.3576, while the second has approximately 12.1306. These values follow directly from the two stated time constants. The legend must associate the faster curve with the smaller time constant. A swapped legend would leave the geometry plausible while reversing the intended interpretation.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=10cm,height=6cm,xlabel={Time (min)},ylabel={Excess temperature},xmin=0,xmax=30,ymin=0,ymax=20,grid=major,legend pos=north east]
+\addplot[blue,mark=*] coordinates {(0,20)(5,12.1306)(10,7.3576)(20,2.7067)(30,0.9957)};
+\addlegendentry{$\tau=10$}
+\addplot[red,dashed,mark=square] coordinates {(0,20)(5,15.5760)(10,12.1306)(20,7.3576)(30,4.4626)};
+\addlegendentry{$\tau=20$}
+\end{axis}
+\end{tikzpicture}
+\caption{Cooling curves on linear axes. Constructed values or an explicitly stated mathematical function.}\label{fig:plot0}
+\end{figure}
+The vertical axis begins at zero so that the remaining excess is easy to compare with the initial value. This choice does not imply that every scientific chart must start at zero. It is appropriate here because the absolute fraction of the initial excess is part of the explanation. The two line styles also distinguish the series when printed without color.
+
+\section{A logarithmic view of exponential decay}
+The positive temperature difference is placed on a logarithmic vertical axis. An exponential trajectory becomes a straight line in this coordinate system. The absolute temperature is not used because subtracting the ambient reference is part of the mathematical relationship. All values are strictly positive, so the example does not rely on an undefined logarithm.
+
+The values at zero, ten, twenty, and thirty minutes decrease by the same multiplicative factor over each ten-minute interval. Their logarithms therefore differ by equal increments. The visible straightness is a consequence of the chosen model. It should not be described as a regression result or evidence that noise has disappeared.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{semilogyaxis}[width=10cm,height=6cm,xlabel={Time (min)},ylabel={Positive excess temperature},xmin=0,xmax=30,ymin=0.5,ymax=30,grid=both]
+\addplot[blue,mark=*] coordinates {(0,20)(5,12.1306)(10,7.3576)(20,2.7067)(30,0.9957)};
+\end{semilogyaxis}
+\end{tikzpicture}
+\caption{A logarithmic view of exponential decay. Constructed values or an explicitly stated mathematical function.}\label{fig:plot1}
+\end{figure}
+Inspect the major and minor grid lines near the lower end of the axis. Tick spacing should represent ratios, and the lower bound should remain positive. A zero baseline from a neighboring linear chart must not be carried over automatically. The axis title identifies the positive excess quantity to prevent confusion with absolute temperature.
+
+\section{A logarithmic horizontal scale}
+The horizontal positions increase by factors of ten. Their equal spacing on the page expresses multiplicative, not additive, increments. The vertical values are a constructed sequence chosen to make the distinction easy to inspect. This figure is not an observed scaling benchmark, and its axis label deliberately avoids attributing performance to an application.
+
+The samples at 1, 10, 100, and 1000 should occupy equally spaced horizontal locations. The corresponding values 1, 3, 5, and 7 increase by two units per decade. Connecting these points is a description of this constructed relationship. It is not a forecast of how a real algorithm will behave at a larger workload.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{semilogxaxis}[width=10cm,height=6cm,xlabel={Constructed sample size},ylabel={Description length},xmin=1,xmax=1000,ymin=0,ymax=8,grid=both]
+\addplot[orange,mark=diamond] coordinates {(1,1)(10,3)(100,5)(1000,7)};
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{A logarithmic horizontal scale. Constructed values or an explicitly stated mathematical function.}\label{fig:plot2}
+\end{figure}
+The first and last ticks establish a three-decade span. If the label 1000 is clipped or the first point is hidden under the vertical axis, the relationship becomes harder to inspect. The plot leaves enough space for labels and uses a small marker set. There is no need to increase the number of samples merely to make the line appear more scientific.
+
+\section{Power behavior on two logarithmic axes}
+The coordinate pairs exactly satisfy the square relationship. Doubling the horizontal value multiplies the vertical value by four. On logarithmic axes, the slope reflects that exponent. This is an algebraic construction rather than evidence that a physical process follows a power law. The distinction should remain visible in both caption and surrounding text.
+
+The point at four on the horizontal axis has a vertical value of sixteen. The point at eight has a value of sixty-four. These exact pairs offer a direct arithmetic check of both scales. A renderer that applies a logarithm to only one coordinate would produce the wrong visual relation even though the point labels remain numerically correct.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{loglogaxis}[width=10cm,height=6cm,xlabel={$x$},ylabel={$y=x^2$},xmin=1,xmax=16,ymin=1,ymax=256,grid=both]
+\addplot[red,mark=triangle*] coordinates {(1,1)(2,4)(4,16)(8,64)(16,256)};
+\end{loglogaxis}
+\end{tikzpicture}
+\caption{Power behavior on two logarithmic axes. Constructed values or an explicitly stated mathematical function.}\label{fig:plot3}
+\end{figure}
+Both axes are strictly positive and use compatible ranges. The viewer should not infer a real causal mechanism from the straight line. Many mathematical relationships can look simple after a coordinate transformation. Here the equation is known in advance, and the graph is used to explain its shape rather than to discover it from observations.
+
+\section{Grouped bars for record states}
+Each round contains twelve constructed records. Usable and unresolved counts are shown as neighboring bars so that the total can be checked without relying on a stacked color region. The zero unresolved count in the third round is intentional. It should not disappear from the legend or be replaced with a missing-value symbol.
+
+The first pair of bars totals twelve, as do the second and third pairs. This is the declared population for each round. The zero bar in the last pair has no visible height, but it remains part of the data. The legend and axis labels provide the information needed to distinguish zero from a missing or omitted category.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=10cm,height=6cm,ybar,bar width=7pt,xlabel={Constructed round},ylabel={Record count},xtick={1,2,3},xticklabels={Round A,Round B,Round C},ymin=0,ymax=14,grid=major,legend pos=north east]
+\addplot[fill=blue!50] coordinates {(1,8)(2,10)(3,12)};\addlegendentry{Usable}
+\addplot[fill=orange!50] coordinates {(1,4)(2,2)(3,0)};\addlegendentry{Unresolved}
+\end{axis}
+\end{tikzpicture}
+\caption{Grouped bars for record states. Constructed values or an explicitly stated mathematical function.}\label{fig:plot4}
+\end{figure}
+Inspect the spacing between groups and within each group. The three rounds should appear as separate categories, while the two series should remain consistently ordered. The vertical scale is a count and should not suggest fractional records. If labels overlap, use shorter category names or a wider chart instead of rotating them until they are difficult to read.
+
+\section{Scatter marks without an implied path}
+The scatter points are not joined because their order does not represent a time sequence. The dashed identity line provides a reference for overestimation and underestimation. The points are selected examples, not a fitted model evaluation. A useful inspection checks that the special marker remains legible and that the identity line is visually secondary.
+
+A point above the identity line has a constructed estimate greater than its reference value. A point below has a smaller estimate. This interpretation depends on preserving which quantity appears on each axis. Reversing the axes would change the meaning of the visual deviation even if the same five pairs were still shown.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=10cm,height=6cm,xlabel={Reference value},ylabel={Constructed estimate},xmin=0,xmax=6,ymin=0,ymax=6,grid=major]
+\addplot[only marks,mark=otimes*,blue] coordinates {(1,1.2)(2,1.8)(3,3.1)(4,3.7)(5,5.2)};
+\addplot[gray,dashed,domain=0:6,samples=2]{x};
+\end{axis}
+\end{tikzpicture}
+\caption{Scatter marks without an implied path. Constructed values or an explicitly stated mathematical function.}\label{fig:plot5}
+\end{figure}
+The identity line is drawn from two endpoints because it is exactly linear. Additional samples would not add information. The scatter series uses a distinct marker and no connecting line, so the reader is not invited to interpret the arbitrary input order as a trajectory. The plot demonstrates visual comparison, not calibration accuracy.
+
+\section{A sampled trigonometric expression}
+The plotting expression uses degrees, matching the documented arithmetic convention. The curve crosses zero at the start, midpoint, and end of the domain. Its maximum and minimum occur at the expected quarter turns. These qualitative landmarks make it possible to identify an accidental use of radians without comparing individual sample coordinates.
+
+Thirty-seven samples cover the closed interval from zero to 360 degrees in ten-degree increments. The plotted expression uses the degree convention explicitly. The major ticks at quarter turns should align with the curve landmarks. A missing endpoint would be visible because the final zero crossing would not coincide with the last labeled tick.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=10cm,height=6cm,xlabel={Angle in degrees},ylabel={Sine value},xmin=0,xmax=360,ymin=-1.2,ymax=1.2,axis lines=middle,xtick={0,90,180,270,360},grid=major]
+\addplot[blue,thick,domain=0:360,samples=37]{sin(x)};
+\end{axis}
+\end{tikzpicture}
+\caption{A sampled trigonometric expression. Constructed values or an explicitly stated mathematical function.}\label{fig:plot6}
+\end{figure}
+The axes pass through the origin, making the positive and negative halves easy to compare. The horizontal axis can overlap the curve at its zero crossings, so the curve is given a heavier stroke. The chart does not need a legend because it contains one clearly identified function. A redundant legend would consume space without adding meaning.
+
+\section{A named-column inline table}
+The series reads two named columns from an inline table. The data remain inside the document, so moving the source file cannot break a separate data-file path. The declining values are a constructed planning example. They are not the issue history of Surimono or any real project, and no forecast should be inferred from the final point.
+
+The inline table contains six revision identifiers and six issue counts. Reading the named columns should pair revision four with seven issues, not with an adjacent value. The last point remains above zero. The constructed sequence therefore describes unresolved work rather than a completed release.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=10cm,height=6cm,xlabel={Revision},ylabel={Open issues},xmin=1,xmax=6,ymin=0,ymax=20,grid=major]
+\addplot[green!50!black,mark=square*] table[x=revision,y=issues] {
+revision issues
+1 18
+2 13
+3 9
+4 7
+5 3
+6 1
+};
+\end{axis}
+\end{tikzpicture}
+\caption{A named-column inline table. Constructed values or an explicitly stated mathematical function.}\label{fig:plot7}
+\end{figure}
+This example tests column selection as well as line drawing. Changing the order of named columns in the source should not change the intended series if the names are preserved. No such transformation has been applied here; it is a proposed follow-up check. The table is embedded so that moving the manuscript cannot invalidate a relative data path.
+
+\section{Comparing plots without changing their meaning}
+Changing the paper size may alter the physical width of a plot, but it should not alter the values, tick positions, or relationship between a series and its legend. Reducing a figure to fit a narrow column can make labels too small. The appropriate correction is often to simplify the displayed annotation or use a wider figure, rather than increase the amount of detail in the same area.
+
+The workbook deliberately avoids a three-dimensional view because perspective would introduce another interpretation task without improving these examples. It also avoids external tables, remote fonts, and downloaded images. These choices keep the specimens portable and make it easier to distinguish a data problem from a missing-resource problem. The fictional protocol~\cite{protocol} describes the proposed review sequence.
+
+None of the examples validates a particular application's numerical renderer. They provide inspectable source material against which rendering can be checked. Before using a figure in a public demonstration, inspect its title, caption, legend, and final page placement in the target application. Keep the synthetic-data description so that a viewer cannot mistake a convenient example for a measured result.
+\begin{thebibliography}{9}
+\bibitem{guide}Harbour Archive Design Group.
+\emph{Observation identifiers and revision boundaries}.
+Fictional internal specification HA-01, 2026. Created solely for this demonstration.
+\bibitem{ledger}Seabright Instrument Workshop.
+\emph{Constructed observation ledger and exact arithmetic checks}.
+Fictional internal data note SW-02, 2026. No field measurements are reported.
+\bibitem{reading}Paper Systems Studio.
+\emph{Reading order, captions, and sheet editions}.
+Fictional design memorandum PS-03, 2026. Not a published research result.
+\bibitem{protocol}Demonstration Methods Group.
+\emph{A proposed review protocol for self-contained technical packets}.
+Fictional protocol DM-04, 2026. Included to exercise local bibliography links.
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,350 @@
+# 架空の資料室における公開設定の読み取り用見本
+schema_version: 1
+synthetic: true
+defaults:
+  locale: ja-JP
+  page_size: A4
+  overwrite_source: false
+collections:
+  - id: collection-01
+    title: 港の仕事
+    order: 1
+    description: >-
+      原資料と派生画像の関係を保持し、
+      公開条件が確認された資料だけを閲覧の対象とする。
+    formats:
+      - markdown
+      - org
+      - pdf
+    policy:
+      visibility: reading_room
+      allow_original_download: false
+      require_review: true
+    rendering:
+      toc_depth: 1
+      code_line_numbers: true
+      caption_position: below
+    tags: ["架空資料", "検証用"]
+  - id: collection-02
+    title: 商店街の記録
+    order: 2
+    description: >-
+      原資料と派生画像の関係を保持し、
+      公開条件が確認された資料だけを閲覧の対象とする。
+    formats:
+      - markdown
+      - org
+      - pdf
+    policy:
+      visibility: public
+      allow_original_download: false
+      require_review: true
+    rendering:
+      toc_depth: 2
+      code_line_numbers: true
+      caption_position: below
+    tags: ["架空資料", "検証用"]
+  - id: collection-03
+    title: 祭りの支度
+    order: 3
+    description: >-
+      原資料と派生画像の関係を保持し、
+      公開条件が確認された資料だけを閲覧の対象とする。
+    formats:
+      - markdown
+      - org
+      - pdf
+    policy:
+      visibility: public
+      allow_original_download: false
+      require_review: true
+    rendering:
+      toc_depth: 3
+      code_line_numbers: true
+      caption_position: below
+    tags: ["架空資料", "検証用"]
+  - id: collection-04
+    title: 学校の暮らし
+    order: 4
+    description: >-
+      原資料と派生画像の関係を保持し、
+      公開条件が確認された資料だけを閲覧の対象とする。
+    formats:
+      - markdown
+      - org
+      - pdf
+    policy:
+      visibility: reading_room
+      allow_original_download: false
+      require_review: true
+    rendering:
+      toc_depth: 1
+      code_line_numbers: true
+      caption_position: below
+    tags: ["架空資料", "検証用"]
+  - id: collection-05
+    title: 道具と手仕事
+    order: 5
+    description: >-
+      原資料と派生画像の関係を保持し、
+      公開条件が確認された資料だけを閲覧の対象とする。
+    formats:
+      - markdown
+      - org
+      - pdf
+    policy:
+      visibility: public
+      allow_original_download: false
+      require_review: true
+    rendering:
+      toc_depth: 2
+      code_line_numbers: true
+      caption_position: below
+    tags: ["架空資料", "検証用"]
+  - id: collection-06
+    title: 海辺の風景
+    order: 6
+    description: >-
+      原資料と派生画像の関係を保持し、
+      公開条件が確認された資料だけを閲覧の対象とする。
+    formats:
+      - markdown
+      - org
+      - pdf
+    policy:
+      visibility: public
+      allow_original_download: false
+      require_review: true
+    rendering:
+      toc_depth: 3
+      code_line_numbers: true
+      caption_position: below
+    tags: ["架空資料", "検証用"]
+  - id: collection-07
+    title: 暮らしの音
+    order: 7
+    description: >-
+      原資料と派生画像の関係を保持し、
+      公開条件が確認された資料だけを閲覧の対象とする。
+    formats:
+      - markdown
+      - org
+      - pdf
+    policy:
+      visibility: reading_room
+      allow_original_download: false
+      require_review: true
+    rendering:
+      toc_depth: 1
+      code_line_numbers: true
+      caption_position: below
+    tags: ["架空資料", "検証用"]
+  - id: collection-08
+    title: 地域の刊行物
+    order: 8
+    description: >-
+      原資料と派生画像の関係を保持し、
+      公開条件が確認された資料だけを閲覧の対象とする。
+    formats:
+      - markdown
+      - org
+      - pdf
+    policy:
+      visibility: public
+      allow_original_download: false
+      require_review: true
+    rendering:
+      toc_depth: 2
+      code_line_numbers: true
+      caption_position: below
+    tags: ["架空資料", "検証用"]
+  - id: collection-09
+    title: 港の仕事
+    order: 9
+    description: >-
+      原資料と派生画像の関係を保持し、
+      公開条件が確認された資料だけを閲覧の対象とする。
+    formats:
+      - markdown
+      - org
+      - pdf
+    policy:
+      visibility: public
+      allow_original_download: false
+      require_review: true
+    rendering:
+      toc_depth: 3
+      code_line_numbers: true
+      caption_position: below
+    tags: ["架空資料", "検証用"]
+  - id: collection-10
+    title: 商店街の記録
+    order: 10
+    description: >-
+      原資料と派生画像の関係を保持し、
+      公開条件が確認された資料だけを閲覧の対象とする。
+    formats:
+      - markdown
+      - org
+      - pdf
+    policy:
+      visibility: reading_room
+      allow_original_download: false
+      require_review: true
+    rendering:
+      toc_depth: 1
+      code_line_numbers: true
+      caption_position: below
+    tags: ["架空資料", "検証用"]
+  - id: collection-11
+    title: 祭りの支度
+    order: 11
+    description: >-
+      原資料と派生画像の関係を保持し、
+      公開条件が確認された資料だけを閲覧の対象とする。
+    formats:
+      - markdown
+      - org
+      - pdf
+    policy:
+      visibility: public
+      allow_original_download: false
+      require_review: true
+    rendering:
+      toc_depth: 2
+      code_line_numbers: true
+      caption_position: below
+    tags: ["架空資料", "検証用"]
+  - id: collection-12
+    title: 学校の暮らし
+    order: 12
+    description: >-
+      原資料と派生画像の関係を保持し、
+      公開条件が確認された資料だけを閲覧の対象とする。
+    formats:
+      - markdown
+      - org
+      - pdf
+    policy:
+      visibility: public
+      allow_original_download: false
+      require_review: true
+    rendering:
+      toc_depth: 3
+      code_line_numbers: true
+      caption_position: below
+    tags: ["架空資料", "検証用"]
+  - id: collection-13
+    title: 道具と手仕事
+    order: 13
+    description: >-
+      原資料と派生画像の関係を保持し、
+      公開条件が確認された資料だけを閲覧の対象とする。
+    formats:
+      - markdown
+      - org
+      - pdf
+    policy:
+      visibility: reading_room
+      allow_original_download: false
+      require_review: true
+    rendering:
+      toc_depth: 1
+      code_line_numbers: true
+      caption_position: below
+    tags: ["架空資料", "検証用"]
+  - id: collection-14
+    title: 海辺の風景
+    order: 14
+    description: >-
+      原資料と派生画像の関係を保持し、
+      公開条件が確認された資料だけを閲覧の対象とする。
+    formats:
+      - markdown
+      - org
+      - pdf
+    policy:
+      visibility: public
+      allow_original_download: false
+      require_review: true
+    rendering:
+      toc_depth: 2
+      code_line_numbers: true
+      caption_position: below
+    tags: ["架空資料", "検証用"]
+  - id: collection-15
+    title: 暮らしの音
+    order: 15
+    description: >-
+      原資料と派生画像の関係を保持し、
+      公開条件が確認された資料だけを閲覧の対象とする。
+    formats:
+      - markdown
+      - org
+      - pdf
+    policy:
+      visibility: public
+      allow_original_download: false
+      require_review: true
+    rendering:
+      toc_depth: 3
+      code_line_numbers: true
+      caption_position: below
+    tags: ["架空資料", "検証用"]
+  - id: collection-16
+    title: 地域の刊行物
+    order: 16
+    description: >-
+      原資料と派生画像の関係を保持し、
+      公開条件が確認された資料だけを閲覧の対象とする。
+    formats:
+      - markdown
+      - org
+      - pdf
+    policy:
+      visibility: reading_room
+      allow_original_download: false
+      require_review: true
+    rendering:
+      toc_depth: 1
+      code_line_numbers: true
+      caption_position: below
+    tags: ["架空資料", "検証用"]
+  - id: collection-17
+    title: 港の仕事
+    order: 17
+    description: >-
+      原資料と派生画像の関係を保持し、
+      公開条件が確認された資料だけを閲覧の対象とする。
+    formats:
+      - markdown
+      - org
+      - pdf
+    policy:
+      visibility: public
+      allow_original_download: false
+      require_review: true
+    rendering:
+      toc_depth: 2
+      code_line_numbers: true
+      caption_position: below
+    tags: ["架空資料", "検証用"]
+  - id: collection-18
+    title: 商店街の記録
+    order: 18
+    description: >-
+      原資料と派生画像の関係を保持し、
+      公開条件が確認された資料だけを閲覧の対象とする。
+    formats:
+      - markdown
+      - org
+      - pdf
+    policy:
+      visibility: public
+      allow_original_download: false
+      require_review: true
+    rendering:
+      toc_depth: 3
+      code_line_numbers: true
+      caption_position: below
+    tags: ["架空資料", "検証用"]

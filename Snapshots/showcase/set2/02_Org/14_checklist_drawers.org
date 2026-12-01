@@ -1,0 +1,46 @@
+#+TITLE: 朝露棚の閉鎖点検
+#+TODO: NEXT WAIT | DONE
+#+OPTIONS: num:t toc:2 todo:t pri:t tags:t stat:t p:t c:t prop:(OWNER COUNT) d:(NOTES) arch:nil
+
+* NEXT [#A] 閉鎖前の点検 [2/4] :点検:
+SCHEDULED: <2044-06-10 Tue 17:00>
+:PROPERTIES:
+:OWNER: 架空の閉鎖担当こはね
+:COUNT: 18
+:PRIVATE_MARK: PROPERTY-HIDDEN
+:END:
+
+架空の朝露棚には18個の箱があります。閉鎖する前に、払い出し記録と棚の数を照合します。点検の進捗は見出しの[2/4]で表し、チェック欄の状態と区別して読めるようにします。
+
+- [X] 入口の札を回収した
+- [X] 払出記録をまとめた
+- [ ] 保留箱を数えた
+- [-] 棚の札を照合した [1/3]
+  - [X] 上段
+  - [ ] 中段
+  - [ ] 下段
+
+:NOTES:
+NOTES-VISIBLE 保留箱は通常の箱数に含めます。
+:END:
+:LOGBOOK:
+LOGBOOK-HIDDEN この引継ぎには出さない記録。
+:END:
+
+CLOCK: [2044-06-10 Tue 16:30]--[2044-06-10 Tue 16:50] => 0:20
+
+* WAIT [#B] 保留理由の回答 :確認:
+
+回答を待つ箱があっても、所在の確認は終わらせます。返答が来るまで箱を移さず、通常の棚と保留棚を数えて合計18個になることを確認します。
+
+* DONE 前回の閉鎖 :ARCHIVE:
+
+ARCHIVE-HIDDEN この節はarch:nilで表示しません。
+
+* 未公開の作業メモ :noexport:
+
+NOEXPORT-HIDDEN この節は出力から除きます。
+
+* 終了
+
+棚を閉じた時刻を最後に書きます。予定時刻がそのまま実施時刻として残らないよう、見出しのSCHEDULEDと終了の記録を区別します。終端は CHECKLIST-END です。

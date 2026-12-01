@@ -1,0 +1,104 @@
+@startuml
+title Publication review
+start
+partition Intake {
+  :Receive manuscript;
+  :Assign stable identifier;
+  :Record source and owner;
+}
+partition Review {
+  :Check completeness;
+  if (Required evidence present?) then (yes)
+    :Compare with source;
+  else (no)
+    :Record missing information;
+    :Assign reviewer and deadline;
+    :Wait for clarification;
+  endif
+  repeat
+    :Review text and figures;
+    :Record corrections;
+  repeat while (Correction needed?) is (yes)
+}
+partition Approval {
+  fork
+    :Check reading copy;
+  fork again
+    :Check record metadata;
+  end fork
+  :Approve fixed edition;
+  :Store verification record;
+}
+:Hand over to next owner;
+stop
+@enduml
+
+@startuml
+title Manufacturing handoff
+start
+partition Intake {
+  :Receive work item;
+  :Assign stable identifier;
+  :Record source and owner;
+}
+partition Review {
+  :Check completeness;
+  if (Required evidence present?) then (yes)
+    :Compare with source;
+  else (no)
+    :Record missing information;
+    :Assign reviewer and deadline;
+    :Wait for clarification;
+  endif
+  repeat
+    :Review text and figures;
+    :Record corrections;
+  repeat while (Correction needed?) is (yes)
+}
+partition Approval {
+  fork
+    :Check reading copy;
+  fork again
+    :Check record metadata;
+  end fork
+  :Approve fixed edition;
+  :Store verification record;
+}
+:Hand over to next owner;
+stop
+@enduml
+
+@startuml
+title Observation review
+start
+partition Intake {
+  :Receive observation record;
+  :Assign stable identifier;
+  :Record source and owner;
+}
+partition Review {
+  :Check completeness;
+  if (Required evidence present?) then (yes)
+    :Compare with source;
+  else (no)
+    :Record missing information;
+    :Assign reviewer and deadline;
+    :Wait for clarification;
+  endif
+  repeat
+    :Review text and figures;
+    :Record corrections;
+  repeat while (Correction needed?) is (yes)
+}
+partition Approval {
+  fork
+    :Check reading copy;
+  fork again
+    :Check record metadata;
+  end fork
+  :Approve fixed edition;
+  :Store verification record;
+}
+:Hand over to next owner;
+stop
+@enduml

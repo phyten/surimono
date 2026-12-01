@@ -1,0 +1,79 @@
+% Showcase 2 / L45 / All people, institutions and data in this manuscript are fictional.
+\documentclass[a4paper,11pt]{tarticle}
+\usepackage{amsmath,hyperref}
+
+\usepackage{pxrubrica}
+\title{縦組みの括弧と短い標記の読み合わせ}
+\author{架空編集班 45}
+\date{架空暦 2043 年 第 10 期}
+\begin{document}
+\maketitle
+\tableofcontents
+架空の編集室が作った短い標記の読み合わせ記録である。内容に応じて「括弧」、（丸括弧）、英字 AB、数字 12、単位を使い分ける。表と数式も同じ原稿に置き、縦組みとの関係を確かめる。
+
+標記例：\ruby{霧}{きり}、\jruby[g]{青空}{あお|ぞら}、\kenten{重要}、\bou{確認}、\kasen{下線}。番号は\rensuji{12}、英字は\tatechuyoko{AB}、全角は１２、半角は12、括弧は（甲）と「乙」。
+\section{括弧の識別}\label{sec:45-1}
+引用を閉じる括弧の内側に句点がある例と、外側にある例を並べる。単純に一方を誤りとするのではなく、引用した原文に句点が含まれるかを区別する。縦組みでは括弧の向きと句点の位置の両方を照合する。
+
+
+\section{番号の記録方法}\label{sec:45-2}
+二桁の番号12は一つの短い標記として縦中横にまとめる。各桁を縦へ積むと十二なのか別々の番号一と二なのか読み取りにくい場面がある。番号の前後には「第」と「号」を付け、役割を明示した。
+
+\begin{table}[htbp]
+\centering
+\caption{括弧と番号の比較}\label{tab:ledger45}
+\begin{tabular}{r r r p{0.50\textwidth}}
+番号 & 初回 & 再検 & 記録内容 \\ \hline
+01 & 13 & 6 & 括弧の状態を確認し、前後の記録を対応させる。 \\
+02 & 20 & 2 & 番号の状態を確認し、前後の記録を対応させる。 \\
+03 & 27 & 7 & 略号の状態を確認し、前後の記録を対応させる。 \\
+04 & 34 & 3 & 引用の状態を確認し、前後の記録を対応させる。 \\
+05 & 41 & 8 & 単位の状態を確認し、前後の記録を対応させる。 \\
+06 & 48 & 4 & 注の状態を確認し、前後の記録を対応させる。 \\
+07 & 55 & 9 & 括弧の状態を確認し、前後の記録を対応させる。 \\
+08 & 15 & 5 & 番号の状態を確認し、前後の記録を対応させる。 \\
+09 & 22 & 1 & 略号の状態を確認し、前後の記録を対応させる。 \\
+10 & 29 & 6 & 引用の状態を確認し、前後の記録を対応させる。 \\
+11 & 36 & 2 & 単位の状態を確認し、前後の記録を対応させる。 \\
+12 & 43 & 7 & 注の状態を確認し、前後の記録を対応させる。 \\
+\hline\end{tabular}
+\end{table}
+表~\ref{tab:ledger45}は12件の架空記録を含む。
+\section{略号を比べる条件}\label{sec:45-3}
+四桁の2043は短い札とは扱いが違う。二桁ずつ二つの縦中横へ分ける案は年のまとまりを壊すため採用しない。通常の数字列と全角表記を対照として並べ、字体だけでなく意味のまとまりを確認する。
+
+\begin{align}
+S_n &= \sum_{k=1}^n (2k+1) = 2\frac{n(n+1)}{2}+n,\label{eq:sum45}\\
+d_k &= x_{k+1}-x_k,\qquad k=1,2,\ldots,n-1,\\
+d_k &\ne 0\quad\text{when the two records differ.}
+\end{align}
+\[
+f(x)=\begin{cases}0&x<0,\\2x&0\le x\le1,\\2&x>1,\end{cases}
+\qquad
+A=\begin{pmatrix}1&2&0\\0&1&2\\0&0&1\end{pmatrix}.
+\]
+式~\eqref{eq:sum45}では有限和の添字と省略点を区別する。
+\[ B=\begin{bmatrix}1&2&\cdots&n\\2&3&\cdots&n+1\\\vdots&\vdots&\ddots&\vdots\\n&n+1&\cdots&2n-1\end{bmatrix}. \]
+
+\section{引用の照合}\label{sec:45-4}
+ABという略号は初出で「仮置き箱」と説明する。見出しに現れる場合も、略号だけでは章の内容が分からないため語を添える。読み手が前のページへ戻る回数を減らす目的であり、英字を排除する方針ではない。
+
+
+\section{単位の未確定記録}\label{sec:45-5}
+表の列名は本文で使う「初回」「再検」と揃える。同じ意味に見える「前」「後」へ短縮すると、版の前後なのか観測の前後なのか曖昧になる。縦組みの表でも短さより対応関係を優先した。
+
+
+\section{注に関する判断}\label{sec:45-6}
+別行数式の前には何を数える式か、後には結果が何を意味するかを書く。式だけが横向きに置かれる場合でも本文から浮かないようにする。括弧、添字、省略点の向きは式の内部としてまとめて確認する。
+
+
+\section*{判断と残る条件}
+向きだけでなく、読み順と対応関係を確認する。
+補足帳\cite{manual45a}と覚書\cite{manual45b}を参照する。
+\begin{thebibliography}{9}
+\bibitem{manual45a} 架空編集班 45, \emph{縦組みの括弧と短い標記の読み合わせ 補足帳}, 架空の記録室, 2040.
+\bibitem{manual45b} 架空照合班 45, \emph{独立観察の覚書 45}, 2042.
+\end{thebibliography}
+
+\par\noindent END-L45：本文末の到達確認。
+\end{document}

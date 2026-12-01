@@ -1,0 +1,84 @@
+% Showcase 2 / L28 / All people, institutions and data in this manuscript are fictional.
+\documentclass[a4paper,11pt,twoside,openany]{ltjsbook}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{matrix,arrows.meta}
+\title{硝子港の標識語彙と参照帳}
+\author{架空編集班 28}
+\date{架空暦 2043 年 第 5 期}
+\usepackage[style=authoryear]{biblatex}
+\addbibresource{assets/refs-28.bib}
+\begin{document}
+\maketitle
+\frontmatter
+\chapter*{この本の使い方}
+架空の硝子港では、標識の短い語句と説明文の用語が一致していない。本書は語彙の意味を揃え、標識を更新するときに参照できる帳面として編んだ。付録には略号を一覧化するが、章見出しは略さずに書く。
+\tableofcontents
+\listoffigures
+\listoftables
+\mainmatter
+架空の硝子港では、標識の短い語句と説明文の用語が一致していない。本書は語彙の意味を揃え、標識を更新するときに参照できる帳面として編んだ。付録には略号を一覧化するが、章見出しは略さずに書く。
+
+\chapter{言葉の基準}
+\section{標識の識別}\label{sec:28-1}
+入口は場所、入港は動作を表す。同じ短い表示で両方を指すと、地図の凡例と手順書で意味がずれる。標識語彙では場所の名前を名詞、操作や移動を動詞で記し、対応する説明章を付ける。
+
+
+\section{識別子の記録方法}\label{sec:28-2}
+地図上の北は固定しても、利用者の進行方向は曲がるたびに変わる。「右」と「東」を同じ列に入れると基準が分からなくなる。案内板には進行方向からの左右、全体地図には方位を用いる。
+
+
+\chapter{名称と番号}
+\section{矢印を比べる条件}\label{sec:28-3}
+旧略号は廃止しても対応表に残す。古い図面や写真を読むとき、その略号が現在どの標識を指すか必要になるためである。新しい略号を同じ意味で採用した日時も記し、旧略号を別の目的へ再利用しない。
+
+
+\section{略号の照合}\label{sec:28-4}
+標識の番号は識別用で、数字の小さい目的地を優先する意味ではない。緊急度を示す必要がある場合は、番号の大きさに頼らず別の明示的な標記を使う。利用者向けの短い案内にもこの区別を保つ。
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[>=Latex]
+\matrix (m) [matrix of nodes,nodes={draw,minimum width=1.2cm,minimum height=.6cm},row sep=.8cm,column sep=.8cm] {
+受付 & 確認 & 保留 \\
+準備 & 実施 & 検査 \\
+保存 & 照会 & 完了 \\
+};
+\draw[->,blue] (m-1-1)--(m-1-2);\draw[->,blue] (m-1-2)--(m-2-2);
+\draw[->,blue] (m-2-2)--(m-2-3);\draw[->,blue] (m-2-3)--(m-3-3);
+\end{tikzpicture}
+\caption{九つの状態と四本の主経路}\label{fig:matrix28}
+\end{figure}
+
+\chapter{矢印と索引}
+\section{方位の未確定記録}\label{sec:28-5}
+一つの矢印が二つの目的地の中間に置かれると、どちらへ向かうのか曖昧になる。目的地の行ごとに矢印を置き、同方向でも省略しない。長い名称が折り返す際は、矢印だけが次の行へ移らないようにする。
+
+\subsection{\texorpdfstring{$x_1\ne x_2$}{x1 differs from x2} と \texttt{record-28} の確認}\label{sec:rich28}
+見出しの数式とコードが紙面・目次・現在の章の表示で欠落しないかを比較する。
+\subsection{注を含む見出し\footnote{見出し注 HEAD-NOTE-28}}
+見出しから始まる注記を本文の脚注と区別する。
+\subsection{\hyperref[sec:28-1]{最初の説明へ戻る}}
+内部リンクは同じ文書の最初の節へ戻る。
+
+\section{索引に関する判断}\label{sec:28-6}
+索引には語の出現箇所をすべて並べず、まず定義の章を示す。詳しい作業手順はその定義から辿れるようにした。本文中の用語が変わったときは索引の表示名だけでなく飛び先も照合する。
+
+
+\section*{判断と残る条件}
+標識の語彙と説明文の定義を同じ識別子で結ぶ。
+\appendix
+\chapter{照合に使う付録}\label{app:28}
+付録は本文の節番号から独立し、A から始まる。本文中の対象 標識 と 識別子 を同じ記録番号で照合する。
+\begin{enumerate}
+\item 入口と入港は異なる動作として定義する。
+\item 方位は地図上の北と進行方向を混同しない。
+\item 更新前の略号を別名として残す。
+\item 数字の大きさで優先順位を表現しない。
+\end{enumerate}
+付録~\ref{app:28}への参照を確認する。
+\backmatter
+先行する架空資料\textcite{basis28}と、対照記録\parencite{trial28,audit28}を区別する。
+\printbibliography
+
+\par\noindent END-L28：本文末の到達確認。
+\end{document}

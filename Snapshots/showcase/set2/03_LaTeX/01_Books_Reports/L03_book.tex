@@ -1,0 +1,79 @@
+% Showcase 2 / L03 / All people, institutions and data in this manuscript are fictional.
+\documentclass[a4paper,11pt,twoside,openany]{book}
+\usepackage{hyperref}
+\usepackage{tikz}
+
+\title{潮紋文庫の収蔵と貸出の手引き}
+\author{架空編集班 03}
+\date{架空暦 2043 年 第 4 期}
+\usepackage[style=authoryear]{biblatex}
+\addbibresource{assets/refs-03.bib}
+\begin{document}
+\maketitle
+\frontmatter
+\chapter*{この本の使い方}
+架空の潮紋文庫は、紙の形が不揃いな小冊子を受け入れる。受付、記録、保存、貸出、返却を別々の章にまとめ、作業途中で担当が変わっても資料を見失わない運用を定める。貴重さの判断と物理的な置き場所を同じ番号に埋め込まない。
+\tableofcontents
+\listoffigures
+\listoftables
+\mainmatter
+架空の潮紋文庫は、紙の形が不揃いな小冊子を受け入れる。受付、記録、保存、貸出、返却を別々の章にまとめ、作業途中で担当が変わっても資料を見失わない運用を定める。貴重さの判断と物理的な置き場所を同じ番号に埋め込まない。
+
+\chapter{受入と識別}
+\section{収蔵箱の識別}\label{sec:3-1}
+受け入れた冊子には、その場で恒久的な分類を決めず仮札を付ける。表紙の題と中身の題が違うことがあるため、受付欄には双方を写す。後から題名を修正しても仮札との対応を残し、受入時の問い合わせに答えられるようにする。
+
+
+\section{貸出票の記録方法}\label{sec:3-2}
+収蔵箱の移動は利用者への貸出とは別の出来事である。箱を移した時刻だけから返却を推定してはいけない。移動票には出発場所と到着確認を記し、貸出票には資料が閲覧者へ渡った時刻を記す。
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[level distance=1.4cm,sibling distance=3.6cm,every node/.style={draw,circle,fill=blue!8}]
+\node {入口} child {node {左} [sibling distance=1.8cm] child {node {甲}} child {node {乙}}} child {node {右} [sibling distance=1.8cm] child {node {丙}} child {node {丁}}};
+\end{tikzpicture}
+\caption{収蔵箱の分岐を示す七節点の木}\label{fig:tree3}
+\end{figure}
+図~\ref{fig:tree3}は入口一つ、分岐二つ、末端四つからなる。辺は六本である。
+
+\chapter{保存と閲覧}
+\section{閲覧机を比べる条件}\label{sec:3-3}
+複製紙の一枚が欠けていても、原本まで欠けているとは限らない。点検者はまず原本のページを確認し、その後で複製紙の枚数を照合する。再複製の必要と原本の補修の必要を別の作業として扱う。
+
+
+\section{保存室の照合}\label{sec:3-4}
+閲覧机に置く前に、表紙を上にした向きと開く側を確認する。縦長の綴じ物を通常の横開きと誤認すると、利用者が背を押し広げてしまう。置き台の形を資料に合わせ、係が最初の一枚だけ開いて示す。
+
+
+\chapter{返却と履歴}
+\section{複製紙の未確定記録}\label{sec:3-5}
+返却口に届いた冊子は、閲覧者の手元を離れた状態にすぎない。箱へ戻すまでの仮置き場所を定め、所在照会では「返却待ち」ではなく「配架前」と答える。未配架の冊子を再び貸すときは、棚から取ったことにしない。
+
+\subsection{\texorpdfstring{$x_1\ne x_2$}{x1 differs from x2} と \texttt{record-3} の確認}\label{sec:rich3}
+見出しの数式とコードが紙面・目次・現在の章の表示で欠落しないかを比較する。
+\subsection{注を含む見出し\footnote{見出し注 HEAD-NOTE-3}}
+見出しから始まる注記を本文の脚注と区別する。
+\subsection{\hyperref[sec:3-1]{最初の説明へ戻る}}
+内部リンクは同じ文書の最初の節へ戻る。
+
+\section{返却窓口に関する判断}\label{sec:3-6}
+箱の名称を変える際、古い貸出票の文字を新しい名称へ一括置換しない。当時の案内や写真には旧名が残っている。箱そのものの番号を固定し、名称の履歴を一枚の対応票で示すことで、旧記録をそのまま読める。
+
+
+\section*{判断と残る条件}
+資料識別子を不変にし、所在と利用状態を別の履歴として追跡する。
+\appendix
+\chapter{照合に使う付録}\label{app:3}
+付録は本文の節番号から独立し、A から始まる。本文中の対象 収蔵箱 と 貸出票 を同じ記録番号で照合する。
+\begin{enumerate}
+\item 受付時には仮の識別札を一枚だけ付ける。
+\item 箱を移した時刻は貸出の時刻と別欄に書く。
+\item 複製紙の欠落は原本の欠損と区別して記録する。
+\item 閲覧机へ運ぶ前に見開き方向を確認する。
+\end{enumerate}
+付録~\ref{app:3}への参照を確認する。
+\backmatter
+先行する架空資料\textcite{basis3}と、対照記録\parencite{trial3,audit3}を区別する。
+\printbibliography
+
+\par\noindent END-L03：本文末の到達確認。
+\end{document}

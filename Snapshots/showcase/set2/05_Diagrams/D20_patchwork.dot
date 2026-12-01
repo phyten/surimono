@@ -1,0 +1,7 @@
+digraph {
+graph [layout=patchwork, label="架空の区画配置 patchwork", labelloc=t, fontname="Noto Sans CJK JP", pack=true];
+node [shape=box, style=filled, fillcolor="#e4edef", fontname="Noto Sans CJK JP"];
+subgraph cluster_a { label="受入"; n0 [label="入口", area=5]; n1 [label="札を作る", area=3]; n2 [label="確認", area=2]; }
+subgraph cluster_b { label="保存"; n3 [label="紙棚", area=8]; n4 [label="布棚", area=4]; n5 [label="模型棚", area=6]; }
+subgraph cluster_c { label="返却"; n6 [label="窓口", area=3]; n7 [label="照合", area=2]; n8 [label="空箱", area=1]; }
+}

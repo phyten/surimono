@@ -1,0 +1,97 @@
+% Showcase 2 / L10 / All people, institutions and data in this manuscript are fictional.
+\documentclass[sigconf,nonacm]{acmart}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\title{When shelf labels conceal a repair history}
+\author{架空編集班 10}
+\date{架空暦 2043 年 第 11 期}
+\affiliation{\institution{Fictional Shelf Study Unit}\city{Imaginary Harbor}\country{Fictional Region}}
+\usepackage[style=authoryear]{biblatex}
+\addbibresource{assets/refs-10.bib}
+\begin{document}
+\maketitle
+We examine a fictional archive in which shelf labels are replaced after maintenance. The replacement makes the current shelf easier to find but can conceal the location used by older inspection notes. The study compares three label designs using scripted tasks and invented participants.
+
+\section{Definitions and scope}\label{sec:10-1}
+The participants are scripted roles: first visitor, returning reader, and repair investigator. Their tasks are predetermined, so a difference in completion steps is a property of the script. It must not be reported as a measured preference among real users.
+
+shelfの説明1\footnote{注1：Participants are simulated roles rather than real people。記録札 NOTE-10-01 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+labelの説明2\footnote{注2：The current label alone is fast for a first visit。記録札 NOTE-10-02 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+repairの説明3\footnote{注3：A small history marker helps readers interpret old notes。記録札 NOTE-10-03 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+readerの説明4\footnote{注4：A dense label slows the initial lookup。記録札 NOTE-10-04 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+versionの説明5\footnote{注5：The task order is counterbalanced across synthetic sessions。記録札 NOTE-10-05 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+visitの説明6\footnote{注6：No conclusion about real users is drawn from these scripted results。記録札 NOTE-10-06 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+shelfの説明7\footnote{注7：Participants are simulated roles rather than real people。記録札 NOTE-10-07 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+labelの説明8\footnote{注8：The current label alone is fast for a first visit。記録札 NOTE-10-08 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+\section{Recording convention}\label{sec:10-2}
+The current label contains only the shelf identifier and current location. A first visitor follows it directly to the shelf, which keeps the initial task short. The same design offers no clue when a repair note uses the shelf's former name.
+
+\begin{table}[htbp]
+\centering
+\caption{shelfとlabelの比較}\label{tab:ledger10}
+\begin{tabular}{r r r p{0.50\textwidth}}
+番号 & 初回 & 再検 & 記録内容 \\ \hline
+01 & 49 & 7 & shelf: retain both the initial and the final record. \\
+02 & 56 & 3 & label: retain both the initial and the final record. \\
+03 & 16 & 8 & repair: retain both the initial and the final record. \\
+04 & 23 & 4 & reader: retain both the initial and the final record. \\
+05 & 30 & 9 & version: retain both the initial and the final record. \\
+06 & 37 & 5 & visit: retain both the initial and the final record. \\
+07 & 44 & 1 & shelf: retain both the initial and the final record. \\
+08 & 51 & 6 & label: retain both the initial and the final record. \\
+09 & 58 & 2 & repair: retain both the initial and the final record. \\
+10 & 18 & 7 & reader: retain both the initial and the final record. \\
+11 & 25 & 3 & version: retain both the initial and the final record. \\
+12 & 32 & 8 & visit: retain both the initial and the final record. \\
+\hline\end{tabular}
+\end{table}
+表~\ref{tab:ledger10}は12件の架空記録を含む。
+\begin{figure*}[t]\centering
+\begin{tikzpicture}
+\draw[blue,thick,->] (0,0)--(11,0);
+\node[draw] at (1,0){受付};\node[draw] at (5,0){比較};\node[draw] at (9,0){確定};
+\end{tikzpicture}
+\caption{二段をまたぐ全体の経路}\label{fig:wide10}
+\end{figure*}
+\begin{table*}[t]\centering\caption{二段幅の条件表}\label{tab:wide10}
+\begin{tabular}{lrrrrrr}条件&A&B&C&D&E&F\\\hline
+初回&3&5&7&9&11&13\\再検&4&6&8&10&12&14\\\end{tabular}
+\end{table*}
+
+\section{Controlled comparison}\label{sec:10-3}
+A small history marker points to a separate list of former labels. A returning reader can consult it only when needed. This preserves the compact main label while giving older notes an explicit route to the current shelf.
+
+
+\section{Reconstruction}\label{sec:10-4}
+Putting every former name on the label makes repair investigation possible without a second lookup. It also increases the amount read by a first visitor. The comparison records that tradeoff as two task outcomes instead of combining them into one score.
+
+
+\section{Unresolved cases}\label{sec:10-5}
+The scripted sessions rotate the order of the three designs. A role that has already seen the shelf map would otherwise make the final design appear easier. The rotation limits that artifact within the simulation but does not replace a real study.
+
+\subsection{\texorpdfstring{$x_1\ne x_2$}{x1 differs from x2} と \texttt{record-10} の確認}\label{sec:rich10}
+見出しの数式とコードが紙面・目次・現在の章の表示で欠落しないかを比較する。
+\subsection{注を含む見出し\footnote{見出し注 HEAD-NOTE-10}}
+見出しから始まる注記を本文の脚注と区別する。
+\subsection{\hyperref[sec:10-1]{最初の説明へ戻る}}
+内部リンクは同じ文書の最初の節へ戻る。
+
+\section{Decision boundary}\label{sec:10-6}
+The exercise supports a prototype decision, not a usability conclusion. The proposed history marker should next be tested with people who did not help create the tasks. Until then, the label remains a candidate whose benefit is tied to the constructed repair scenario.
+
+
+\section*{判断と残る条件}
+Retain a compact history marker and evaluate the design with real users before operational adoption.
+先行する架空資料\textcite{basis10}と、対照記録\parencite{trial10,audit10}を区別する。
+\printbibliography
+
+\par\noindent END-L10：本文末の到達確認。
+\end{document}
