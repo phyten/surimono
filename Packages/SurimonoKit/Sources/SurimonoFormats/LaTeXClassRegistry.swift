@@ -178,6 +178,7 @@ enum LaTeXClassRegistry {
         builder.structure.hasChapters = builder.id != .article
         builder.setStandardTitlePage(separate: builder.structure.hasChapters)
         builder.setBookSides(builder.id == .book)
+        builder.pageStyle.blankPagesKeepStyle = builder.structure.hasChapters
         if builder.id == .book { builder.defineBookMatter(unnumbersChapters: true) }
         builder.headings.wrapsChapterTitle = builder.structure.hasChapters
         builder.page.layoutRule = .standard(builder.id == .book ? .bookOffsets : .doubleColumn)
@@ -539,6 +540,8 @@ enum LaTeXClassRegistry {
     private static func chinese(_ builder: Builder) {
         builder.structure.offersCompositionChoice = true
         builder.structure.hasChapters = builder.id != .ctexart
+        // CTeX keeps LaTeX's \cleardoublepage.
+        builder.pageStyle.blankPagesKeepStyle = builder.structure.hasChapters
         if builder.id == .ctexbook {
             // CTeX loads book.cls and inherits its two-sided default. Front and main matter clear to an odd
             // page even under openany; the chapter and back matter breaks do honor openany.

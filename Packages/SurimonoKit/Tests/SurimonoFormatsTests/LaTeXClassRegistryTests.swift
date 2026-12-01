@@ -605,4 +605,14 @@ struct LaTeXClassRegistryTests {
             #expect(scanned > 0, "\(module)")
         }
     }
+
+    @Test("右起こしで挿む白ページは LaTeX の \\cleardoublepage を使うクラスだけが今のページスタイルを保つ")
+    func blankPageStyle() {
+        for name in ["book", "report", "ctexbook", "ctexrep"] {
+            #expect(LaTeXPageNumbers(name: name, options: []).blankPagesKeepStyle, "\(name)")
+        }
+        for name in ["article", "ctexart", "scrbook", "memoir", "amsbook", "jsbook", "ltjsbook"] {
+            #expect(!LaTeXPageNumbers(name: name, options: []).blankPagesKeepStyle, "\(name)")
+        }
+    }
 }
