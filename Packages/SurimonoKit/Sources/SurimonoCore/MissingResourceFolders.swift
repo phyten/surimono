@@ -7,12 +7,16 @@ public struct MissingResourceFolder: Equatable, Sendable, Identifiable {
     public let folder: URL
     /// The files it would cover, where they are expected.
     public let files: [URL]
+    /// The same files as the issues name them (`PrintIssue.resourceURL` or `outsideURL`), to follow them across
+    /// layouts after the folders regroup.
+    public let sources: [URL]
 
     public var id: String { folder.path }
 
-    public init(folder: URL, files: [URL]) {
+    public init(folder: URL, files: [URL], sources: [URL]? = nil) {
         self.folder = folder
         self.files = files
+        self.sources = sources ?? files
     }
 }
 
@@ -34,39 +38,47 @@ public enum MissingResourceFolders {
         let documentFolder = documentURL.deletingLastPathComponent().lexicallyStandardized
         let roots = ([documentFolder] + permitted).map(\.lexicallyStandardized)
         let home = home.lexicallyStandardized
-        // The broadest folder the document may read that holds it: a missing image is looked for above that next.
-        let readable =
-            roots.filter { contains(documentFolder, in: $0) }
-            .min { $0.pathComponents.count < $1.pathComponents.count } ?? documentFolder
-        var places: [URL] = []
+        // An image named from the top of an upload is looked for once in the folder right above the document's:
+        // after a folder holding the document and more is allowed, a still missing image is only missing.
+        let readsAbove = roots.contains {
+            contains(documentFolder, in: $0) && $0.pathComponents.count < documentFolder.pathComponents.count
+        }
+        var places: [(place: URL, source: URL)] = []
         for issue in issues {
             let place: URL?
+            let source: URL?
             if let outside = issue.outsideURL {
                 place = outside.lexicallyStandardized
-            } else if let file = issue.resourceURL?.lexicallyStandardized {
+                source = outside
+            } else if let file = issue.resourceURL {
+                source = file
                 switch issue.kind == .image ? issue.imageFailure : imageFailure(issue.referenceFailure) {
-                case .folderAccess?: place = file
-                case .missing? where searchesUpward:
-                    place = relative(file, to: documentFolder).map {
-                        readable.deletingLastPathComponent().appending(path: $0).lexicallyStandardized
+                case .folderAccess?: place = file.lexicallyStandardized
+                case .missing? where searchesUpward && !readsAbove:
+                    // Where the reader will look after the grant: a name with a folder in it, in the folder above.
+                    place = issue.upwardNames?.first(where: { $0.contains("/") }).map {
+                        documentFolder.deletingLastPathComponent().appending(path: $0).lexicallyStandardized
                     }
                 default: place = nil
                 }
             } else {
                 place = nil
+                source = nil
             }
-            guard let place, !places.contains(place), !roots.contains(where: { contains(place, in: $0) }),
+            guard let place, let source, !places.contains(where: { $0.place == place }),
+                !roots.contains(where: { contains(place, in: $0) }),
                 !isTooBroad(place.deletingLastPathComponent(), home: home)
             else { continue }
-            places.append(place)
+            places.append((place, source))
         }
-        var groups: [(folder: URL, files: [URL])] = []
-        for place in places {
+        var groups: [(folder: URL, files: [URL], sources: [URL])] = []
+        for (place, source) in places {
             let folder = place.deletingLastPathComponent()
             if let index = groups.firstIndex(where: { $0.folder == folder }) {
                 groups[index].files.append(place)
+                groups[index].sources.append(source)
             } else {
-                groups.append((folder, [place]))
+                groups.append((folder, [place], [source]))
             }
         }
         // Join the two groups with the deepest shared folder, again and again, while one may be offered.
@@ -83,10 +95,13 @@ public enum MissingResourceFolders {
                 }
             }
             guard let best else { break }
-            groups[best.left] = (best.folder, groups[best.left].files + groups[best.right].files)
+            groups[best.left] = (
+                best.folder, groups[best.left].files + groups[best.right].files,
+                groups[best.left].sources + groups[best.right].sources
+            )
             groups.remove(at: best.right)
         }
-        return groups.map { MissingResourceFolder(folder: $0.folder, files: $0.files) }
+        return groups.map { MissingResourceFolder(folder: $0.folder, files: $0.files, sources: $0.sources) }
     }
 
     /// Whether `url` is `folder` or inside it, by path alone.
@@ -102,11 +117,12 @@ public enum MissingResourceFolders {
     }
 
     /// The root and the folders right under it, a volume, the home folder and every folder that holds it, which no
-    /// list offers.
+    /// list offers, in any spelling (`URL.lexicallyStandardized`).
     static func isTooBroad(_ folder: URL, home: URL) -> Bool {
         let parts = folder.lexicallyStandardized.pathComponents
         if parts.count <= 2 { return true }
-        if parts.count == 3, parts[1] == "Volumes" { return true }
+        if parts.count == 3, parts[1] == "Volumes" || parts[1] == "private" { return true }
+        if parts.count <= 4, parts[1] == "System", parts[2] == "Volumes" { return true }
         return contains(home, in: folder)
     }
 
@@ -117,11 +133,5 @@ public enum MissingResourceFolders {
         case .missing?: .missing
         default: nil
         }
-    }
-
-    private static func relative(_ url: URL, to folder: URL) -> String? {
-        guard contains(url, in: folder) else { return nil }
-        let parts = url.pathComponents.dropFirst(folder.pathComponents.count)
-        return parts.isEmpty ? nil : parts.joined(separator: "/")
     }
 }

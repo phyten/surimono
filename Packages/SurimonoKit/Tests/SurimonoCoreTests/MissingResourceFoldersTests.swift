@@ -14,6 +14,15 @@ struct MissingResourceFoldersTests {
         return issue
     }
 
+    /// A LaTeX note about an image it found nowhere, named `name` from the document's folder.
+    private func unfound(_ name: String, from folder: String = "/work/shots/paper/latex") -> PrintIssue {
+        var issue = PrintIssue(id: name, kind: .latex, detail: "")
+        issue.referenceFailure = .missing
+        issue.resourceURL = URL(fileURLWithPath: folder + "/" + name)
+        issue.upwardNames = [name]
+        return issue
+    }
+
     private func rows(_ issues: [PrintIssue], permitted: [URL] = [], searchesUpward: Bool = true)
         -> [MissingResourceFolder]
     {
@@ -61,10 +70,7 @@ struct MissingResourceFoldersTests {
 
     @Test("文書の中で見つからない画像は、上を探せる形式なら読めるフォルダーの 1 つ上に置く")
     func missingImageIsPlacedAboveTheReadableFolder() {
-        let result = rows([
-            image("/work/shots/paper/latex/images/a.png", .missing),
-            image("/work/shots/paper/latex/figs/c.png", .missing),
-        ])
+        let result = rows([unfound("images/a.png"), unfound("figs/c.png")])
         #expect(result.map(\.folder.path) == ["/work/shots/paper"])
         #expect(
             result.first?.files.map(\.path) == ["/work/shots/paper/images/a.png", "/work/shots/paper/figs/c.png"])
@@ -72,23 +78,32 @@ struct MissingResourceFoldersTests {
 
     @Test("LaTeX の読めない画像の注記も、見つからない画像として数える")
     func readerNoteAboutAnImage() {
-        var issue = PrintIssue(id: "latex-unread-0", kind: .latex, detail: "")
-        issue.referenceFailure = .missing
-        issue.resourceURL = URL(fileURLWithPath: "/work/shots/paper/latex/images/a.png")
+        let issue = unfound("images/a.png")
         #expect(rows([issue]).map(\.folder.path) == ["/work/shots/paper/images"])
     }
 
     @Test("上を探さない形式の見つからない画像は勧めない")
     func missingImageWithoutUpwardSearchIsLeftOut() {
-        #expect(rows([image("/work/shots/paper/latex/images/a.png", .missing)], searchesUpward: false).isEmpty)
+        #expect(rows([unfound("images/a.png")], searchesUpward: false).isEmpty)
     }
 
-    @Test("許可したフォルダーの中でまだ見つからない画像は、その 1 つ上を勧める")
-    func missingImageMovesAboveTheGrant() {
+    @Test("文書より上のフォルダーを許可してもまだ見つからない画像は、さらに上を勧めない")
+    func missingImageStopsAfterOneStep() {
         let result = rows(
-            [image("/work/shots/paper/latex/images/a.png", .missing)],
-            permitted: [URL(fileURLWithPath: "/work/shots/paper", isDirectory: true)])
-        #expect(result.map(\.folder.path) == ["/work/shots/images"])
+            [unfound("images/a.png")], permitted: [URL(fileURLWithPath: "/work/shots/paper", isDirectory: true)])
+        #expect(result.isEmpty)
+    }
+
+    @Test("フォルダーを含まない名前の見つからない画像は勧めない")
+    func plainMissingImageIsLeftOut() {
+        #expect(rows([unfound("nothere.png")]).isEmpty)
+    }
+
+    @Test("入れ子の入力から名指した画像も、主ファイルから探す場所を勧める")
+    func nestedInputUsesTheMainFolder() {
+        var issue = unfound("images/fig.png", from: "/work/shots/paper/latex/sections")
+        issue.upwardNames = ["images/fig.png"]
+        #expect(rows([issue]).map(\.folder.path) == ["/work/shots/paper/images"])
     }
 
     @Test("読めるフォルダーの中のファイルは勧めない")
@@ -127,10 +142,17 @@ struct MissingResourceFoldersTests {
 
     @Test("ルート直下・ボリューム・ホームとその親は広すぎる")
     func tooBroad() {
-        for path in ["/", "/Users", "/Volumes", "/Volumes/Disk", "/Users/someone", "/private"] {
+        for path in [
+            "/", "/Users", "/Volumes", "/Volumes/Disk", "/Users/someone", "/private", "/private/var", "/var",
+            "/System/Volumes/Data", "/System/Volumes/Data/Users", "/System/Volumes/Data/Users/someone",
+            "/System/Volumes/Preboot",
+        ] {
             #expect(MissingResourceFolders.isTooBroad(URL(fileURLWithPath: path), home: home), "\(path)")
         }
         #expect(!MissingResourceFolders.isTooBroad(URL(fileURLWithPath: "/Users/someone/paper"), home: home))
         #expect(!MissingResourceFolders.isTooBroad(URL(fileURLWithPath: "/Volumes/Disk/paper"), home: home))
+        #expect(
+            !MissingResourceFolders.isTooBroad(
+                URL(fileURLWithPath: "/System/Volumes/Data/Users/someone/paper"), home: home))
     }
 }
