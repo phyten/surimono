@@ -101,11 +101,12 @@ extension LaTeXReader {
         return (letter, id)
     }
 
+    /// Marked as a subcaption, so the float caption skips go to the figure's own caption only.
     func subcaptionHTML(_ source: String, target: (letter: String, id: String)) -> String {
         let text = inline(source)
         document.describeTarget(target.id, kind: "figure", title: text)
         return
-            "<figcaption id=\"\(target.id)\"\(document.contextLineParameterAttribute)><span class=\"latex-caption-label\">(\(target.letter))</span> \(text)</figcaption>\n"
+            "<figcaption class=\"latex-subcaption\" id=\"\(target.id)\"\(document.contextLineParameterAttribute)><span class=\"latex-caption-label\">(\(target.letter))</span> \(text)</figcaption>\n"
     }
 
     func subfigureCommand(_ name: String) {

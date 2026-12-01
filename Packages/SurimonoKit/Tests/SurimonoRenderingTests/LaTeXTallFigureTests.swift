@@ -59,10 +59,9 @@ struct LaTeXTallFigureTests {
         #expect(image.height > image.width * 5)
     }
 
-    @Test(
-        "minipage の中の図題は、どのクラスでも図の直下の図題と同じだけ図から離れ、負の vspace で縮む",
-        .timeLimit(.minutes(2)))
-    func minipageCaptionMatchesFloatCaption() async throws {
+    private func captionGap(_ documentClass: String, figure: String, caption: String = "Geometry marker")
+        async throws -> CGFloat
+    {
         _ = NSApplication.shared
         let folder = FileManager.default.temporaryDirectory.appending(
             path: UUID().uuidString, directoryHint: .isDirectory)
@@ -71,45 +70,59 @@ struct LaTeXTallFigureTests {
         let image =
             #"<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100" viewBox="0 0 160 100"><rect width="160" height="100" fill="red"/></svg>"#
         try Data(image.utf8).write(to: folder.appending(path: "chart.svg"))
+        let text = #"""
+            \documentclass\#(documentClass)
+            \usepackage{subcaption}
+            \begin{document}
+            \begin{figure}[h]\centering
+            \#(figure)
+            \end{figure}
+            \end{document}
+            """#
+        let file = folder.appending(path: "main.tex")
+        try Data(text.utf8).write(to: file)
+        let themeID = PrintThemeLibrary.defaultLaTeXStyle(for: LaTeXConverter.documentClassInfo(text))
+        let theme = try #require(PrintThemeLibrary.load().first { $0.id == themeID })
+        let prepared = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(text.utf8), fileURL: file, format: .latex),
+            settings: .init(
+                layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""),
+                options: PrintOptions().defaults(for: .latex)))
+        let pdf = prepared.logicalDocument
+        let found = try #require(pdf.findString(caption).first)
+        let page = try #require(found.pages.first)
+        let red = try #require(try PagePixels(page).bounds { r, g, b in r > 200 && g < 80 && b < 80 })
+        return page.bounds(for: .mediaBox).height - red.maxY - found.bounds(for: page).maxY
+    }
 
-        func gap(_ documentClass: String, minipage: Bool, spacing: String = "0pt") async throws -> CGFloat {
-            let graphic = #"\includegraphics[width=160pt]{chart.svg}\vspace{\#(spacing)}\caption{Geometry marker}"#
-            let body =
-                minipage
-                ? #"\begin{minipage}[t]{0.8\linewidth}\centering "# + graphic + #"\end{minipage}"# : graphic
-            let text = #"""
-                \documentclass\#(documentClass)
-                \begin{document}
-                \begin{figure}[h]\centering
-                \#(body)
-                \end{figure}
-                \end{document}
-                """#
-            let file = folder.appending(path: "main.tex")
-            try Data(text.utf8).write(to: file)
-            let themeID = PrintThemeLibrary.defaultLaTeXStyle(for: LaTeXConverter.documentClassInfo(text))
-            let theme = try #require(PrintThemeLibrary.load().first { $0.id == themeID })
-            let prepared = try await DocumentRenderer().prepare(
-                DocumentSource(data: Data(text.utf8), fileURL: file, format: .latex),
-                settings: .init(
-                    layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""),
-                    options: PrintOptions().defaults(for: .latex)))
-            let pdf = prepared.logicalDocument
-            let caption = try #require(pdf.findString("Geometry marker").first)
-            let page = try #require(caption.pages.first)
-            let image = try #require(try PagePixels(page).bounds { r, g, b in r > 200 && g < 80 && b < 80 })
-            return page.bounds(for: .mediaBox).height - image.maxY - caption.bounds(for: page).maxY
-        }
+    private static let graphic = #"\includegraphics[width=160pt]{chart.svg}"#
 
-        // TeX puts \abovecaptionskip above a caption whether or not it stands in a minipage.
-        for documentClass in ["{article}", "[sigconf,nonacm]{acmart}"] {
-            let float = try await gap(documentClass, minipage: false)
-            let inside = try await gap(documentClass, minipage: true)
-            #expect(abs(inside - float) < 1.5, "\(documentClass): \(inside) vs \(float)")
-        }
-        let normal = try await gap("[sigconf,nonacm]{acmart}", minipage: true)
-        let negative = try await gap("[sigconf,nonacm]{acmart}", minipage: true, spacing: "-2.5em")
+    private static func minipage(_ spacing: String = "0pt") -> String {
+        #"\begin{minipage}[t]{0.8\linewidth}\centering "# + graphic
+            + #"\vspace{\#(spacing)}\caption{Geometry marker}\end{minipage}"#
+    }
+
+    @Test(
+        "minipage の中の図題は、どのクラスでも図の直下の図題と同じだけ図から離れる",
+        .timeLimit(.minutes(1)), arguments: ["{article}", "[sigconf,nonacm]{acmart}"])
+    func minipageCaptionMatchesFloatCaption(documentClass: String) async throws {
+        // TeX's \@makecaption puts \abovecaptionskip above a caption whether or not it stands in a minipage.
+        let float = try await captionGap(documentClass, figure: Self.graphic + #"\caption{Geometry marker}"#)
+        let inside = try await captionGap(documentClass, figure: Self.minipage())
+        #expect(abs(inside - float) < 1.5, "\(inside) vs \(float)")
+    }
+
+    @Test("minipage の中の図題の空きは原稿の負の vspace で縮み、子図題には付かない", .timeLimit(.minutes(1)))
+    func minipageCaptionSkipLeavesSubcaptions() async throws {
+        let normal = try await captionGap("[sigconf,nonacm]{acmart}", figure: Self.minipage())
+        let negative = try await captionGap("[sigconf,nonacm]{acmart}", figure: Self.minipage("-2.5em"))
         #expect((19...28).contains(normal - negative))
+        let sub = try await captionGap(
+            "[sigconf,nonacm]{acmart}",
+            figure: #"\begin{subfigure}{0.8\linewidth}\centering "# + Self.graphic
+                + #"\caption{Part marker}\end{subfigure}"#,
+            caption: "Part marker")
+        #expect(sub < normal - 1.5, "\(sub) vs \(normal)")
     }
 
     @Test("縮める必要のない図は、幅と高さを指定した画像を指定した枠いっぱいに描く", .timeLimit(.minutes(1)))
