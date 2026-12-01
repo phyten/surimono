@@ -316,6 +316,9 @@ struct LaTeXFlowLayout {
         // so a right-hand opening is an odd number from there, not an odd sheet.
         var firstFolio = 0
         let folioMarks = input.pageFolios ?? []
+        // Built once, and only for a document that sets its page numbers in the text: scanning what is left at every
+        // break would grow with the square of a long book's chapters.
+        let upcomingStrips = folioMarks.isEmpty ? [] : Self.upcomingStrips(of: input.segments)
         var appliedFolios = 0
         for (index, source) in input.segments.enumerated() where !source.items.isEmpty {
             var segment = source
@@ -367,10 +370,8 @@ struct LaTeXFlowLayout {
                 try layout.place(part, canFinishRagged: true)
                 if !layout.page.pieces.isEmpty || !layout.page.footers.isEmpty { layout.endPage() }
                 // A \setcounter{page} or \pagenumbering in the text before this break numbers the page it falls on.
-                let upcoming =
-                    (segment.items[(i + 1)...].compactMap(\.slice?.strip)
-                    + input.segments[(index + 1)...].flatMap { $0.items.compactMap(\.slice?.strip) }).min()
                 while appliedFolios < folioMarks.count {
+                    let upcoming = upcomingStrips[index][i + 1]
                     guard let landed = layout.folioPage(of: folioMarks[appliedFolios], before: upcoming) else { break }
                     let value = folioMarks[appliedFolios].value
                     if abs(value) < 1_000_000 { firstFolio = landed - (value - 1) }
@@ -394,6 +395,21 @@ struct LaTeXFlowLayout {
         }
         if !layout.page.pieces.isEmpty || !layout.page.footers.isEmpty || layout.pages.isEmpty { layout.endPage() }
         return layout.pages
+    }
+
+    /// For each item of each segment, the lowest strip among it and everything after it, with one more entry per
+    /// segment for what follows the segment.
+    private static func upcomingStrips(of segments: [Segment]) -> [[Int?]] {
+        var result = segments.map { [Int?](repeating: nil, count: $0.items.count + 1) }
+        var lowest: Int?
+        for segment in segments.indices.reversed() {
+            result[segment][segments[segment].items.count] = lowest
+            for item in segments[segment].items.indices.reversed() {
+                if let strip = segments[segment].items[item].slice?.strip { lowest = min(lowest ?? strip, strip) }
+                result[segment][item] = lowest
+            }
+        }
+        return result
     }
 
     /// The page a numbering in the text applies to: the page of the text it follows in its strip, or, where it stands
