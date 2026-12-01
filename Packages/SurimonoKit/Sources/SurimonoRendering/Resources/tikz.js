@@ -429,6 +429,7 @@ for (const [index, block] of blocks.entries()) {
       axisEdges = new Map();
     const jsFloat = block.closest('body[data-latex-js-toc] figure[data-latex-float]');
     let padding = jsFloat ? 0 : 0.5;
+    let forcedBounds;
     const inkGuards = new Map();
     let fallbackFontMargin = 0;
     const unique = () => 'surimono-tikz-' + index + '-' + serial++;
@@ -1194,6 +1195,17 @@ for (const [index, block] of blocks.entries()) {
       }
       const drawing = svg('path', { d: commands.join(' ') });
       if (s['fill rule']) drawing.setAttribute(item.kind === 'clip' ? 'clip-rule' : 'fill-rule', s['fill rule']);
+      if (s['use as bounding box']) {
+        if (forcedBounds || layers.length || layer !== content || content.childElementCount) fail('bounding rectangle order');
+        if (labels.length || item.ops.length !== 2 || item.ops[0].op !== 'M' || item.ops[1].op !== 'rectangle'
+            || s.draw !== 'none' || s.fill !== 'none' || s['rounded corners'] || s.arrows) fail('bounding rectangle');
+        layer.append(drawing);
+        const box = drawing.getBBox();
+        forcedBounds = { x: box.x, y: box.y, width: box.width, height: box.height };
+        drawing.remove();
+        if (!(forcedBounds.width > 0 && forcedBounds.height > 0)) fail('bounding rectangle size');
+        return;
+      }
       if (item.kind === 'clip') {
         if (labels.length) fail('clip node');
         const id = unique(),
@@ -1455,11 +1467,11 @@ for (const [index, block] of blocks.entries()) {
       guards.push([element, guard]);
     }
     for (const [element, guard] of guards) element.after(guard);
-    const box = clips.size ? visibleBox(content) : content.getBBox();
+    const box = forcedBounds || (clips.size ? visibleBox(content) : content.getBBox());
     for (const [, guard] of guards) guard.remove();
     if (!box) fail('empty picture');
     if (!box.width || !box.height) padding = Math.max(0.5, padding);
-    padding += fallbackFontMargin;
+    padding = forcedBounds ? 0 : padding + fallbackFontMargin;
     const w = number(box.width + padding * 2),
       h = number(box.height + padding * 2);
     if (!w || !h) fail('empty picture');
@@ -1480,7 +1492,8 @@ for (const [index, block] of blocks.entries()) {
     root.style.cssText =
       'display:block;margin:auto;max-width:100%;height:auto;width:' +
       w * scale +
-      'px;direction:ltr;letter-spacing:normal;word-spacing:normal;text-transform:none';
+      'px;direction:ltr;letter-spacing:normal;word-spacing:normal;text-transform:none' +
+      (forcedBounds ? ';overflow:visible' : '');
     check();
     const original = block.querySelector('.latex-unsupported')?.dataset.source;
     if (original !== undefined) block.dataset.source = original;
