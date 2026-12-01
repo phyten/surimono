@@ -4,7 +4,9 @@ import Testing
 @testable import SurimonoFormats
 
 struct DisplayLinesMathTests {
-    @Test(arguments: [#"\displaylines{a\cr b}"#, #"\displaylines{a\cr b\cr}"#])
+    @Test(
+        "\\displaylines の外側の \\cr を行の区切りにして、各行を中央にそろえた複数行の式にする",
+        arguments: [#"\displaylines{a\cr b}"#, #"\displaylines{a\cr b\cr}"#])
     func unnumberedRows(source: String) throws {
         let html = try #require(MathRenderer.html(source, display: true))
         #expect(html.contains("<svg"))
@@ -13,14 +15,16 @@ struct DisplayLinesMathTests {
         #expect(try svg(input) == svg(expected))
     }
 
-    @Test func nestedEnvironment() throws {
+    @Test("\\displaylines の中の行列の行の区切りは変えない")
+    func nestedEnvironment() throws {
         let source = #"\displaylines{\begin{matrix}a&b\\c&d\end{matrix}\cr e}"#
         let expected = #"\begin{gathered}\begin{matrix}a&b\\c&d\end{matrix}\\e\end{gathered}"#
         let input = try #require(AppMathInput.prepare(source, definitions: "")?.input)
         #expect(try svg(input) == svg(expected))
     }
 
-    @Test func displayInDocumentWithFill() {
+    @Test("文書の $$ の中の \\displaylines は \\hfill と利用者の命令があっても読み取りの問題にならない")
+    func displayInDocumentWithFill() {
         let source = #"""
             \documentclass{article}
             \newcommand{\norm}[1]{\lVert #1 \rVert}
@@ -33,7 +37,8 @@ struct DisplayLinesMathTests {
         #expect(page.body.contains("<svg"))
     }
 
-    @Test func documentDefinitionTakesPriority() throws {
+    @Test("文書が定義した \\displaylines を内蔵の読み方より優先する")
+    func documentDefinitionTakesPriority() throws {
         let source = #"\displaylines{x}"#
         let input = try #require(
             AppMathInput.prepare(source, definitions: #"\def\displaylines#1{#1+1}"#)?.input)
