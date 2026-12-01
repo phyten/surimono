@@ -9,6 +9,7 @@ final class TikZParser {
     private var items: [Object] = []
     private var names: Set<String> = []
     private var intersectionPaths: Set<String> = []
+    private var intersectionPrefixes: Set<String> = []
     var anglePoints: [String: (x: Double, y: Double)] = [:]
     private var operationCount = 0
     private var shapeCount = 0
@@ -136,9 +137,14 @@ final class TikZParser {
                         == "name intersections"
                 }
                 if let declaration = intersectionKey.first {
-                    guard command == "path", depth == 0, keys.count == 1, input.take(";") else {
+                    // A user definition of the name would replace PGF's own key.
+                    guard command == "path", depth == 0, keys.count == 1,
+                        scope.definitions["name intersections"] == nil, input.take(";")
+                    else {
                         throw TikZError("name intersections")
                     }
+                    // PGF applies `every path` to the declaration as well; validate it like any other path.
+                    _ = try style("", scope: scope, kind: command)
                     try intersections(declaration)
                     break
                 }
@@ -147,6 +153,7 @@ final class TikZParser {
                     let pair = try TikZScanner.split($0, at: "=")
                     guard pair.first == "name path" else { return true }
                     guard command != "clip", depth == 0, name == nil, pair.count == 2,
+                        scope.definitions["name path"] == nil,
                         Self.isName(pair[1]), intersectionPaths.count < 64,
                         intersectionPaths.insert(pair[1]).inserted
                     else { throw TikZError("name path") }
@@ -172,7 +179,7 @@ final class TikZParser {
         if depth != 0 { throw TikZError("scope") }
     }
 
-    /// Explicit aliases for a pair of root-level named paths.
+    /// Names and optional ordering for a pair of root-level named paths.
     private func intersections(_ declaration: String) throws {
         let pair = try TikZScanner.split(declaration, at: "=")
         guard pair.count == 2 else { throw TikZError("name intersections") }
@@ -182,6 +189,8 @@ final class TikZParser {
         guard scanner.tail.isEmpty else { throw TikZError("name intersections") }
         var paths: [String]?
         var aliases: [String]?
+        var prefix: String?
+        var sortPath: String?
         for option in try TikZScanner.split(options, at: ",") {
             let pair = try TikZScanner.split(option, at: "=")
             guard pair.count == 2 else { throw TikZError("name intersections") }
@@ -192,6 +201,12 @@ final class TikZParser {
                     intersectionPaths.contains(names[0]), intersectionPaths.contains(names[2])
                 else { throw TikZError("intersection paths") }
                 paths = [names[0], names[2]]
+            case "name" where prefix == nil:
+                guard Self.isName(pair[1]), pair[1].utf8.count <= 115 else { throw TikZError("intersection name") }
+                prefix = pair[1]
+            case "sort by" where sortPath == nil:
+                guard Self.isName(pair[1]) else { throw TikZError("intersection sorting path") }
+                sortPath = pair[1]
             case "by" where aliases == nil:
                 var value = TikZScanner(pair[1])
                 let names: [String]
@@ -209,9 +224,21 @@ final class TikZParser {
             default: throw TikZError("name intersections")
             }
         }
-        guard let paths, let aliases else { throw TikZError("name intersections") }
-        names.formUnion(aliases)
-        try append(["kind": "intersections", "paths": paths, "aliases": aliases])
+        guard var paths else { throw TikZError("name intersections") }
+        if let sortPath {
+            guard paths.contains(sortPath) else { throw TikZError("intersection sorting path") }
+            if paths[0] != sortPath { paths.swapAt(0, 1) }
+        }
+        let name = prefix ?? "intersection"
+        guard intersectionPrefixes.count < 64 || intersectionPrefixes.contains(name) else {
+            throw TikZError("intersection names limit")
+        }
+        intersectionPrefixes.insert(name)
+        names.formUnion(aliases ?? [])
+        try append([
+            "kind": "intersections", "paths": paths, "aliases": aliases ?? [], "prefix": name,
+            "sorted": sortPath != nil,
+        ])
     }
 
     private func matrix(_ input: inout TikZScanner, scope: TikZScope, label: (String) -> String) throws {
@@ -572,9 +599,19 @@ final class TikZParser {
             && value.allSatisfy { $0.isLetter || $0.isNumber || "_-:".contains($0) }
     }
 
+    private func possibleIntersection(_ name: String) -> Bool {
+        guard let split = name.lastIndex(of: "-"),
+            intersectionPrefixes.contains(String(name[..<split])),
+            let number = Int(name[name.index(after: split)...]), (1...64).contains(number)
+        else { return false }
+        return name[name.index(after: split)...] == String(number)
+    }
+
     func named(_ raw: String) throws -> Object {
         let components = raw.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
-        guard let name = components.first, names.contains(name) else { throw TikZError(raw) }
+        guard let name = components.first, names.contains(name) || possibleIntersection(name) else {
+            throw TikZError(raw)
+        }
         if components.count == 1 { return ["name": name] }
         let anchor = components[1]
         return ["name": name, "anchor": try normalizedAnchor(anchor)]
