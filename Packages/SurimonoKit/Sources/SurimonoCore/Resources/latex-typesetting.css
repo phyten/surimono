@@ -243,7 +243,13 @@ table.latex-longtable .latex-bottom-hline { border-bottom-color: transparent !im
 .latex-bottom-hline::after { inset-block-end: 0; transform-origin: bottom; }
 /* A short caption shrink-wraps and centers. A longer one fills the text block and justifies. */
 figcaption { width: fit-content; max-width: 100%; margin: 0.7em auto 0; font-size: 1em; text-align: justify; }
-figure[data-latex-float] > figcaption { margin-block: var(--latex-abovecaptionskip) var(--latex-belowcaptionskip); }
+/* \caption inside a minipage takes the same skips as one directly in the float (TeX's \@makecaption either way).
+   Only the figure's own caption, numbered (fig-) or not: not a subcaption, nor a \captionof{table} (tab-). No
+   stronger than the rule for a caption directly in the float, so a style's own caption rule (beamer) wins over both. */
+figure[data-latex-float] > figcaption,
+:where(figure.latex-figure[data-latex-float] .latex-minipage) > figcaption:where([id^="fig-"], [data-latex-figure-caption]):not(.latex-subcaption) {
+    margin-block: var(--latex-abovecaptionskip) var(--latex-belowcaptionskip);
+}
 /* The source orders the caption and body. Put the class's skip on the side facing the body. */
 figure.latex-table {
     --latex-caption-table-gap: max(var(--tex-pt), var(--latex-table-caption-skip, var(--latex-abovecaptionskip)));
