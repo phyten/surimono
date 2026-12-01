@@ -88,6 +88,40 @@ struct LargeImagePrintingTests {
             allowsJavaScript: false)
     }
 
+    @Test("大画像1枚目の縮小後に期限が来たら、次の画像は読まず元画像を残す")
+    func stopsAfterDeadline() async throws {
+        let start = ContinuousClock.now
+        let deadline = start + .seconds(1)
+        var now = start
+        var read: [String] = []
+        let copies = try await LargeImages.collectCopies(
+            for: ["first", "second"], until: deadline,
+            now: { now },
+            copy: { address in
+                read.append(address)
+                now = deadline
+                return (url: "data:image/png;base64,AA==", width: 1000)
+            })
+        #expect(read == ["first"])
+        #expect(copies.isEmpty)
+    }
+
+    @Test("期限内は同じ画像を1回だけ縮小し、読めない画像は元のまま残す")
+    func copiesDistinctImages() async throws {
+        let start = ContinuousClock.now
+        var read: [String] = []
+        let copies = try await LargeImages.collectCopies(
+            for: ["shared", "missing", "shared"], until: start + .seconds(1),
+            now: { start },
+            copy: { address in
+                read.append(address)
+                return address == "missing" ? nil : (url: "data:image/png;base64,AA==", width: 1000)
+            })
+        #expect(read == ["shared", "missing"])
+        #expect(copies["shared"]?["width"] as? Int == 1000)
+        #expect(copies["missing"] == nil)
+    }
+
     @Test("画素の多すぎる画像は印刷に足りる大きさに縮めて描き、紙面の上の大きさと位置は変えない")
     func printsAVeryLargeImageReducedInPlace() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "surimono-test-\(UUID().uuidString)")
