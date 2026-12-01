@@ -1854,6 +1854,26 @@ public final class DocumentRenderer {
         return html
     }
 
+    /// The column blocks as the reader sees the page: a verso whose margins are mirrored later is shifted with its text.
+    static func shownRegions(
+        _ regions: [Int: [ReadingRegion]], of document: PDFDocument, settings: RenderSettings
+    ) -> [Int: [ReadingRegion]] {
+        guard settings.mirrorsLaidOutPages, settings.layout.mirrorsMargins(options: settings.options) else {
+            return regions
+        }
+        let shift = settings.layout.versoContentShift(options: settings.options)
+        guard shift != 0 else { return regions }
+        var shown = regions
+        for (page, blocks) in regions where settings.layout.swapsSides(onPage: page) {
+            guard let width = document.page(at: page)?.bounds(for: .mediaBox).width, width > 0 else { continue }
+            let offset = shift / Double(width)
+            shown[page] = blocks.map {
+                ReadingRegion(top: $0.top, bottom: $0.bottom, left: $0.left + offset, right: $0.right + offset)
+            }
+        }
+        return shown
+    }
+
     /// The pages of a text with what the print finish adds to them: the contents in front, a blank before a chapter
     /// that would fall on a left-hand page, and the margins of the left-hand pages turned the other way round.
     private func finished(
@@ -1870,8 +1890,8 @@ public final class DocumentRenderer {
             let ids = Set(facts.headings.compactMap(\.id))
             let anchors = text.flowAnchors.filter { ids.contains($0.key) }
             facts.headingPages = anchors.mapValues(\.page)
-            facts.trailingHeadingTops = anchors.compactMapValues(\.trailingTop)
-            facts.leadingColumnHeadings = Set(anchors.filter(\.value.inLeadingColumn).keys)
+            facts.headingRegions = anchors.compactMapValues(\.place)
+            facts.pageRegions = Self.shownRegions(text.flowRegions, of: text.document, settings: settings)
             facts.searchesUnmeasuredHeadings = true
         }
         result.finishing.facts = facts
@@ -2194,7 +2214,10 @@ public final class DocumentRenderer {
             placement.map { output.fragmentAnchors.compactMapValues($0.bodyLocation) } ?? output.fragmentAnchors
         result.finishing.latexPages = output.finishing.latexPages
         // Placing notes at the foot can move text between pages; the composed pages are then not known.
-        if placement == nil { result.flowAnchors = output.flowAnchors }
+        if placement == nil {
+            result.flowAnchors = output.flowAnchors
+            result.flowRegions = output.flowRegions
+        }
         if let pass = output.diagramPass {
             result.diagrams =
                 (try? pass.diagrams(transform: placingNotes.map { place in { try place($0, $0).document } })) ?? []

@@ -1,15 +1,56 @@
 import Foundation
 
-/// A point of the reading: a page, and how far down it the reader's eye is, as a fraction of its height.
+/// A point of the reading: a page, and how far down it the reader's eye is, as a fraction of its height. `x` is how
+/// far across, as a fraction of the page's width, where the view says (a zoomed scroll); nil reads as the first of
+/// the blocks that stand at that height.
 public struct ReadingSpot: Equatable, Sendable {
     public var page: Int
     public var fraction: Double
-    public var isInTrailingColumn: Bool
+    public var x: Double?
 
-    public init(page: Int, fraction: Double, isInTrailingColumn: Bool = false) {
+    public init(page: Int, fraction: Double, x: Double? = nil) {
         self.page = page
         self.fraction = fraction
-        self.isInTrailingColumn = isInTrailingColumn
+        self.x = x
+    }
+}
+
+/// A block the compositor put on a page, such as a column or a run across the full width, in fractions of the page
+/// from its top left. A page's blocks are listed in reading order: a first column before the next, then the text below.
+public struct ReadingRegion: Equatable, Sendable {
+    public var top: Double
+    public var bottom: Double
+    public var left: Double
+    public var right: Double
+
+    public init(top: Double, bottom: Double, left: Double, right: Double) {
+        self.top = top
+        self.bottom = bottom
+        self.left = left
+        self.right = right
+    }
+
+    /// Where on a page laid out in blocks something starts: its block, and how far down the page.
+    public struct Place: Equatable, Sendable {
+        public var region: Int
+        public var top: Double
+
+        public init(region: Int, top: Double) {
+            self.region = region
+            self.top = top
+        }
+    }
+
+    /// The block a spot reads in: the one under it, or of those at its height the nearest across (the first one
+    /// when the spot does not say how far across). Between blocks, the spot reads before the first one below it.
+    static func index(of spot: ReadingSpot, in regions: [Self]) -> Int {
+        let level = regions.indices.filter { regions[$0].top <= spot.fraction && spot.fraction <= regions[$0].bottom }
+        if let x = spot.x, !level.isEmpty {
+            func distance(_ region: Self) -> Double { max(region.left - x, x - region.right, 0) }
+            return level.min { distance(regions[$0]) < distance(regions[$1]) } ?? level[0]
+        }
+        if let first = level.first { return first }
+        return regions.firstIndex { $0.top > spot.fraction } ?? regions.count
     }
 }
 
@@ -21,10 +62,9 @@ public struct OutlineEntry: Equatable, Sendable {
     /// How far down its page the entry starts, as a fraction of the page's height, where its source says so (a PDF's
     /// bookmark that points at a spot); nil where only the page is known.
     public var topFraction: Double?
-    /// True only where the compositor identified a later column, not inferred from the text extraction order.
-    public var startsInTrailingColumn = false
-    /// True where the compositor placed the entry in the first column of a page it laid out in columns.
-    public var startsInLeadingColumn = false
+    /// The block of its page the entry starts in, where the compositor laid the page out in blocks such as columns
+    /// (`DocumentFacts.pageRegions`); not inferred from the order of the page's text.
+    public var region: Int?
 
     public init(level: Int, title: String, pageIndex: Int?, topFraction: Double? = nil) {
         self.level = level
@@ -843,25 +883,33 @@ extension DocumentOutline {
     }
 
     /// The entry the reader is in at `spot`: the last one that started above it. An entry on the spot's page starts
-    /// at its `tops` fraction of the page, or at the page's top where its place on the page is not known.
-    public static func currentEntry(in entries: [OutlineEntry], at spot: ReadingSpot, tops: [Int: Double]) -> Int? {
-        entries.indices.last { started(entries, $0, at: spot, tops: tops) }
+    /// at its `tops` fraction of the page, or at the page's top where its place on the page is not known. Where the
+    /// page is laid out in `regions` (columns), an entry in an earlier block started however low it stands.
+    public static func currentEntry(
+        in entries: [OutlineEntry], at spot: ReadingSpot, tops: [Int: Double], regions: [ReadingRegion] = []
+    ) -> Int? {
+        let block = regions.isEmpty ? nil : ReadingRegion.index(of: spot, in: regions)
+        return entries.indices.last { started(entries, $0, at: spot, tops: tops, block: block) }
     }
 
-    public static func currentChapter(in entries: [OutlineEntry], at spot: ReadingSpot, tops: [Int: Double]) -> Int? {
+    public static func currentChapter(
+        in entries: [OutlineEntry], at spot: ReadingSpot, tops: [Int: Double], regions: [ReadingRegion] = []
+    ) -> Int? {
         guard let level = chapterLevel(of: entries.map(\.level)) else { return nil }
-        return entries.indices.last { entries[$0].level == level && started(entries, $0, at: spot, tops: tops) }
+        let block = regions.isEmpty ? nil : ReadingRegion.index(of: spot, in: regions)
+        return entries.indices.last {
+            entries[$0].level == level && started(entries, $0, at: spot, tops: tops, block: block)
+        }
     }
 
-    private static func started(_ entries: [OutlineEntry], _ index: Int, at spot: ReadingSpot, tops: [Int: Double])
-        -> Bool
-    {
+    private static func started(
+        _ entries: [OutlineEntry], _ index: Int, at spot: ReadingSpot, tops: [Int: Double], block: Int?
+    ) -> Bool {
         guard let page = entries[index].pageIndex else { return false }
         if page != spot.page { return page < spot.page }
-        if entries[index].startsInTrailingColumn, !spot.isInTrailingColumn { return false }
-        // A later column is read after all of the first one, wherever on the page its headings stand.
-        if entries[index].startsInLeadingColumn, spot.isInTrailingColumn { return true }
-        return (tops[index] ?? entries[index].topFraction ?? 0) <= spot.fraction
+        let top = tops[index] ?? entries[index].topFraction ?? 0
+        if let block, let region = entries[index].region, region != block { return region < block }
+        return top <= spot.fraction
     }
 
     /// The lines of a page's text where `titles` stand as headings, in order, each after the one before: a line that
@@ -964,10 +1012,11 @@ public struct DocumentFacts: Equatable, Sendable {
     /// The logical page of each heading, by id, where the layout measured it. Vertical pages cannot be read back
     /// in reading order, so their headings are placed by where they were laid out rather than found in the text.
     public var headingPages: [String: Int] = [:]
-    /// The measured page-relative heights of headings in the trailing column, by heading id.
-    public var trailingHeadingTops: [String: Double] = [:]
-    /// The ids of the headings measured in the first column of a page composed in columns.
-    public var leadingColumnHeadings: Set<String> = []
+    /// Where the compositor put each heading on a page it laid out in blocks (`pageRegions`): the block and how far
+    /// down the page, by heading id.
+    public var headingRegions: [String: ReadingRegion.Place] = [:]
+    /// The blocks of each page the LaTeX column compositor laid out in columns, in reading order.
+    public var pageRegions: [Int: [ReadingRegion]] = [:]
     /// Whether the headings without a measured page are still found in the pages' text. Columns composed by the
     /// LaTeX flow are measured, but a title without an id is not, and its page reads in order.
     public var searchesUnmeasuredHeadings = false
@@ -980,11 +1029,10 @@ public struct DocumentFacts: Equatable, Sendable {
         for index in entries.indices {
             guard let id = headings[index].id, let page = headingPages[id] else { continue }
             entries[index].pageIndex = page
-            if let top = trailingHeadingTops[id] {
-                entries[index].topFraction = top
-                entries[index].startsInTrailingColumn = true
+            if let place = headingRegions[id] {
+                entries[index].region = place.region
+                entries[index].topFraction = place.top
             }
-            entries[index].startsInLeadingColumn = leadingColumnHeadings.contains(id)
         }
         return entries
     }

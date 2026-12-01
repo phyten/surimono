@@ -719,12 +719,14 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         guard box.height > 0 else { return nil }
         let onPaper = convert(point, to: page)
         let fraction = min(max((box.maxY - onPaper.y) / box.height, 0), 1)
-        // At page fit the probe means the first column. Only a horizontally cropped view centered on the right
-        // gives a signal that the reader has moved to a later column.
-        let trailing =
-            convert(bounds, to: page).width < box.width
-            && onPaper.x > box.midX && onPaper.x <= box.maxX
-        return ReadingSpot(page: index, fraction: (fraction * 50).rounded() / 50, isInTrailingColumn: trailing)
+        // At page fit the probe stands between the columns and means the first one. Only a horizontally cropped view
+        // says how far across the reader is; the outline matches it against the page's actual columns.
+        var across: Double?
+        if convert(bounds, to: page).width < box.width, box.width > 0 {
+            let x = Double(min(max((onPaper.x - box.minX) / box.width, 0), 1))
+            across = (x * 50).rounded() / 50
+        }
+        return ReadingSpot(page: index, fraction: (fraction * 50).rounded() / 50, x: across)
     }
 
     func show(_ source: PDFDocument, at index: Int, since revision: UInt? = nil) {

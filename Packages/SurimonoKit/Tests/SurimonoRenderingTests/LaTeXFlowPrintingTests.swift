@@ -63,18 +63,7 @@ struct LaTeXFlowPrintingTests {
         }
     }
 
-    @Test("2 段組は見出しが組まれた段を読む画面に渡す", .timeLimit(.minutes(1)))
-    func twoColumnOutlineUsesComposedPosition() async throws {
-        let tex = #"""
-            \documentclass[twocolumn]{article}
-            \begin{document}
-            \section{Left chapter}
-            A short note on the rail.
-            \columnbreak
-            \section{Right chapter}
-            A second note on the gauge.
-            \end{document}
-            """#
+    private func composedOutline(_ tex: String) async throws -> (entries: [OutlineEntry], facts: DocumentFacts) {
         let info = LaTeXConverter.documentClassInfo(tex)
         let theme = try #require(
             PrintThemeLibrary.load().first { $0.id == PrintThemeLibrary.defaultLaTeXStyle(for: info) })
@@ -86,17 +75,74 @@ struct LaTeXFlowPrintingTests {
             DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings)
         let facts = try #require(prepared.facts)
         let pdf = prepared.logicalDocument
-        let entries = facts.outlineEntries(inPageTexts: (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" })
+        return (facts.outlineEntries(inPageTexts: (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" }), facts)
+    }
+
+    @Test("2 段組は見出しが組まれた段を読む画面に渡す", .timeLimit(.minutes(1)))
+    func twoColumnOutlineUsesComposedPosition() async throws {
+        // In standard two-column LaTeX a \newpage in the left column moves on to the right one.
+        let (entries, facts) = try await composedOutline(
+            #"""
+            \documentclass[twocolumn]{article}
+            \begin{document}
+            \section{Left chapter}
+            A short note on the rail.
+            \newpage
+            \section{Right chapter}
+            A second note on the gauge.
+            \end{document}
+            """#)
         let left = try #require(entries.first { $0.title.contains("Left chapter") })
         let right = try #require(entries.first { $0.title.contains("Right chapter") })
-        #expect(left.pageIndex == 0)
-        #expect(right.pageIndex == 0)
-        #expect(!left.startsInTrailingColumn)
-        #expect(right.startsInTrailingColumn)
-        #expect(left.startsInLeadingColumn)
-        #expect(!right.startsInLeadingColumn)
+        #expect(left.pageIndex == 0 && right.pageIndex == 0)
+        let regions = try #require(facts.pageRegions[0])
+        let leftBlock = try #require(left.region)
+        let rightBlock = try #require(right.region)
+        #expect(leftBlock < rightBlock)
+        #expect(regions[rightBlock].left > regions[leftBlock].right)
         let fraction = try #require(right.topFraction)
         #expect((0..<0.33).contains(fraction))
+    }
+
+    @Test("全幅・2 段・全幅が 1 ページに並ぶと、右段を読んでいる間は段の後の全幅の見出しを選ばない", .timeLimit(.minutes(1)))
+    func columnsBetweenFullWidthRuns() async throws {
+        let (entries, facts) = try await composedOutline(
+            #"""
+            \documentclass{article}
+            \usepackage{multicol}
+            \begin{document}
+            \section{Opening}
+            A short opening.
+            \begin{multicols}{2}
+            \section{Left part}
+            A note in the first column.
+            \columnbreak
+            \section{Right part}
+            A note in the second column.
+            \end{multicols}
+            \section{After}
+            A closing paragraph across the page.
+            \end{document}
+            """#)
+        let regions = try #require(facts.pageRegions[0])
+        let titles = ["Opening", "Left part", "Right part", "After"]
+        let found = try titles.map { title in try #require(entries.firstIndex { $0.title.contains(title) }) }
+        #expect(found.allSatisfy { entries[$0].pageIndex == 0 })
+        let blocks = try found.map { try #require(entries[$0].region) }
+        #expect(blocks == blocks.sorted() && Set(blocks).count == 4)
+        // Reading the first column, its heading is the chapter: the second column's heading higher up is not yet.
+        let first = regions[blocks[1]]
+        let left = ReadingSpot(page: 0, fraction: first.bottom - 0.002, x: (first.left + first.right) / 2)
+        #expect(DocumentOutline.currentChapter(in: entries, at: left, tops: [:], regions: regions) == found[1])
+        // Reading the second column, the full-width heading below the columns has not started however high it is.
+        let column = regions[blocks[2]]
+        let rightTop = try #require(entries[found[2]].topFraction)
+        let inside = ReadingSpot(
+            page: 0, fraction: min(column.bottom, rightTop + 0.01), x: (column.left + column.right) / 2)
+        #expect(DocumentOutline.currentChapter(in: entries, at: inside, tops: [:], regions: regions) == found[2])
+        let afterTop = try #require(entries[found[3]].topFraction)
+        let past = ReadingSpot(page: 0, fraction: afterTop + 0.01, x: 0.5)
+        #expect(DocumentOutline.currentChapter(in: entries, at: past, tops: [:], regions: regions) == found[3])
     }
 
     @Test("議事録の小型大文字を刷った PDF から原稿の綴りで検索できる", .timeLimit(.minutes(1)))

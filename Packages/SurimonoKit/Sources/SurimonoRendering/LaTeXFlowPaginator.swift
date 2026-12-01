@@ -1,5 +1,6 @@
 import CoreText
 import PDFKit
+import SurimonoCore
 import SurimonoFormats
 import WebKit
 
@@ -225,33 +226,42 @@ enum LaTeXFlowPaginator {
     struct Anchor {
         let page: Int
         let point: CGPoint
-        let trailingTop: Double?
-        /// True for an anchor in the first column of a page that the compositor laid out in columns.
-        var inLeadingColumn = false
+        /// The block of a page laid out in columns that the anchor stands in (`pageLinks`'s regions).
+        var place: ReadingRegion.Place?
     }
 
+    /// The links and anchors of the composed pages, and the blocks of each page laid out in columns: every piece the
+    /// compositor drew, in the order it drew them, which is reading order (a column before the next, then below).
     private static func pageLinks(
-        pages: [LaTeXFlowLayout.Page], origins: [Origin], textOrigin: CGPoint, pageHeight: CGFloat
-    ) -> (links: [Int: PageLinks], targets: [String: Anchor]) {
+        pages: [LaTeXFlowLayout.Page], origins: [Origin], textOrigin: CGPoint, pageSize: CGSize
+    ) -> (links: [Int: PageLinks], targets: [String: Anchor], regions: [Int: [ReadingRegion]]) {
         var targets: [String: Anchor] = [:]
+        var regions: [Int: [ReadingRegion]] = [:]
         var links: [(page: Int, rect: CGRect, href: String, pageTop: Bool)] = []
         let grouped = origins.map { Dictionary(grouping: $0.linkMarks ?? [], by: \.start) }
         for (index, layout) in pages.enumerated() {
-            let hasColumns = layout.pieces.contains { $0.x > 0 }
-            for piece in layout.pieces {
+            let hasColumns = layout.pieces.contains { $0.x > 0 } && pageSize.width > 0 && pageSize.height > 0
+            for (order, piece) in layout.pieces.enumerated() {
                 let ratio = WebPaginator.printPixelsPerPoint
                 let scale = piece.scale / ratio
+                if hasColumns {
+                    let left = (textOrigin.x + piece.x / ratio) / pageSize.width
+                    let top = (pageSize.height - textOrigin.y + piece.y / ratio) / pageSize.height
+                    regions[index, default: []].append(
+                        ReadingRegion(
+                            top: Double(top), bottom: Double(top + piece.slice.height * scale / pageSize.height),
+                            left: Double(left), right: Double(left + piece.slice.width * scale / pageSize.width)))
+                }
                 for mark in grouped[piece.slice.strip][piece.slice.start] ?? [] {
                     let top = textOrigin.y - piece.y / ratio - (mark.y - piece.slice.start) * scale
                     let left = textOrigin.x + piece.x / ratio + mark.x * scale
                     if let id = mark.id, targets[id] == nil {
-                        // The piece starts at its lane's x; a right-aligned heading in a wide lane still starts at 0.
-                        let trailingTop =
-                            piece.x > 0 && pageHeight > 0
-                            ? Double(min(max((pageHeight - top) / pageHeight, 0), 1)) : nil
-                        targets[id] = Anchor(
-                            page: index, point: CGPoint(x: left, y: top), trailingTop: trailingTop,
-                            inLeadingColumn: hasColumns && piece.x <= 0)
+                        let place =
+                            hasColumns
+                            ? ReadingRegion.Place(
+                                region: order,
+                                top: Double(min(max((pageSize.height - top) / pageSize.height, 0), 1))) : nil
+                        targets[id] = Anchor(page: index, point: CGPoint(x: left, y: top), place: place)
                     }
                     if let href = mark.href {
                         let rect = CGRect(
@@ -276,7 +286,7 @@ enum LaTeXFlowPaginator {
                 result[link.page, default: PageLinks()].urls.append((url, link.rect))
             }
         }
-        return (result, targets)
+        return (result, targets, regions)
     }
 
     struct DistributedHeading: Decodable {
@@ -334,6 +344,8 @@ enum LaTeXFlowPaginator {
         var locations: [Int: Int]
         /// The composed locations of the headings and link destinations.
         var anchors: [String: Anchor] = [:]
+        /// The blocks of each page laid out in columns, in reading order.
+        var regions: [Int: [ReadingRegion]] = [:]
     }
 
     typealias Evaluator = @MainActor (WKWebView, String, [String: Any], @escaping WebKitReply<Any>.Completion) -> Void
@@ -421,12 +433,12 @@ enum LaTeXFlowPaginator {
         let origins = try JSONDecoder().decode([Origin].self, from: Data(positions.utf8))
         var index = 0
         var lineNumber = 1
-        let (links, anchors) =
+        let (links, anchors, regions) =
             !sample && origins.contains { $0.linkMarks?.isEmpty == false }
             ? pageLinks(
                 pages: pages, origins: origins,
-                textOrigin: CGPoint(x: margins.left, y: pageSize.height - margins.top), pageHeight: pageSize.height)
-            : ([:], [:])
+                textOrigin: CGPoint(x: margins.left, y: pageSize.height - margins.top), pageSize: pageSize)
+            : ([:], [:], [:])
         let pdf = try await PDFDrawing.data(pageSize: pageSize) { context in
             for (pageIndex, page) in pages.enumerated() {
                 if sample && pageIndex != (locations[-1] ?? 0) {
@@ -510,7 +522,7 @@ enum LaTeXFlowPaginator {
         }
         _ = try await run("surimonoRestoreFlow()")
         let linked = try await ReadingPDFNavigationWriter.adding(links.values.flatMap(\.destinations), to: pdf)
-        return Pass(data: linked, pageCount: pages.count, locations: locations, anchors: anchors)
+        return Pass(data: linked, pageCount: pages.count, locations: locations, anchors: anchors, regions: regions)
     }
 
     /// Candidate displacements, relative to the first source band. The DOM checks ink ownership

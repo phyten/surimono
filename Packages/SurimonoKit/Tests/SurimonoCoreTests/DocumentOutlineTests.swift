@@ -796,38 +796,61 @@ struct DocumentOutlineTests {
         #expect(DocumentOutline.currentChapter(in: entries, at: ReadingSpot(page: 1, fraction: 0.7), tops: tops) == 3)
     }
 
-    @Test("右段の見出しは同じ紙面の左段を読んでいる間は現在の章にならない")
-    func currentEntryInTrailingColumn() {
-        var entries = [
-            OutlineEntry(level: 1, title: "Left chapter", pageIndex: 0),
-            OutlineEntry(level: 1, title: "Right chapter", pageIndex: 0, topFraction: 0.2),
-        ]
-        entries[1].startsInTrailingColumn = true
-        let tops = [0: 0.15]
-        let pageFit = ReadingSpot(page: 0, fraction: 0.33)
-        #expect(DocumentOutline.currentEntry(in: entries, at: pageFit, tops: tops) == 0)
-        #expect(DocumentOutline.currentChapter(in: entries, at: pageFit, tops: tops) == 0)
+    /// A page with a run across the width, two columns, then the full width again, in reading order.
+    private static let mixedPage = [
+        ReadingRegion(top: 0.05, bottom: 0.15, left: 0.1, right: 0.9),
+        ReadingRegion(top: 0.15, bottom: 0.6, left: 0.1, right: 0.48),
+        ReadingRegion(top: 0.15, bottom: 0.6, left: 0.52, right: 0.9),
+        ReadingRegion(top: 0.62, bottom: 0.9, left: 0.1, right: 0.9),
+    ]
 
-        let before = ReadingSpot(page: 0, fraction: 0.18, isInTrailingColumn: true)
-        let after = ReadingSpot(page: 0, fraction: 0.26, isInTrailingColumn: true)
-        #expect(DocumentOutline.currentChapter(in: entries, at: before, tops: tops) == 0)
-        #expect(DocumentOutline.currentChapter(in: entries, at: after, tops: tops) == 1)
-        #expect(DocumentOutline.currentChapter(in: entries, at: ReadingSpot(page: 1, fraction: 0), tops: [:]) == 1)
+    private static func mixedEntries() -> [OutlineEntry] {
+        var entries = [
+            OutlineEntry(level: 1, title: "Opening", pageIndex: 0, topFraction: 0.06),
+            OutlineEntry(level: 1, title: "Left foot", pageIndex: 0, topFraction: 0.5),
+            OutlineEntry(level: 1, title: "Right top", pageIndex: 0, topFraction: 0.2),
+            OutlineEntry(level: 1, title: "After the columns", pageIndex: 0, topFraction: 0.65),
+        ]
+        for (index, region) in [0, 1, 2, 3].enumerated() { entries[index].region = region }
+        return entries
     }
 
-    @Test("右段を読んでいる間は、同じ紙面の左段の見出しを下の方にあっても始まったとみなす")
-    func leadingColumnReadBeforeTrailing() {
-        var entries = [
-            OutlineEntry(level: 1, title: "Earlier", pageIndex: 0),
-            OutlineEntry(level: 1, title: "Left foot", pageIndex: 1, topFraction: 0.8),
-            OutlineEntry(level: 1, title: "Right top", pageIndex: 1, topFraction: 0.3),
+    @Test("段組みのページを開いただけでは、右段の見出しを読んでいる章にしない")
+    func trailingColumnWaitsAtPageFit() {
+        let entries = Self.mixedEntries()
+        let pageFit = ReadingSpot(page: 0, fraction: 1.0 / 3)
+        #expect(DocumentOutline.currentChapter(in: entries, at: pageFit, tops: [:], regions: Self.mixedPage) == 0)
+        #expect(DocumentOutline.currentChapter(in: entries, at: ReadingSpot(page: 1, fraction: 0), tops: [:]) == 3)
+    }
+
+    @Test("右段の上の方を読んでいる間は、左段の下の見出しを始まったとみなし、段の後の全幅の見出しはまだとする")
+    func columnsReadInOrderBeforeTheFullWidthBelow() {
+        let entries = Self.mixedEntries()
+        let rightAbove = ReadingSpot(page: 0, fraction: 0.18, x: 0.7)
+        #expect(DocumentOutline.currentChapter(in: entries, at: rightAbove, tops: [:], regions: Self.mixedPage) == 1)
+        let rightBelow = ReadingSpot(page: 0, fraction: 0.3, x: 0.7)
+        #expect(DocumentOutline.currentChapter(in: entries, at: rightBelow, tops: [:], regions: Self.mixedPage) == 2)
+        let past = ReadingSpot(page: 0, fraction: 0.7, x: 0.5)
+        #expect(DocumentOutline.currentChapter(in: entries, at: past, tops: [:], regions: Self.mixedPage) == 3)
+    }
+
+    @Test("左右の余白が違っても、紙の中央を越えただけの左段の位置は右段と数えない")
+    func asymmetricMarginsUseColumnBounds() {
+        // A4 with a 60 mm left and a 10 mm right margin: the left column ends at about 128 mm of 210.
+        let regions = [
+            ReadingRegion(top: 0.1, bottom: 0.9, left: 60.0 / 210, right: 128.0 / 210),
+            ReadingRegion(top: 0.1, bottom: 0.9, left: 132.0 / 210, right: 200.0 / 210),
         ]
-        entries[1].startsInLeadingColumn = true
-        entries[2].startsInTrailingColumn = true
-        let rightAbove = ReadingSpot(page: 1, fraction: 0.1, isInTrailingColumn: true)
-        #expect(DocumentOutline.currentChapter(in: entries, at: rightAbove, tops: [:]) == 1)
-        let leftAbove = ReadingSpot(page: 1, fraction: 0.5)
-        #expect(DocumentOutline.currentChapter(in: entries, at: leftAbove, tops: [:]) == 0)
+        var entries = [
+            OutlineEntry(level: 1, title: "Left", pageIndex: 0, topFraction: 0.1),
+            OutlineEntry(level: 1, title: "Right", pageIndex: 0, topFraction: 0.2),
+        ]
+        entries[0].region = 0
+        entries[1].region = 1
+        let insideLeft = ReadingSpot(page: 0, fraction: 0.5, x: 115.0 / 210)
+        #expect(DocumentOutline.currentChapter(in: entries, at: insideLeft, tops: [:], regions: regions) == 0)
+        let insideRight = ReadingSpot(page: 0, fraction: 0.5, x: 150.0 / 210)
+        #expect(DocumentOutline.currentChapter(in: entries, at: insideRight, tops: [:], regions: regions) == 1)
     }
 
     @Test("ページの中の位置が分からない見出しは、そのページの上端で始まったとみなす")

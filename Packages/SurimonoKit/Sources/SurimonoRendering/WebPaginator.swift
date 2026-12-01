@@ -114,6 +114,8 @@ public final class WebPaginator: NSObject {
         var fragmentAnchors: [String: PrintedFragmentLinks.Region] = [:]
         /// The LaTeX compositor's anchors. PDFKit may extract the columns out of order.
         var flowAnchors: [String: LaTeXFlowPaginator.Anchor] = [:]
+        /// The blocks of each page the LaTeX compositor laid out in columns, in reading order.
+        var flowRegions: [Int: [ReadingRegion]] = [:]
         var contentsRows: [[PrintedFragmentLinks.Region]] = []
 
         public init(
@@ -591,6 +593,7 @@ public final class WebPaginator: NSObject {
         ///   page-reference prints and the heading prints do, rather than with a time of its own.
         // Where the column compositor placed each heading of the last flow print.
         var flowAnchors: [String: LaTeXFlowPaginator.Anchor] = [:]
+        var flowRegions: [Int: [ReadingRegion]] = [:]
         func pageDataForPass(indexFormulas: Bool = false, sharesDeadline: Bool = false) async throws -> Data {
             guard capturesLaTeXFlow else {
                 if composesLatin {
@@ -628,6 +631,7 @@ public final class WebPaginator: NSObject {
                 in: session.webView, pageSize: pageSize, margins: margins, timeout: remaining(),
                 scriptTimeout: timeout, evaluator: flowEvaluator, inspectPlan: inspectFlowPlan)
             flowAnchors = pass.anchors
+            flowRegions = pass.regions
             // Open the compositor's bytes directly so links retain their final page references.
             guard let data = pass.data else { throw PaginationError.emptyDocument }
             return data
@@ -843,7 +847,10 @@ public final class WebPaginator: NSObject {
                 document: document,
                 preparationResult: preparationResult, pageRules: pageRules,
                 requiredFolderAccess: session.localHandler?.requiredFolderAccess)
-            if capturesLaTeXFlow { result.flowAnchors = flowAnchors }
+            if capturesLaTeXFlow {
+                result.flowAnchors = flowAnchors
+                result.flowRegions = flowRegions
+            }
             // A preamble-only exam header can use final totals without any body destination to measure.
             if texPages.isEmpty, let state = latexPageNumbers, state.needsExamTotals || state.usesJournalFurniture {
                 texPages =
