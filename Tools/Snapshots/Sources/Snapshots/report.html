@@ -2,15 +2,20 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Surimono · Snapshot report</title>
 <style>
-:root{font:15px/1.55 system-ui;color:#172d33;background:#f6f5f1}body{max-width:1280px;margin:2rem auto;padding:0 1rem}h1,h2,h3{line-height:1.2}main>details{margin:8px 0;background:white;border:1px solid #bac5c4;padding:.7rem 1rem;border-radius:6px}summary{cursor:pointer;font-weight:600}nav{display:flex;gap:1em;flex-wrap:wrap;margin:1rem 0}select,button{font:inherit}label{display:inline-flex;gap:.35rem;align-items:center}.images{display:flex;align-items:flex-start;gap:1%}.images figure{margin:4px 0;flex:1;min-width:0}.images img{width:100%;height:auto;display:block;border:1px solid #ddd}figcaption{font-weight:600}table{border-collapse:collapse}th,td{border:1px solid #ccd6d5;padding:.25em .55em;text-align:right}th:first-child,td:first-child{text-align:left}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:20rem;overflow:auto}.scroll{overflow:auto}.changed,.unstable,.error{border-left:5px solid #ab4030}small{font-weight:400;color:#335459}a{color:#135d74}
+:root{font:15px/1.55 system-ui;color:#172d33;background:#f6f5f1}body{max-width:1280px;margin:2rem auto;padding:0 1rem}h1,h2,h3{line-height:1.2}main>details{margin:8px 0;background:white;border:1px solid #bac5c4;padding:.7rem 1rem;border-radius:6px}summary{cursor:pointer;font-weight:600}nav{display:flex;gap:1em;flex-wrap:wrap;margin:1rem 0}select,button{font:inherit}label{display:inline-flex;gap:.35rem;align-items:center}.images{display:flex;align-items:flex-start;gap:1%}.images figure{margin:4px 0;flex:1;min-width:0}.images img{width:100%;height:auto;display:block;border:1px solid #ddd}figcaption{font-weight:600}table{border-collapse:collapse}th,td{border:1px solid #ccd6d5;padding:.25em .55em;text-align:right}th:first-child,td:first-child{text-align:left}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:20rem;overflow:auto}.scroll{overflow:auto}.changed,.unstable,.error,.missingVisual,.osMismatch{border-left:5px solid #ab4030}.banner{background:#fbeee9;border:1px solid #ab4030;border-radius:6px;padding:.6rem 1rem;margin:.5rem 0}#header p{margin:.2rem 0}small{font-weight:400;color:#335459}a{color:#135d74}
 </style>
-<h1>Surimono · Snapshot report</h1><p id="scale"></p><p id="counts"></p><nav></nav><main></main>
+<h1>Surimono · Snapshot report</h1><div id="header"></div><div id="banners"></div><p id="counts"></p><nav></nav><main></main>
 <script type="application/json" id="data">__REPORT_DATA__</script>
 <script>
 const report=JSON.parse(document.querySelector('#data').textContent), cases=report.cases;
 function add(parent,tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;parent.append(e);return e}
 function fmt(m){return m?'Δ pages '+m.pageDelta+' · '+m.maxShiftPt.toFixed(1)+' pt shift · '+m.maxBoxDeltaPt.toFixed(1)+' pt box Δ · '+(100*m.changedAreaRatio).toFixed(3)+'% area · '+m.textEdits+' text edits':''}
-document.querySelector('#scale').textContent='Run: '+report.runScale+'× · baseline: '+(report.baselineScale?report.baselineScale+'×':'none for this scale — review the current images before approval');
+const header=document.querySelector('#header');
+add(header,'p','Run: '+(report.run||'?')+' · '+(report.runOS||'unknown macOS')+' · '+report.runScale+'×');
+if(report.against)add(header,'p','Against run: '+report.against+' · '+(report.baselineOS||'unknown macOS'));
+else add(header,'p','Baseline: numeric '+(report.baselineOS||'unknown')+' · visual '+(report.visualOS||'unknown')+' · '+(report.baselineScale?report.baselineScale+'×':'none for this scale — review the current images before approval'));
+if(report.store)add(header,'p','Store: '+report.store);
+for(const b of report.banners||[]){const e=add(document.querySelector('#banners'),'p',b);e.className='banner'}
 const statusCounts={};for(const c of cases)statusCounts[c.status]=(statusCounts[c.status]||0)+1;
 document.querySelector('#counts').textContent=Object.entries(statusCounts).map(e=>e.join(' ')).join(' · ');
 const nav=document.querySelector('nav'), main=document.querySelector('main');

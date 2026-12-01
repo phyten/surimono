@@ -41,6 +41,10 @@ struct Run: Codable {
     var appearance: String?
     var displayScale: Double
     var cases: [RunCase]
+    /// Structured macOS version; runs from older versions of the tool only have `macOS`.
+    var os: SystemVersion? = nil
+
+    var system: SystemVersion? { os ?? SystemVersion.parse(macOS) }
 }
 func shell(_ executable: String, _ args: [String], in directory: URL? = nil) throws -> String {
     let process = Process()
@@ -277,7 +281,7 @@ func capture(root: URL, app: URL, directory: URL, cases: [SnapshotCase], source:
         macOS: ProcessInfo.processInfo.operatingSystemVersionString,
         appearance: NSApplication.shared.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
             ? "dark" : "light",
-        displayScale: primary, cases: [])
+        displayScale: primary, cases: [], os: SystemVersion.current())
     guard bundle.bundleIdentifier == debugDomain else {
         // Old builds without an isolated Dev identity must never be launched.
         run.cases = cases.map { RunCase(item: $0, unavailable: "Not available at this ref: no separate Debug bundle") }

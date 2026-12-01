@@ -131,8 +131,10 @@ struct Document: Codable {
     var text: String { pages.flatMap(\.lines).map(\.text).joined(separator: "\n") + "\n" }
 }
 
+/// `unavailable` is only for a version that lacks the feature; a missing visual image is `missingVisual`, and a
+/// baseline from another macOS version is `osMismatch`.
 enum Status: String, Codable {
-    case identical, noise, changed, unstable, unbaselined, unavailable, error
+    case identical, noise, changed, unstable, unbaselined, unavailable, missingVisual, osMismatch, error
 }
 struct Move: Codable, Equatable {
     var text: String

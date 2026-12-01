@@ -130,6 +130,9 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.snapshots && inputs.os != 'macos-15'
     runs-on: ${{ inputs.os || 'xcode-27' }}
     timeout-minutes: 120
+    # The tool keeps runs outside the worktree by default; keep them in the workspace for the upload.
+    env:
+      SNAPSHOT_STORE: build/snapshot-store
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Shorter than the job's limit, so that the report and the upload still run when rendering takes too long.
@@ -147,7 +150,7 @@ jobs:
         if: always()
         with:
           name: snapshots-${{ inputs.os }}
-          path: Snapshots/.runs
+          path: build/snapshot-store/runs
           include-hidden-files: true
           retention-days: 14
           if-no-files-found: error
