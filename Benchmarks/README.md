@@ -15,7 +15,7 @@ make bench-compare BASE=Benchmarks/baseline.json NEW=build/bench/local.json BENC
 
 `make bench` は Debug の `RenderingBenchmarks` だけを直列実行します。各場面は準備運動 1 回を除外して既定 5 回測り、`SURIMONO_BENCH_RUNS` で正の整数に変更できます。全テーマと耐久の準備運動は、それぞれ全テーマ 1 周・100 回の切り替え 1 周です。計測全体には数十分かかることがあり、この任意テストだけ時間上限を 60 分にしています。個々の WebKit 処理は既存のタイムアウトを使います。
 
-`SURIMONO_BENCH=1` がなければ `.enabled(if:)` によりスイート全体をスキップします。通常の `make test-kit` と必須 CI では計測処理を実行しません（テストコードのコンパイルは行います）。`SURIMONO_BENCH` を普段のシェルに常設しないでください。
+`SURIMONO_BENCH=1` がなければ `.enabled(if:)` によりスイート全体をスキップします。通常の `make test-kit` と手動の CI では計測処理を実行しません（テストコードのコンパイルは行います）。`SURIMONO_BENCH` を普段のシェルに常設しないでください。
 
 結果は `build/bench/<UTC日時>-<8桁SHA>.json` に保存し、最後に絶対パスを表示します。`SURIMONO_BENCH_OUT` の相対パスはリポジトリルート基準です。処理に失敗した場合は不完全な結果を基準値として保存しません。
 

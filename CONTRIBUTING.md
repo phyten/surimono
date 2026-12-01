@@ -10,7 +10,7 @@ Thanks for your interest in Surimono! This is a small project maintained in spar
 
 ## Development workflow
 
-- `master` is protected: changes land through pull requests, and CI must pass before merging. CI builds the app on every pull request; it runs lint and the tests only when the pull request has the `ci:test` label, so run `make lint` and `make test` locally first.
+- `master` is protected: changes land through pull requests. Merging does not require CI: lint and the tests are run locally (and in the macOS 26/15 VMs), and GitHub Actions is used for releases. The CI workflow runs only when started by hand, so run `make lint` and `make test` locally before opening a pull request.
 - Create a topic branch from `master`, for example `feat/booklet-signatures` or `fix/org-tables`.
 - Keep pull requests focused. Several small, logical commits are preferred over one large commit.
 - Fill in the pull request template, including how you tested the change.
@@ -33,7 +33,7 @@ The maintainer writes commit descriptions in Japanese; English is equally welcom
 
 ## Code style and tests
 
-For rendering, theme, LaTeX or UI changes, run `make snapshots-check` on a logged-in Mac (on demand, not in CI). Review the changed cases and their magnitudes, then approve intended changes with `make snapshots-update` and `make snapshots-approve ONLY="id id"`. Include the numeric/text baseline with the originating change; the images go to the baseline ref with the separate `make snapshots-publish` step. See [the snapshot workflow](docs/agent-guide/development.md#スナップショット見た目の回帰).
+Snapshot checks are optional and on demand (not in CI): for rendering, theme, LaTeX or UI changes, the maintainer may ask for `make snapshots-check` on a logged-in Mac. Review the changed cases and their magnitudes, then approve intended changes with `make snapshots-update` and `make snapshots-approve ONLY="id id"`. Include the numeric/text baseline with the originating change; the images go to the baseline ref with the separate `make snapshots-publish` step. See [the snapshot workflow](docs/agent-guide/development.md#スナップショット見た目の回帰).
 
 - Format Swift code with `make format` and check it with `make lint` (`xcrun swift-format`, configured in `.swift-format`).
 - New behavior should come with tests, and test names should describe the behavior.

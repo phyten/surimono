@@ -16,7 +16,7 @@ Packages/SurimonoKit/   ロジック本体（SwiftPM）
 Samples/                手動確認用のサンプル文書
 Design/                 アプリアイコンの原画（AppIcon.svg と 16・32px 用の AppIcon-small.svg、開発版の AppIcon-Dev.svg・AppIcon-Dev-small.svg。App/Assets.xcassets の PNG はここから書き出す）
 Surimono.xcodeproj      手書きの最小プロジェクト（objectVersion 77）
-.github/workflows/      CI（ci.yml）、リリース（release.yml）、ダウンロード数（download-stats.yml）
+.github/workflows/      手動の CI（ci.yml）・ベンチマーク（bench.yml）、リリース（release.yml）、ダウンロード数（download-stats.yml）
 .agents/skills/         プロジェクト固有スキル（正本。Codex が読む）
 .claude/                Claude Code 用（settings.json、rules/、skills は .agents/skills へのシンボリックリンク）
 .docs/                  ローカル専用の開発資料（gitignore 済み。コミットしない）
@@ -50,7 +50,7 @@ make check-appstore             # Mac App Store 版（ターゲット Surimono A
 make clean
 ```
 
-- 変更したら最低限 `make lint` と、変更範囲のテスト（Kit なら `make test-kit`、アプリなら `make build` と `make test-app`）を通す。描画・テーマ・LaTeX の読み取り・UI の変更では、下記の `make snapshots-check` も実行する。
+- 変更したら最低限 `make lint` と、変更範囲のテスト（Kit なら `make test-kit`、アプリなら `make build` と `make test-app`）を手元で通す。CI はこれを代わりにしない。描画・テーマ・LaTeX の読み取り・UI の変更では、下記の `make snapshots-check` の実行を提案する（実行はメンテナの指定か承認があるときだけ）。
 - Debug ビルド（`make build`・`make run`・`make test-app` のホスト）は公開版と別のアプリ「Surimono Dev」になる。バンドル ID `app.surimono.Surimono.debug`、アイコン `AppIcon-Dev`（暗い地に黄色の DEV の帯）、保存先 `~/Library/Application Support/Surimono Dev/` で、設定（UserDefaults）も公開版と共有せず、入れてある公開版と同時に起動できる。
   - 分け方: `Configs/Surimono.xcconfig` の `[config=Debug]` と `UserLibrary.defaultRoot` の `#if DEBUG`。`DevelopmentBuildTests` で固定している。
   - `PRODUCT_NAME` は Makefile と `TEST_HOST` が `Surimono.app` を参照するので変えない。
@@ -58,12 +58,12 @@ make clean
   - アイコンの絵は、背の外側から見た薄い中綴じの冊子（生成りの冊子、藍の地、朱のホチキス）。16・32px では紙の重なりがつぶれるので、重なりを省いて折り目とホチキスを太くした `AppIcon-small.svg` を使う。
   - PNG は `rsvg-convert -w <px> -h <px> <SVG> -o <名前>.png` で書き出す。公開版も開発版も、`icon_16x16`・`icon_16x16@2x`・`icon_32x32` は small の SVG から、残りの 7 枚は大きい方の SVG から。`AppIcon.svg` か `AppIcon-small.svg` を変えたら、対応する開発版の SVG にも同じ変更を入れて、両方を書き出し直す。
   - メニューバー用の原画は `Design/MenuBarIcon.svg`。18 pt 四方に冊子の輪郭と綴じ針 2 本を描く。変更したら `cp Design/MenuBarIcon.svg App/Assets.xcassets/MenuBarIcon.imageset/` で反映する。画像セットはベクターデータを保持し、テンプレート画像として macOS が背景に合わせて着色する。
-- CI とリリース（`.github/workflows/`）は、手元と同じ Xcode 27.2 で組む（runner は `xcode-27`、macOS 27）。出荷するアプリもこの runner で組むので、Xcode を上げるときは手元と CI を一緒に上げる。対応する macOS はデプロイメントターゲット（15.6）で決まり、Xcode の版とは別。`if #available` は実行時の OS の分岐で、古い SDK でのコンパイルは助けない。
-- CI は macOS の実行時間をビルドに使う。ラベルなしの通常 PR で macOS 上を走るのは `package`（`make package` と成果物の保存）だけで、出荷に使う runner で組み立てられることをここで確かめる。テストと確認のジョブ（`lint-and-core`（`make lint`・`make test-tools`・`make test-formats`・`make test-core`）、`rendering`（`make test-rendering`）、`app-tests`（`make test-app`）、`appstore`（`make check-appstore`））は、PR にラベル `ci:test` を付けたときと、ワークフローを手で起動したとき（`gh workflow run ci.yml --ref <ブランチ>`）だけ走る。lint とテストは手元で通してから PR を出す。必須チェックの `build-and-test` は Linux の門番のジョブで、`package` が成功し、ほかのジョブが成功か未実行（スキップ）のときだけ通る（走って失敗・取り消しになったジョブがあれば落ちる）。決まりは `.claude/rules/github-actions.md`。macOS のジョブは同時に 5 つまでなので増やさない。
+- リリースと手動の CI（`.github/workflows/`）は、手元と同じ Xcode 27.2 で組む（runner は `xcode-27`、macOS 27）。出荷するアプリもこの runner で組むので、Xcode を上げるときは手元と CI を一緒に上げる。対応する macOS はデプロイメントターゲット（15.6）で決まり、Xcode の版とは別。`if #available` は実行時の OS の分岐で、古い SDK でのコンパイルは助けない。
+- **GitHub Actions はリリース専用**（メンテナの方針、2026-12-01）。PR の作成・更新、master へのマージ、定期実行では何も走らせず、マージに CI の成功も要求しない。Lint・単体テスト・Rendering は手元、OS 別の互換性は検証 VM、スナップショットは手元で確かめる。自動で走るのは `release.yml`（`v*` タグ）と、それに続く `download-stats.yml` だけ。`ci.yml`（`package`・`lint-and-core`・`rendering`・`app-tests`・`appstore`、`os=macos-15` なら事前ビルドのテスト）と `bench.yml` は手動の起動（`gh workflow run ci.yml --ref <ブランチ>`）だけで、起動するのはメンテナが頼んだときか、エージェントの提案をメンテナが承認したときに限る。公開前のクラウドでのテストは要らない。`build-and-test` は手動の run のまとめのジョブで、必須チェックではない。決まりは `.claude/rules/github-actions.md`。macOS のジョブは同時に 5 つまでなので増やさない。
 
 ## スナップショット（見た目の回帰）
 
-必要なときに手で実行する検査で、CI では走らせない。描画・テーマ・LaTeX の読み取り・UI を変更したら、ログイン中の Mac で `make snapshots-check` を実行し、変更のあったケース ID、ページ数の増減、最大移動量（pt）、変更面積（ページごとの最大 %）、本文の追加・削除を報告する。意図した差は `make snapshots-update` から承認し、数値・本文の更新を原因の変更と同じコミットに含める。レポートを読む前に承認しない。手順はスキル `project-surimono-snapshots-check`（チェック）と `project-surimono-snapshots-update`（更新）にある。
+任意の検査で、CI では走らせない。実行するのは、メンテナが指定したときか、エージェントの提案をメンテナが承認したときだけ。描画・テーマ・LaTeX の読み取り・UI を変更したら実行を提案し、実行したらログイン中の Mac の `make snapshots-check` で、変更のあったケース ID、ページ数の増減、最大移動量（pt）、変更面積（ページごとの最大 %）、本文の追加・削除を報告する。意図した差は `make snapshots-update` から承認し、数値・本文の更新を原因の変更と同じコミットに含める。レポートを読む前に承認しない。手順はスキル `project-surimono-snapshots-check`（チェック）と `project-surimono-snapshots-update`（更新）にある。
 
 | コマンド | 用途 |
 | --- | --- |
@@ -146,7 +146,7 @@ WebKit の文書組版もメインディスプレイの倍率に影響される�
 - **テスト名は日本語で振る舞いを書く**: `@Test("12ページの冊子は3枚の用紙になる")`。
 - 仕様として書いた制約（面付けの式、用紙寸法など）はテストで固定する。
 - WebKit を使うテストは遅く不安定になりやすい。数を絞り、タイムアウトを設ける。Kit の Rendering のテストは、`make test-kit`（`SWIFT_TEST_FLAGS` を指定しないとき）が直列（`--no-parallel`）で走らせる。新しい CI の runner で並列に走らせると、複数件がまとめて時間切れになることがあった（比較では、並列で 10 台中 1 台、直列で 10 台中 0 台が失敗）。個別に走らせるときも、必要なら `--no-parallel` を付ける。
-- 手元の `make test` は `test-kit`、`test-app`、`test-tools`、`snapshots-verify` を順に走らせる。テスト同士を 1 台の Mac で重ねない。速くするのは CI の側で、ジョブを別々の runner に分けている（「コマンド」の CI の項）。計測（18 コアの Mac）で確かめた理由:
+- 手元の `make test` は `test-kit`、`test-app`、`test-tools`、`snapshots-verify` を順に走らせる。テスト同士を 1 台の Mac で重ねない（手動の CI はジョブを別々の runner に分けている）。計測（18 コアの Mac）で確かめた理由:
   - `test-kit` と `test-app` を同時に走らせない。同時にすると 5 回中 2 回、ホスト付きテストのうち待ち時間に頼るもの（`FileWatcherTests`・`WebPageKeyTests`・`PrintThemePaletteTests`。回ごとに違う）が落ちた。Kit の側の優先度を下げても（nice）2 回中 2 回落ちた。順に走らせると 6 回中 0 回。縮むのも約 20% で、通った回でも順に走らせたときと変わらないことがあった。
   - Formats・Core・Rendering は同時に走らせない。同じ `.build` を使う `swift test` は SwiftPM のロックで順番待ちになり（`--skip-build` でも）、速くならない。`test-app` の方が長いので、Kit の側を縮めても全体は変わらない。
   - Rendering のテストは手元でも並列にしない。並列にすると毎回 18〜24 件が落ちた（5 回中 5 回。`WebPaginator.clearBackground` などの静的な状態を書き換えるテストと、それが空であることを確かめるテストが同時に走るのと、WebKit の読み込みの失敗）。
@@ -162,19 +162,19 @@ WebKit の文書組版もメインディスプレイの倍率に影響される�
 - メンテナの Mac には、対応する macOS を確かめるための仮想マシン（UTM。macOS 15 と macOS 26）がある。ホストはいちばん新しい macOS。
 - **仮想マシンの中は、確認を取らずに操作してよい**（メンテナの許可、2026-11-25）。起動・停止・再起動、中の設定の変更、アプリやテストの実行、ファイルの作成と削除、画面の操作のどれも、その仮想マシンの中で完結する限り、エージェントの判断で進める。中にあるのは検証用の環境だけで、利用者のデータはない。
 - この許可は仮想マシンの中だけのもの。ホストの設定、ホストにつながったプリンター、ホストに入っている公開版のアプリ、仮想マシンそのものの削除や作り直しには及ばない。
-- **対応する macOS（15・26・27）のそれぞれで、テストを走らせて確かめる**。配る成果物は Xcode 27.2 で組んだ 1 つで、同じ物が 3 つの macOS で動く。ただし画面の部品・WebKit・PDFKit は OS が持つ物を使うので、同じコードでも OS によって動きが変わる（macOS 27 では読める濃さで描かれた文字が、macOS 26 と 15 では薄く描かれたことがある）。PR の CI が走るのは macOS 27 だけなので、macOS 26 と 15 は仮想マシンで確かめる。
+- **対応する macOS（15・26・27）のそれぞれで、テストを走らせて確かめる**。配る成果物は Xcode 27.2 で組んだ 1 つで、同じ物が 3 つの macOS で動く。ただし画面の部品・WebKit・PDFKit は OS が持つ物を使うので、同じコードでも OS によって動きが変わる（macOS 27 では読める濃さで描かれた文字が、macOS 26 と 15 では薄く描かれたことがある）。macOS 27 はホスト、macOS 26 と 15 は仮想マシンで確かめる。
   - **手元でテストを走らせるときは、仮想マシンの中で走らせる**。macOS 26 は、仮想マシンの中の Xcode 27.2 でビルドして走らせる。macOS 15 は、仮想マシンの Xcode（26.3。macOS 15 で動くいちばん新しい版）ではこのプロジェクトをビルドできないので、ホストの Xcode 27.2 で組んだアプリとテストを送り、`xcodebuild test-without-building` と `Tools/CI/run-prebuilt-kit.py` で走らせる（CI の `macos15-tests` と同じ形）。確かめたいのは「配る物と同じ作りの成果物が、その OS で動くか」で、古い Xcode でビルドできるかではない。古い Xcode のためにコードを書き換えない。
   - **いつ走らせるか**: 画面・描画・印刷・読み上げに触れる変更は、マージの前に macOS 26 と 15 の両方で、変更に関わるテストを走らせる。公開の前には、3 つの macOS のすべてでアプリのテストと Rendering のテストを全部走らせ、公開した成果物（ZIP）をそれぞれで起動して確かめる。走らせていない OS があるときは、報告にそう書く。
-  - CI でも確かめられる: `gh workflow run ci.yml --ref <ブランチ> -f os=macos-15`（または `macos-26`）。仮想マシンが使えないときの代わりにする。
+  - GitHub の runner でも確かめられる: `gh workflow run ci.yml --ref <ブランチ> -f os=macos-15`（または `macos-26`）。仮想マシンが使えないときに、メンテナに提案して承認を得てから起動する。
 - テストは 1 台ずつ順に流す。WebKit を使うテストを複数の仮想マシンやホストで同時に走らせると、時間切れで落ちやすい（「テスト」を参照）。
 - 仮想マシンのアドレス・アカウント・鍵の場所は、このリポジトリに書かない（ローカルの `.docs/` に置く）。
 
 ## Git / PR
 
-- `master` は保護されている。topic ブランチ → PR → CI（`build-and-test`）成功でマージ。CI が毎回確かめるのはビルドだけなので、テストは手元の仮想マシンで走らせる（「検証用の仮想マシン」）。CI でも走らせたい PR（CI の runner での時間切れを見たいときなど）にはラベル `ci:test` を付ける。CI の runner は手元より遅く、時間の上限のあるテストや実 TeX との照合が落ちることがある（2026-11-24 時点で未解決）。
+- `master` は保護されている。topic ブランチ → PR → マージ。マージに CI の成功は要らず、PR では CI が走らない。テストは手元と検証 VM で走らせ、PR 本文に確かめたテストと OS を書く。GitHub の runner で走らせたいときは、提案して承認を得てから `ci.yml` を手で起動する。runner は手元より遅く、時間の上限のあるテストや実 TeX との照合が落ちることがある。
 - コミットは論理的な最小単位ごと。メッセージは**日本語の Conventional Commits**（例: `feat(print): A5 冊子レイアウトを追加`）。AI と協業したコミットには `Co-Authored-By` を付ける。
 - **エージェントは明示的に頼まれない限り commit / push / merge をしない**。
-- PR を出したら、CI の結果まで利用者に声をかけさせずにエージェントが待つ。落ちたら原因を調べて直し、通ったら頼まれた範囲（マージ・リリース）まで進める。
+- PR を出したら、手元の検証が済んでいることを確かめ、頼まれた範囲（マージ・リリース）まで進める。手動で起動した CI があれば、その結果まで利用者に声をかけさせずにエージェントが待つ。
 - PR 本文は日本語で、テンプレート（`.github/PULL_REQUEST_TEMPLATE.md`）に沿って書く。
 - **見た目や操作が変わる PR には、注釈付きのスクリーンショットを貼る**（テンプレートの「スクリーンショット」の欄）。
   - 撮る: 開発版のスナップショット（`project-surimono-dev` の `-SurimonoSnapshotPath`）で、変えたところが写る状態を撮る。ライト・ダークで見た目が違うものは両方。文書は `Samples/` のサンプルか自分で作った架空のものだけを使い、ユーザーの文書・個人情報・デスクトップを写さない。
