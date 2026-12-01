@@ -812,8 +812,7 @@ final class DocumentViewModel {
     @ObservationIgnored private var hasShownVerticalWritingNote = false
     private var toastTask: Task<Void, Never>?
     private var watcher: FileWatcher?
-    private var reloadTask: Task<Void, Never>?
-    private var reconciliationTask: Task<Void, Never>?
+    private let reloadTasks = DocumentReloadTasks()
     var beforeWatcherCheck: @Sendable () -> Void = {}
     private var reloadRequiresRefresh = false
     private var reloadRequiresWebRefresh = false
@@ -821,7 +820,6 @@ final class DocumentViewModel {
     var readReloadData: @Sendable (URL, DocumentFormat) async throws -> Data = { url, format in
         try await Task.detached(priority: .utility) { try SourceFileOpening.read(url, format: format) }.value
     }
-    private var reloadGeneration = 0
     private(set) var displayedChangeSource: DocumentSource?
     /// A failed reload can leave the last readable pages on screen. Their source still belongs to those pages.
     var proseGeneration: Int? {
@@ -1601,14 +1599,11 @@ final class DocumentViewModel {
         readingExportTask?.cancel()
         readingExportTask = nil
         flushPendingSettings()
-        reloadGeneration += 1
-        reloadTask?.cancel()
-        reloadTask = nil
+        reloadTasks.invalidateReload()
         reloadRequiresRefresh = false
         reloadRequiresWebRefresh = false
         reloadOwnsProgress = false
-        reconciliationTask?.cancel()
-        reconciliationTask = nil
+        reloadTasks.clearReconciliation()
         includeTask?.cancel()
         watcher?.stop()
         watcher = nil
@@ -1636,23 +1631,22 @@ final class DocumentViewModel {
         switch event {
         case .check:
             guard preferences.reloadsChangedFiles, let fileURL else { return }
-            let generation = reloadGeneration
+            let generation = reloadTasks.generation
             let reader = readReloadData
             let readFormat = format
-            reconciliationTask?.cancel()
-            reconciliationTask = Task { [weak self] in
+            reloadTasks.cancelReconciliation()
+            reloadTasks.reconciliation = Task { [weak self] in
                 // Initial registration is not evidence of a change: leave an in-flight layout alone.
                 guard let bytes = try? await reader(fileURL, readFormat), let self,
-                    !Task.isCancelled, generation == reloadGeneration, preferences.reloadsChangedFiles, bytes != data
+                    !Task.isCancelled, generation == reloadTasks.generation, preferences.reloadsChangedFiles,
+                    bytes != data
                 else { return }
                 reload(reloadsWeb: true, onlyIfChanged: true)
             }
         case .changed:
             if preferences.reloadsChangedFiles { reload(reloadsWeb: true, onlyIfChanged: true) }
         case .removed:
-            reloadGeneration += 1
-            reloadTask?.cancel()
-            reloadTask = nil
+            reloadTasks.invalidateReload()
             reloadRequiresRefresh = false
             reloadRequiresWebRefresh = false
             if reloadOwnsProgress { isRendering = false }
@@ -1683,9 +1677,7 @@ final class DocumentViewModel {
         }
         reloadRequiresRefresh = reloadRequiresRefresh || !onlyIfChanged
         reloadRequiresWebRefresh = reloadRequiresWebRefresh || reloadsWeb
-        reloadGeneration += 1
-        let generation = reloadGeneration
-        reloadTask?.cancel()
+        let generation = reloadTasks.beginReload()
         previewPrintRequest.cancel()
         // Invalidate captures before yielding for I/O: an old snapshot must never win this race.
         cancelRender()
@@ -1703,10 +1695,10 @@ final class DocumentViewModel {
         // Detached I/O keeps large files off the main actor; generation checks reject superseded reads.
         let reader = readReloadData
         let readFormat = format
-        reloadTask = Task { [weak self] in
+        reloadTasks.reload = Task { [weak self] in
             do {
                 let bytes = try await reader(fileURL, readFormat)
-                guard let self, !Task.isCancelled, reloadGeneration == generation else { return }
+                guard let self, !Task.isCancelled, reloadTasks.generation == generation else { return }
                 // A `.plist` saved again as binary, or a `.ts` replaced by a video: the last pages stay, and the
                 // reader is told, as for a file that could not be read.
                 if SourceFileOpening.refuses(bytes, at: fileURL, format: format) { throw SourceFileError.notText }
@@ -1722,11 +1714,11 @@ final class DocumentViewModel {
                         DocumentSource(data: bytes, fileURL: fileURL, format: format).named(sourceFileName))
                     changes = await renderer.changeRequests(
                         from: previous, to: current, finish: printFinish, orgReading: orgReading)
-                    guard !Task.isCancelled, reloadGeneration == generation else { return }
+                    guard !Task.isCancelled, reloadTasks.generation == generation else { return }
                 }
                 // A reader can turn off watching while the file or its diff is being read.
                 if !reloadRequiresRefresh && (!preferences.reloadsChangedFiles || bytes == data) {
-                    reloadTask = nil
+                    reloadTasks.clearReload()
                     reloadOwnsProgress = false
                     reloadRequiresWebRefresh = false
                     if reloadedPages == .reading {
@@ -1740,12 +1732,12 @@ final class DocumentViewModel {
                 markdownChanges = changes
                 hasUnannouncedChanges = !changes.isEmpty
                 if toast?.action == .nextChange { dismissToast() }
-                reloadTask = nil
+                reloadTasks.clearReload()
                 data = bytes
                 applyReload(reloadsWeb: reloadRequiresWebRefresh)
             } catch {
-                guard let self, !Task.isCancelled, reloadGeneration == generation else { return }
-                reloadTask = nil
+                guard let self, !Task.isCancelled, reloadTasks.generation == generation else { return }
+                reloadTasks.clearReload()
                 if reloadOwnsProgress { isRendering = false }
                 reloadedPages = .failed
                 refreshPageUpdate()
@@ -4932,10 +4924,10 @@ final class DocumentViewModel {
     func beginReadingPDFExport(
         _ prepare: @MainActor (PreparedRender, RenderSettings) async throws -> Data
     ) async -> Bool {
-        let generation = reloadGeneration
+        let generation = reloadTasks.generation
         let structure = readingOutline.document
         await readingOutline.task?.value
-        guard !Task.isCancelled, generation == reloadGeneration, readingOutline.document === structure,
+        guard !Task.isCancelled, generation == reloadTasks.generation, readingOutline.document === structure,
             canExportReadingPDF, let current = result, let settings = renderSettings(in: .view)
         else { return false }
         let sources = protectedSourceURLs
@@ -4943,7 +4935,7 @@ final class DocumentViewModel {
         let originalURLs = sourceURLs
         let originalSettings = renderSettings
         func stillCurrent() -> Bool {
-            !Task.isCancelled && generation == reloadGeneration && isUpToDate && result?.id == current.id
+            !Task.isCancelled && generation == reloadTasks.generation && isUpToDate && result?.id == current.id
                 && data == originalData && sourceURLs == originalURLs && renderSettings == originalSettings
         }
         isExporting = true
@@ -4973,13 +4965,13 @@ final class DocumentViewModel {
         guard canExportReadingPDF, let current = result, let settings = renderSettings(in: .view) else {
             return nil
         }
-        let generation = reloadGeneration
+        let generation = reloadTasks.generation
         let originalSettings = renderSettings
         let originalData = data
         let originalURLs = protectedSourceURLs
         let isCurrent = { [weak self] in
             guard let self else { return false }
-            return !Task.isCancelled && reloadGeneration == generation && result?.id == current.id
+            return !Task.isCancelled && reloadTasks.generation == generation && result?.id == current.id
                 && isUpToDate
                 && renderSettings == originalSettings && data == originalData
                 && protectedSourceURLs == originalURLs
