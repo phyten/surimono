@@ -8,7 +8,7 @@ import Testing
 @MainActor
 struct TikZIntersectionSortRenderingTests {
     @Test(
-        "sort byは指定したパスの進行方向に合わせて交点名を振る",
+        "sort byは指定したパスの進行方向に合わせて交点名を振る", .timeLimit(.minutes(1)),
         arguments: ["", ",name=hit"])
     func followsSecondPath(prefix: String) async throws {
         _ = NSApplication.shared
