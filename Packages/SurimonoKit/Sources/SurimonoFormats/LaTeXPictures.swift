@@ -65,7 +65,10 @@ extension LaTeXReader {
             .range(of: #"^compat\s*=\s*([0-9.]+|newest)$"#, options: .regularExpression) != nil
     }
 
-    func picture(environment: String, body: String, closed: Bool = true) -> String {
+    func picture(
+        environment: String, body: String, closed: Bool = true, originalSource: String? = nil,
+        syntaxIssue: String? = nil
+    ) -> String {
         let index = document.pictureIndex
         document.pictureIndex += 1
         let name = document.nextPictureName
@@ -80,7 +83,7 @@ extension LaTeXReader {
             label = document.placeholder("P", index)
         }
         let heading = label + " (TikZ)"
-        let original = HTML.escape(source)
+        let original = HTML.escape(originalSource ?? source)
         func fallback(_ reason: String, optional: Bool) -> String {
             let image = externalPicture(index: index, explicit: name, optional: optional)
             let detail = [reason, image?.warning].compactMap { $0 }.joined(separator: " — ")
@@ -91,6 +94,7 @@ extension LaTeXReader {
         }
 
         do {
+            if let syntaxIssue { throw TikZError(syntaxIssue) }
             guard closed else { throw TikZError("\\end{\(environment)}") }
             guard body.utf8.count <= 200_000 else { throw TikZError("200 kB") }
             let input: String

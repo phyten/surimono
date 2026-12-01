@@ -16,6 +16,7 @@ struct PGFPlotsSeries {
     var markFill: String?
     var domain = "-5:5"
     var samples = 25
+    var samplesAt: String?
 
     init(index: Int, options: String, cycle: Bool, axis: [String: String], colors: [String: (Double, Double, Double)])
         throws
@@ -25,6 +26,7 @@ struct PGFPlotsSeries {
         if let width = axis["bar width"] { barWidth = try PGFPlotsInput.length(width) }
         if let range = axis["domain"] { domain = range }
         if let n = axis["samples"] { samples = try Self.count(n) }
+        samplesAt = axis["samples at"]
         if cycle {
             let colors = [
                 "blue", "red", "brown!60!black", "black", "blue", "red", "brown!60!black", "black", "blue", "red",
@@ -51,6 +53,7 @@ struct PGFPlotsSeries {
             switch (item.key, item.value) {
             case ("domain", let v?): domain = v
             case ("samples", let v?): samples = try Self.count(v)
+            case ("samples at", let v?): samplesAt = v
             case ("mark size", let v?): markSize = try PGFPlotsInput.length(v)
             case ("mark", let v?):
                 guard v == "none" || PGFPlotsPlane.marks.contains(v) else { throw TikZError("mark=" + v) }
@@ -112,12 +115,18 @@ struct PGFPlotsSeries {
             }
         } else {
             let expression = try input.group("{", "}")
-            let ends = domain.components(separatedBy: ":")
-            guard ends.count == 2, expression.utf8.count <= 512 else { throw TikZError("domain") }
-            let start = try PGFPlotsInput.number(ends[0])
-            let end = try PGFPlotsInput.number(ends[1])
-            for i in 0..<samples {
-                let x = start + (end - start) * (Double(i) / Double(samples - 1))
+            guard expression.utf8.count <= 512 else { throw TikZError("domain") }
+            let parameters: [Double]
+            if let samplesAt, !samplesAt.isEmpty {
+                parameters = try PGFPlotSamples.explicit(samplesAt, evaluate: PGFPlotsInput.number)
+            } else {
+                let ends = domain.components(separatedBy: ":")
+                guard ends.count == 2 else { throw TikZError("domain") }
+                let start = try PGFPlotsInput.number(ends[0])
+                let end = try PGFPlotsInput.number(ends[1])
+                parameters = (0..<samples).map { start + (end - start) * (Double($0) / Double(samples - 1)) }
+            }
+            for x in parameters {
                 let y = try PGFMath.evaluate(expression, x: x)
                 guard x.isFinite, y.isFinite else { throw TikZError("pgfplots: expression") }
                 points.append(Point(x: x, y: y))
