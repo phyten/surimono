@@ -21,7 +21,7 @@ Codex・Claude Code 共通の作業ルール。Surimono は文書を開き、読
 ## 検証と PR
 
 - コード変更は `make lint` と対象のテスト。Kit は `make test-kit`、App は `make build` と `make test-app` が基本。Swift Testing を使い、変更する振る舞いを先にテストで固定する。実データを fixture に入れない。`TestDefaultsSuite` を使ったら片付け、自分が起動したアプリ・試した文書の設定・履歴・一時ファイルを残さない。公開版と同じバンドル ID の検証では文書を開かない。
-- **検証は手元で担保し、GitHub Actions はリリース専用。** PR・push・master へのマージ・定期では何も走らせない。CI（`ci.yml`）やベンチマーク（`bench.yml`）を手で起動するのは、メンテナが頼んだときか、エージェントの提案をメンテナが承認したときだけ。普段の lint・テスト・VM の検証は省略しない。
+- **検証は手元で担保し、GitHub Actions はリリース専用。** PR・push・master へのマージ・定期では何も走らせない。CI（`ci.yml`）やベンチマーク（`bench.yml`）を手で起動するのは、メンテナが頼んだときか、エージェントの提案をメンテナが承認したときだけ。普段の lint・テスト・VM の検証は省略しない。公開するコミットには、手元で全テストを通した OS ごとにコミットステータス `local/macos-<版>` を記録する（`make verify-host`・`make record-verification`。15・26・27 がそろわないとリリースは止まる）。
 - **手元のテストは検証 VM で直列に実行。** Kit と App、各 VM、Rendering のテストを重ねない。macOS 15.6 以降が対応範囲。画面・描画・印刷・読み上げを変えたらマージ前に macOS 26 と 15 の関連テスト、公開前に 15・26・27 の App / Rendering 全テスト、公開 ZIP の起動確認を行う。macOS 27 はホスト、macOS 15 は事前ビルド成果物で検証する。未実施のテスト・OS は報告に明記する。
 - **スナップショットは任意。** メンテナが指定したときか、エージェントの提案をメンテナが承認したときだけ、[チェック](.agents/skills/project-surimono-snapshots-check/SKILL.md)に従いログイン中の Mac で `make snapshots-check` を実行する。描画・テーマ・LaTeX 読み取り・UI を変えたら実行を提案する。数値・本文・画像を読み、意図した差だけ[更新](.agents/skills/project-surimono-snapshots-update/SKILL.md)の手順で承認する。UI はライト・ダークの両方を目視し、見た目や操作が変わる PR には架空文書で撮った注釈付き画像を添える。
 - コミットは日本語の Conventional Commits。AI と協業した場合は `Co-Authored-By` を付ける。PR は日本語で[テンプレート](.github/PULL_REQUEST_TEMPLATE.md)を使い、手元で確かめたテストと OS を書く。マージ・公開は別の依頼がある場合だけ。

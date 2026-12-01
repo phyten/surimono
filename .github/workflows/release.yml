@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  statuses: read
 
 jobs:
   release:
@@ -30,6 +31,25 @@ jobs:
           git fetch --no-tags --filter=blob:none origin '+refs/heads/master:refs/remotes/origin/master'
           if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/master; then
             echo "::error::$GITHUB_SHA is not on master. Release only commits that are merged into master."
+            exit 1
+          fi
+      # CI does not run on pull requests or master: the tests run locally (the Mac and the macOS 26/15 VMs) and are
+      # recorded on the commit they ran on as the statuses local/macos-<major> (make verify-host,
+      # make record-verification). Release only a commit that carries all of them.
+      - name: Check that the commit was verified locally on every supported macOS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          missing=()
+          for major in 15 26 27; do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/statuses?per_page=100" \
+              --jq "[.[] | select(.context == \"local/macos-$major\")][0].state // \"none\"")
+            echo "local/macos-$major: $state"
+            [[ "$state" == success ]] || missing+=("$major")
+          done
+          if ((${#missing[@]})); then
+            echo "::error::$GITHUB_SHA has no local verification on macOS ${missing[*]}. Run make verify-host and record the VM runs (make record-verification) on this commit."
             exit 1
           fi
       - name: Determine version
