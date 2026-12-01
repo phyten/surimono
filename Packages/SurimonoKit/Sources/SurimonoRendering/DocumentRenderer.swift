@@ -504,6 +504,8 @@ public final class DocumentRenderer {
     /// The day the header and footer print as today.
     public var now: @MainActor () -> Date = { Date() }
     private var childRenderers: [String: DocumentRenderer] = [:]
+    /// Finished children from the most recent in-flight binder. A superseded render cannot add to this.
+    private var provisionalChildRenderers: [String: DocumentRenderer] = [:]
     public private(set) var binderChildRenderCount = 0
     private var cache: (key: LogicalRenderCacheKey, logical: Logical)?
     /// The most recent composed sheets, so that going back to a recent layout or option does not compose again.
@@ -586,6 +588,7 @@ public final class DocumentRenderer {
         generation += 1
         cache = nil
         childRenderers.removeAll()
+        provisionalChildRenderers.removeAll()
         sheets = []
         sourcePageSizes = nil
         sourcePageRule = nil
@@ -786,6 +789,10 @@ public final class DocumentRenderer {
         try Task.checkCancellation()
         generation += 1
         let currentGeneration = generation
+        let childKeys = requestedSource.children?.map(Self.binderChildKey) ?? []
+        let requestedKeys = Set(childKeys)
+        childRenderers = childRenderers.filter { requestedKeys.contains($0.key) }
+        provisionalChildRenderers = provisionalChildRenderers.filter { requestedKeys.contains($0.key) }
         do {
             let requestedSettings = settings
             let preparedSource = try await prepareSource(
@@ -798,19 +805,28 @@ public final class DocumentRenderer {
             let logical: Logical
             if let cache, cache.key == key {
                 logical = cache.logical
+                if generation == currentGeneration {
+                    // Admission already removed unrequested children. Keep valid, newly typeset children that
+                    // the last successful generation did not retain.
+                    childRenderers.merge(provisionalChildRenderers) { committed, _ in committed }
+                    provisionalChildRenderers.removeAll()
+                }
             } else {
                 var requiredFolderAccess: URL?
                 var issues: [PrintIssue] = []
                 var diagrams: [RenderedDiagram] = []
                 var composingSource: Data?
                 var binderOutput: BinderOutput?
+                var nextChildRenderers: [String: DocumentRenderer] = [:]
                 var finishing = FinishedPages()
                 let document: PDFDocument
                 let unreadable: [URL]
                 let candidates: [SmartRemovalCandidate]
                 if let children = source.children {
-                    let output = try await binder(children, settings: settings)
+                    let (output, usedRenderers) = try await binder(
+                        children, keys: childKeys, settings: settings, generation: currentGeneration)
                     binderOutput = output
+                    nextChildRenderers = usedRenderers
                     document = try await StandalonePage.binderForDisplay(output.document, boundLinks: output.boundLinks)
                     unreadable = []
                     candidates = []
@@ -878,7 +894,11 @@ public final class DocumentRenderer {
                 logical.finishing = finishing
                 logicalRenderCount += 1
                 // An older suspended render must not overwrite the cache of a newer request.
-                if generation == currentGeneration { cache = (key, logical) }
+                if generation == currentGeneration {
+                    cache = (key, logical)
+                    childRenderers = nextChildRenderers
+                    provisionalChildRenderers.removeAll()
+                }
             }
             let marks = try await screenMarks(for: source, settings: settings, logical: logical)
             if source.children != nil, settings.paperOrientation == .auto, settings.layout.kind != .booklet {
@@ -1195,23 +1215,29 @@ public final class DocumentRenderer {
         }
     }
 
-    private func binder(_ children: [DocumentSource], settings: RenderSettings) async throws -> BinderOutput {
+    private static func binderChildKey(_ child: DocumentSource) -> String {
+        (child.fileURL?.absoluteString ?? child.contentHash?.hex ?? ContentHash.of(child.data).hex) + ":"
+            + child.format.rawValue
+    }
+
+    private func binder(
+        _ children: [DocumentSource], keys: [String], settings: RenderSettings, generation currentGeneration: Int
+    ) async throws -> (BinderOutput, [String: DocumentRenderer]) {
+        var previousRenderers: [String: DocumentRenderer] = [:]
+        for key in Set(keys) {
+            previousRenderers[key] = provisionalChildRenderers[key] ?? childRenderers[key]
+        }
+        var usedRenderers: [String: DocumentRenderer] = [:]
         var output = BinderOutput()
         var occurrences: [String: Int] = [:]
-        for child in children {
+        for (child, key) in zip(children, keys) {
             try Task.checkCancellation()
-            let key =
-                (child.fileURL?.absoluteString ?? child.contentHash?.hex ?? ContentHash.of(child.data).hex) + ":"
-                + child.format.rawValue
             let occurrence = occurrences[key, default: 0]
             occurrences[key] = occurrence + 1
-            let renderer: DocumentRenderer
-            if let cached = childRenderers[key] {
-                renderer = cached
-            } else {
-                renderer = DocumentRenderer(isSandboxed: isSandboxed, paginateWithResult: paginate)
-                childRenderers[key] = renderer
-            }
+            let renderer =
+                usedRenderers[key] ?? previousRenderers[key]
+                ?? DocumentRenderer(isSandboxed: isSandboxed, paginateWithResult: paginate)
+            usedRenderers[key] = renderer
             let count = renderer.logicalRenderCount
             do {
                 var childSettings = settings
@@ -1233,6 +1259,7 @@ public final class DocumentRenderer {
                 childSettings.pageRange = .all
                 let prepared = try await renderer.prepare(child, settings: childSettings)
                 try Task.checkCancellation()
+                if generation == currentGeneration { provisionalChildRenderers[key] = renderer }
                 binderChildRenderCount += renderer.logicalRenderCount - count
                 let document = prepared.logicalDocument
                 let offset = BinderPagination.offsets(
@@ -1251,7 +1278,7 @@ public final class DocumentRenderer {
             }
         }
         guard output.document.pageCount > 0 else { throw RenderingError.noReadableDocuments(output.unreadable) }
-        return output
+        return (output, usedRenderers)
     }
 
     /// Insert one prepared occurrence and keep its navigation and metadata in binder coordinates.
