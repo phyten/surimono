@@ -55,7 +55,17 @@ public enum ClipboardContent: Equatable, Sendable {
             }
         }
         guard !lines.isEmpty else { return (nil, text[...]) }
-        return (format, start[end.upperBound...].drop(while: \.isWhitespace))
+        var body = start[end.upperBound...]
+        // Keep treating whitespace before a body on the header's own line as a separator.
+        guard let first = body.firstIndex(where: { !$0.isWhitespace || $0.isNewline }), body[first].isNewline else {
+            return (format, body.drop(while: \.isWhitespace))
+        }
+        body = body[body.index(after: first)...]
+        // Skip lines containing only whitespace, without consuming indentation on the first content line.
+        while let separator = body.firstIndex(where: { !$0.isWhitespace || $0.isNewline }), body[separator].isNewline {
+            body = body[body.index(after: separator)...]
+        }
+        return (format, body)
     }
 
     /// Formats that are text a feed can type. A name this app does not read (Marked's `fountain`) gives none, and the

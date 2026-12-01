@@ -97,6 +97,25 @@ struct ClipboardContentTests {
     }
 
     @Test(
+        "流し込みの形式ヘッダーを外しても本文1行目の字下げと残りのバイトを保持する",
+        arguments: [
+            ("\n", "    print(42)\n"),
+            ("\n", "\tprint(42)"),
+            ("  \n\n\t\n", "    print(42)\n\nNext"),
+            ("\r\n \r\n", "\tprint(42)\r\n"),
+        ])
+    func streamedHeaderPreservesIndentation(separator: String, body: String) {
+        let text = "<!--format: markdown-->" + separator + body
+        #expect(ClipboardContent.streaming(text: text) == .document(data: Data(body.utf8), format: .markdown))
+    }
+
+    @Test("ヘッダーと同じ行の本文の前にある空白は区切りとして扱う")
+    func streamedHeaderKeepsInlineCompatibility() {
+        let text = "<!--format: markdown-->  Body"
+        #expect(ClipboardContent.streaming(text: text) == .document(data: Data("Body".utf8), format: .markdown))
+    }
+
+    @Test(
         "知らない形式や文字でない形式の目印は外すだけで、いつもの読み方をする",
         arguments: [
             ("<!--format: fountain-->\n# 題", DocumentFormat.markdown, "# 題"),
