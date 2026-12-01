@@ -44,7 +44,7 @@ struct LaTeXLayoutTests {
         #expect(result.readingIssues.isEmpty)
         #expect(result.body.contains("(a)</span> first"))
         #expect(result.body.contains("(b)</span> second"))
-        #expect(result.body.contains("<figcaption>plain</figcaption>"))
+        #expect(result.body.contains("<figcaption data-latex-figure-caption>plain</figcaption>"))
         for number in ["2a", "2b", "2c", "2d", "2"] {
             #expect(result.body.contains("<a class=\"latex-number-ref\" href=\"#fig-\(number)\">\(number)</a>"))
         }

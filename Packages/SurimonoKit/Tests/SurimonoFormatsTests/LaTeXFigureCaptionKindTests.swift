@@ -27,5 +27,15 @@ struct LaTeXFigureCaptionKindTests {
         #expect(caption(containing: "Whole figure")?.contains(#"id="fig-"#) == true)
         #expect(caption(containing: "Whole figure")?.contains("latex-subcaption") == false)
         #expect(caption(containing: "Side table")?.contains(#"id="tab-"#) == true)
+        let starred = LaTeXConverter.convert(
+            #"""
+            \begin{figure}
+            \begin{minipage}{0.4\linewidth}\rule{1cm}{1cm}\caption*{Plain figure}\end{minipage}
+            \end{figure}
+            \begin{table}\caption*{Plain table}\end{table}
+            """#
+        ).body
+        #expect(starred.contains("<figcaption data-latex-figure-caption>Plain figure</figcaption>"))
+        #expect(starred.contains("<figcaption>Plain table</figcaption>"))
     }
 }
