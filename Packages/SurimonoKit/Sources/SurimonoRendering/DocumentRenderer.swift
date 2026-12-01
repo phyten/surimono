@@ -1642,24 +1642,20 @@ public final class DocumentRenderer {
             text.issues += references
             let fileNotes = Set(fragment.unreadFiles.map(\.issueIndex))
             for (offset, diagnostic) in fragment.readingDiagnostics.enumerated() where !fileNotes.contains(offset) {
-                let reported = diagnostic.detail
-                if source.format == .org, reported.hasPrefix(OrgConverter.unreadDirectiveIssuePrefix) {
-                    var issue = PrintIssue(
-                        id: "reference-org-\(offset)", kind: .unreadReference,
-                        detail: String(reported.dropFirst(OrgConverter.unreadDirectiveIssuePrefix.count)))
+                if source.format == .org, let directive = diagnostic.unreadOrgDirective {
+                    var issue = PrintIssue(id: "reference-org-\(offset)", kind: .unreadReference, detail: directive)
                     issue.referenceFailure = .unsupported
                     text.issues.append(issue)
                     continue
                 }
-                let referencePrefix = ComputationalMarkdown.unresolvedReferencePrefix
-                let references = reported.hasPrefix(referencePrefix)
-                let detail = references ? String(reported.dropFirst(referencePrefix.count)) : reported
+                let referenceLabels = diagnostic.unresolvedReferenceLabels
+                let detail = referenceLabels ?? diagnostic.detail
                 let kind: PrintIssue.Kind =
                     switch source.format {
-                    case _ where references: .reference
+                    case _ where referenceLabels != nil: .reference
                     case _ where diagnostic == .nestingLimit: .nestingLimit
                     case _ where diagnostic == .nestingOmission: .nestingOmission
-                    case .org where detail == OrgConverter.contentsLimitIssue: .contentsLimit
+                    case .org where diagnostic.isOrgContentsLimit: .contentsLimit
                     case .rst: .rst
                     case .markdown: .bibliography
                     default: .latex

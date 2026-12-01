@@ -154,9 +154,10 @@ public enum OrgConverter {
         var fragment = HTMLFragment(
             body: html + (fonts.isEmpty ? "" : "<style>\n\(fonts)\n</style>\n"),
             title: parser.context.metadata["TITLE"], language: parser.context.metadata["LANGUAGE"],
-            readingIssues: (contents.omitted ? [OrgConverter.contentsLimitIssue] : [])
-                + context.unreadDirectives.map { OrgConverter.unreadDirectiveIssuePrefix + $0 },
             decidesHeadingNumbers: true)
+        fragment.readingDiagnostics =
+            (contents.omitted ? [.orgContentsLimit] : [])
+            + context.unreadDirectives.map(ReadingDiagnostic.orgUnreadDirective)
         fragment.proposedLeadContents = proposed
         fragment.orgInstructions = context.options.file
         return fragment.recordingContents()
