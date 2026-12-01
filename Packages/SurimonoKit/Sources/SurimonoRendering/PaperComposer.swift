@@ -71,12 +71,12 @@ enum PaperComposer {
             if let paper, let paperBox {
                 context.saveGState()
                 context.scaleBy(x: box.width / paperBox.width, y: box.height / paperBox.height)
-                paper.draw(with: .cropBox, to: context)
+                context.draw(paper, with: .cropBox)
                 context.restoreGState()
             }
             context.saveGState()
             context.translateBy(x: shift(index), y: 0)
-            page.draw(with: .cropBox, to: context)
+            context.draw(page, with: .cropBox)
             context.restoreGState()
             context.endPage()
         }
@@ -151,7 +151,7 @@ enum PaperComposer {
             if box.width > 0, box.height > 0 {
                 context.saveGState()
                 context.scaleBy(x: pageSize.width / box.width, y: pageSize.height / box.height)
-                paper.draw(with: .cropBox, to: context)
+                context.draw(paper, with: .cropBox)
                 context.restoreGState()
             }
         }
@@ -159,7 +159,7 @@ enum PaperComposer {
         let textBox = text.bounds(for: .cropBox)
         context.saveGState()
         context.translateBy(x: margins.left, y: pageSize.height - margins.top - textBox.height)
-        text.draw(with: .cropBox, to: context)
+        context.draw(text, with: .cropBox)
         context.restoreGState()
         context.endPage()
         context.closePDF()

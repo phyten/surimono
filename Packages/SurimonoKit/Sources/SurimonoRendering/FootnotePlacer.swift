@@ -322,7 +322,7 @@ enum FootnotePlacer {
                     x: box.minX, y: segment.lower + segment.shift,
                     width: box.width, height: segment.upper - segment.lower))
             context.translateBy(x: 0, y: segment.shift)
-            context.drawPDFPage(original)
+            context.drawPDFPageKeepingSource(original)
             context.restoreGState()
         }
         let ruleY =
@@ -342,7 +342,7 @@ enum FootnotePlacer {
             let dx = box.minX - note.rect.minX
             context.clip(to: CGRect(x: box.minX, y: bottom, width: box.width, height: note.rect.height))
             context.translateBy(x: dx, y: bottom - note.rect.minY)
-            context.drawPDFPage(reference)
+            context.drawPDFPageKeepingSource(reference)
             context.restoreGState()
         }
         context.endPage()

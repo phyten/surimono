@@ -182,7 +182,7 @@ public struct ImagePageRenderer {
             context.translateBy(x: rect.minX, y: rect.minY)
             context.scaleBy(x: rect.width / box.width, y: rect.height / box.height)
             context.translateBy(x: -box.minX, y: -box.minY)
-            context.drawPDFPage(page)
+            context.drawPDFPageKeepingSource(page)
         }
     }
 

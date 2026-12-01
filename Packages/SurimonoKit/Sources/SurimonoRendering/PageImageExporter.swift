@@ -65,6 +65,7 @@ public enum PageImageExporter {
         guard let document = PDFDocument(data: data), let page = document.page(at: index) else {
             throw ExportError.invalidPage
         }
-        return try png(page, dpi: dpi)
+        // PDFPage holds its document weakly; the page is drawn through it.
+        return try withExtendedLifetime(document) { try png(page, dpi: dpi) }
     }
 }

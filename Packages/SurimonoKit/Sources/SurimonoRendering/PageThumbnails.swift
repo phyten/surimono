@@ -73,7 +73,8 @@ public actor PageThumbnails {
         #if DEBUG
             rendersStarted += 1
         #endif
-        guard let image = Self.draw(sheet, pixels: pixels) else { return nil }
+        // A CGPDFPage does not keep its document, and an edited page's document is only this local.
+        guard let image = withExtendedLifetime(pdf, { Self.draw(sheet, pixels: pixels) }) else { return nil }
         #if DEBUG
             rendersFinished += 1
         #endif

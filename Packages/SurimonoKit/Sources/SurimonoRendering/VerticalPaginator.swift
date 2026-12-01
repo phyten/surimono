@@ -218,7 +218,7 @@ enum VerticalPaginator {
                     let config = WKPDFConfiguration()
                     config.rect = source
                     let data = try await webView.pdfForPrinting(configuration: config, until: deadline)
-                    guard let doc = PDFDocument(data: data), let page = doc.page(at: 0) else {
+                    guard let page = StandalonePage.first(of: data) else {
                         throw WebPaginator.PaginationError.printFailed
                     }
                     let image = try PageImageExporter.image(page, dpi: 288)
@@ -358,11 +358,14 @@ enum FlowPageCapture {
     struct PrintedSlice {
         let page: PDFPage
         let transform: CGAffineTransform
+        // PDFPage holds its document weakly; the page's text is read through it while the slice is in use.
+        private let document: PDFDocument
         private let search: GlyphSearch?
 
         fileprivate init(document: PDFDocument, page: PDFPage, transform: CGAffineTransform) {
             self.page = page
             self.transform = transform
+            self.document = document
             if #available(macOS 26, *) {
                 search = nil
             } else {
@@ -445,7 +448,8 @@ enum FlowPageCapture {
         context.saveGState()
         context.clip(to: target)
         context.concatenate(transform)
-        context.drawPDFPage(ref)
+        // The open page replays this capture's soft masks from `source` when it ends, after this returns.
+        context.drawPDFPageKeepingSource(ref)
         context.restoreGState()
         for annotation in page.annotations {
             if let url = annotation.url ?? (annotation.action as? PDFActionURL)?.url {
