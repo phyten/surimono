@@ -28,13 +28,14 @@ enum Worker {
         record.documentClass = Self.documentClass(text)
         let reads = Reads(root: root)
         let start = Date()
+        // A regular file inside the manuscript's folder, followed through links: images and \IfFileExists alike.
+        let regularFile: @Sendable (URL) -> Bool = { url in
+            guard let path = try? ConfinedFile.canonicalPath(url), path.hasPrefix(root + "/") else { return false }
+            var isDirectory: ObjCBool = false
+            return FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) && !isDirectory.boolValue
+        }
         let (fragment, report) = LaTeXConverter.convertWithReport(
-            text, documentURL: main,
-            imageExists: { url in
-                guard let path = try? ConfinedFile.canonicalPath(url), path.hasPrefix(root + "/") else { return false }
-                var isDirectory: ObjCBool = false
-                return FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) && !isDirectory.boolValue
-            },
+            text, documentURL: main, imageExists: regularFile, fileExists: regularFile,
             imageSizeInPoints: { _ in nil },
             readFile: { url in
                 let data = Manuscripts.companion(url, root: root)

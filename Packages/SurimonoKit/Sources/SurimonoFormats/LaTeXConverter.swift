@@ -21,6 +21,7 @@ public enum LaTeXConverter {
         directory: URL? = nil,
         documentURL: URL? = nil, textWidthPoints: Double? = nil,
         imageExists: @escaping @Sendable (URL) -> Bool = { _ in false },
+        fileExists: @escaping @Sendable (URL) -> Bool = { _ in false },
         canProbePictureFallback: @escaping @Sendable (URL) -> Bool = { _ in true },
         imageSizeInPoints: @escaping @Sendable (URL) -> CGSize? = { _ in nil },
         readFile: @escaping @Sendable (URL) -> Data? = { _ in nil },
@@ -31,7 +32,7 @@ public enum LaTeXConverter {
         StackSpace.onLargeStack {
             convertInPlace(
                 text, composition: composition, fontIndex: fontIndex, directory: directory, documentURL: documentURL,
-                textWidthPoints: textWidthPoints, imageExists: imageExists,
+                textWidthPoints: textWidthPoints, imageExists: imageExists, fileExists: fileExists,
                 canProbePictureFallback: canProbePictureFallback, imageSizeInPoints: imageSizeInPoints,
                 readFile: readFile, readFileUpTo: readFileUpTo, modificationDate: modificationDate,
                 fileIdentity: fileIdentity, reports: false
@@ -46,6 +47,7 @@ public enum LaTeXConverter {
         directory: URL? = nil,
         documentURL: URL? = nil, textWidthPoints: Double? = nil,
         imageExists: @escaping @Sendable (URL) -> Bool = { _ in false },
+        fileExists: @escaping @Sendable (URL) -> Bool = { _ in false },
         canProbePictureFallback: @escaping @Sendable (URL) -> Bool = { _ in true },
         imageSizeInPoints: @escaping @Sendable (URL) -> CGSize? = { _ in nil },
         readFile: @escaping @Sendable (URL) -> Data? = { _ in nil },
@@ -56,7 +58,7 @@ public enum LaTeXConverter {
         StackSpace.onLargeStack {
             convertInPlace(
                 text, composition: composition, fontIndex: fontIndex, directory: directory, documentURL: documentURL,
-                textWidthPoints: textWidthPoints, imageExists: imageExists,
+                textWidthPoints: textWidthPoints, imageExists: imageExists, fileExists: fileExists,
                 canProbePictureFallback: canProbePictureFallback, imageSizeInPoints: imageSizeInPoints,
                 readFile: readFile, readFileUpTo: readFileUpTo, modificationDate: modificationDate,
                 fileIdentity: fileIdentity, reports: true)
@@ -66,7 +68,8 @@ public enum LaTeXConverter {
     private static func convertInPlace(
         _ text: String, composition: LaTeXComposition, fontIndex: InstalledFontIndex, directory: URL?,
         documentURL: URL?, textWidthPoints: Double?, imageExists: @escaping (URL) -> Bool,
-        canProbePictureFallback: @escaping (URL) -> Bool, imageSizeInPoints: @escaping (URL) -> CGSize?,
+        fileExists: @escaping (URL) -> Bool, canProbePictureFallback: @escaping (URL) -> Bool,
+        imageSizeInPoints: @escaping (URL) -> CGSize?,
         readFile: @escaping (URL) -> Data?, readFileUpTo: ((URL, Int) -> Data?)?,
         modificationDate: @escaping (URL) -> Date?, fileIdentity: @escaping (URL) -> URL, reports: Bool
     ) -> (fragment: HTMLFragment, report: LaTeXConversionReport) {
@@ -85,6 +88,7 @@ public enum LaTeXConverter {
             document.fileIdentity = fileIdentity
             document.canProbePictureFallback = canProbePictureFallback
             document.imageExists = imageExists
+            document.fileExists = fileExists
             document.imageSizeInPoints = imageSizeInPoints
             document.explainsFormulas = reports
             document.budget.chargesCommands = reports
@@ -172,6 +176,9 @@ public enum LaTeXConverter {
 final class LaTeXDocument {
     var canProbePictureFallback: (URL) -> Bool = { _ in true }
     var imageExists: (URL) -> Bool = { _ in false }
+    /// `\IfFileExists`: whether a regular file is there, inside the folders `readFile` may read. Unlike
+    /// `imageExists` it never asks for a folder; outside them the answer is no.
+    var fileExists: (URL) -> Bool = { _ in false }
     var imageSizeInPoints: (URL) -> CGSize? = { _ in nil }
     var textWidthPoints: Double?
     var mainURL: URL?
