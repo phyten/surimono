@@ -12,12 +12,23 @@ struct FolderAccessBandButton: View {
 
     /// What the notice says on pointing and to VoiceOver: the one file it is for when that is certain.
     static func hint(for model: DocumentViewModel) -> BandHintContent {
+        if !model.missingFolders.isEmpty {
+            // The notice opens the list of folders (`MissingFoldersPopover`) then, not the panel.
+            let message = String(localized: "Files Not Loaded")
+            return BandHintContent(
+                name: name, detail: message + "\n" + actionHint(for: model), accessibilityDetail: message)
+        }
         let message =
             model.refusedFileName.map { Toast.outsideFolderAccessTitle(naming: $0) }
             ?? Toast.outsideFolderAccessTitle(naming: nil)
         return BandHintContent(
-            name: name, detail: message + "\n" + String(localized: "Click to choose the folder"),
-            accessibilityDetail: message)
+            name: name, detail: message + "\n" + actionHint(for: model), accessibilityDetail: message)
+    }
+
+    /// What pressing the notice does: open the list of folders, or the folder panel.
+    static func actionHint(for model: DocumentViewModel) -> String {
+        model.missingFolders.isEmpty
+            ? String(localized: "Click to choose the folder") : String(localized: "Click to see the folders")
     }
 
     var body: some View {

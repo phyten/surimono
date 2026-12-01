@@ -13,26 +13,29 @@ struct MissingFoldersPopover: View {
                 Spacer(minLength: 0)
                 PopoverCloseButton()
             }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    let rows = model.missingFolders
-                    ForEach(rows) { row in
-                        MissingFolderRow(row: row, unfoundIn: model.unfoundFolder(for: row)) {
-                            model.allowFolder(for: row)
-                        }
-                        if row.id != rows.last?.id { Divider() }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            let rows = model.missingFolders
+            // A fixed height only for a long list: a scroll view sized to its content can keep the popover resizing.
+            if rows.count > 5 {
+                ScrollView { list(rows) }.frame(height: 300)
+            } else {
+                list(rows)
             }
-            .frame(maxHeight: 300)
-            .fixedSize(horizontal: false, vertical: true)
         }
         .padding(12)
         .frame(width: 380)
         .foregroundStyle(PrintPalette.ink)
         .tint(PrintPalette.aiControl)
         .paperOverlayBackground(nil, tintOpacity: 0.985)
+    }
+
+    private func list(_ rows: [MissingResourceFolder]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(rows) { row in
+                MissingFolderRow(row: row, unfoundIn: model.unfoundFolder(for: row)) { model.allowFolder(for: row) }
+                if row.id != rows.last?.id { Divider() }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
