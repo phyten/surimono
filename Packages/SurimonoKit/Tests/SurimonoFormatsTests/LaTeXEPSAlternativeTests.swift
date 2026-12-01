@@ -186,6 +186,31 @@ struct LaTeXEPSAlternativeTests {
         #expect(!body.contains("fig5.eps: EPS cannot be shown. Put a PDF"))
         #expect(!body.contains(#"src="fig5.eps""#))
     }
+
+    @Test("残りの予算が少なくても、開けなかった代わりは大きさではなく読めないと案内する")
+    func unreadableStandInIsNotTooLarge() {
+        let pdf = Data("%PDF-1.4\n".utf8) + Data(repeating: 0x20, count: 7_000_000)
+        let figures = (0..<4).map { "\\includegraphics{fig\($0).eps}" }.joined() + #"\includegraphics{plot.eps}"#
+        var files: [String: Data] = ["/fixture/plot.eps": Data(), "/fixture/plot.pdf": Data()]
+        for i in 0..<4 {
+            files["/fixture/fig\(i).eps"] = Data()
+            files["/fixture/fig\(i).pdf"] = pdf
+        }
+        let fixture = files
+        let body = LaTeXConverter.convert(
+            figures, directory: URL(fileURLWithPath: "/fixture"),
+            imageExists: { fixture[$0.standardizedFileURL.path] != nil },
+            readFileUpTo: { url, limit in
+                // plot.pdf stands for a folder of that name: it is there, and it never opens as a file.
+                let path = url.standardizedFileURL.path
+                guard path != "/fixture/plot.pdf", let data = fixture[path], data.count <= limit else { return nil }
+                return data
+            }
+        ).body
+        #expect(body.components(separatedBy: "data:application/pdf").count - 1 == 4)
+        #expect(body.contains("Its stand-in plot.pdf could not be read"))
+        #expect(!body.contains("make it smaller"))
+    }
 }
 
 /// Counts reads made on the converter's own thread.

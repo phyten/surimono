@@ -415,8 +415,6 @@ final class LaTeXDocument {
     var standInBudget = LaTeXDocument.maximumStandInBytes
     /// Each stand-in read once: its data URL and size, or nil when it was not usable.
     var standIns: [URL: (source: String, size: Int)?] = [:]
-    /// The stand-ins that went unread because the budget was spent on them, as their notes say.
-    var overBudgetStandIns: Set<URL> = []
     var beamer = BeamerDocumentState()
     var insideBeamerFrame = false
     var numberedBeamerCaptions = false

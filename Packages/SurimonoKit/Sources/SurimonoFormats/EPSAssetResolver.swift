@@ -59,7 +59,7 @@ extension LaTeXDocument {
             let name = alternative.lastPathComponent
             if let known = standIns[alternative] {
                 guard let known else {
-                    note(overBudgetStandIns.contains(alternative) ? .overBudget(name) : .unusable(name))
+                    note(.unusable(name))
                     continue
                 }
                 guard known.size <= standInBudget else {
@@ -75,14 +75,11 @@ extension LaTeXDocument {
             }
             let limit = min(standInBudget, Self.maximumStandInFileBytes)
             guard let data = readFileUpTo(alternative, limit) else {
-                // A file larger than the budget's remainder spends it, and the remaining images go without.
-                if limit < Self.maximumStandInFileBytes {
-                    standInBudget = 0
-                    overBudgetStandIns.insert(alternative)
-                    note(.overBudget(name))
-                } else {
-                    note(.unusable(name))
-                }
+                // A file larger than the budget's remainder spends it, and the remaining images go without. The read
+                // does not say why it failed: a folder or a refused file fails alike, so the note says it could not be
+                // read, and only a budget known to be spent before a read says the stand-in is too large.
+                if limit < Self.maximumStandInFileBytes { standInBudget = 0 }
+                note(.unusable(name))
                 standIns[alternative] = .some(nil)
                 continue
             }
