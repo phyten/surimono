@@ -82,6 +82,9 @@ public struct BandRowPlan: Equatable, Sendable {
     /// The frame of the chapter title on a bottom band, where it shares the room with the slider. Nil elsewhere: there
     /// the chapter part keeps the room its widest title needs.
     public var chapterTitleWidth: CGFloat? = nil
+    /// What the slider and, on a bottom band where they share the room, the chapter title with its chrome and gap take
+    /// of `requiredWidth`. `requiredWidth - sharedRoomWidth` is what the other parts of the row need.
+    public var sharedRoomWidth: CGFloat = 0
     /// The form of the top band's notice (`BandMeasurementsValue.status`), nil without one.
     public var statusForm: BandLayout.Form? = nil
 
