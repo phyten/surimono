@@ -44,7 +44,7 @@ public enum ComputationalMarkdown {
         result.readingDiagnostics = fragment.readingDiagnostics
         if !document.unresolvedReferences.isEmpty {
             result.readingDiagnostics.append(
-                .legacy(unresolvedReferencePrefix + document.unresolvedReferences.joined(separator: ", ")))
+                .unresolvedReferences(document.unresolvedReferences.joined(separator: ", ")))
         }
         result.numberInstructions = file.numbers
         result.inTextContentsMarker = fragment.inTextContentsMarker
