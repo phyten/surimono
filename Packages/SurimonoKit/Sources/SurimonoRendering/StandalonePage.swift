@@ -118,7 +118,7 @@ public enum StandalonePage {
     }
 
     /// Every CoreGraphics document drawing `page` can read: its own and the ones it inherited from earlier copies.
-    nonisolated fileprivate static func sources(of page: PDFPage) -> [CGPDFDocument] {
+    fileprivate static func sources(of page: PDFPage) -> [CGPDFDocument] {
         let inherited = objc_getAssociatedObject(page, documentKey) as? [CGPDFDocument] ?? []
         return inherited + [page.pageRef?.document].compactMap { $0 }
     }
@@ -138,11 +138,12 @@ public enum StandalonePage {
 /// Drawing a PDF page into a context that keeps the page's CoreGraphics documents for as long as the context lives.
 ///
 /// A PDF context does not copy a drawn page at once. Some of the page's resources, such as a soft mask inside a
-/// tiling pattern, are replayed from the source document when the page ends (`endPDFPage`) or the file closes
-/// (`closePDF`), and the context does not retain that document. A source document freed before then is read after
-/// it was freed: exporting a paper whose figure had such a pattern crashed in `pdf_softmask_draw_softmask`. Every
-/// page drawn into a PDF context goes through these methods, so its documents leave with the context, not with the
-/// caller's local variables. A bitmap context draws at once and keeps nothing it does not need.
+/// tiling pattern, are replayed from the source document when the page is finished: at `endPDFPage`, or at
+/// `closePDF` for a page left open. The context does not retain that document, so a source freed earlier is read
+/// after it was freed; exporting a paper whose figure had such a pattern crashed in `pdf_softmask_draw_softmask`.
+/// Only the replay at the page's end was observed. Nothing shows that every OS and resource is done with the source
+/// after `endPDFPage`, so the documents are conservatively kept until the context is released. Every page drawn
+/// into a PDF context goes through these methods. A bitmap context draws at once and keeps nothing.
 extension CGContext {
     /// `drawPDFPage(_:)`, keeping the page's document until this context is freed.
     func drawPDFPageKeepingSource(_ page: CGPDFPage) {
@@ -151,7 +152,7 @@ extension CGContext {
     }
 
     /// `PDFPage.draw(with:to:)`, keeping the page's documents, inherited ones included, until this context is freed.
-    func draw(_ page: PDFPage, with box: PDFDisplayBox) {
+    @MainActor func draw(_ page: PDFPage, with box: PDFDisplayBox) {
         keepSources(StandalonePage.sources(of: page))
         page.draw(with: box, to: self)
     }

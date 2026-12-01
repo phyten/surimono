@@ -165,14 +165,40 @@ struct PageSourceLifetimeTests {
         #expect(page.string?.contains("PAGE-1") == true)
     }
 
+    static func pdf(_ objects: [String]) -> Data {
+        var pdf = "%PDF-1.4\n"
+        var offsets: [Int] = []
+        for (index, object) in objects.enumerated() {
+            offsets.append(pdf.utf8.count)
+            pdf += "\(index + 1) 0 obj\n\(object)\nendobj\n"
+        }
+        let xref = pdf.utf8.count
+        pdf += "xref\n0 \(objects.count + 1)\n0000000000 65535 f \n"
+        for offset in offsets { pdf += String(format: "%010d 00000 n \n", offset) }
+        pdf += "trailer\n<< /Size \(objects.count + 1) /Root 1 0 R >>\nstartxref\n\(xref)\n%%EOF\n"
+        return Data(pdf.utf8)
+    }
+
+    // Plain ink that a PDF context copies while drawing: a failed lifetime check cannot leave a replay that reads
+    // the freed source when the context closes.
+    static func solidRectanglePDF() -> Data {
+        let page = "1 0 0 rg 10 10 80 80 re f"
+        return pdf([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> /Contents 4 0 R >>",
+            "<< /Length \(page.utf8.count) >>\nstream\n\(page)\nendstream",
+        ])
+    }
+
     // A tiling pattern whose cell paints through a luminosity soft mask. A PDF context writes the pattern when the
-    // page ends and then replays the mask group from this document (`pdf_softmask_draw_softmask`), so the document
-    // has to outlive `endPDFPage`. A freed one was read at that point and crashed the reading PDF export.
+    // page ends and then replays the mask group from this document (`pdf_softmask_draw_softmask`); a freed source
+    // read at that point crashed the reading PDF export. Each 20 pt cell is half grey in the mask, half black.
     static func softMaskPatternPDF() -> Data {
         let cell = "q /GS0 gs 1 0 0 rg 0 0 20 20 re f Q"
         let mask = "0.5 g 0 0 10 20 re f"
         let page = "/Pattern cs /P0 scn 0 0 100 100 re f"
-        let objects = [
+        return pdf([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /Pattern << /P0 4 0 R >> >> /Contents 8 0 R >>",
@@ -181,52 +207,35 @@ struct PageSourceLifetimeTests {
             "<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Group << /S /Transparency /CS /DeviceGray >> /Resources 7 0 R /Length \(mask.utf8.count) >>\nstream\n\(mask)\nendstream",
             "<< /ColorSpace << /CS0 /DeviceGray >> >>",
             "<< /Length \(page.utf8.count) >>\nstream\n\(page)\nendstream",
-        ]
-        var pdf = "%PDF-1.4\n"
-        var offsets: [Int] = []
-        for (index, object) in objects.enumerated() {
-            offsets.append(pdf.utf8.count)
-            pdf += "\(index + 1) 0 obj\n\(object)\nendobj\n"
-        }
-        let xref = pdf.utf8.count
-        pdf += "xref\n0 9\n0000000000 65535 f \n"
-        for offset in offsets { pdf += String(format: "%010d 00000 n \n", offset) }
-        pdf += "trailer\n<< /Size 9 /Root 1 0 R >>\nstartxref\n\(xref)\n%%EOF\n"
-        return Data(pdf.utf8)
+        ])
     }
 
-    @Test("取り込んだ切り出しの元の文書は、ページを閉じた後も PDF とともに残り、柄の中のソフトマスクを書き出せる")
-    func captureKeepsSoftMaskSourceUntilClose() async throws {
+    @Test("取り込んだ切り出しの元の文書は、ページを閉じた後も PDF とともに残り、PDF を手放すと解放される")
+    func captureKeepsSourceUntilContextIsReleased() async throws {
         weak var backing: CGPDFDocument?
-        let output = try await PDFDrawing.data(pageSize: CGSize(width: 200, height: 200)) { context in
+        _ = try await PDFDrawing.data(pageSize: CGSize(width: 200, height: 200)) { context in
             context.beginPDFPage(nil)
             try autoreleasepool {
                 // The paginator drops each slice before the page ends; only the context may still own its source.
                 let printed = try FlowPageCapture.draw(
-                    Self.softMaskPatternPDF(), into: CGRect(x: 50, y: 50, width: 100, height: 100), in: context)
+                    Self.solidRectanglePDF(), into: CGRect(x: 50, y: 50, width: 100, height: 100), in: context)
                 backing = printed.page.pageRef?.document
             }
-            // Stop before ending the page if the owner vanished; a regression must fail without crashing the process.
             try #require(backing != nil)
             context.endPDFPage()
             try #require(backing != nil)
         }
         #expect(backing == nil)
-        #expect(output.range(of: Data("/Luminosity".utf8)) != nil)
-        let page = try #require(PDFDocument(data: output)?.page(at: 0))
-        let pixels = try PagePixels(page)
-        // Half-grey luminosity lets the red cell through at about half strength.
-        #expect(pixels.bounds { r, g, b in r > 200 && g < 200 && b < 200 && abs(g - b) < 20 } != nil)
     }
 
-    @Test("PDF に描いたページは、元の文書を手放しても PDF を閉じるまで描画元を残す")
-    func drawnPageKeepsSourceUntilClose() async throws {
+    @Test("PDF に描いたページは、元の文書を手放しても PDF を手放すまで描画元を残す")
+    func drawnPageKeepsSourceUntilContextIsReleased() async throws {
         weak var backing: CGPDFDocument?
         weak var sourceDocument: PDFDocument?
         _ = try await PDFDrawing.data(pageSize: CGSize(width: 100, height: 100)) { context in
             context.beginPDFPage(nil)
             try autoreleasepool {
-                let source = try #require(PDFDocument(data: Self.softMaskPatternPDF()))
+                let source = try #require(PDFDocument(data: Self.solidRectanglePDF()))
                 sourceDocument = source
                 let page = try #require(source.page(at: 0))
                 backing = page.pageRef?.document
@@ -237,5 +246,34 @@ struct PageSourceLifetimeTests {
             context.endPDFPage()
         }
         #expect(backing == nil)
+    }
+
+    @Test("柄の中のソフトマスクは、ページを閉じた後に描画元から書き出され、半透明と透明の部分を保つ")
+    func softMaskPatternIsWrittenWhenPageEnds() async throws {
+        let source = try #require(PDFDocument(data: Self.softMaskPatternPDF()))
+        let reference = try #require(source.page(at: 0)?.pageRef)
+        // The source is held here on purpose, so this test checks the output alone and cannot read a freed source.
+        defer { withExtendedLifetime(source) {} }
+        let output = try await PDFDrawing.data(pageSize: CGSize(width: 100, height: 100)) { context in
+            context.beginPDFPage(nil)
+            context.drawPDFPageKeepingSource(reference)
+            context.endPDFPage()
+        }
+        let document = try #require(PDFDocument(data: output))
+        let page = try #require(document.page(at: 0))
+        let pixels = try withExtendedLifetime(document) { try PagePixels(page) }
+        func near(_ color: (red: Int, green: Int, blue: Int), _ expected: (Int, Int, Int)) -> Bool {
+            abs(color.red - expected.0) <= 12 && abs(color.green - expected.1) <= 12
+                && abs(color.blue - expected.2) <= 12
+        }
+        // Mid-cell points, away from the cell's edges: the grey half lets half of the red through, the black half none.
+        for x: CGFloat in [5, 45] {
+            let color = pixels.color(atX: x, y: 50)
+            #expect(near(color, (255, 127, 127)), "半透明の点 x=\(x): \(color)")
+        }
+        for x: CGFloat in [15, 55] {
+            let color = pixels.color(atX: x, y: 50)
+            #expect(near(color, (255, 255, 255)), "透明の点 x=\(x): \(color)")
+        }
     }
 }
