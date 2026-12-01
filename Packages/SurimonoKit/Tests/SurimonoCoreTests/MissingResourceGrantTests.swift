@@ -58,12 +58,33 @@ struct MissingResourceGrantTests {
         let row = try #require(rows.first)
         #expect(rows.count == 1)
         #expect(row.folder.lastPathComponent == "paper")
-        #expect(row.files.count == 2)
+        #expect(row.count == 2)
         let after = try convert(main, granted: [row.folder])
         #expect(issues(after).isEmpty)
         #expect(
             MissingResourceFolders.rows(
                 in: issues(after), documentURL: main, permitted: [row.folder], searchesUpward: true
             ).isEmpty)
+    }
+
+    @Test("graphicspath の 2 つ目のフォルダーの画像は、1 つ目を許可しても行が残り、2 つ目で読める")
+    func secondGraphicsPathFolderStaysOffered() throws {
+        let root = try write([
+            "paper/latex/main.tex": Data(
+                #"\documentclass{article}\graphicspath{{figures/}{images/}}\begin{document}\includegraphics{plot.png}\end{document}"#
+                    .utf8),
+            "paper/figures/other.png": Data([0x89]),
+            "paper/images/plot.png": Data([0x89, 0x50, 0x4E, 0x47]),
+        ])
+        defer { try? FileManager.default.removeItem(at: root) }
+        let main = root.appending(path: "paper/latex/main.tex")
+        let figures = root.appending(path: "paper/figures", directoryHint: .isDirectory)
+        let afterFigures = try convert(main, granted: [figures])
+        let rows = MissingResourceFolders.rows(
+            in: issues(afterFigures), documentURL: main, permitted: [figures], searchesUpward: true,
+            home: URL(fileURLWithPath: "/nonexistent-home", isDirectory: true))
+        let row = try #require(rows.first)
+        #expect(row.folder.lastPathComponent == "images")
+        #expect(issues(try convert(main, granted: [figures, row.folder])).isEmpty)
     }
 }

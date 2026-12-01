@@ -13,6 +13,9 @@ public struct MissingResourceFolder: Equatable, Sendable, Identifiable {
 
     public var id: String { folder.path }
 
+    /// How many files the row is for: one image looked for in two folders is one file.
+    public var count: Int { Set(sources).count }
+
     public init(folder: URL, files: [URL], sources: [URL]? = nil) {
         self.folder = folder
         self.files = files
@@ -44,32 +47,31 @@ public enum MissingResourceFolders {
             contains(documentFolder, in: $0) && $0.pathComponents.count < documentFolder.pathComponents.count
         }
         var places: [(place: URL, source: URL)] = []
-        for issue in issues {
-            let place: URL?
-            let source: URL?
-            if let outside = issue.outsideURL {
-                place = outside.lexicallyStandardized
-                source = outside
-            } else if let file = issue.resourceURL {
-                source = file
-                switch issue.kind == .image ? issue.imageFailure : imageFailure(issue.referenceFailure) {
-                case .folderAccess?: place = file.lexicallyStandardized
-                case .missing? where searchesUpward && !readsAbove:
-                    // Where the reader will look after the grant: a name with a folder in it, in the folder above.
-                    place = issue.upwardNames?.first(where: { $0.contains("/") }).map {
-                        documentFolder.deletingLastPathComponent().appending(path: $0).lexicallyStandardized
-                    }
-                default: place = nil
-                }
-            } else {
-                place = nil
-                source = nil
-            }
-            guard let place, let source, !places.contains(where: { $0.place == place }),
+        func add(_ place: URL, for source: URL) {
+            guard !places.contains(where: { $0.place == place }),
                 !roots.contains(where: { contains(place, in: $0) }),
                 !isTooBroad(place.deletingLastPathComponent(), home: home)
-            else { continue }
+            else { return }
             places.append((place, source))
+        }
+        for issue in issues {
+            if let outside = issue.outsideURL {
+                add(outside.lexicallyStandardized, for: outside)
+                continue
+            }
+            guard let file = issue.resourceURL else { continue }
+            switch issue.kind == .image ? issue.imageFailure : imageFailure(issue.referenceFailure) {
+            case .folderAccess?: add(file.lexicallyStandardized, for: file)
+            case .missing? where searchesUpward && !readsAbove:
+                // Every place the reader will look after a grant, in the folder above: each name with a folder in
+                // it, one per `\graphicspath` folder. One already allowed is left out, so the others stay offered.
+                for name in issue.upwardNames ?? [] where name.contains("/") {
+                    add(
+                        documentFolder.deletingLastPathComponent().appending(path: name).lexicallyStandardized,
+                        for: file)
+                }
+            default: break
+            }
         }
         var groups: [(folder: URL, files: [URL], sources: [URL])] = []
         for (place, source) in places {

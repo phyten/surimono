@@ -1,5 +1,6 @@
 import Foundation
 import SurimonoCore
+import SurimonoFormats
 
 @MainActor
 final class FolderAccess {
@@ -98,8 +99,10 @@ final class FolderAccess {
         return leases
     }
 
+    /// The document's folder in one spelling, so that reopening it through an alias (`/System/Volumes/Data/Users`
+    /// for `/Users`) finds what was allowed for it.
     private static func owner(of document: URL) -> String {
-        document.deletingLastPathComponent().standardizedFileURL.path
+        URL.lexicalPath(document.deletingLastPathComponent().path)
     }
 
     func acquire(for document: URL) -> Lease? {

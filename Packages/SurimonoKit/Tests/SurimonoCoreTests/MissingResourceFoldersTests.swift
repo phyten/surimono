@@ -94,6 +94,17 @@ struct MissingResourceFoldersTests {
         #expect(result.isEmpty)
     }
 
+    @Test("graphicspath の各フォルダーを勧め、1 つを許可しても残りは勧め続ける")
+    func everyGraphicsPathFolderIsOffered() {
+        var issue = unfound("plot.png")
+        issue.upwardNames = ["plot.png", "figures/plot.png", "images/plot.png"]
+        let all = rows([issue])
+        #expect(all.map(\.folder.path) == ["/work/shots/paper"])
+        #expect(all.first?.count == 1)
+        let rest = rows([issue], permitted: [URL(fileURLWithPath: "/work/shots/paper/figures", isDirectory: true)])
+        #expect(rest.map(\.folder.path) == ["/work/shots/paper/images"])
+    }
+
     @Test("フォルダーを含まない名前の見つからない画像は勧めない")
     func plainMissingImageIsLeftOut() {
         #expect(rows([unfound("nothere.png")]).isEmpty)

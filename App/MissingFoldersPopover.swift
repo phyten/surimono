@@ -49,7 +49,13 @@ private struct MissingFolderRow: View {
         (row.folder.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath
     }
 
-    private var count: String { String(localized: "\(row.files.count) files") }
+    private var count: String { String(localized: "\(row.count) files") }
+
+    /// The files' names, each once, in the order the document names them.
+    private var names: String {
+        var seen = Set<String>()
+        return row.sources.map(\.lastPathComponent).filter { seen.insert($0).inserted }.joined(separator: ", ")
+    }
 
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
@@ -66,11 +72,11 @@ private struct MissingFolderRow: View {
                         .font(.system(size: 11)).foregroundStyle(PrintPalette.warn)
                 }
             }
-            .help(Text(verbatim: row.files.map(\.lastPathComponent).joined(separator: ", ")))
+            .help(Text(verbatim: names))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: row.folder.lastPathComponent))
             .accessibilityValue(
-                Text(verbatim: ([count, place] + row.files.map(\.lastPathComponent)).joined(separator: ", ")))
+                Text(verbatim: [count, place, names].joined(separator: ", ")))
             Spacer(minLength: 0)
             Button("Choose Folder…", action: allow)
                 .controlSize(.small)

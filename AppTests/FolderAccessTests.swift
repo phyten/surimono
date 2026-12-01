@@ -134,6 +134,17 @@ struct FolderAccessTests {
         #expect(store.acquireOthers(for: far.appending(path: "inner/notes.md")).isEmpty)
     }
 
+    @Test("文書のフォルダを Data ボリューム経由で開き直しても、別のフォルダの許可を使う")
+    func otherFolderFollowsDataVolumeSpelling() throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let far = URL(fileURLWithPath: "/elsewhere/figures", isDirectory: true)
+        let store = FolderAccess(defaults: suite.defaults, backend: Self.pathBackend)
+        try store.remember(far, for: URL(fileURLWithPath: "/Users/someone/paper/latex/main.tex"))
+        let reopened = URL(fileURLWithPath: "/System/Volumes/Data/Users/someone/paper/latex/main.tex")
+        #expect(store.acquireOthers(for: reopened).map(\.url.path) == [far.path])
+    }
+
     @Test("別のフォルダの許可の古いブックマークは、使うときに作り直す")
     func staleOtherFolderIsRenewed() throws {
         let suite = TestDefaultsSuite()
