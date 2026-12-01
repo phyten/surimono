@@ -23,7 +23,8 @@ public enum MathRenderer {
 
     static func html(
         _ latex: String, display: Bool, macros: String, rowNumberHTML: [String?], measureRows: Bool = false,
-        reportTruncation: Bool = true, sansMathAlphabet: Bool = false, originalSource: String? = nil
+        reportTruncation: Bool = true, sansMathAlphabet: Bool = false, originalSource: String? = nil,
+        allowFixedLaTeXSpacing: Bool = false
     ) -> String? {
         let preview = PreviewConversion.current
         if let preview,
@@ -34,7 +35,8 @@ public enum MathRenderer {
         let start = preview?.now()
         defer { if let start { preview?.recordMathTime(since: start) } }
         let source = latex.trimmingCharacters(in: .whitespacesAndNewlines)
-        let typeset = keepingControlSpace(source)
+        let spacing = allowFixedLaTeXSpacing ? LaTeXFixedMathSpacing.split(source, definitions: macros) : nil
+        let typeset = keepingControlSpace(spacing?.body ?? source)
         let input: String
         if preview != nil {
             var expansion = MathExpansion()
@@ -45,13 +47,15 @@ public enum MathRenderer {
             input = prepared.input
         }
         guard !PreviewConversion.expired, !source.isEmpty,
+            spacing == nil || LaTeXFixedMathSpacing.acceptsExpandedBody(input),
             let parsed = try? parseLaTeX(input)
         else {
             return nil
         }
         return renderParsed(
             parsed, source: source, original: originalSource ?? latex, display: display, rowNumberHTML: rowNumberHTML,
-            measureRows: measureRows, reportTruncation: reportTruncation, sansMathAlphabet: sansMathAlphabet)
+            measureRows: measureRows, reportTruncation: reportTruncation, sansMathAlphabet: sansMathAlphabet,
+            fixedSpacing: spacing)
     }
 
     /// `$x\ $` ends in a control space. Trimming the formula, as SwaTex also does, would leave a lone backslash;
@@ -63,21 +67,27 @@ public enum MathRenderer {
 
     /// For a conversion report only: the stage at which `html(_:display:macros:…)` gave up on a formula, found by
     /// taking the same steps again without the options that only decorate the result.
-    static func failure(_ latex: String, display: Bool, macros: String) -> LaTeXFormulaFailure {
-        let source = keepingControlSpace(latex.trimmingCharacters(in: .whitespacesAndNewlines))
+    static func failure(
+        _ latex: String, display: Bool, macros: String, allowFixedLaTeXSpacing: Bool = false
+    ) -> LaTeXFormulaFailure {
+        let raw = latex.trimmingCharacters(in: .whitespacesAndNewlines)
+        let spacing = allowFixedLaTeXSpacing ? LaTeXFixedMathSpacing.split(raw, definitions: macros) : nil
+        let source = keepingControlSpace(spacing?.body ?? raw)
         switch AppMathInput.refusal(source, definitions: macros) {
         case .expansion(let command)?: return .expansionRefused(command: command)
         case .standalone(let command)?: return .standaloneRefused(command: command)
         case nil: break
         }
         guard let prepared = AppMathInput.prepare(source, definitions: macros) else { return .output }
+        guard spacing == nil || LaTeXFixedMathSpacing.acceptsExpandedBody(prepared.input) else { return .output }
         let parsed: [ParseNode]
         do {
             parsed = try parseLaTeX(prepared.input)
         } catch {
             return .parse(message: String(describing: error))
         }
-        guard let box = checkedLayout(parsed, options: LayoutOptions(style: display ? .display : .text)),
+        let options = LayoutOptions(style: display ? .display : .text)
+        guard let box = checkedLayout(parsed, options: spacing?.applying(to: options) ?? options),
             !toDisplayList(box).truncated
         else { return .layout }
         return .output
@@ -85,11 +95,13 @@ public enum MathRenderer {
 
     static func renderParsed(
         _ parsed: [ParseNode], source: String, original: String, display: Bool, rowNumberHTML: [String?] = [],
-        measureRows: Bool = false, reportTruncation: Bool = true, sansMathAlphabet: Bool = false
+        measureRows: Bool = false, reportTruncation: Bool = true, sansMathAlphabet: Bool = false,
+        fixedSpacing: LaTeXFixedMathSpacing? = nil
     ) -> String? {
         let preview = PreviewConversion.current
         let nodes = sansMathAlphabet ? parsed.map { sansLetter($0, depth: 0) } : parsed
-        let options = LayoutOptions(style: display ? .display : .text)
+        let base = LayoutOptions(style: display ? .display : .text)
+        let options = fixedSpacing?.applying(to: base) ?? base
         guard let box = checkedLayout(nodes, options: options) else { return nil }
         guard !PreviewConversion.expired else { return nil }
         let list = toDisplayList(box)
@@ -128,7 +140,7 @@ public enum MathRenderer {
             + " role=\"img\" aria-label=\"\(HTML.escape(source))\""
             + savedSource
             + (preview == nil ? tagAttribute(nodes: nodes, options: options, renderer: renderer, svg: svg) : "")
-            + (display || preview != nil ? "" : inlineGlue(nodes: nodes, box: box, list: list))
+            + (display || preview != nil || fixedSpacing != nil ? "" : inlineGlue(nodes: nodes, box: box, list: list))
         // Only the root element's size: the rules of fractions and radicals are rects with sizes of their own.
         guard let root = size.firstMatch(in: svg, range: NSRange(location: 0, length: nsSVG.length)) else { return nil }
         var html = nsSVG.replacingCharacters(in: root.range, with: attributes)

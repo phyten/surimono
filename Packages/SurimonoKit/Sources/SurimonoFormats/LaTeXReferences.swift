@@ -324,7 +324,7 @@ extension LaTeXDocument {
                 latex, display: display, macros: macros, rowNumberHTML: numbers,
                 measureRows: classInfo.profile.body.alignsDisplayRows,
                 sansMathAlphabet: classInfo.beamerPageSize != nil && !classInfo.beamerUsesSerifMath,
-                originalSource: MathRenderer.withoutDelimiters(source))
+                originalSource: MathRenderer.withoutDelimiters(source), allowFixedLaTeXSpacing: true)
         {
             return rendered
         }
@@ -334,7 +334,9 @@ extension LaTeXDocument {
         }
         recordFailedFormula(
             source,
-            failure: macros.map { MathRenderer.failure(latex, display: display, macros: $0) }
+            failure: macros.map {
+                MathRenderer.failure(latex, display: display, macros: $0, allowFixedLaTeXSpacing: true)
+            }
                 ?? .definitionRefused(command: mathDefinitions.unreadableDefinition(for: latex)))
         return MathRenderer.fallback(source, display: display)
     }
