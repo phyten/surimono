@@ -67,14 +67,15 @@ make clean
 
 | コマンド | 用途 |
 | --- | --- |
-| `make snapshots-check` | 基準の ref を取得し、全ケースを撮影して基準と比べる。`ONLY="tag:latex"` や `ONLY="id id"` で絞れる。`REF=v0.69.0` はその版の参照 run（なければ先に作る）と、`AGAINST=<run>` は保管場所の別の run と比べる |
+| `make snapshots-check` | 基準の ref を取得し、全ケースを撮影して基準と比べる。画像の基準がなくても撮影とレポートまで進み、終了コードはレポートで決まる。`ONLY="tag:latex"` や `ONLY="id id"` で絞れる。`REF=v0.69.0` はその版の参照 run（なければ先に作る）と、`AGAINST=<run>` は保管場所の別の run と比べる |
 | `make snapshots-update` | 撮影してレポートを作り、承認と公開の手順を表示する。承認・公開はしない |
-| `make snapshots-approve ONLY="id id"` | 確認したケースを数値（master）と画像（基準の ref）の両方へ同時に反映し、ref に1コミットを作る。基準と同じ macOS のときだけ |
+| `make snapshots-approve ONLY="id id"` | 確認したケースを数値（master）と画像（基準の ref）の両方へ同時に反映し、ref に1コミットを作る。基準と同じ macOS メジャーで、数値と画像が同じ承認 ID のときだけ。参照 run、撮影後に `cases.json` の定義が変わったケース、レポートの後に基準が変わった場合は拒む |
 | `make snapshots-approve REBASELINE=1` | 全ケースを一度に置き換える。macOS を上げたとき、新しい倍率、基準の画像がないとき。`ONLY` と併用できない |
-| `make snapshots-publish` | 基準の ref を GitHub へ置き換える push の内容とコマンドを表示する。`CONFIRM=1` のときだけ push する |
+| `make snapshots-publish` | 基準の ref を GitHub へ置き換える push の内容とコマンドを表示する。`CONFIRM=1` のときだけ push する。リースは承認の土台にしたリモートの版で、その後にリモートが進んでいれば拒む |
+| `make snapshots-rebase` | 未公開の承認のうち手元で承認したフォルダーだけを、リモートの最新のツリーに載せ直す（他の機械が公開したフォルダーは残る）。そのあと `snapshots-publish` |
 | `make snapshots-ref-run REF=v0.69.0` | build/ の一時 worktree で指定 ref の Debug アプリを、その ref の `Package.resolved` で依存を解決して組み立て、全ケースを参照 run `ref-<tag>-<macOS>-<倍率>x` に撮る。基準は変えない。旧名 `snapshots-baseline` も同じ |
 | `make snapshots-report` | 最新 run のレポートを作り直す。`AGAINST=` / `REF=` も使える。`RUN=<id>` で run を選べる |
-| `make snapshots-verify` | GUI なしで数値の基準を検査する（json/txt の対、全ケースの環境の記録、meta.json との macOS の一致、ref があれば画像側の meta.json との一致）。`make test` に含まれる |
+| `make snapshots-verify` | GUI なしで数値の基準を検査する（json/txt の対、全ケースの環境の記録、meta.json との macOS の一致、ref があれば画像側の meta.json との一致）。ref は全ブランチで共有するので、ref との食い違いは既定では警告。承認の直後は `STRICT=1` で誤りにする。git の外では ref の照合を省く。`make test` に含まれる |
 | `make snapshots` | 撮影だけ。`make snapshots-selfcheck` は UI を2巡し、巡間と各巡対同じ macOS・倍率の承認画像を比較する。巡間の差は許容内も含め、画素数と外接矩形（左上原点の x, y, 幅, 高さ）を出す |
 | `make snapshots-reference` | 任意。ローカルの実 TeX でコーパスの参照 PDF を更新する。エンジン・必要なクラスなどがなければ理由を表示してスキップする |
 
@@ -85,13 +86,18 @@ make clean
 - master: テスト文書（`Snapshots/cases.json`、`corpus/`、`fixtures/`、`specimen.md`）、許容値 `tolerances.json`、実 TeX 参照 `reference/`、倍率別の数値と本文 `Snapshots/baseline/<倍率>x/`（`<id>.json`・`<id>.txt`・`environment.json`・`meta.json`）。
 - 基準の ref `refs/snapshots/baseline`（同じ GitHub リポジトリ）: 画像の基準。`<macOS メジャー>/<倍率>x/` に文書の PDF、UI の PNG、`sources.json`（ファイルごとの撮影元）、`meta.json`（macOS の版とビルド、倍率、撮影元のコミット、日時、ケースの一覧、`cases.json` のハッシュ）。OS と倍率ごとにフォルダーを分け、混ぜない。ブランチではないので通常の clone では取得されない。更新のたびに親のないコミットで置き換え、履歴を増やさない。
 - 保管場所 `$(git rev-parse --git-common-dir)/surimono-snapshots/`（`SNAPSHOT_STORE` で変更可）: 取り出した画像の基準 `baseline/`、run `runs/<run>/`、参照 run `runs/ref-<tag>-<macOS>-<倍率>x/`、自己検査 `runs/selfcheck-<run>/`。全 worktree で共有し、worktree の削除や `git clean` で消えない。最新 run は worktree ごとに記録する。古い `Snapshots/.runs` と `Snapshots/.baseline-visual` は最初の実行で保管場所へ移す（後者は macOS の版が分からないので基準には使わない）。
-- 承認では master の `Snapshots/baseline/<倍率>x/meta.json` と ref の `meta.json` に同じ macOS・倍率・撮影元のコミットを書く。`snapshots-verify` がこの2つを照合する。部分承認では `meta.json` は最後に承認した run を指し、ファイルごとの撮影元は `sources.json` にある。
+- 数値の基準は倍率ごと、画像の基準は macOS メジャー × 倍率ごとにある。1つの倍率の数値は一度に1つの macOS メジャーしか持てないので、macOS を上げたら全件を撮り直す。
+- 未公開の承認の記録（土台にしたリモートの版と、手元で承認したフォルダー）とロックは `$(git rev-parse --git-common-dir)/surimono-snapshots-state/` に remote と ref ごとに置く。`SNAPSHOT_STORE` を替えても共有される。
+- 承認では master の `Snapshots/baseline/<倍率>x/meta.json` と ref の `meta.json` に同じ承認 ID・macOS・倍率・撮影元のコミットを書く。`snapshots-verify` がこの2つを照合する。部分承認では `meta.json` は最後に承認した run を指し、ファイルごとの撮影元は `sources.json` にある。
 
 ### 規則
 
-- macOS を上げたら全ケースを一度に撮り直す（`make snapshots-update` のあと `REBASELINE=1 make snapshots-approve`）。違う macOS の部分承認はツールが拒む。
+- macOS の同一性はメジャー版で判断する。同じメジャーの別ビルド・マイナー版は同じ基準として比べ、部分承認もできる（環境の記録にはケースごとの版が残る）。
+- macOS のメジャー版を上げたら全ケースを一度に撮り直す（`make snapshots-update` のあと `REBASELINE=1 make snapshots-approve`）。違うメジャーの部分承認はツールが拒む。
+- 承認の直後は `STRICT=1 make snapshots-verify` で数値と画像の meta.json が一致することを確かめる。
 - 基準の json・txt・`environment.json`・`meta.json` を手で編集しない。参照 run を手でシンボリックリンクしない（`make snapshots-ref-run` と `AGAINST=` を使う）。
-- 基準の ref の push は `make snapshots-publish CONFIRM=1` の明示の手順だけで行い、承認では push しない。GitHub が `refs/snapshots/*` への push を受け付けることは最初の公開で確かめる。受け付けない場合は `SNAPSHOT_BASELINE_REF=refs/heads/snapshots-baseline` で ref 名を替えられる（その場合は通常の clone でも取得される）。
+- 基準の ref の push は `make snapshots-publish CONFIRM=1` の明示の手順だけで行い、承認では push しない。GitHub が `refs/snapshots/*` への push を受け付けることは最初の公開で確かめる。受け付けない場合は `SNAPSHOT_BASELINE_REF=refs/heads/snapshots-baseline` で ref 名を替えられる（その場合は通常の clone でも取得される）。書き換えられる ref は `refs/snapshots/*` とこのブランチだけで、`SNAPSHOT_REMOTE` は設定済みのリモート名だけを受け付ける。
+- 公開を拒まれたら（リモートが承認の土台から進んだ）、`make snapshots-rebase` で載せ直してから公開する。push の失敗も同じ。
 
 ### 撮影
 
