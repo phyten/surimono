@@ -1,0 +1,144 @@
+{
+  "fonts" : [
+    "HiraginoSans-W3",
+    "Menlo-Bold",
+    "Menlo-Italic",
+    "Menlo-Regular"
+  ],
+  "pageCount" : 1,
+  "pages" : [
+    {
+      "firstY" : 44.5,
+      "height" : 841.9,
+      "lastY" : 323.8,
+      "lineCount" : 17,
+      "lines" : [
+        {
+          "height" : 11.2,
+          "text" : "# A paper tray that knows how many sheets are left.",
+          "width" : 295,
+          "x" : 62.7,
+          "y" : 44.5
+        },
+        {
+          "height" : 11.2,
+          "text" : "class PaperTray",
+          "width" : 86.8,
+          "x" : 62.7,
+          "y" : 58.1
+        },
+        {
+          "height" : 11.2,
+          "text" : "attr_reader :name, :sheets",
+          "width" : 150.4,
+          "x" : 74.3,
+          "y" : 71.3
+        },
+        {
+          "height" : 11.2,
+          "text" : "def initialize(name, sheets: 250)",
+          "width" : 190.9,
+          "x" : 74.3,
+          "y" : 98.1
+        },
+        {
+          "height" : 11.2,
+          "text" : "@name = name",
+          "width" : 69.4,
+          "x" : 85.9,
+          "y" : 111.7
+        },
+        {
+          "height" : 11.2,
+          "text" : "@sheets = sheets",
+          "width" : 92.6,
+          "x" : 85.9,
+          "y" : 125.3
+        },
+        {
+          "height" : 11.2,
+          "text" : "end",
+          "width" : 17.4,
+          "x" : 74.3,
+          "y" : 138.5
+        },
+        {
+          "height" : 11.2,
+          "text" : "def take(count)",
+          "width" : 86.8,
+          "x" : 74.3,
+          "y" : 165.4
+        },
+        {
+          "height" : 15.7,
+          "text" : "raise ArgumentError, \"紙が足りません\" if count > sheets",
+          "width" : 304.4,
+          "x" : 85.9,
+          "y" : 175.7
+        },
+        {
+          "height" : 11.2,
+          "text" : "@sheets -= count",
+          "width" : 92.6,
+          "x" : 85.9,
+          "y" : 205.8
+        },
+        {
+          "height" : 11.2,
+          "text" : "self",
+          "width" : 23.1,
+          "x" : 85.9,
+          "y" : 219.4
+        },
+        {
+          "height" : 11.2,
+          "text" : "end",
+          "width" : 17.4,
+          "x" : 74.3,
+          "y" : 232.6
+        },
+        {
+          "height" : 11.2,
+          "text" : "def empty? = sheets.zero?",
+          "width" : 144.6,
+          "x" : 74.3,
+          "y" : 259.8
+        },
+        {
+          "height" : 11.2,
+          "text" : "end",
+          "width" : 17.4,
+          "x" : 62.7,
+          "y" : 273
+        },
+        {
+          "height" : 11.2,
+          "text" : "tray = PaperTray.new(\"A4\", sheets: 12)",
+          "width" : 219.8,
+          "x" : 62.7,
+          "y" : 299.9
+        },
+        {
+          "height" : 11.2,
+          "text" : "tray.take(5).take(4)",
+          "width" : 115.7,
+          "x" : 62.7,
+          "y" : 313.5
+        },
+        {
+          "height" : 15.7,
+          "text" : "puts \"#{tray.name}: 残り #{tray.sheets} 枚#{' (空)' if tray.empty?}\"",
+          "width" : 385.5,
+          "x" : 62.7,
+          "y" : 323.8
+        }
+      ],
+      "textHeight" : 295.1,
+      "textLeft" : 62.7,
+      "textTop" : 44.5,
+      "textWidth" : 385.5,
+      "width" : 595.3
+    }
+  ],
+  "textSHA256" : "3785206df767a8c0393cc94f09600565f973da70088ff0e41ccdaa9dbd605043"
+}

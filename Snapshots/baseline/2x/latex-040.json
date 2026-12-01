@@ -1,12 +1,12 @@
 {
   "fidelity" : {
     "anyPixelDifference" : true,
-    "changedAreaRatio" : 0.026074409250879838,
+    "changedAreaRatio" : 0.026095525389643038,
     "dimensionsChanged" : true,
     "layoutChanged" : true,
     "lineCountChangedPages" : 0,
     "maxBoxDeltaPt" : 23,
-    "maxLuminance" : 185.59375,
+    "maxLuminance" : 185.390625,
     "maxShiftPt" : 24.5,
     "pageDelta" : 0,
     "repaginatedLines" : 0,
@@ -44,105 +44,105 @@
           "text" : "Zusammenfassung",
           "width" : 71.8,
           "x" : 261.8,
-          "y" : 211.5
+          "y" : 211.9
         },
         {
           "height" : 9.9,
           "text" : "Zwei Marken zeigen die ursprüngliche Lage des Brettes.",
           "width" : 208.9,
           "x" : 97.2,
-          "y" : 226.3
+          "y" : 227.1
         },
         {
           "height" : 15.9,
           "text" : "Inhaltsverzeichnis",
           "width" : 111.6,
           "x" : 56.8,
-          "y" : 255.1
+          "y" : 255.9
         },
         {
           "height" : 11,
           "text" : "1 Die Marken 1",
           "width" : 481.6,
           "x" : 56.8,
-          "y" : 281.8
+          "y" : 283
         },
         {
           "height" : 11,
           "text" : "2 Höhe 1",
           "width" : 481.6,
           "x" : 56.8,
-          "y" : 303.8
+          "y" : 305
         },
         {
           "height" : 15.9,
           "text" : "1 Die Marken",
           "width" : 96,
           "x" : 56.8,
-          "y" : 331.9
+          "y" : 333.1
         },
         {
           "height" : 11,
           "text" : "„Zuerst die untere Marke ablesen.“",
           "width" : 143,
           "x" : 81.7,
-          "y" : 357.8
+          "y" : 359
         },
         {
           "height" : 11,
           "text" : "Abbildung 1: Lage des Brettes",
           "width" : 125,
           "x" : 235.1,
-          "y" : 425.7
+          "y" : 426.5
         },
         {
           "height" : 15.9,
           "text" : "2 Höhe",
           "width" : 54.2,
           "x" : 56.8,
-          "y" : 465.8
+          "y" : 466.6
         },
         {
           "height" : 11,
           "text" : "Marke Höhe (mm)",
           "width" : 84,
           "x" : 255.6,
-          "y" : 501.2
+          "y" : 502.8
         },
         {
           "height" : 11,
           "text" : "1 12",
           "width" : 73.5,
           "x" : 266.2,
-          "y" : 513.6
+          "y" : 515.2
         },
         {
           "height" : 11,
           "text" : "2 18",
           "width" : 73.5,
           "x" : 266.2,
-          "y" : 525.6
+          "y" : 527.2
         },
         {
           "height" : 11,
           "text" : "Tabelle 1: Höhe der Marken",
           "width" : 115.5,
           "x" : 239.9,
-          "y" : 547.6
+          "y" : 548.8
         },
         {
           "height" : 15.9,
           "text" : "Literatur",
           "width" : 57.4,
           "x" : 56.8,
-          "y" : 587.7
+          "y" : 588.9
         },
         {
           "height" : 11,
           "text" : "[1] Werkstattheft, 2025, Kapitel 2.",
           "width" : 143.8,
           "x" : 56.8,
-          "y" : 613.6
+          "y" : 615.2
         },
         {
           "height" : 11,

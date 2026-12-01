@@ -1,113 +1,111 @@
 {
   "fidelity" : {
     "anyPixelDifference" : true,
-    "changedAreaRatio" : 0.028947178040285657,
+    "changedAreaRatio" : 0.016491489163798716,
     "dimensionsChanged" : false,
     "layoutChanged" : true,
     "lineCountChangedPages" : 1,
-    "maxBoxDeltaPt" : 23.2,
-    "maxLuminance" : 155.546875,
-    "maxShiftPt" : 28,
+    "maxBoxDeltaPt" : 13.2,
+    "maxLuminance" : 86.5625,
+    "maxShiftPt" : 5.2,
     "pageDelta" : 0,
     "repaginatedLines" : 0,
-    "textEdits" : 11
+    "textEdits" : 3
   },
   "fonts" : [
     "Helvetica",
-    "HelveticaNeue",
-    "HelveticaNeue-Medium",
-    "HiraKakuProN-W3",
-    "HiraKakuProN-W6",
-    "HiraMinProN-W3"
+    "HiraMinProN-W3",
+    "HiraginoSans-W5",
+    "Times-Roman"
   ],
   "pageCount" : 4,
   "pages" : [
     {
-      "firstY" : 67.6,
+      "firstY" : 89.2,
       "height" : 841.9,
-      "lastY" : 789.5,
+      "lastY" : 787.4,
       "lineCount" : 6,
       "lines" : [
         {
-          "height" : 25.1,
+          "height" : 24.4,
           "text" : "目次",
           "width" : 29.1,
           "x" : 70.9,
-          "y" : 67.6
+          "y" : 89.2
         },
         {
-          "height" : 16.5,
+          "height" : 17.1,
           "text" : "1 窓札の観察 2",
-          "width" : 453.5,
+          "width" : 442.1,
           "x" : 70.9,
-          "y" : 100
+          "y" : 122.8
         },
         {
-          "height" : 16.5,
+          "height" : 17.1,
           "text" : "2 集計の手順 3",
-          "width" : 453.5,
+          "width" : 442.1,
           "x" : 70.9,
-          "y" : 128.3
+          "y" : 151.2
         },
         {
-          "height" : 16.5,
+          "height" : 17.1,
           "text" : "付録 A 台の見取図 4",
-          "width" : 453.5,
+          "width" : 442.1,
           "x" : 70.9,
-          "y" : 156.7
+          "y" : 179.6
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "A.1 折り目の位置 4",
-          "width" : 443.5,
-          "x" : 81,
-          "y" : 174.2
+          "width" : 442.6,
+          "x" : 81.8,
+          "y" : 197.8
         },
         {
-          "height" : 12.8,
+          "height" : 16.2,
           "text" : "1",
           "width" : 5.5,
           "x" : 294.9,
-          "y" : 789.5
+          "y" : 787.4
         }
       ],
-      "textHeight" : 734.8,
+      "textHeight" : 714.4,
       "textLeft" : 70.9,
-      "textTop" : 67.6,
+      "textTop" : 89.2,
       "textWidth" : 453.5,
       "width" : 595.3
     },
     {
-      "firstY" : 89.3,
+      "firstY" : 89,
       "height" : 841.9,
-      "lastY" : 789.5,
+      "lastY" : 787.4,
       "lineCount" : 27,
       "lines" : [
         {
-          "height" : 23.8,
+          "height" : 24.6,
           "text" : "1 窓札の観察",
-          "width" : 97.1,
+          "width" : 96.2,
           "x" : 72.8,
-          "y" : 89.3
+          "y" : 89
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "MarkA 本文を二行写す。",
-          "width" : 115.8,
+          "width" : 116.7,
           "x" : 70.9,
           "y" : 121.5
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "MarkB 次の紙片を読む。",
-          "width" : 116.6,
+          "width" : 117.5,
           "x" : 70.9,
           "y" : 138.9
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "MarkC 隣の台を調べる。",
-          "width" : 116.8,
+          "width" : 117.7,
           "x" : 70.9,
           "y" : 208.7
         },
@@ -126,11 +124,11 @@
           "y" : 252.4
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "MarkD 青い行を写す。",
-          "width" : 105.9,
+          "width" : 106.7,
           "x" : 70.9,
-          "y" : 278.5
+          "y" : 278.6
         },
         {
           "height" : 15.4,
@@ -154,84 +152,84 @@
           "y" : 339.6
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "MarkE 紙を数える。",
-          "width" : 95.9,
+          "width" : 96.7,
           "x" : 70.9,
           "y" : 365.8
         },
         {
+          "height" : 15.4,
+          "text" : "• 白い札",
+          "width" : 39.5,
+          "x" : 88.9,
+          "y" : 392
+        },
+        {
           "height" : 16.6,
-          "text" : "白い札•",
-          "width" : 25.6,
-          "x" : 92.7,
-          "y" : 391
+          "text" : "– 細い窓",
+          "width" : 41.2,
+          "x" : 111.2,
+          "y" : 409.5
         },
         {
-          "height" : 15.4,
-          "text" : "細い窓–",
-          "width" : 25.6,
-          "x" : 116.7,
-          "y" : 409.4
-        },
-        {
-          "height" : 15.4,
-          "text" : "広い窓–",
-          "width" : 25.6,
-          "x" : 116.7,
+          "height" : 16.6,
+          "text" : "– 広い窓",
+          "width" : 41.2,
+          "x" : 111.2,
           "y" : 426.9
         },
         {
-          "height" : 16.6,
-          "text" : "黄色い札•",
-          "width" : 35.7,
-          "x" : 92.7,
-          "y" : 446.3
+          "height" : 15.4,
+          "text" : "• 黄色い札",
+          "width" : 49.6,
+          "x" : 88.9,
+          "y" : 447.4
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "MarkF 裏の印を確かめる。",
-          "width" : 126.1,
+          "width" : 127,
           "x" : 70.9,
           "y" : 473.5
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "1. 外側を測る。",
           "width" : 74.5,
           "x" : 84.2,
           "y" : 499.7
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "2. 裏返す。",
           "width" : 53,
           "x" : 84.2,
-          "y" : 517.1
+          "y" : 517.2
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "3. 数値を記す。",
           "width" : 73.2,
           "x" : 84.2,
           "y" : 534.6
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "MarkG 長さを比べる。",
-          "width" : 107.4,
+          "width" : 108.3,
           "x" : 70.9,
-          "y" : 560.7
+          "y" : 560.8
         },
         {
-          "height" : 16.5,
+          "height" : 17,
           "text" : "端 短い方。",
           "width" : 78.1,
           "x" : 76.7,
-          "y" : 586.2
+          "y" : 586.3
         },
         {
-          "height" : 16.5,
+          "height" : 17,
           "text" : "折り返した場所",
           "width" : 70.6,
           "x" : 76.7,
@@ -242,14 +240,14 @@
           "text" : "二枚を重ねた位置。",
           "width" : 90.8,
           "x" : 114.5,
-          "y" : 621.5
+          "y" : 621.6
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "MarkH 控えを残す。",
-          "width" : 95,
+          "width" : 95.9,
           "x" : 70.9,
-          "y" : 648
+          "y" : 648.1
         },
         {
           "height" : 15.4,
@@ -266,219 +264,219 @@
           "y" : 182.6
         },
         {
-          "height" : 12.8,
+          "height" : 16.2,
           "text" : "2",
           "width" : 5.5,
           "x" : 294.9,
-          "y" : 789.5
+          "y" : 787.4
         }
       ],
-      "textHeight" : 713,
+      "textHeight" : 714.6,
       "textLeft" : 70.9,
-      "textTop" : 89.3,
+      "textTop" : 89,
       "textWidth" : 257,
       "width" : 595.3
     },
     {
-      "firstY" : 89.3,
+      "firstY" : 89,
       "height" : 841.9,
-      "lastY" : 789.5,
+      "lastY" : 787.4,
       "lineCount" : 22,
       "lines" : [
         {
-          "height" : 23.8,
+          "height" : 24.6,
           "text" : "2 集計の手順",
-          "width" : 97.1,
+          "width" : 96.2,
           "x" : 72.8,
-          "y" : 89.3
+          "y" : 89
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "MarkI 枚数を写す。",
-          "width" : 91.4,
+          "width" : 92.2,
           "x" : 70.9,
           "y" : 121.5
         },
         {
-          "height" : 9.1,
+          "height" : 14.2,
           "text" : "1 thin = 2",
           "width" : 56.4,
           "x" : 55.7,
-          "y" : 182.8
+          "y" : 167.3
         },
         {
-          "height" : 9.1,
+          "height" : 14.2,
           "text" : "2 wide = 4",
           "width" : 56.4,
           "x" : 55.7,
-          "y" : 197
+          "y" : 181.5
         },
         {
-          "height" : 9.1,
+          "height" : 14.2,
           "text" : "3 total = thin + wide",
           "width" : 113.1,
           "x" : 55.7,
-          "y" : 211.2
+          "y" : 195.7
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "MarkJ 表に結果を記す。",
-          "width" : 113.2,
+          "width" : 114.1,
           "x" : 70.9,
-          "y" : 228.4
+          "y" : 221.3
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "MarkK 図を控える。",
-          "width" : 96.9,
+          "width" : 97.8,
           "x" : 70.9,
-          "y" : 382.6
+          "y" : 374
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "MarkL 次の列を照合する。",
-          "width" : 125.8,
+          "width" : 126.7,
           "x" : 70.9,
-          "y" : 496.3
+          "y" : 487.7
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "MarkM 作業を終える。",
-          "width" : 108.5,
+          "width" : 109.4,
           "x" : 70.9,
-          "y" : 621.2
+          "y" : 611.1
         },
         {
-          "height" : 13.9,
+          "height" : 15,
           "text" : "Listing 1: 窓札を数える",
-          "width" : 96.4,
-          "x" : 249.3,
+          "width" : 98,
+          "x" : 248.5,
           "y" : 149.1
         },
         {
-          "height" : 13.9,
+          "height" : 15,
           "text" : "表 1: 二組の窓札",
-          "width" : 67,
-          "x" : 264.1,
-          "y" : 260.7
+          "width" : 67.8,
+          "x" : 263.7,
+          "y" : 253.6
         },
         {
           "height" : 15.4,
           "text" : "形 場所 数",
           "width" : 76.6,
           "x" : 259.3,
-          "y" : 285.5
+          "y" : 277.9
         },
         {
           "height" : 24.1,
           "text" : "細長 東 2",
           "width" : 76.6,
           "x" : 259.3,
-          "y" : 309.2
+          "y" : 300.9
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "西 5",
           "width" : 38.3,
           "x" : 297.6,
-          "y" : 326.7
+          "y" : 318.3
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "正方 南 4",
           "width" : 76.6,
           "x" : 259.3,
-          "y" : 344.1
+          "y" : 335.8
         },
         {
-          "height" : 13.9,
+          "height" : 15,
           "text" : "図 1: 外側の札。",
-          "width" : 67,
-          "x" : 238.6,
-          "y" : 443.7
+          "width" : 67.8,
+          "x" : 266,
+          "y" : 435.1
         },
         {
           "height" : 13.9,
           "text" : "裏側からも同じ形に見える。",
           "width" : 117.8,
-          "x" : 238.6,
-          "y" : 457.9
+          "x" : 240.9,
+          "y" : 449.2
         },
         {
           "height" : 15.4,
           "text" : "札 数",
           "width" : 53.4,
           "x" : 270.9,
-          "y" : 530.1
+          "y" : 521.1
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "狭い窓 3",
           "width" : 53.4,
           "x" : 270.9,
-          "y" : 553.8
+          "y" : 544
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "広い窓 4",
           "width" : 53.4,
           "x" : 270.9,
-          "y" : 571.3
+          "y" : 561.4
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "丸い窓 2",
           "width" : 53.4,
           "x" : 270.9,
-          "y" : 588.7
+          "y" : 578.9
         },
         {
-          "height" : 12.8,
+          "height" : 16.2,
           "text" : "3",
           "width" : 5.5,
           "x" : 294.9,
-          "y" : 789.5
+          "y" : 787.4
         }
       ],
-      "textHeight" : 713,
+      "textHeight" : 714.6,
       "textLeft" : 55.7,
-      "textTop" : 89.3,
-      "textWidth" : 300.6,
+      "textTop" : 89,
+      "textWidth" : 302.9,
       "width" : 595.3
     },
     {
-      "firstY" : 89.3,
+      "firstY" : 89,
       "height" : 841.9,
-      "lastY" : 789.5,
+      "lastY" : 787.4,
       "lineCount" : 21,
       "lines" : [
         {
-          "height" : 23.8,
+          "height" : 24.6,
           "text" : "付録 A 台の見取図",
-          "width" : 131.9,
+          "width" : 133.1,
           "x" : 72.8,
-          "y" : 89.3
+          "y" : 89
         },
         {
-          "height" : 19.8,
+          "height" : 20.5,
           "text" : "A.1 折り目の位置",
-          "width" : 105.1,
+          "width" : 104.6,
           "x" : 72.5,
-          "y" : 119.6
+          "y" : 119.4
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "MarkN 左右の台を用意する。",
-          "width" : 137.3,
+          "width" : 138.2,
           "x" : 70.9,
-          "y" : 148.8
+          "y" : 148.7
         },
         {
-          "height" : 16.5,
+          "height" : 17,
           "text" : "左の台",
           "width" : 30.3,
           "x" : 70.9,
-          "y" : 183.3
+          "y" : 183.2
         },
         {
           "height" : 15.4,
@@ -492,70 +490,70 @@
           "text" : "二枚重ねる。",
           "width" : 60.5,
           "x" : 70.9,
-          "y" : 218.6
+          "y" : 218.5
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "MarkO 幅を記す。",
-          "width" : 85.8,
+          "width" : 86.7,
           "x" : 70.9,
-          "y" : 229.8
+          "y" : 229.7
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "MarkP 縁の長さを記す。",
-          "width" : 115,
+          "width" : 115.9,
           "x" : 70.9,
           "y" : 270.1
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "MarkQ 参照票を閉じる。",
-          "width" : 117.4,
+          "width" : 118.3,
           "x" : 70.9,
           "y" : 338.8
         },
         {
-          "height" : 23.8,
+          "height" : 24.4,
           "text" : "参考文献",
           "width" : 58.1,
           "x" : 70.9,
-          "y" : 373.2
+          "y" : 373
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "[1] MarkR 窓札工房『紙の幅』。",
-          "width" : 158.9,
+          "width" : 149.9,
           "x" : 70.9,
-          "y" : 405.4
+          "y" : 405.3
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "[2] MarkS 砂板室『丸い縁』。",
-          "width" : 146.9,
+          "width" : 137.9,
           "x" : 70.9,
           "y" : 422.8
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "[3] MarkT 折り箱室『輪の控え』。",
-          "width" : 168.9,
+          "width" : 159.9,
           "x" : 70.9,
-          "y" : 440.3
+          "y" : 440.2
         },
         {
-          "height" : 15.4,
+          "height" : 16.6,
           "text" : "MarkU 終端の印。",
-          "width" : 86.8,
+          "width" : 87.7,
           "x" : 70.9,
           "y" : 466.4
         },
         {
-          "height" : 16.5,
+          "height" : 17,
           "text" : "右の台",
           "width" : 30.3,
           "x" : 315.8,
-          "y" : 183.3
+          "y" : 183.2
         },
         {
           "height" : 15.4,
@@ -569,43 +567,43 @@
           "text" : "一枚広げる。",
           "width" : 60.5,
           "x" : 315.8,
-          "y" : 218.6
+          "y" : 218.5
         },
         {
-          "height" : 12.8,
+          "height" : 12.6,
           "text" : "a = 27",
           "width" : 31.2,
           "x" : 282,
-          "y" : 245.4
+          "y" : 245.5
         },
         {
-          "height" : 12.8,
+          "height" : 12.6,
           "text" : "b= a + 2",
           "width" : 43.8,
           "x" : 275.8,
-          "y" : 297.7
+          "y" : 297.9
         },
         {
-          "height" : 12.8,
+          "height" : 12.6,
           "text" : "c = b + 3",
           "width" : 42.7,
           "x" : 275.7,
-          "y" : 314.1
+          "y" : 314.2
         },
         {
-          "height" : 12.8,
+          "height" : 16.2,
           "text" : "4",
           "width" : 5.5,
           "x" : 294.9,
-          "y" : 789.5
+          "y" : 787.4
         }
       ],
-      "textHeight" : 713,
+      "textHeight" : 714.6,
       "textLeft" : 70.9,
-      "textTop" : 89.3,
+      "textTop" : 89,
       "textWidth" : 305.4,
       "width" : 595.3
     }
   ],
-  "textSHA256" : "ebc9f533dfa63aa1974369bd40abf75c21eac47c1fe4b204f7a61679a64a353b"
+  "textSHA256" : "e2c2344f5458d57daa59d775f2cbcc301d907b5894986cb929fcd2d9db57bd0b"
 }

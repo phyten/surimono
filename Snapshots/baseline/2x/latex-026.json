@@ -1,13 +1,13 @@
 {
   "fidelity" : {
     "anyPixelDifference" : true,
-    "changedAreaRatio" : 0.01677983443400614,
+    "changedAreaRatio" : 0.016387106108992446,
     "dimensionsChanged" : false,
     "layoutChanged" : true,
     "lineCountChangedPages" : 1,
-    "maxBoxDeltaPt" : 25.6,
-    "maxLuminance" : 138.1875,
-    "maxShiftPt" : 26.9,
+    "maxBoxDeltaPt" : 23.7,
+    "maxLuminance" : 137.890625,
+    "maxShiftPt" : 25.7,
     "pageDelta" : 0,
     "repaginatedLines" : 0,
     "textEdits" : 6
@@ -18,74 +18,74 @@
   "pageCount" : 1,
   "pages" : [
     {
-      "firstY" : 150.4,
+      "firstY" : 148.5,
       "height" : 841.9,
-      "lastY" : 719.2,
+      "lastY" : 717.2,
       "lineCount" : 8,
       "lines" : [
         {
-          "height" : 17.5,
+          "height" : 21.8,
           "text" : "Reading cards for the sluice model",
-          "width" : 245.3,
+          "width" : 251,
           "x" : 125.4,
-          "y" : 150.4
+          "y" : 148.5
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "Use the card dimensions from [2] with the fold sequence in [1].",
-          "width" : 272.6,
+          "width" : 272.3,
           "x" : 125.4,
-          "y" : 175.1
+          "y" : 174
         },
         {
-          "height" : 17.5,
+          "height" : 21.8,
           "text" : "References",
-          "width" : 77.5,
+          "width" : 77.4,
           "x" : 125.4,
-          "y" : 202
+          "y" : 200.9
         },
         {
-          "height" : 11.7,
+          "height" : 14.9,
           "text" : "[1]",
           "width" : 10.5,
           "x" : 125.4,
-          "y" : 229.1
+          "y" : 228.6
         },
         {
-          "height" : 11.7,
+          "height" : 14.9,
+          "text" : "Fold desk, Closing the return gate, model note 3 (2018).",
+          "width" : 243.9,
+          "x" : 145.4,
+          "y" : 228.6
+        },
+        {
+          "height" : 14.9,
           "text" : "[2]",
           "width" : 10.5,
           "x" : 125.4,
-          "y" : 244.3
+          "y" : 248.6
         },
         {
-          "height" : 11.7,
-          "text" : "Fold desk, Closing the return gate, model note 3 (2018).",
-          "width" : 244.5,
-          "x" : 145.4,
-          "y" : 229.1
-        },
-        {
-          "height" : 11.7,
+          "height" : 14.9,
           "text" : "Gauge desk, Cards for narrow slots, trial circular (2020).",
-          "width" : 248.3,
+          "width" : 247.7,
           "x" : 145.4,
-          "y" : 244.3
+          "y" : 248.6
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "1",
           "width" : 5,
           "x" : 294.8,
-          "y" : 719.2
+          "y" : 717.2
         }
       ],
-      "textHeight" : 580.4,
+      "textHeight" : 583.5,
       "textLeft" : 125.4,
-      "textTop" : 150.4,
-      "textWidth" : 272.6,
+      "textTop" : 148.5,
+      "textWidth" : 272.3,
       "width" : 595.3
     }
   ],
-  "textSHA256" : "4892bc0bd520e7d51d5bbd59b38f9e7769a1901c8717cc7dd835bde07c7cf3e0"
+  "textSHA256" : "32d354fb47c5de6cc04dce26f40888011127c8d452e945c4f4d6001e3dee1b08"
 }

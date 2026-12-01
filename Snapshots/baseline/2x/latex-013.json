@@ -1,13 +1,13 @@
 {
   "fidelity" : {
     "anyPixelDifference" : true,
-    "changedAreaRatio" : 0.01726661085790469,
+    "changedAreaRatio" : 0.01654419743899792,
     "dimensionsChanged" : false,
     "layoutChanged" : true,
     "lineCountChangedPages" : 0,
-    "maxBoxDeltaPt" : 24.3,
-    "maxLuminance" : 196.9375,
-    "maxShiftPt" : 25.7,
+    "maxBoxDeltaPt" : 22,
+    "maxLuminance" : 176.609375,
+    "maxShiftPt" : 28.1,
     "pageDelta" : 0,
     "repaginatedLines" : 0,
     "textEdits" : 0
@@ -18,85 +18,85 @@
   "pageCount" : 2,
   "pages" : [
     {
-      "firstY" : 221.6,
+      "firstY" : 217.8,
       "height" : 841.9,
-      "lastY" : 719.2,
+      "lastY" : 717.2,
       "lineCount" : 3,
       "lines" : [
         {
-          "height" : 25.2,
+          "height" : 31.3,
           "text" : "Route index",
-          "width" : 125.4,
+          "width" : 127.3,
           "x" : 125.4,
-          "y" : 221.6
+          "y" : 217.8
         },
         {
-          "height" : 12.1,
+          "height" : 15.1,
           "text" : "1 Channel inspection 2",
           "width" : 343.7,
           "x" : 125.4,
-          "y" : 286.2
+          "y" : 284.9
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "1",
           "width" : 5,
           "x" : 294.8,
-          "y" : 719.2
+          "y" : 717.2
         }
       ],
-      "textHeight" : 509.3,
+      "textHeight" : 514.2,
       "textLeft" : 125.4,
-      "textTop" : 221.6,
+      "textTop" : 217.8,
       "textWidth" : 343.7,
       "width" : 595.3
     },
     {
-      "firstY" : 219.4,
+      "firstY" : 215.8,
       "height" : 841.9,
-      "lastY" : 719.2,
+      "lastY" : 717.2,
       "lineCount" : 5,
       "lines" : [
         {
-          "height" : 25.4,
+          "height" : 31.3,
           "text" : "Circuit 1",
-          "width" : 91.7,
+          "width" : 92.9,
           "x" : 125.4,
-          "y" : 219.4
+          "y" : 215.8
         },
         {
-          "height" : 30.2,
+          "height" : 37.6,
           "text" : "Channel inspection",
-          "width" : 235.6,
+          "width" : 238.7,
           "x" : 125.4,
-          "y" : 259.2
+          "y" : 262
         },
         {
-          "height" : 12.2,
+          "height" : 15.1,
           "text" : "Station 1.1: North inlet. The slot cleared at the first turn.",
-          "width" : 268,
+          "width" : 271.6,
           "x" : 125.4,
-          "y" : 321.3
+          "y" : 330.9
         },
         {
-          "height" : 12.2,
+          "height" : 15.1,
           "text" : "Station 1.2: South inlet. The handle stopped earlier than at station 1.1.",
-          "width" : 326.5,
+          "width" : 328.8,
           "x" : 140.4,
-          "y" : 334.1
+          "y" : 342.9
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "2",
           "width" : 5,
           "x" : 294.8,
-          "y" : 719.2
+          "y" : 717.2
         }
       ],
-      "textHeight" : 511.5,
+      "textHeight" : 516.2,
       "textLeft" : 125.4,
-      "textTop" : 219.4,
-      "textWidth" : 341.4,
+      "textTop" : 215.8,
+      "textWidth" : 343.7,
       "width" : 595.3
     }
   ],

@@ -1,37 +1,37 @@
 {
   "fidelity" : {
     "anyPixelDifference" : true,
-    "changedAreaRatio" : 0.01099846009156771,
+    "changedAreaRatio" : 0.01102223049018696,
     "dimensionsChanged" : false,
     "layoutChanged" : true,
     "lineCountChangedPages" : 0,
-    "maxBoxDeltaPt" : 8,
-    "maxLuminance" : 132.15625,
-    "maxShiftPt" : 5.9,
+    "maxBoxDeltaPt" : 8.8,
+    "maxLuminance" : 119.375,
+    "maxShiftPt" : 6.2,
     "pageDelta" : 0,
     "repaginatedLines" : 0,
     "textEdits" : 2
   },
   "fonts" : [
     "Helvetica",
-    "HelveticaNeue",
     "HiraKakuProN-W3",
-    "HiraMinProN-W3"
+    "HiraMinProN-W3",
+    "HiraginoSans-W5"
   ],
   "pageCount" : 2,
   "pages" : [
     {
-      "firstY" : 89.3,
+      "firstY" : 89,
       "height" : 841.9,
-      "lastY" : 789.5,
+      "lastY" : 787.4,
       "lineCount" : 9,
       "lines" : [
         {
-          "height" : 23.8,
+          "height" : 24.6,
           "text" : "1 風見輪の刻み",
-          "width" : 111.6,
+          "width" : 110.7,
           "x" : 72.8,
-          "y" : 89.3
+          "y" : 89
         },
         {
           "height" : 15.4,
@@ -48,32 +48,32 @@
           "y" : 138.9
         },
         {
-          "height" : 19.8,
+          "height" : 20.5,
           "text" : "1.1 二枚の比較",
-          "width" : 91.8,
+          "width" : 90.3,
           "x" : 72.5,
-          "y" : 172
+          "y" : 171.7
         },
         {
           "height" : 15.4,
           "text" : "刻み 一枚目の形 二枚目の形",
           "width" : 303.9,
           "x" : 77.4,
-          "y" : 196.2
+          "y" : 196.1
         },
         {
           "height" : 15.4,
           "text" : "外周 丸い島 細い岬",
           "width" : 283.8,
           "x" : 77.4,
-          "y" : 213.7
+          "y" : 213.6
         },
         {
           "height" : 15.4,
           "text" : "内周 短い橋 深い入り江",
           "width" : 303.9,
           "x" : 77.4,
-          "y" : 231.1
+          "y" : 231
         },
         {
           "height" : 17.9,
@@ -83,45 +83,45 @@
           "y" : 247.1
         },
         {
-          "height" : 12.8,
+          "height" : 16.2,
           "text" : "1",
           "width" : 5.5,
           "x" : 294.9,
-          "y" : 789.5
+          "y" : 787.4
         }
       ],
-      "textHeight" : 713,
+      "textHeight" : 714.6,
       "textLeft" : 70.9,
-      "textTop" : 89.3,
+      "textTop" : 89,
       "textWidth" : 310.5,
       "width" : 595.3
     },
     {
       "firstY" : 90.7,
       "height" : 841.9,
-      "lastY" : 789.5,
+      "lastY" : 787.4,
       "lineCount" : 9,
       "lines" : [
         {
-          "height" : 13.9,
+          "height" : 15,
           "text" : "図 1 印を写すための帯",
           "width" : 98.2,
           "x" : 248.6,
           "y" : 90.7
         },
         {
-          "height" : 23.8,
+          "height" : 24.6,
           "text" : "2 裏面の印",
-          "width" : 82.5,
+          "width" : 81.7,
           "x" : 72.8,
-          "y" : 151.2
+          "y" : 150.9
         },
         {
-          "height" : 19.8,
+          "height" : 20.4,
           "text" : "外輪",
           "width" : 24.2,
           "x" : 70.9,
-          "y" : 199
+          "y" : 198.9
         },
         {
           "height" : 15.4,
@@ -135,14 +135,14 @@
           "text" : "一番深い刻みに白い点を打つ。",
           "width" : 140.9,
           "x" : 70.9,
-          "y" : 245.5
+          "y" : 245.6
         },
         {
-          "height" : 19.8,
+          "height" : 20.4,
           "text" : "内輪",
           "width" : 24.2,
           "x" : 315.8,
-          "y" : 199
+          "y" : 198.9
         },
         {
           "height" : 15.4,
@@ -156,17 +156,17 @@
           "text" : "最後の印を青で囲む。",
           "width" : 100.9,
           "x" : 315.8,
-          "y" : 245.5
+          "y" : 245.6
         },
         {
-          "height" : 12.8,
+          "height" : 16.2,
           "text" : "2",
           "width" : 5.5,
           "x" : 294.9,
-          "y" : 789.5
+          "y" : 787.4
         }
       ],
-      "textHeight" : 711.7,
+      "textHeight" : 712.9,
       "textLeft" : 70.9,
       "textTop" : 90.7,
       "textWidth" : 345.8,

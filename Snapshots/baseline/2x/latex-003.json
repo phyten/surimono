@@ -1,16 +1,16 @@
 {
   "fidelity" : {
     "anyPixelDifference" : true,
-    "changedAreaRatio" : 0.02157008650358106,
+    "changedAreaRatio" : 0.020601701133744665,
     "dimensionsChanged" : false,
     "layoutChanged" : true,
     "lineCountChangedPages" : 0,
-    "maxBoxDeltaPt" : 100.7,
-    "maxLuminance" : 195.96875,
-    "maxShiftPt" : 100.9,
+    "maxBoxDeltaPt" : 21.3,
+    "maxLuminance" : 183.53125,
+    "maxShiftPt" : 28.1,
     "pageDelta" : 0,
     "repaginatedLines" : 0,
-    "textEdits" : 8
+    "textEdits" : 0
   },
   "fonts" : [
     "Helvetica"
@@ -18,108 +18,108 @@
   "pageCount" : 2,
   "pages" : [
     {
-      "firstY" : 397.9,
+      "firstY" : 316.7,
       "height" : 841.9,
-      "lastY" : 713.3,
+      "lastY" : 711.4,
       "lineCount" : 3,
       "lines" : [
         {
-          "height" : 25.4,
+          "height" : 31.3,
           "text" : "Part I",
-          "width" : 62.3,
-          "x" : 240.9,
-          "y" : 397.9
+          "width" : 63.1,
+          "x" : 240.5,
+          "y" : 316.7
         },
         {
-          "height" : 30.2,
+          "height" : 37.6,
           "text" : "The upper valley",
-          "width" : 207.9,
-          "x" : 168.1,
-          "y" : 437.3
+          "width" : 212.7,
+          "x" : 165.7,
+          "y" : 362.9
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "1",
           "width" : 5,
           "x" : 269.6,
-          "y" : 713.3
+          "y" : 711.4
         }
       ],
-      "textHeight" : 327.1,
-      "textLeft" : 168.1,
-      "textTop" : 397.9,
-      "textWidth" : 207.9,
+      "textHeight" : 409.5,
+      "textLeft" : 165.7,
+      "textTop" : 316.7,
+      "textWidth" : 212.7,
       "width" : 595.3
     },
     {
-      "firstY" : 218.5,
+      "firstY" : 214.7,
       "height" : 841.9,
-      "lastY" : 713.3,
+      "lastY" : 711.4,
       "lineCount" : 8,
       "lines" : [
         {
-          "height" : 25.4,
+          "height" : 31.3,
           "text" : "Chapter 1",
-          "width" : 103.7,
+          "width" : 104.8,
           "x" : 151.4,
-          "y" : 218.5
+          "y" : 214.7
         },
         {
-          "height" : 30.2,
+          "height" : 37.6,
           "text" : "The spillway",
-          "width" : 156.1,
+          "width" : 156.8,
           "x" : 151.4,
-          "y" : 257.9
+          "y" : 260.5
         },
         {
-          "height" : 11.7,
-          "text" : "Fold the sheet along the blue channel. A cut through the ridge reveals the",
+          "height" : 14.8,
+          "text" : "Fold the sheet along the blue channel. A cut through the ridge reveals the two",
           "width" : 343.7,
           "x" : 151.4,
-          "y" : 319.7
+          "y" : 329.7
         },
         {
-          "height" : 11.7,
-          "text" : "two beds beneath the gravel.",
-          "width" : 126,
+          "height" : 14.8,
+          "text" : "beds beneath the gravel.",
+          "width" : 106.5,
           "x" : 151.4,
-          "y" : 331.7
+          "y" : 341.7
         },
         {
-          "height" : 17.5,
+          "height" : 21.7,
           "text" : "1.1 Reading the section",
-          "width" : 176.3,
+          "width" : 178.4,
           "x" : 151.4,
-          "y" : 359.1
+          "y" : 368.6
         },
         {
-          "height" : 11.7,
-          "text" : "The wider bed continues past the bend. The narrow bed ends below the west-",
+          "height" : 14.8,
+          "text" : "The wider bed continues past the bend. The narrow bed ends below the western",
           "width" : 343.7,
           "x" : 151.4,
-          "y" : 384.5
+          "y" : 394.9
         },
         {
-          "height" : 11.7,
-          "text" : "ern ledge.",
-          "width" : 42.1,
+          "height" : 14.8,
+          "text" : "ledge.",
+          "width" : 24.9,
           "x" : 151.4,
-          "y" : 396.5
+          "y" : 406.9
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "2",
           "width" : 5,
           "x" : 320.7,
-          "y" : 713.3
+          "y" : 711.4
         }
       ],
-      "textHeight" : 506.5,
+      "textHeight" : 511.5,
       "textLeft" : 151.4,
-      "textTop" : 218.5,
+      "textTop" : 214.7,
       "textWidth" : 343.7,
       "width" : 595.3
     }
   ],
-  "textSHA256" : "82f3829be8fe04bfebb1b9c21cfb56336bd623fad96d572e508805b1d9c3f275"
+  "textSHA256" : "f905ffef48287ab3c4e21bed40c308510e28d65b4dca6d8f28cad6a1d71c63fe"
 }

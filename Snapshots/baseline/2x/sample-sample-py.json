@@ -1,0 +1,123 @@
+{
+  "fonts" : [
+    "HiraginoSans-W3",
+    "Menlo-Bold",
+    "Menlo-Italic",
+    "Menlo-Regular"
+  ],
+  "pageCount" : 1,
+  "pages" : [
+    {
+      "firstY" : 44.5,
+      "height" : 841.9,
+      "lastY" : 299.9,
+      "lineCount" : 14,
+      "lines" : [
+        {
+          "height" : 11.2,
+          "text" : "#!/usr/bin/env python3",
+          "width" : 127.3,
+          "x" : 62.7,
+          "y" : 44.5
+        },
+        {
+          "height" : 11.2,
+          "text" : "\"\"\"Counts the words of a text file, the most frequent first.\"\"\"",
+          "width" : 364.4,
+          "x" : 62.7,
+          "y" : 58.1
+        },
+        {
+          "height" : 11.2,
+          "text" : "import sys",
+          "width" : 57.8,
+          "x" : 62.7,
+          "y" : 71.3
+        },
+        {
+          "height" : 11.2,
+          "text" : "from collections import Counter",
+          "width" : 179.3,
+          "x" : 62.7,
+          "y" : 84.9
+        },
+        {
+          "height" : 11.2,
+          "text" : "def count_words(text: str) -> Counter:",
+          "width" : 219.8,
+          "x" : 62.7,
+          "y" : 125.3
+        },
+        {
+          "height" : 11.2,
+          "text" : "words = (word.strip(\".,!?\\\"'()\").lower() for word in text.split())",
+          "width" : 381.8,
+          "x" : 85.9,
+          "y" : 138.5
+        },
+        {
+          "height" : 11.2,
+          "text" : "return Counter(word for word in words if word)",
+          "width" : 266.1,
+          "x" : 85.9,
+          "y" : 152.1
+        },
+        {
+          "height" : 11.2,
+          "text" : "def main(path: str, limit: int = 10) -> None:",
+          "width" : 260.3,
+          "x" : 62.7,
+          "y" : 192.6
+        },
+        {
+          "height" : 11.2,
+          "text" : "with open(path, encoding=\"utf-8\") as file:",
+          "width" : 242.9,
+          "x" : 85.9,
+          "y" : 205.8
+        },
+        {
+          "height" : 11.2,
+          "text" : "counts = count_words(file.read())",
+          "width" : 190.9,
+          "x" : 109,
+          "y" : 219.4
+        },
+        {
+          "height" : 11.2,
+          "text" : "for word, count in counts.most_common(limit):",
+          "width" : 260.3,
+          "x" : 85.9,
+          "y" : 232.6
+        },
+        {
+          "height" : 15.7,
+          "text" : "print(f\"{count:5d} {word}\") # 数を右にそろえる",
+          "width" : 261.3,
+          "x" : 109,
+          "y" : 243
+        },
+        {
+          "height" : 11.2,
+          "text" : "if __name__ == \"__main__\":",
+          "width" : 150.4,
+          "x" : 62.7,
+          "y" : 286.7
+        },
+        {
+          "height" : 11.2,
+          "text" : "main(sys.argv[1])",
+          "width" : 98.3,
+          "x" : 85.9,
+          "y" : 299.9
+        }
+      ],
+      "textHeight" : 266.6,
+      "textLeft" : 62.7,
+      "textTop" : 44.5,
+      "textWidth" : 404.9,
+      "width" : 595.3
+    }
+  ],
+  "textSHA256" : "e74e8fbc0d5c1f38aded1eb8c368a58340403844019f074d3f4951056eaecab1"
+}

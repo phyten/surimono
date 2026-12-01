@@ -1,6 +1,7 @@
 {
 }
-"title": "印刷見本",
+"title": "印刷見本"
+,
 "copies": 2,
 "duplex": true,
 "pages": [1, 3, 5],

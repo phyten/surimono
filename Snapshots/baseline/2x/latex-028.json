@@ -1,16 +1,16 @@
 {
   "fidelity" : {
     "anyPixelDifference" : true,
-    "changedAreaRatio" : 0.042455998925164586,
+    "changedAreaRatio" : 0.04038590725410556,
     "dimensionsChanged" : false,
     "layoutChanged" : true,
-    "lineCountChangedPages" : 1,
-    "maxBoxDeltaPt" : 25.6,
-    "maxLuminance" : 161.875,
-    "maxShiftPt" : 26.9,
+    "lineCountChangedPages" : 0,
+    "maxBoxDeltaPt" : 23.7,
+    "maxLuminance" : 147.640625,
+    "maxShiftPt" : 26.4,
     "pageDelta" : 0,
     "repaginatedLines" : 0,
-    "textEdits" : 24
+    "textEdits" : 0
   },
   "fonts" : [
     "Helvetica"
@@ -18,165 +18,123 @@
   "pageCount" : 1,
   "pages" : [
     {
-      "firstY" : 150.4,
+      "firstY" : 148.5,
       "height" : 841.9,
-      "lastY" : 719.2,
-      "lineCount" : 21,
+      "lastY" : 717.2,
+      "lineCount" : 15,
       "lines" : [
         {
-          "height" : 17.5,
+          "height" : 21.8,
           "text" : "Flap assembly",
-          "width" : 101.4,
+          "width" : 101.9,
           "x" : 125.4,
-          "y" : 150.4
+          "y" : 148.5
         },
         {
-          "height" : 11.7,
-          "text" : "Fit the hinge before adjusting the sill. The fixture follows the bench draw-",
+          "height" : 14.8,
+          "text" : "Fit the hinge before adjusting the sill. The fixture follows the bench drawing [1]",
+          "width" : 343.8,
+          "x" : 125.4,
+          "y" : 174
+        },
+        {
+          "height" : 14.8,
+          "text" : "and the scale study [2]. The hinge has its own assembly card [3].",
+          "width" : 282.4,
+          "x" : 125.4,
+          "y" : 186
+        },
+        {
+          "height" : 21.8,
+          "text" : "References",
+          "width" : 77.4,
+          "x" : 125.4,
+          "y" : 212.9
+        },
+        {
+          "height" : 14.8,
+          "text" : "[1] Tray Workshop. A bench for tilted channels. Technical Report 7, Model",
           "width" : 343.7,
           "x" : 125.4,
-          "y" : 175.1
+          "y" : 240.8
         },
         {
-          "height" : 11.7,
-          "text" : "ing [1] and the scale study [2]. The hinge has its own assembly card [3].",
-          "width" : 312.5,
-          "x" : 125.4,
-          "y" : 187.1
-        },
-        {
-          "height" : 17.5,
-          "text" : "References",
-          "width" : 77.5,
-          "x" : 125.4,
-          "y" : 214
-        },
-        {
-          "height" : 11.7,
-          "text" : "[1]",
-          "width" : 10.5,
-          "x" : 125.5,
-          "y" : 241.1
-        },
-        {
-          "height" : 11.7,
-          "text" : "[2]",
-          "width" : 10.5,
-          "x" : 125.5,
-          "y" : 267.5
-        },
-        {
-          "height" : 11.7,
-          "text" : "[3]",
-          "width" : 10.5,
-          "x" : 125.5,
-          "y" : 294.7
-        },
-        {
-          "height" : 11.7,
-          "text" : "[4]",
-          "width" : 10.5,
-          "x" : 125.5,
-          "y" : 322.7
-        },
-        {
-          "height" : 11.7,
-          "text" : "[5]",
-          "width" : 10.5,
-          "x" : 125.5,
-          "y" : 338.3
-        },
-        {
-          "height" : 11.7,
-          "text" : "[6]",
-          "width" : 10.5,
-          "x" : 125.5,
-          "y" : 353.5
-        },
-        {
-          "height" : 11.7,
-          "text" : "Tray Workshop. A bench for tilted channels. Technical Report 7, Model",
-          "width" : 328.2,
-          "x" : 141,
-          "y" : 241.1
-        },
-        {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "Quay Laboratory, 2020.",
-          "width" : 104.3,
-          "x" : 141,
-          "y" : 253.1
+          "width" : 103.4,
+          "x" : 140.9,
+          "y" : 252.8
         },
         {
-          "height" : 11.7,
-          "text" : "River Model Circle. Calibrating the sill. Model Quay Notes, 4:11–14, Sep-",
-          "width" : 328.2,
-          "x" : 141,
-          "y" : 267.5
+          "height" : 14.9,
+          "text" : "[2] River Model Circle. Calibrating the sill. Model Quay Notes, 4:11–14, Septem-",
+          "width" : 343.7,
+          "x" : 125.4,
+          "y" : 272.6
         },
         {
-          "height" : 11.7,
-          "text" : "tember 2019.",
-          "width" : 56.5,
-          "x" : 141,
-          "y" : 280.3
+          "height" : 14.8,
+          "text" : "ber 2019.",
+          "width" : 40.1,
+          "x" : 140.9,
+          "y" : 284.8
         },
         {
-          "height" : 11.7,
-          "text" : "Hinge Study Group. A reversible flap. In Proceedings of the Model Gate",
-          "width" : 328.2,
-          "x" : 141,
-          "y" : 294.7
+          "height" : 14.9,
+          "text" : "[3] Hinge Study Group. A reversible flap. In Proceedings of the Model Gate",
+          "width" : 343.7,
+          "x" : 125.4,
+          "y" : 304.6
         },
         {
-          "height" : 11.7,
+          "height" : 14.9,
           "text" : "Forum, pages 21–24, 2018.",
-          "width" : 116.3,
-          "x" : 141,
-          "y" : 307.5
+          "width" : 115.4,
+          "x" : 140.9,
+          "y" : 316.6
         },
         {
-          "height" : 11.7,
-          "text" : "Copper Atlas Group. Atlas of Paper Channels. Fold Workshop, 2016.",
-          "width" : 303.5,
-          "x" : 141,
-          "y" : 322.7
+          "height" : 14.9,
+          "text" : "[4] Copper Atlas Group. Atlas of Paper Channels. Fold Workshop, 2016.",
+          "width" : 319.2,
+          "x" : 125.4,
+          "y" : 336.6
         },
         {
-          "height" : 11.7,
-          "text" : "Gauge Desk. Gauge Card Handbook, 2021.",
-          "width" : 185.2,
-          "x" : 141,
-          "y" : 338.3
+          "height" : 14.9,
+          "text" : "[5] Gauge Desk. Gauge Card Handbook, 2021.",
+          "width" : 200.6,
+          "x" : 125.4,
+          "y" : 356.6
         },
         {
-          "height" : 11.7,
-          "text" : "Fold Workshop. Lining the bend. In Atlas Desk, editor, Paper Waterways,",
-          "width" : 328.2,
-          "x" : 141,
-          "y" : 353.5
+          "height" : 14.9,
+          "text" : "[6] Fold Workshop. Lining the bend. In Atlas Desk, editor, Paper Waterways,",
+          "width" : 343.7,
+          "x" : 125.4,
+          "y" : 376.6
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "pages 8–12. Model Quay Press, 2017.",
-          "width" : 162,
-          "x" : 141,
-          "y" : 366.3
+          "width" : 161.8,
+          "x" : 140.9,
+          "y" : 388.8
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "1",
           "width" : 5,
           "x" : 294.8,
-          "y" : 719.2
+          "y" : 717.2
         }
       ],
-      "textHeight" : 580.4,
+      "textHeight" : 583.5,
       "textLeft" : 125.4,
-      "textTop" : 150.4,
-      "textWidth" : 343.7,
+      "textTop" : 148.5,
+      "textWidth" : 343.8,
       "width" : 595.3
     }
   ],
-  "textSHA256" : "36b04afa7581558f68617213779b6c667ffc6869f0c93e938b827adc283e7b1b"
+  "textSHA256" : "1bc3617da10ed274aadb72078ddc5cbf8343a67fedbd4cb8e2bc0a4e28dbced5"
 }

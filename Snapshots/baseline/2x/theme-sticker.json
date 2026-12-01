@@ -12,65 +12,65 @@
     {
       "firstY" : 46.5,
       "height" : 841.9,
-      "lastY" : 195.2,
+      "lastY" : 195.9,
       "lineCount" : 7,
       "lines" : [
         {
           "height" : 41.5,
-          "text" : "紙見本 紙見本 紙見本 紙見本 · Field notes",
-          "width" : 206.8,
+          "text" : "紙見本紙見本紙見本紙見本 · Field notes",
+          "width" : 206.7,
           "x" : 92.5,
           "y" : 46.5
         },
         {
           "height" : 18.1,
-          "text" : "薄い紙に 太字 太字 太字 太字、italic、code を並べる。",
-          "width" : 199.8,
+          "text" : "薄い紙に 太字太字太字太字、italic、code を並べる。",
+          "width" : 199.7,
           "x" : 42.5,
-          "y" : 100.7
+          "y" : 101.1
         },
         {
           "height" : 15.3,
           "text" : "Fold the sheet along the dotted line.",
-          "width" : 185.6,
+          "width" : 185.5,
           "x" : 66.7,
-          "y" : 134.7
+          "y" : 135
         },
         {
           "height" : 18.1,
-          "text" : "紙 紙 紙 紙",
+          "text" : "紙紙紙紙",
           "width" : 11.8,
           "x" : 48.5,
-          "y" : 166.4
+          "y" : 167.2
         },
         {
           "height" : 18.1,
           "text" : "mm",
           "width" : 20.7,
           "x" : 74.5,
-          "y" : 166.4
+          "y" : 167.2
         },
         {
           "height" : 15.3,
           "text" : "A5",
-          "width" : 14.4,
+          "width" : 14.3,
           "x" : 48.5,
-          "y" : 195.2
+          "y" : 195.9
         },
         {
           "height" : 15.3,
           "text" : "148",
           "width" : 19.5,
           "x" : 75.7,
-          "y" : 195.2
+          "y" : 195.9
         }
       ],
-      "textHeight" : 164,
+      "textHeight" : 164.7,
       "textLeft" : 42.5,
       "textTop" : 46.5,
-      "textWidth" : 256.8,
+      "textWidth" : 256.7,
       "width" : 595.3
     }
   ],
-  "textSHA256" : "1aa8c84237636969cd9e828d1b7c07e76e580a0512c4091d85f0c9f0bfb1df57"
+  "textSHA256" : "13e823eae4bfe794f1d5fc843dc0cf46ee1ce110eb9021aae4e5c1904c68cb92"
 }
