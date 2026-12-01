@@ -57,7 +57,16 @@ final class LaTeXReader {
     /// Whether the text is a table's cell, which TeX reads in restricted horizontal mode.
     private var readsTableCell = false
     private var centered = false
-    private var groups: [(LaTeXReader) -> Void] = []
+    /// Reader-local formatting to restore alongside the document's group-local definitions.
+    private struct GroupScope {
+        let document: LaTeXScopeSnapshot
+        let declarationCount: Int
+        let typewriter: Bool
+        let centered: Bool
+        let scopedLanguage: Bool
+    }
+
+    private var groups: [GroupScope] = []
     private var semisimpleGroups = 0
     // Alternate heads can contain another caption for the same alignment and counter.
     private final class LongtableCaption {
@@ -192,7 +201,7 @@ final class LaTeXReader {
             document.stopExpanding(.depth)
             return
         }
-        groups.append(groupRestorer())
+        groups.append(beginGroupScope())
         document.depth += 1
         semisimpleGroups += 1
     }
@@ -204,8 +213,8 @@ final class LaTeXReader {
     }
 
     private func endGroup() {
-        if let restore = groups.popLast() {
-            restore(self)
+        if let scope = groups.popLast() {
+            restoreGroupScope(scope)
             document.depth -= 1
         }
     }
@@ -228,7 +237,7 @@ final class LaTeXReader {
         case "{":
             index += 1
             if document.depth < LaTeXDocument.maximumDepth {
-                groups.append(groupRestorer())
+                groups.append(beginGroupScope())
                 document.depth += 1
             } else {
                 document.stopExpanding(.depth)
@@ -424,30 +433,30 @@ final class LaTeXReader {
 
     /// An environment is a TeX group even when it contributes only part of the surrounding paragraph.
     func readEnvironmentGroup(_ source: String) {
-        let restore = groupRestorer()
+        let scope = beginGroupScope()
         readExpansionBody(source)
-        restore(self)
+        restoreGroupScope(scope)
     }
 
-    private func groupRestorer() -> (LaTeXReader) -> Void {
-        let snapshot = LaTeXScopeSnapshot(document)
-        let outer = declarations.count
-        let previousFace = typewriter
-        let previousCentered = centered
-        let previousScope = scopedLanguage
+    private func beginGroupScope() -> GroupScope {
+        let scope = GroupScope(
+            document: LaTeXScopeSnapshot(document), declarationCount: declarations.count,
+            typewriter: typewriter, centered: centered, scopedLanguage: scopedLanguage)
         document.mathDefinitions.preview?.insideGroup = true
         document.mathDefinitions.app.insideGroup = true
         scopedLanguage = true
-        return { reader in
-            snapshot.restoreDefinitions(in: reader.document)
-            reader.closeDeclarations(keeping: outer)
-            reader.declarations.removeLast(reader.declarations.count - outer)
-            snapshot.restoreAppearance(in: reader.document)
-            reader.typewriter = previousFace
-            reader.centered = previousCentered
-            reader.scopedLanguage = previousScope
-            snapshot.restoreRemainingSettings(in: reader.document)
-        }
+        return scope
+    }
+
+    private func restoreGroupScope(_ scope: GroupScope) {
+        scope.document.restoreDefinitions(in: document)
+        closeDeclarations(keeping: scope.declarationCount)
+        declarations.removeLast(declarations.count - scope.declarationCount)
+        scope.document.restoreAppearance(in: document)
+        typewriter = scope.typewriter
+        centered = scope.centered
+        scopedLanguage = scope.scopedLanguage
+        scope.document.restoreRemainingSettings(in: document)
     }
 
     private func openDeclaration(_ open: String, _ close: String, size: String? = nil) {
