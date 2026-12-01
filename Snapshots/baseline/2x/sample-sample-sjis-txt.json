@@ -5,37 +5,37 @@
   "pageCount" : 1,
   "pages" : [
     {
-      "firstY" : 42,
+      "firstY" : 42.8,
       "height" : 841.9,
-      "lastY" : 99.7,
+      "lastY" : 101.6,
       "lineCount" : 3,
       "lines" : [
         {
           "height" : 18.4,
           "text" : "摺物のテキストサンプル",
-          "width" : 121.6,
+          "width" : 121.5,
           "x" : 42.5,
-          "y" : 42
+          "y" : 42.8
         },
         {
           "height" : 18.4,
           "text" : "これは Shift_JIS で保存された日本語のダミー文書です。",
-          "width" : 289.6,
+          "width" : 289.5,
           "x" : 42.5,
-          "y" : 80.4
+          "y" : 82
         },
         {
           "height" : 18.4,
           "text" : "文字コード判定を追加するときの確認に使います。",
-          "width" : 256.8,
+          "width" : 256.7,
           "x" : 42.5,
-          "y" : 99.7
+          "y" : 101.6
         }
       ],
-      "textHeight" : 76.1,
+      "textHeight" : 77.2,
       "textLeft" : 42.5,
-      "textTop" : 42,
-      "textWidth" : 289.6,
+      "textTop" : 42.8,
+      "textWidth" : 289.5,
       "width" : 595.3
     }
   ],

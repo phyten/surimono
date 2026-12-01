@@ -3,171 +3,170 @@
     "Helvetica",
     "HiraKakuProN-W3",
     "HiraKakuProN-W6",
-    "HiraginoSans-W3",
     "HiraginoSans-W4"
   ],
   "pageCount" : 1,
   "pages" : [
     {
-      "firstY" : 38.3,
+      "firstY" : 37.9,
       "height" : 841.9,
-      "lastY" : 709.2,
+      "lastY" : 713.7,
       "lineCount" : 21,
       "lines" : [
         {
           "height" : 34.9,
           "text" : "Surimono サンプル",
-          "width" : 182,
+          "width" : 184.6,
           "x" : 42.5,
-          "y" : 38.3
+          "y" : 37.9
         },
         {
           "height" : 18.4,
           "text" : "気軽に開いて読むための架空の文書です。",
-          "width" : 211.5,
+          "width" : 211.4,
           "x" : 42.5,
-          "y" : 78
+          "y" : 79.2
         },
         {
           "height" : 27.1,
           "text" : "買い物メモ",
           "width" : 78,
           "x" : 42.5,
-          "y" : 113.4
+          "y" : 113.7
         },
         {
           "height" : 18.4,
           "text" : "ノート",
           "width" : 33.6,
-          "x" : 74.6,
-          "y" : 144.5
+          "x" : 74.5,
+          "y" : 146.1
         },
         {
           "height" : 18.4,
           "text" : "鉛筆",
           "width" : 22.4,
-          "x" : 74.6,
-          "y" : 163.7
+          "x" : 74.5,
+          "y" : 165.7
         },
         {
           "height" : 18.4,
           "text" : "消しゴム",
           "width" : 44.4,
-          "x" : 74.6,
-          "y" : 183
+          "x" : 74.5,
+          "y" : 185.3
         },
         {
           "height" : 19.4,
           "text" : "品物",
           "width" : 22.4,
           "x" : 48.5,
-          "y" : 212.8
+          "y" : 215.6
         },
         {
           "height" : 19.4,
           "text" : "個数",
           "width" : 22.4,
           "x" : 93.8,
-          "y" : 212.8
+          "y" : 215.6
         },
         {
-          "height" : 18.4,
+          "height" : 18.5,
           "text" : "ノート 2",
           "width" : 67.7,
           "x" : 48.5,
-          "y" : 238.2
+          "y" : 241.8
         },
         {
-          "height" : 18.4,
+          "height" : 18.5,
           "text" : "鉛筆 3",
           "width" : 67.7,
           "x" : 48.5,
-          "y" : 263.5
+          "y" : 267.4
         },
         {
-          "height" : 18.4,
-          "text" : "let let let let message = \"こんにちは、摺物\"",
-          "width" : 184.8,
+          "height" : 19.2,
+          "text" : "let message = \"こんにちは、摺物\"",
+          "width" : 183.8,
           "x" : 42.5,
-          "y" : 293.1
+          "y" : 297.8
         },
         {
-          "height" : 10.4,
+          "height" : 16.2,
           "text" : "print(message)",
           "width" : 82.4,
           "x" : 42.5,
-          "y" : 318.7
+          "y" : 319.8
         },
         {
           "height" : 18.4,
           "text" : "まずは一枚、試しに刷ってみましょう。",
-          "width" : 201.5,
+          "width" : 201.4,
           "x" : 64.7,
-          "y" : 343.6
+          "y" : 348.6
         },
         {
           "height" : 27.1,
           "text" : "Graphviz と PlantUML",
-          "width" : 181.7,
+          "width" : 184.6,
           "x" : 42.5,
-          "y" : 378.9
+          "y" : 383.6
         },
         {
           "height" : 24.7,
           "text" : "開始",
           "width" : 29.9,
-          "x" : 282.6,
-          "y" : 423.2
+          "x" : 282.7,
+          "y" : 427.9
         },
         {
           "height" : 24.7,
           "text" : "確認",
           "width" : 29.9,
-          "x" : 282.6,
-          "y" : 500.1
+          "x" : 282.7,
+          "y" : 504.7
         },
         {
           "height" : 24.7,
           "text" : "印刷",
           "width" : 29.9,
-          "x" : 282.6,
-          "y" : 577
+          "x" : 282.7,
+          "y" : 581.6
         },
         {
           "height" : 18.5,
           "text" : "利用者 摺物",
           "width" : 99.3,
-          "x" : 248.4,
-          "y" : 628.3
+          "x" : 247.9,
+          "y" : 632.8
         },
         {
           "height" : 17.2,
           "text" : "印刷依頼",
-          "width" : 41.7,
-          "x" : 270.8,
-          "y" : 655.7
+          "width" : 41.6,
+          "x" : 270.3,
+          "y" : 660.3
         },
         {
           "height" : 17.2,
           "text" : "プレビュー",
-          "width" : 51.8,
-          "x" : 278.8,
-          "y" : 677.4
+          "width" : 51.7,
+          "x" : 278.3,
+          "y" : 681.9
         },
         {
           "height" : 18.5,
           "text" : "利用者 摺物",
           "width" : 99.3,
-          "x" : 248.4,
-          "y" : 709.2
+          "x" : 247.9,
+          "y" : 713.7
         }
       ],
-      "textHeight" : 689.4,
+      "textHeight" : 694.3,
       "textLeft" : 42.5,
-      "textTop" : 38.3,
-      "textWidth" : 305.2,
+      "textTop" : 37.9,
+      "textWidth" : 304.6,
       "width" : 595.3
     }
   ],
-  "textSHA256" : "446b0cff0e6bbdbd5b6721dd0516ad9133be8b6c99fdc93dfd629d08b05f48d9"
+  "textSHA256" : "1cf238049bd0c1d8ab5d75b8251f02a214cc57d41849a36f654863c0a764377f"
 }

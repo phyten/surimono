@@ -1,13 +1,13 @@
 {
   "fidelity" : {
     "anyPixelDifference" : true,
-    "changedAreaRatio" : 0.015243026488492026,
+    "changedAreaRatio" : 0.014543349972612366,
     "dimensionsChanged" : false,
     "layoutChanged" : true,
     "lineCountChangedPages" : 1,
     "maxBoxDeltaPt" : 61.1,
-    "maxLuminance" : 146.578125,
-    "maxShiftPt" : 26.9,
+    "maxLuminance" : 136.640625,
+    "maxShiftPt" : 25.1,
     "pageDelta" : 0,
     "repaginatedLines" : 0,
     "textEdits" : 8
@@ -18,81 +18,81 @@
   "pageCount" : 1,
   "pages" : [
     {
-      "firstY" : 150.4,
+      "firstY" : 148.5,
       "height" : 841.9,
-      "lastY" : 719.2,
+      "lastY" : 717.2,
       "lineCount" : 9,
       "lines" : [
         {
-          "height" : 17.5,
+          "height" : 21.8,
           "text" : "An annotated gauge shelf",
-          "width" : 181.2,
+          "width" : 184.3,
           "x" : 125.4,
-          "y" : 150.4
+          "y" : 148.5
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "The bench drawing (Tray Workshop 2020) accompanies the scale card (River",
           "width" : 343.7,
           "x" : 125.4,
-          "y" : 175.1
+          "y" : 174
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "Model Circle 2019).",
-          "width" : 85.6,
+          "width" : 85.8,
           "x" : 125.4,
-          "y" : 187.1
+          "y" : 186
         },
         {
-          "height" : 17.5,
+          "height" : 21.8,
           "text" : "References",
-          "width" : 77.5,
+          "width" : 77.4,
           "x" : 125.4,
-          "y" : 214
+          "y" : 212.9
         },
         {
-          "height" : 11.7,
-          "text" : "River Model Circle. Calibrating the sill. Model Quay Notes, 4:11–14, Sep-",
+          "height" : 14.9,
+          "text" : "River Model Circle. Calibrating the sill. Model Quay Notes, 4:11–14, September",
           "width" : 343.7,
           "x" : 125.4,
-          "y" : 241.1
+          "y" : 240.6
         },
         {
-          "height" : 11.7,
-          "text" : "tember 2019.",
-          "width" : 56.5,
+          "height" : 14.8,
+          "text" : "2019.",
+          "width" : 22.7,
           "x" : 135.4,
-          "y" : 253.9
+          "y" : 252.8
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "Tray Workshop. A bench for tilted channels. Technical Report 7, Model Quay",
           "width" : 343.7,
           "x" : 125.4,
-          "y" : 268.3
+          "y" : 272.8
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "Laboratory, 2020.",
-          "width" : 77.4,
+          "width" : 76.8,
           "x" : 135.4,
-          "y" : 280.3
+          "y" : 284.8
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "1",
           "width" : 5,
           "x" : 294.8,
-          "y" : 719.2
+          "y" : 717.2
         }
       ],
-      "textHeight" : 580.4,
+      "textHeight" : 583.5,
       "textLeft" : 125.4,
-      "textTop" : 150.4,
+      "textTop" : 148.5,
       "textWidth" : 343.7,
       "width" : 595.3
     }
   ],
-  "textSHA256" : "689a242f8142914f563eec4a79a22b4ec0690f950fe3f1fc74a6713c8380a824"
+  "textSHA256" : "8535ae8d715c0e28f7ecdbf56905bd41a97d42023f7bc11f904c13eeffe0e04f"
 }

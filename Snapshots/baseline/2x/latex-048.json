@@ -1,12 +1,12 @@
 {
   "fidelity" : {
     "anyPixelDifference" : true,
-    "changedAreaRatio" : 0.024301659125188536,
+    "changedAreaRatio" : 0.02449270990447461,
     "dimensionsChanged" : true,
     "layoutChanged" : true,
     "lineCountChangedPages" : 0,
     "maxBoxDeltaPt" : 23,
-    "maxLuminance" : 168.4375,
+    "maxLuminance" : 173.578125,
     "maxShiftPt" : 24.5,
     "pageDelta" : 0,
     "repaginatedLines" : 0,
@@ -44,112 +44,112 @@
           "text" : "Streszczenie",
           "width" : 46.6,
           "x" : 274.3,
-          "y" : 211.5
+          "y" : 211.9
         },
         {
           "height" : 9.9,
           "text" : "Dwa znaki wskazują początkowe położenie deski.",
           "width" : 183.9,
           "x" : 97.2,
-          "y" : 226.3
+          "y" : 227.1
         },
         {
           "height" : 15.9,
           "text" : "Spis treści",
           "width" : 63.1,
           "x" : 56.8,
-          "y" : 255.1
+          "y" : 255.9
         },
         {
           "height" : 11,
           "text" : "1 Znaki 1",
           "width" : 481.6,
           "x" : 56.8,
-          "y" : 281.8
+          "y" : 283
         },
         {
           "height" : 11,
           "text" : "2 Wysokość 1",
           "width" : 481.6,
           "x" : 56.8,
-          "y" : 303.8
+          "y" : 305
         },
         {
           "height" : 15.9,
           "text" : "1 Znaki",
           "width" : 58.2,
           "x" : 56.8,
-          "y" : 331.9
+          "y" : 333.1
         },
         {
           "height" : 11,
           "text" : "„Najpierw odczytaj dolny znak”.",
           "width" : 133.6,
           "x" : 81.7,
-          "y" : 357.8
+          "y" : 359
         },
         {
           "height" : 11,
           "text" : "Rysunek 1: Położenie deski",
           "width" : 112.5,
           "x" : 241.4,
-          "y" : 425.7
+          "y" : 426.5
         },
         {
           "height" : 15.9,
           "text" : "2 Wysokość",
           "width" : 82.4,
           "x" : 56.8,
-          "y" : 465.8
+          "y" : 466.6
         },
         {
           "height" : 11,
           "text" : "Znak Wysokość (mm)",
           "width" : 97.8,
           "x" : 248.7,
-          "y" : 501.2
+          "y" : 502.8
         },
         {
           "height" : 11,
           "text" : "1 12",
           "width" : 90,
           "x" : 256.5,
-          "y" : 513.6
+          "y" : 515.2
         },
         {
           "height" : 11,
           "text" : "2 18",
           "width" : 90,
           "x" : 256.5,
-          "y" : 525.6
+          "y" : 527.2
         },
         {
           "height" : 11,
           "text" : "Tabela 1: Wysokość znaków",
           "width" : 116,
           "x" : 239.6,
-          "y" : 547.6
+          "y" : 548.8
         },
         {
           "height" : 15.9,
           "text" : "Literatura",
           "width" : 64.5,
           "x" : 56.8,
-          "y" : 587.7
+          "y" : 588.9
         },
         {
           "height" : 11,
           "text" : "[1]",
           "width" : 11.6,
           "x" : 56.8,
-          "y" : 613.6
+          "y" : 615.2
         },
         {
           "height" : 11,
           "text" : "Zeszyt pomiarów, 2025, Rozdział 2.",
           "width" : 146.4,
           "x" : 76.7,
-          "y" : 613.6
+          "y" : 615.2
         },
         {
           "height" : 11,

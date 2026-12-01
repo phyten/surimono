@@ -1,16 +1,16 @@
 {
   "fidelity" : {
     "anyPixelDifference" : true,
-    "changedAreaRatio" : 0.043692059653365575,
+    "changedAreaRatio" : 0.04120133527630505,
     "dimensionsChanged" : false,
     "layoutChanged" : true,
-    "lineCountChangedPages" : 1,
-    "maxBoxDeltaPt" : 25.6,
-    "maxLuminance" : 140.953125,
-    "maxShiftPt" : 35.5,
+    "lineCountChangedPages" : 0,
+    "maxBoxDeltaPt" : 23.7,
+    "maxLuminance" : 136.640625,
+    "maxShiftPt" : 26.4,
     "pageDelta" : 0,
     "repaginatedLines" : 0,
-    "textEdits" : 25
+    "textEdits" : 0
   },
   "fonts" : [
     "Helvetica"
@@ -18,172 +18,123 @@
   "pageCount" : 1,
   "pages" : [
     {
-      "firstY" : 150.4,
+      "firstY" : 148.5,
       "height" : 841.9,
-      "lastY" : 719.2,
-      "lineCount" : 22,
+      "lastY" : 717.2,
+      "lineCount" : 15,
       "lines" : [
         {
-          "height" : 17.5,
+          "height" : 21.8,
           "text" : "Bench adjustment",
-          "width" : 130.6,
+          "width" : 130.7,
           "x" : 125.4,
-          "y" : 150.4
+          "y" : 148.5
         },
         {
-          "height" : 11.7,
-          "text" : "A packing strip lifts the outer rail by one division. The fixture follows the",
-          "width" : 343.7,
+          "height" : 14.8,
+          "text" : "A packing strip lifts the outer rail by one division. The fixture follows the bench",
+          "width" : 343.8,
           "x" : 125.4,
-          "y" : 175.1
+          "y" : 174
         },
         {
-          "height" : 11.7,
-          "text" : "bench drawing [6] and the scale study [5]. The hinge has its own assembly",
-          "width" : 343.7,
+          "height" : 14.8,
+          "text" : "drawing [6] and the scale study [5]. The hinge has its own assembly card [4].",
+          "width" : 334.1,
           "x" : 125.4,
-          "y" : 187.1
+          "y" : 186
         },
         {
-          "height" : 11.7,
-          "text" : "card [4].",
-          "width" : 35.5,
-          "x" : 125.4,
-          "y" : 199.1
-        },
-        {
-          "height" : 17.5,
+          "height" : 21.8,
           "text" : "References",
-          "width" : 77.5,
+          "width" : 77.4,
           "x" : 125.4,
-          "y" : 226
+          "y" : 212.9
         },
         {
-          "height" : 11.7,
-          "text" : "[1]",
-          "width" : 10.5,
-          "x" : 125.5,
-          "y" : 253.1
+          "height" : 14.9,
+          "text" : "[1] Copper Atlas Group. Atlas of Paper Channels. Fold Workshop, 2016.",
+          "width" : 319.2,
+          "x" : 125.4,
+          "y" : 240.6
         },
         {
-          "height" : 11.7,
-          "text" : "[2]",
-          "width" : 10.5,
-          "x" : 125.5,
-          "y" : 268.3
+          "height" : 14.9,
+          "text" : "[2] Fold Workshop. Lining the bend. In Atlas Desk, editor, Paper Waterways,",
+          "width" : 343.7,
+          "x" : 125.4,
+          "y" : 260.6
         },
         {
-          "height" : 11.7,
-          "text" : "[3]",
-          "width" : 10.5,
-          "x" : 125.5,
-          "y" : 295.5
-        },
-        {
-          "height" : 11.7,
-          "text" : "[4]",
-          "width" : 10.5,
-          "x" : 125.5,
-          "y" : 310.7
-        },
-        {
-          "height" : 11.7,
-          "text" : "[5]",
-          "width" : 10.5,
-          "x" : 125.5,
-          "y" : 339.1
-        },
-        {
-          "height" : 11.7,
-          "text" : "[6]",
-          "width" : 10.5,
-          "x" : 125.5,
-          "y" : 366.3
-        },
-        {
-          "height" : 11.7,
-          "text" : "Copper Atlas Group. Atlas of Paper Channels. Fold Workshop, 2016.",
-          "width" : 303.5,
-          "x" : 141,
-          "y" : 253.1
-        },
-        {
-          "height" : 11.7,
-          "text" : "Fold Workshop. Lining the bend. In Atlas Desk, editor, Paper Waterways,",
-          "width" : 328.2,
-          "x" : 141,
-          "y" : 268.3
-        },
-        {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "pages 8–12. Model Quay Press, 2017.",
-          "width" : 162,
-          "x" : 141,
-          "y" : 281.1
+          "width" : 161.8,
+          "x" : 140.9,
+          "y" : 272.8
         },
         {
-          "height" : 11.7,
-          "text" : "Gauge Desk. Gauge Card Handbook, 2021.",
-          "width" : 185.2,
-          "x" : 141,
-          "y" : 295.5
+          "height" : 14.9,
+          "text" : "[3] Gauge Desk. Gauge Card Handbook, 2021.",
+          "width" : 200.6,
+          "x" : 125.4,
+          "y" : 292.6
         },
         {
-          "height" : 11.7,
-          "text" : "Hinge Study Group. A reversible flap. In Proceedings of the Model Gate",
-          "width" : 328.2,
-          "x" : 141,
-          "y" : 310.7
+          "height" : 14.9,
+          "text" : "[4] Hinge Study Group. A reversible flap. In Proceedings of the Model Gate",
+          "width" : 343.7,
+          "x" : 125.4,
+          "y" : 312.6
         },
         {
-          "height" : 11.7,
+          "height" : 14.9,
           "text" : "Forum, pages 21–24, 2018.",
-          "width" : 116.3,
-          "x" : 141,
-          "y" : 323.5
+          "width" : 115.4,
+          "x" : 140.9,
+          "y" : 324.6
         },
         {
-          "height" : 11.7,
-          "text" : "River Model Circle. Calibrating the sill. Model Quay Notes, 4:11–14, Sep-",
-          "width" : 328.2,
-          "x" : 141,
-          "y" : 339.1
+          "height" : 14.9,
+          "text" : "[5] River Model Circle. Calibrating the sill. Model Quay Notes, 4:11–14, Sept.",
+          "width" : 343.7,
+          "x" : 125.4,
+          "y" : 344.6
         },
         {
-          "height" : 11.7,
-          "text" : "tember 2019.",
-          "width" : 56.5,
-          "x" : 141,
-          "y" : 351.9
+          "height" : 14.8,
+          "text" : "2019.",
+          "width" : 22.7,
+          "x" : 140.9,
+          "y" : 356.8
         },
         {
-          "height" : 11.7,
-          "text" : "Tray Workshop. A bench for tilted channels. Technical Report 7, Model",
-          "width" : 328.2,
-          "x" : 141,
-          "y" : 366.3
+          "height" : 14.8,
+          "text" : "[6] Tray Workshop. A bench for tilted channels. Technical Report 7, Model",
+          "width" : 343.7,
+          "x" : 125.4,
+          "y" : 376.8
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "Quay Laboratory, 2020.",
-          "width" : 104.3,
-          "x" : 141,
-          "y" : 378.3
+          "width" : 103.4,
+          "x" : 140.9,
+          "y" : 388.8
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "1",
           "width" : 5,
           "x" : 294.8,
-          "y" : 719.2
+          "y" : 717.2
         }
       ],
-      "textHeight" : 580.4,
+      "textHeight" : 583.5,
       "textLeft" : 125.4,
-      "textTop" : 150.4,
-      "textWidth" : 343.7,
+      "textTop" : 148.5,
+      "textWidth" : 343.8,
       "width" : 595.3
     }
   ],
-  "textSHA256" : "27a7fd6737d26a3e2e7cc5473c0a2bb0df710d536497f448a24d2de279c874a4"
+  "textSHA256" : "3c7c47e370566623aa46c39ed558e8d2350fd859ad425af1b11c2f3b491fbc59"
 }

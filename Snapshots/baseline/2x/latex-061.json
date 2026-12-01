@@ -1,7 +1,7 @@
 {
   "fidelity" : {
     "anyPixelDifference" : true,
-    "changedAreaRatio" : 0.025774761186525892,
+    "changedAreaRatio" : 0.025710407239819006,
     "dimensionsChanged" : true,
     "layoutChanged" : true,
     "lineCountChangedPages" : 0,
@@ -92,14 +92,14 @@
           "text" : "図 1: 板の取り付け位置",
           "width" : 106.9,
           "x" : 244.2,
-          "y" : 428.8
+          "y" : 428.4
         },
         {
           "height" : 23.2,
           "text" : "2 高さ",
           "width" : 51.8,
           "x" : 58.6,
-          "y" : 467.3
+          "y" : 466.9
         },
         {
           "height" : 15.2,
@@ -134,14 +134,14 @@
           "text" : "参考文献",
           "width" : 57.4,
           "x" : 56.8,
-          "y" : 589.6
+          "y" : 589.2
         },
         {
           "height" : 15.2,
           "text" : "[1] 測定台帳, 2025, 第2章.",
           "width" : 129.1,
           "x" : 56.8,
-          "y" : 616.6
+          "y" : 617
         },
         {
           "height" : 15.2,

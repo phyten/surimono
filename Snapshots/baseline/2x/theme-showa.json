@@ -10,58 +10,58 @@
     {
       "firstY" : 42.3,
       "height" : 841.9,
-      "lastY" : 183.6,
+      "lastY" : 186.4,
       "lineCount" : 6,
       "lines" : [
         {
           "height" : 30.9,
           "text" : "紙見本 · Field notes",
-          "width" : 245,
+          "width" : 244.9,
           "x" : 173.5,
           "y" : 42.3
         },
         {
           "height" : 17.7,
-          "text" : "薄い紙に\u0000太字、italic 、code\u0000を並べる。",
-          "width" : 210.8,
+          "text" : "薄い紙に\u0000太字、italic、code\u0000を並べる。",
+          "width" : 210.7,
           "x" : 54.3,
-          "y" : 85.7
+          "y" : 86.1
         },
         {
           "height" : 17.2,
           "text" : "Fold\u0000the\u0000sheet\u0000along\u0000the\u0000dotted\u0000line.",
-          "width" : 194.2,
-          "x" : 66.9,
-          "y" : 119.1
+          "width" : 194.1,
+          "x" : 66.8,
+          "y" : 120.3
         },
         {
           "height" : 17.7,
           "text" : "紙 mm",
           "width" : 50.9,
           "x" : 48.8,
-          "y" : 155.8
+          "y" : 157.7
         },
         {
           "height" : 17.2,
           "text" : "A5",
           "width" : 16.1,
           "x" : 48.8,
-          "y" : 183.6
+          "y" : 186.4
         },
         {
           "height" : 17.2,
           "text" : "148",
           "width" : 22.6,
-          "x" : 77.1,
-          "y" : 183.6
+          "x" : 77,
+          "y" : 186.4
         }
       ],
-      "textHeight" : 158.5,
+      "textHeight" : 161.2,
       "textLeft" : 48.8,
       "textTop" : 42.3,
-      "textWidth" : 369.8,
+      "textWidth" : 369.6,
       "width" : 595.3
     }
   ],
-  "textSHA256" : "5a742d158d6d1bbdf143f8967e74dd3e4ae6285a9e23b330e5b1196384e8b3f6"
+  "textSHA256" : "5bee5720f6af37f51d51122c1b617e6ce848a9e136e5f279a9d2e35f3dd34ba2"
 }

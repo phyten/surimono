@@ -1,16 +1,16 @@
 {
   "fidelity" : {
     "anyPixelDifference" : true,
-    "changedAreaRatio" : 0.023594771241830067,
+    "changedAreaRatio" : 0.02325590749120161,
     "dimensionsChanged" : true,
     "layoutChanged" : true,
     "lineCountChangedPages" : 0,
     "maxBoxDeltaPt" : 22.9,
-    "maxLuminance" : 184.609375,
+    "maxLuminance" : 168.171875,
     "maxShiftPt" : 24.4,
     "pageDelta" : 0,
     "repaginatedLines" : 0,
-    "textEdits" : 6
+    "textEdits" : 4
   },
   "fonts" : [
     "HiraMinProN-W3",
@@ -45,105 +45,105 @@
           "text" : "摘要",
           "width" : 17.9,
           "x" : 288.7,
-          "y" : 209.9
+          "y" : 210.3
         },
         {
           "height" : 14.1,
           "text" : "木板上有兩條刻線，用來記錄初始位置。",
           "width" : 161.4,
           "x" : 101.7,
-          "y" : 223.6
+          "y" : 224
         },
         {
           "height" : 23.2,
           "text" : "目錄",
           "width" : 28.7,
           "x" : 56.8,
-          "y" : 253.4
+          "y" : 250.2
         },
         {
           "height" : 13.9,
           "text" : "1 刻線 1",
           "width" : 481.6,
           "x" : 56.8,
-          "y" : 283.7
+          "y" : 281.3
         },
         {
           "height" : 16.1,
           "text" : "2 高度 1",
           "width" : 481.6,
           "x" : 56.8,
-          "y" : 303.7
+          "y" : 300.9
         },
         {
           "height" : 20.1,
           "text" : "1 刻線",
           "width" : 49.8,
           "x" : 56.8,
-          "y" : 333.4
+          "y" : 330.2
         },
         {
           "height" : 15.6,
           "text" : "「先讀下面的刻線。」",
           "width" : 99.6,
           "x" : 81.7,
-          "y" : 360.8
+          "y" : 355.6
         },
         {
           "height" : 15.6,
           "text" : "圖 1: 木板位置",
           "width" : 61.6,
           "x" : 266.8,
-          "y" : 428.8
+          "y" : 422.8
         },
         {
           "height" : 23.2,
           "text" : "2 高度",
           "width" : 49.8,
           "x" : 56.8,
-          "y" : 467.3
+          "y" : 460.9
         },
         {
           "height" : 15.6,
           "text" : "刻線 高度 (mm)",
           "width" : 74.8,
           "x" : 260.3,
-          "y" : 504.3
+          "y" : 498.7
         },
         {
           "height" : 13.9,
           "text" : "1 12",
           "width" : 67.1,
           "x" : 267.9,
-          "y" : 518.3
+          "y" : 512.7
         },
         {
           "height" : 13.9,
           "text" : "2 18",
           "width" : 67.1,
           "x" : 267.9,
-          "y" : 530.3
+          "y" : 524.7
         },
         {
           "height" : 15.6,
           "text" : "表 1: 刻線高度",
           "width" : 61.6,
           "x" : 266.8,
-          "y" : 550.7
+          "y" : 545.1
         },
         {
           "height" : 23.2,
           "text" : "參考文獻",
           "width" : 57.4,
           "x" : 56.8,
-          "y" : 589.6
+          "y" : 583.2
         },
         {
           "height" : 15.6,
-          "text" : "[1] 測量 手冊 , 2025, 第2章.",
+          "text" : "[1] 測量手冊, 2025, 第2章.",
           "width" : 114.6,
           "x" : 56.8,
-          "y" : 616.6
+          "y" : 611.4
         },
         {
           "height" : 13.9,
@@ -160,5 +160,5 @@
       "width" : 595.3
     }
   ],
-  "textSHA256" : "a584af4bf00a895b45cea1ea6df33e1dc6cc38ae7d4f77f1f0d9e937106f16a2"
+  "textSHA256" : "48c7c36329c8bc45f87f918ac0d16dcd66f8af77a74d3be170ccc3e39dfe01f9"
 }

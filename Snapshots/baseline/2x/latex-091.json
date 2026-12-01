@@ -1,13 +1,13 @@
 {
   "fidelity" : {
     "anyPixelDifference" : true,
-    "changedAreaRatio" : 0.032712921065862245,
+    "changedAreaRatio" : 0.031660130718954245,
     "dimensionsChanged" : true,
     "layoutChanged" : true,
     "lineCountChangedPages" : 1,
-    "maxBoxDeltaPt" : 39.4,
+    "maxBoxDeltaPt" : 39,
     "maxLuminance" : 222.5,
-    "maxShiftPt" : 41.2,
+    "maxShiftPt" : 40.9,
     "pageDelta" : 0,
     "repaginatedLines" : 0,
     "textEdits" : 9
@@ -18,141 +18,141 @@
   "pageCount" : 1,
   "pages" : [
     {
-      "firstY" : 150.3,
+      "firstY" : 148.3,
       "height" : 841.9,
-      "lastY" : 568.1,
+      "lastY" : 567.7,
       "lineCount" : 18,
       "lines" : [
         {
-          "height" : 16.9,
+          "height" : 21.2,
           "text" : "A folded rail spacer",
-          "width" : 119.3,
-          "x" : 237.6,
-          "y" : 150.3
+          "width" : 122.8,
+          "x" : 235.9,
+          "y" : 148.3
         },
         {
-          "height" : 13.4,
+          "height" : 15.5,
           "text" : "Model Rail Deska",
-          "width" : 74.4,
-          "x" : 260.1,
-          "y" : 184.1
+          "width" : 76.3,
+          "x" : 259.1,
+          "y" : 183.6
         },
         {
-          "height" : 9.4,
+          "height" : 12.6,
           "text" : "a Paper Model Workshop",
-          "width" : 85,
-          "x" : 254.8,
-          "y" : 208.2
+          "width" : 86.1,
+          "x" : 254.3,
+          "y" : 207.4
         },
         {
-          "height" : 12.1,
+          "height" : 15.1,
           "text" : "Abstract",
           "width" : 43.8,
           "x" : 125.4,
-          "y" : 267.4
+          "y" : 266.5
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "A folded spacer fixes the height of a model rail. Two card thicknesses were",
           "width" : 343.7,
           "x" : 125.4,
-          "y" : 283.8
+          "y" : 283.9
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "tested in the same slot.",
-          "width" : 98.1,
+          "width" : 101.3,
           "x" : 125.4,
-          "y" : 295
+          "y" : 295.9
         },
         {
-          "height" : 11.7,
+          "height" : 14.9,
           "text" : "Keywords: fixtures, folded card",
-          "width" : 133.4,
+          "width" : 136.2,
           "x" : 125.4,
-          "y" : 311.4
+          "y" : 312.6
         },
         {
-          "height" : 12.1,
+          "height" : 15.1,
           "text" : "1. Bench trial",
-          "width" : 73.7,
+          "width" : 74.7,
           "x" : 125.4,
-          "y" : 352.2
+          "y" : 349.7
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "mark.",
           "width" : 25.2,
           "x" : 125.4,
-          "y" : 384.6
+          "y" : 383.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "The thin card entered freely. The folded card held the rail level at the second",
           "width" : 328.8,
           "x" : 140.4,
-          "y" : 372.6
+          "y" : 371.1
         },
         {
-          "height" : 9.4,
+          "height" : 11.8,
           "text" : "Figure 1: Side view of the spacer",
-          "width" : 110.2,
-          "x" : 242.2,
-          "y" : 425.3
+          "width" : 114.1,
+          "x" : 240.2,
+          "y" : 425
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "Card Height (mm)",
-          "width" : 96.6,
-          "x" : 249,
-          "y" : 460.2
+          "width" : 96.3,
+          "x" : 249.2,
+          "y" : 459.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "Thin 1",
-          "width" : 96.6,
-          "x" : 249,
-          "y" : 472.2
+          "width" : 96.3,
+          "x" : 249.2,
+          "y" : 471.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "Folded 2",
-          "width" : 96.6,
-          "x" : 249,
-          "y" : 484.2
+          "width" : 96.3,
+          "x" : 249.2,
+          "y" : 483.1
         },
         {
-          "height" : 9.4,
+          "height" : 11.8,
           "text" : "Table 1: Spacer heights",
-          "width" : 80,
-          "x" : 257.3,
-          "y" : 507.2
+          "width" : 81,
+          "x" : 256.8,
+          "y" : 506.9
         },
         {
-          "height" : 12.1,
+          "height" : 15.1,
           "text" : "References",
           "width" : 53.8,
           "x" : 125.4,
-          "y" : 547.7
+          "y" : 546.4
         },
         {
-          "height" : 11.7,
+          "height" : 14.9,
           "text" : "[1]",
           "width" : 10.5,
           "x" : 125.4,
-          "y" : 568.1
+          "y" : 567.7
         },
         {
-          "height" : 11.7,
+          "height" : 14.9,
           "text" : "Model Rail Desk, Spacer card register, trial note (2025).",
-          "width" : 239.7,
+          "width" : 243.7,
           "x" : 145.3,
-          "y" : 568.1
+          "y" : 567.7
         }
       ],
-      "textHeight" : 429.6,
+      "textHeight" : 434.3,
       "textLeft" : 125.4,
-      "textTop" : 150.3,
+      "textTop" : 148.3,
       "textWidth" : 343.7,
       "width" : 595.3
     }

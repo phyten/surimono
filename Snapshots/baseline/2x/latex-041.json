@@ -1,12 +1,12 @@
 {
   "fidelity" : {
     "anyPixelDifference" : true,
-    "changedAreaRatio" : 0.026962292609351433,
+    "changedAreaRatio" : 0.026840623428858724,
     "dimensionsChanged" : true,
     "layoutChanged" : true,
     "lineCountChangedPages" : 0,
     "maxBoxDeltaPt" : 23,
-    "maxLuminance" : 181.03125,
+    "maxLuminance" : 180.640625,
     "maxShiftPt" : 24.5,
     "pageDelta" : 0,
     "repaginatedLines" : 0,
@@ -44,112 +44,112 @@
           "text" : "Résumé",
           "width" : 30.4,
           "x" : 282.4,
-          "y" : 211.5
+          "y" : 211.9
         },
         {
           "height" : 9.9,
           "text" : "Deux repères indiquent la position initiale de la planche.",
           "width" : 209,
           "x" : 97.2,
-          "y" : 226.3
+          "y" : 227.1
         },
         {
           "height" : 15.9,
           "text" : "Table des matières",
           "width" : 114.8,
           "x" : 56.8,
-          "y" : 255.1
+          "y" : 255.9
         },
         {
           "height" : 11,
           "text" : "1 Les repères 1",
           "width" : 481.6,
           "x" : 56.8,
-          "y" : 281.8
+          "y" : 283
         },
         {
           "height" : 11,
           "text" : "2 Hauteur 1",
           "width" : 481.6,
           "x" : 56.8,
-          "y" : 303.8
+          "y" : 305
         },
         {
           "height" : 15.9,
           "text" : "1 Les repères",
           "width" : 92.3,
           "x" : 56.8,
-          "y" : 331.9
+          "y" : 333.1
         },
         {
           "height" : 11,
           "text" : "« Lire d’abord le repère inférieur. »",
           "width" : 145.8,
           "x" : 81.7,
-          "y" : 357.8
+          "y" : 359
         },
         {
           "height" : 11,
           "text" : "Figure 1 – Position de la planche",
           "width" : 136.1,
           "x" : 229.6,
-          "y" : 425.7
+          "y" : 426.5
         },
         {
           "height" : 15.9,
           "text" : "2 Hauteur",
           "width" : 73.3,
           "x" : 56.8,
-          "y" : 465.8
+          "y" : 466.6
         },
         {
           "height" : 11,
           "text" : "Repère Hauteur (mm)",
           "width" : 96.7,
           "x" : 249.3,
-          "y" : 501.2
+          "y" : 502.8
         },
         {
           "height" : 11,
           "text" : "1 12",
           "width" : 85.1,
           "x" : 260.9,
-          "y" : 513.6
+          "y" : 515.2
         },
         {
           "height" : 11,
           "text" : "2 18",
           "width" : 85.1,
           "x" : 260.9,
-          "y" : 525.6
+          "y" : 527.2
         },
         {
           "height" : 11,
           "text" : "Table 1 – Hauteur des repères",
           "width" : 122.7,
           "x" : 236.3,
-          "y" : 547.6
+          "y" : 548.8
         },
         {
           "height" : 15.9,
           "text" : "Références",
           "width" : 66.6,
           "x" : 56.8,
-          "y" : 587.7
+          "y" : 588.9
         },
         {
           "height" : 11,
           "text" : "[1]",
           "width" : 11.6,
           "x" : 56.8,
-          "y" : 613.6
+          "y" : 615.2
         },
         {
           "height" : 11,
           "text" : "Carnet de mesure, 2025, Chapitre 2.",
           "width" : 148.8,
           "x" : 76.7,
-          "y" : 613.6
+          "y" : 615.2
         },
         {
           "height" : 11,

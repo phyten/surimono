@@ -8,9 +8,9 @@
   "pageCount" : 1,
   "pages" : [
     {
-      "firstY" : 41.1,
+      "firstY" : 41.9,
       "height" : 841.9,
-      "lastY" : 193,
+      "lastY" : 194.9,
       "lineCount" : 9,
       "lines" : [
         {
@@ -18,69 +18,69 @@
           "text" : "$ 紙見本 · Field notes",
           "width" : 173,
           "x" : 42.5,
-          "y" : 41.1
+          "y" : 41.9
         },
         {
           "height" : 17.9,
           "text" : "薄い紙に 太字、italic、",
           "width" : 123.9,
           "x" : 42.5,
-          "y" : 70.5
+          "y" : 71.7
         },
         {
           "height" : 16.8,
           "text" : "`code` を並べる。",
-          "width" : 93.5,
+          "width" : 93.4,
           "x" : 166.4,
-          "y" : 70.5
+          "y" : 71.7
         },
         {
           "height" : 11.8,
           "text" : "/*",
           "width" : 12.2,
           "x" : 42.5,
-          "y" : 100
+          "y" : 101.6
         },
         {
           "height" : 11.8,
           "text" : "*/",
           "width" : 12.2,
           "x" : 42.5,
-          "y" : 142.5
+          "y" : 144
         },
         {
           "height" : 11.8,
           "text" : "Fold the sheet along the dotted line.",
-          "width" : 226,
+          "width" : 225.9,
           "x" : 42.5,
-          "y" : 121.3
+          "y" : 122.8
         },
         {
           "height" : 16.8,
           "text" : "紙 mm",
           "width" : 41.1,
           "x" : 48,
-          "y" : 169
+          "y" : 170.9
         },
         {
           "height" : 11.8,
           "text" : "A5",
           "width" : 12.2,
           "x" : 48,
-          "y" : 193
+          "y" : 194.9
         },
         {
           "height" : 11.8,
           "text" : "148",
           "width" : 18.3,
           "x" : 70.8,
-          "y" : 193
+          "y" : 194.9
         }
       ],
-      "textHeight" : 163.6,
+      "textHeight" : 164.8,
       "textLeft" : 42.5,
-      "textTop" : 41.1,
-      "textWidth" : 226,
+      "textTop" : 41.9,
+      "textWidth" : 225.9,
       "width" : 595.3
     }
   ],

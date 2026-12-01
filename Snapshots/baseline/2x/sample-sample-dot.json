@@ -8,46 +8,53 @@
   "pageCount" : 1,
   "pages" : [
     {
-      "firstY" : 97.2,
+      "firstY" : 93.4,
       "height" : 841.9,
-      "lastY" : 101.6,
-      "lineCount" : 4,
+      "lastY" : 97.4,
+      "lineCount" : 5,
       "lines" : [
         {
-          "height" : 24.7,
+          "height" : 22.3,
           "text" : "開始 / Start",
-          "width" : 60.7,
-          "x" : 60.6,
-          "y" : 97.2
+          "width" : 54.7,
+          "x" : 65.9,
+          "y" : 93.4
         },
         {
-          "height" : 20.3,
+          "height" : 18.3,
           "text" : "印刷 / Print",
-          "width" : 60,
-          "x" : 261.8,
-          "y" : 61.7
+          "width" : 54,
+          "x" : 265.1,
+          "y" : 61.4
         },
         {
-          "height" : 24.7,
+          "height" : 22.3,
           "text" : "用紙 / Paper",
-          "width" : 68.9,
-          "x" : 189.7,
-          "y" : 97.2
+          "width" : 62,
+          "x" : 190.2,
+          "y" : 93.4
         },
         {
-          "height" : 26.8,
-          "text" : "A4 → A5 確認 / Preview 完了 / Done",
-          "width" : 333.9,
-          "x" : 196.7,
-          "y" : 101.6
+          "height" : 24.1,
+          "text" : "A4 → A5 確認 / Preview",
+          "width" : 193.7,
+          "x" : 198.1,
+          "y" : 97.4
+        },
+        {
+          "height" : 24.1,
+          "text" : "完了 / Done",
+          "width" : 57.7,
+          "x" : 467.4,
+          "y" : 97.4
         }
       ],
-      "textHeight" : 66.8,
-      "textLeft" : 60.6,
-      "textTop" : 61.7,
-      "textWidth" : 469.9,
+      "textHeight" : 60.1,
+      "textLeft" : 65.9,
+      "textTop" : 61.4,
+      "textWidth" : 459.2,
       "width" : 595.3
     }
   ],
-  "textSHA256" : "a2675f74efe5c87eb3a364a852ab05ed3eb0295a07e210cc3e77570018880564"
+  "textSHA256" : "9083246a639bd517ad12776771285aaa57801856973860e7a7ba6ea060d90d2c"
 }

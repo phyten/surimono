@@ -1,13 +1,13 @@
 {
   "fidelity" : {
     "anyPixelDifference" : true,
-    "changedAreaRatio" : 0.009856209150326797,
-    "dimensionsChanged" : true,
+    "changedAreaRatio" : 0.0026310160427807485,
+    "dimensionsChanged" : false,
     "layoutChanged" : true,
     "lineCountChangedPages" : 0,
-    "maxBoxDeltaPt" : 23.9,
-    "maxLuminance" : 133.65625,
-    "maxShiftPt" : 25.3,
+    "maxBoxDeltaPt" : 9,
+    "maxLuminance" : 76.34375,
+    "maxShiftPt" : 4.4,
     "pageDelta" : 0,
     "repaginatedLines" : 0,
     "textEdits" : 0
@@ -18,45 +18,45 @@
   "pageCount" : 1,
   "pages" : [
     {
-      "firstY" : 187,
-      "height" : 841.9,
-      "lastY" : 674.8,
+      "firstY" : 160.1,
+      "height" : 792,
+      "lastY" : 647.8,
       "lineCount" : 4,
       "lines" : [
         {
-          "height" : 17.5,
+          "height" : 21.7,
           "text" : "Envelope insert",
-          "width" : 111.4,
-          "x" : 138.9,
-          "y" : 187
+          "width" : 111.8,
+          "x" : 147.3,
+          "y" : 160.1
         },
         {
-          "height" : 12.8,
+          "height" : 16.2,
           "text" : "The folded insert holds three paper strips. Number them before",
           "width" : 317.5,
-          "x" : 138.9,
-          "y" : 211.6
+          "x" : 147.3,
+          "y" : 185.7
         },
         {
-          "height" : 12.8,
+          "height" : 16.2,
           "text" : "closing the flap so that their order survives the return trip.",
-          "width" : 282.6,
-          "x" : 138.9,
-          "y" : 225.2
+          "width" : 281.9,
+          "x" : 147.3,
+          "y" : 199.3
         },
         {
-          "height" : 12.8,
+          "height" : 16.2,
           "text" : "1",
           "width" : 5.5,
-          "x" : 294.9,
-          "y" : 674.8
+          "x" : 303.3,
+          "y" : 647.8
         }
       ],
-      "textHeight" : 500.7,
-      "textLeft" : 138.9,
-      "textTop" : 187,
+      "textHeight" : 503.9,
+      "textLeft" : 147.3,
+      "textTop" : 160.1,
       "textWidth" : 317.5,
-      "width" : 595.3
+      "width" : 612
     }
   ],
   "textSHA256" : "5a24db0fbb0e3ff40bf05f322b2c487f7bae6cf8abd383f85e0ea03906211a2e"

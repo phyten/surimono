@@ -1,0 +1,179 @@
+{
+  "fonts" : [
+    "HiraginoSans-W3",
+    "Menlo-Bold",
+    "Menlo-Italic",
+    "Menlo-Regular"
+  ],
+  "pageCount" : 1,
+  "pages" : [
+    {
+      "firstY" : 44.5,
+      "height" : 841.9,
+      "lastY" : 380.7,
+      "lineCount" : 22,
+      "lines" : [
+        {
+          "height" : 11.2,
+          "text" : "// Paper sizes in millimetres, and the size of a page folded in half.",
+          "width" : 399.2,
+          "x" : 62.7,
+          "y" : 44.5
+        },
+        {
+          "height" : 11.2,
+          "text" : "interface PaperSize {",
+          "width" : 121.5,
+          "x" : 62.7,
+          "y" : 58.1
+        },
+        {
+          "height" : 11.2,
+          "text" : "readonly name: string;",
+          "width" : 127.3,
+          "x" : 74.3,
+          "y" : 71.3
+        },
+        {
+          "height" : 11.2,
+          "text" : "readonly width: number;",
+          "width" : 133,
+          "x" : 74.3,
+          "y" : 84.9
+        },
+        {
+          "height" : 11.2,
+          "text" : "readonly height: number;",
+          "width" : 138.8,
+          "x" : 74.3,
+          "y" : 98.1
+        },
+        {
+          "height" : 11.2,
+          "text" : "}",
+          "width" : 5.8,
+          "x" : 62.7,
+          "y" : 111.7
+        },
+        {
+          "height" : 11.2,
+          "text" : "const sizes: PaperSize[] = [",
+          "width" : 162,
+          "x" : 62.7,
+          "y" : 138.5
+        },
+        {
+          "height" : 11.2,
+          "text" : "{ name: \"A3\", width: 297, height: 420 },",
+          "width" : 231.4,
+          "x" : 74.3,
+          "y" : 152.1
+        },
+        {
+          "height" : 11.2,
+          "text" : "{ name: \"A4\", width: 210, height: 297 },",
+          "width" : 231.4,
+          "x" : 74.3,
+          "y" : 165.4
+        },
+        {
+          "height" : 11.2,
+          "text" : "{ name: \"B4\", width: 257, height: 364 },",
+          "width" : 231.4,
+          "x" : 74.3,
+          "y" : 179
+        },
+        {
+          "height" : 11.2,
+          "text" : "];",
+          "width" : 11.6,
+          "x" : 62.7,
+          "y" : 192.6
+        },
+        {
+          "height" : 11.2,
+          "text" : "function folded(size: PaperSize): PaperSize {",
+          "width" : 260.3,
+          "x" : 62.7,
+          "y" : 219.4
+        },
+        {
+          "height" : 15.7,
+          "text" : "// 長辺を半分に折る",
+          "width" : 94.2,
+          "x" : 74.3,
+          "y" : 229.4
+        },
+        {
+          "height" : 11.2,
+          "text" : "return { name: `${size.name} folded`, width: Math.floor(size.height / 2), height:",
+          "width" : 468.5,
+          "x" : 74.3,
+          "y" : 246.2
+        },
+        {
+          "height" : 11.2,
+          "text" : "size.width };",
+          "width" : 75.2,
+          "x" : 85.9,
+          "y" : 259.8
+        },
+        {
+          "height" : 11.2,
+          "text" : "}",
+          "width" : 5.8,
+          "x" : 62.7,
+          "y" : 273
+        },
+        {
+          "height" : 11.2,
+          "text" : "export function describe(size: PaperSize): string {",
+          "width" : 295,
+          "x" : 62.7,
+          "y" : 299.9
+        },
+        {
+          "height" : 11.2,
+          "text" : "const half = folded(size);",
+          "width" : 150.4,
+          "x" : 74.3,
+          "y" : 313.5
+        },
+        {
+          "height" : 11.2,
+          "text" : "return `${size.name}: ${size.width} × ${size.height} mm → ${half.width} ×",
+          "width" : 422.3,
+          "x" : 74.3,
+          "y" : 327.1
+        },
+        {
+          "height" : 11.2,
+          "text" : "${half.height} mm`;",
+          "width" : 109.9,
+          "x" : 85.9,
+          "y" : 340.3
+        },
+        {
+          "height" : 11.2,
+          "text" : "}",
+          "width" : 5.8,
+          "x" : 62.7,
+          "y" : 353.9
+        },
+        {
+          "height" : 11.2,
+          "text" : "sizes.map(describe).forEach((line) => console.log(line));",
+          "width" : 329.7,
+          "x" : 62.7,
+          "y" : 380.7
+        }
+      ],
+      "textHeight" : 347.5,
+      "textLeft" : 62.7,
+      "textTop" : 44.5,
+      "textWidth" : 480.1,
+      "width" : 595.3
+    }
+  ],
+  "textSHA256" : "3c297d2b5c2e94519c511067facca729d068bd4679c7662864e73685bf958d96"
+}

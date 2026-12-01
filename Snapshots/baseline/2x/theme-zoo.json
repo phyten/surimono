@@ -8,65 +8,65 @@
     {
       "firstY" : 46.1,
       "height" : 841.9,
-      "lastY" : 195.4,
+      "lastY" : 196.1,
       "lineCount" : 7,
       "lines" : [
         {
-          "height" : 36,
-          "text" : "紙見本 · Field notes 紙見本 · Field notes 紙見本 · Field notes 紙見本 · Field notes",
-          "width" : 239.7,
+          "height" : 35.9,
+          "text" : "紙見本 · Field notes紙見本 · Field notes紙見本 · Field notes紙見本 · Field notes",
+          "width" : 239.6,
           "x" : 168,
           "y" : 46.1
         },
         {
           "height" : 18.9,
-          "text" : "薄い紙に 太字 太字 太字 太字、italic、code を並べる。",
-          "width" : 212.9,
+          "text" : "薄い紙に 太字太字太字太字、italic、code を並べる。",
+          "width" : 212.8,
           "x" : 42.5,
-          "y" : 97.3
+          "y" : 97.6
         },
         {
           "height" : 18.9,
           "text" : "Fold the sheet along the dotted line.",
-          "width" : 208.6,
-          "x" : 67.7,
-          "y" : 130.9
+          "width" : 208.5,
+          "x" : 67.6,
+          "y" : 131.3
         },
         {
           "height" : 18.9,
-          "text" : "紙 紙 紙 紙",
+          "text" : "紙紙紙紙",
           "width" : 12.4,
           "x" : 48.8,
-          "y" : 167.4
+          "y" : 168.1
         },
         {
           "height" : 18.9,
-          "text" : "mm mm mm mm",
+          "text" : "mmmmmmmm",
           "width" : 21.6,
-          "x" : 79.3,
-          "y" : 167.4
+          "x" : 79.2,
+          "y" : 168.1
         },
         {
           "height" : 18.9,
           "text" : "A5",
           "width" : 16.6,
           "x" : 48.8,
-          "y" : 195.4
+          "y" : 196.1
         },
         {
           "height" : 18.9,
           "text" : "148",
           "width" : 23,
           "x" : 77.5,
-          "y" : 195.4
+          "y" : 196.1
         }
       ],
-      "textHeight" : 168.2,
+      "textHeight" : 169,
       "textLeft" : 42.5,
       "textTop" : 46.1,
-      "textWidth" : 365.2,
+      "textWidth" : 365,
       "width" : 595.3
     }
   ],
-  "textSHA256" : "7d6c79203d5384be6f4a129f8e41f16d81c68230498bc5587153621fd6e24191"
+  "textSHA256" : "a5fead7dd1b886f534046210ed86dd26c0426a05199f30689a01622da34e8cb6"
 }

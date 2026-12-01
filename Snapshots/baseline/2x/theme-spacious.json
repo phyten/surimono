@@ -9,7 +9,7 @@
     {
       "firstY" : 39.7,
       "height" : 841.9,
-      "lastY" : 200.8,
+      "lastY" : 201.9,
       "lineCount" : 6,
       "lines" : [
         {
@@ -22,43 +22,43 @@
         {
           "height" : 19.4,
           "text" : "薄い紙に 太字、italic、code を並べる。",
-          "width" : 220.4,
+          "width" : 220.3,
           "x" : 42.5,
-          "y" : 86.5
+          "y" : 86.9
         },
         {
           "height" : 18.8,
           "text" : "Fold the sheet along the dotted line.",
-          "width" : 211.9,
+          "width" : 211.8,
           "x" : 53.9,
-          "y" : 123.1
+          "y" : 123.5
         },
         {
           "height" : 19.4,
           "text" : "紙 mm",
           "width" : 58.5,
           "x" : 53.5,
-          "y" : 165
+          "y" : 166.1
         },
         {
           "height" : 18.8,
           "text" : "A5",
           "width" : 14.6,
           "x" : 53.5,
-          "y" : 200.8
+          "y" : 201.9
         },
         {
           "height" : 18.8,
           "text" : "148",
           "width" : 20.5,
           "x" : 91.5,
-          "y" : 200.8
+          "y" : 201.9
         }
       ],
-      "textHeight" : 179.9,
+      "textHeight" : 181,
       "textLeft" : 42.5,
       "textTop" : 39.7,
-      "textWidth" : 223.3,
+      "textWidth" : 223.2,
       "width" : 595.3
     }
   ],

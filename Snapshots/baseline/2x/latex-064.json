@@ -1,13 +1,13 @@
 {
   "fidelity" : {
     "anyPixelDifference" : true,
-    "changedAreaRatio" : 0.00964504776269482,
+    "changedAreaRatio" : 0.00930517848164907,
     "dimensionsChanged" : true,
     "layoutChanged" : true,
     "lineCountChangedPages" : 0,
-    "maxBoxDeltaPt" : 25.4,
-    "maxLuminance" : 126.40625,
-    "maxShiftPt" : 30.5,
+    "maxBoxDeltaPt" : 23,
+    "maxLuminance" : 118.1875,
+    "maxShiftPt" : 30.3,
     "pageDelta" : 0,
     "repaginatedLines" : 0,
     "textEdits" : 0
@@ -18,51 +18,51 @@
   "pageCount" : 1,
   "pages" : [
     {
-      "firstY" : 150.2,
+      "firstY" : 147.8,
       "height" : 841.9,
-      "lastY" : 719.2,
+      "lastY" : 717.2,
       "lineCount" : 5,
       "lines" : [
         {
-          "height" : 17.5,
+          "height" : 21.7,
           "text" : "Profile of a curved ramp",
-          "width" : 173.5,
+          "width" : 177.3,
           "x" : 125.4,
-          "y" : 150.2
+          "y" : 147.8
         },
         {
           "height" : 9.3,
           "text" : "h",
           "width" : 5.7,
-          "x" : 286.5,
-          "y" : 191.9
+          "x" : 286.9,
+          "y" : 191.8
         },
         {
           "height" : 9.3,
           "text" : "x",
           "width" : 5.7,
-          "x" : 360.9,
-          "y" : 268.4
+          "x" : 361.3,
+          "y" : 268.3
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "Figure 1: The two ends of the parabolic channel reach the same height.",
-          "width" : 311.9,
-          "x" : 141.3,
-          "y" : 290.4
+          "width" : 310.5,
+          "x" : 142,
+          "y" : 289.2
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "1",
           "width" : 5,
           "x" : 294.8,
-          "y" : 719.2
+          "y" : 717.2
         }
       ],
-      "textHeight" : 580.6,
+      "textHeight" : 584.2,
       "textLeft" : 125.4,
-      "textTop" : 150.2,
-      "textWidth" : 327.8,
+      "textTop" : 147.8,
+      "textWidth" : 327.1,
       "width" : 595.3
     }
   ],
