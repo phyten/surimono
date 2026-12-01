@@ -61,7 +61,7 @@ extension LaTeXReader {
                 continue
             }
             // Four bytes per scalar covers UTF-8/32. Reject larger buffers before decoding or allocating tokens.
-            guard data.count <= 4 * (2_000_000 - document.expandedCharacters) + 4 else {
+            guard data.count <= 4 * (2_000_000 - document.budget.expandedCharacters) + 4 else {
                 document.stopExpanding(.characters)
                 return nil
             }
@@ -162,7 +162,7 @@ extension LaTeXReader {
             let needsNewline = !body.isEmpty && !body.hasSuffix("\n")
             let remaining = characters.count - index
             let cost = body.utf8.count + remaining
-            guard cost <= 50_000_000 - document.expansionWork else {
+            guard cost <= 50_000_000 - document.budget.expansionWork else {
                 document.stopExpanding(.work)
                 return true
             }

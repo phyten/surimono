@@ -492,7 +492,6 @@ final class LaTeXDocument {
     var theoremHeadings: [String: String] = [:]
     /// Two MB allow long theorem headings throughout a paper. Once spent, the environment name still identifies them.
     var headingBudget = 2_000_000
-    var expansions = 0
     var unknownNames: [String] = []
     var seenUnknown: Set<String> = []
     var uppercase: Bool?
@@ -501,15 +500,7 @@ final class LaTeXDocument {
     var highlightColor: String?
     var nextPendingNote = 0
     var pendingByNumber: [String: ArraySlice<Int>] = [:]
-    /// Characters macros produced, and the work spent putting them back into the source; both are bounded so a
-    /// recursive or doubling definition cannot exhaust memory or time.
-    var expandedCharacters = 0
-    /// Stop expansion after 50 million units of scanning and copying: even small insertions can shift a long tail.
-    var expansionWork = 0
-    /// Plain source continues to print after expansion stops; the fragment reports the limit once.
-    var stopsExpanding = false
-    var mathExpansionLimitReached = false
-    /// Where the allowance went, for a conversion report. Set the limits through `stopExpanding(_:site:)`.
+    /// Shared by the document and all of its readers, not restored with group state.
     let budget = LaTeXBudgetLedger()
     /// Only a conversion report asks why each failed formula failed, which typesets it once more.
     var explainsFormulas = false
@@ -541,7 +532,7 @@ final class LaTeXDocument {
             issues += style.diagnostics.map { "\(style.requestedName): unknown option \($0)" }
         }
         issues.append(contentsOf: failedFormulas)
-        if stopsExpanding || mathExpansionLimitReached { issues.append("LaTeX expansion limit reached") }
+        if budget.stopsExpanding || budget.mathExpansionLimitReached { issues.append("LaTeX expansion limit reached") }
         return issues
     }
 

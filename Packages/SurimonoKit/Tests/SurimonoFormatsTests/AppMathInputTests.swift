@@ -121,7 +121,7 @@ struct AppMathInputTests {
         let budget = ReaderMathBudget()
         reader.mathBudget = budget
         #expect(reader.readCSName().isEmpty && budget.refused && budget.steps == 0 && budget.scheduled == 0)
-        #expect(!document.stopsExpanding && document.expansionWork == 0 && reader.index == 0)
+        #expect(!document.budget.stopsExpanding && document.budget.expansionWork == 0 && reader.index == 0)
     }
 
     @Test("拡張定義の置換を拒否しても次の式のマクロを使える")
@@ -157,7 +157,7 @@ struct AppMathInputTests {
         let reader = LaTeXReader("", document: document, isBlock: false)
         let formula = String(repeating: #"\alpha+"#, count: 1_500) + "x"
         #expect(reader.expandMathCommands(formula) == formula)
-        #expect(!document.mathExpansionLimitReached)
+        #expect(!document.budget.mathExpansionLimitReached)
     }
 
     @Test("拡張置換は累計予算に入りきらない引数を複写する前に拒む")
@@ -196,7 +196,7 @@ struct AppMathInputTests {
         let document = LaTeXDocument(fontIndex: .init(faces: [:]))
         let reader = LaTeXReader("{" + grapheme + "}", document: document, isBlock: false)
         #expect(reader.replacement(.init(parameters: 1, defaultArgument: nil, body: "#1#1")) == nil)
-        #expect(document.stopsExpanding)
-        #expect(document.expandedCharacters == 0)
+        #expect(document.budget.stopsExpanding)
+        #expect(document.budget.expandedCharacters == 0)
     }
 }

@@ -92,7 +92,7 @@ extension LaTeXReader {
         for url in document.lookupCandidates(names)
         where document.canProbePictureFallback(url) && !document.unreadLocalPackageFiles.contains(url) {
             // Four bytes per scalar covers UTF-8; the host stops at what the remaining allowance could decode.
-            let limit = 4 * max(0, 2_000_000 - document.expandedCharacters) + 4
+            let limit = 4 * max(0, 2_000_000 - document.budget.expandedCharacters) + 4
             guard let data = document.readFileUpTo(url, limit) else {
                 document.unreadLocalPackageFiles.insert(url)
                 continue

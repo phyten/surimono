@@ -477,7 +477,7 @@ final class LaTeXReader {
     // HTML inline tags end with their paragraph. A TeX declaration ends with its group,
     // so reopen it only when the next paragraph actually has content.
     private func reopenDeclarations() {
-        guard opened < declarations.count, !document.stopsExpanding else { return }
+        guard opened < declarations.count, !document.budget.stopsExpanding else { return }
         let remaining = declarations.dropFirst(opened)
         guard
             document.reserveExpansion(characters: remaining.reduce(0) { $0 + $1.open.utf8.count + $1.close.utf8.count })
