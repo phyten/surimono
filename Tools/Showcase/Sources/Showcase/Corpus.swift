@@ -104,13 +104,39 @@ func relativePathIsSafe(_ path: String) -> Bool {
     !path.isEmpty && !path.hasPrefix("/") && !path.split(separator: "/").contains("..")
 }
 
+/// The extensions a LaTeX main file may have.
+let latexExtensions: Set<String> = ["tex", "ltx", "latex"]
+
+/// True when `relative` names a regular LaTeX source file whose real location, after following every link, is
+/// inside the real `folder`. The sources are untrusted: anything else is never handed to the app.
+func isLaTeXSource(_ relative: String, in folder: URL) -> Bool {
+    guard relativePathIsSafe(relative), latexExtensions.contains((relative as NSString).pathExtension.lowercased())
+    else { return false }
+    let base = folder.resolvingSymlinksInPath().standardizedFileURL.path + "/"
+    let real = folder.appendingPathComponent(relative).resolvingSymlinksInPath().standardizedFileURL
+    guard real.path.hasPrefix(base), latexExtensions.contains(real.pathExtension.lowercased()),
+        let values = try? real.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+    else { return false }
+    return values.isRegularFile == true && values.isSymbolicLink != true
+}
+
 /// arXiv: one folder per paper. `manifest.json` in the folder (`{"<id>": {"status": "tex", "main": "<file>"}}`)
-/// decides the main file when present; otherwise each folder is searched with `arxivMainFile`.
+/// decides the main file when present; otherwise each folder is searched with `arxivMainFile`. Either way the main
+/// file must be a LaTeX source inside its paper folder, and every paper folder must be inside `directory`.
 func arxivDocuments(_ directory: URL) throws -> [ShowcaseDocument] {
     var isDirectory: ObjCBool = false
     guard fm.fileExists(atPath: directory.path, isDirectory: &isDirectory), isDirectory.boolValue else {
         throw ShowcaseError("DIR is not a folder: \(directory.path)")
     }
+    let root = directory.resolvingSymlinksInPath().standardizedFileURL.path + "/"
+    func paperFolder(_ name: String) throws -> URL {
+        let folder = directory.appendingPathComponent(name, isDirectory: true)
+        guard !name.isEmpty, !name.contains("/"), name != ".", name != "..",
+            folder.resolvingSymlinksInPath().standardizedFileURL.path.hasPrefix(root)
+        else { throw ShowcaseError("Paper folder outside DIR: \(name)") }
+        return folder
+    }
+    var documents: [ShowcaseDocument] = []
     let manifest = directory.appendingPathComponent("manifest.json")
     if fm.fileExists(atPath: manifest.path) {
         struct Entry: Decodable {
@@ -118,44 +144,51 @@ func arxivDocuments(_ directory: URL) throws -> [ShowcaseDocument] {
             let main: String?
         }
         let entries = try JSONDecoder().decode([String: Entry].self, from: Data(contentsOf: manifest))
-        return try entries.keys.sorted().compactMap { id in
+        for id in entries.keys.sorted() {
             guard let entry = entries[id], entry.status == nil || entry.status == "tex", let main = entry.main else {
-                return nil
+                continue
             }
-            let path = safeName(id) + "/" + main
-            guard relativePathIsSafe(path) else { throw ShowcaseError("Bad main file for \(id): \(main)") }
-            return ShowcaseDocument(id: id, path: path)
+            let name = safeName(id)
+            guard isLaTeXSource(main, in: try paperFolder(name)) else {
+                throw ShowcaseError("Main file of \(id) is not a LaTeX source inside its folder: \(main)")
+            }
+            documents.append(ShowcaseDocument(id: id, path: name + "/" + main))
+        }
+    } else {
+        let folders = try fm.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles])
+        for folder in folders.sorted(by: { $0.lastPathComponent < $1.lastPathComponent })
+        where (try? folder.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
+            let name = folder.lastPathComponent
+            if let main = try arxivMainFile(try paperFolder(name)) {
+                documents.append(ShowcaseDocument(id: name, path: name + "/" + main))
+            }
         }
     }
-    let folders = try fm.contentsOfDirectory(
-        at: directory, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles])
-    return try folders.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
-        .sorted { $0.lastPathComponent < $1.lastPathComponent }
-        .compactMap { folder in
-            try arxivMainFile(folder).map {
-                ShowcaseDocument(id: folder.lastPathComponent, path: folder.lastPathComponent + "/" + $0)
-            }
-        }
+    // Run folders are named by safeName(id), so two IDs must not map to the same name.
+    var keys = Set<String>()
+    for doc in documents where !keys.insert(doc.key).inserted {
+        throw ShowcaseError("Two papers share the folder name \(doc.key) in a run")
+    }
+    return documents
 }
 
-/// The main file of a LaTeX source folder: among `.tex`, `.ltx` and `.latex` files with an uncommented
-/// `\documentclass` (or the LaTeX 2.09 `\documentstyle`), prefer one with `\begin{document}`, then the largest, then the first path. The files are only
-/// read as bytes; nothing in the folder is run.
+/// The main file of a LaTeX source folder: among `.tex`, `.ltx` and `.latex` files inside the folder with an
+/// uncommented `\documentclass` (or the LaTeX 2.09 `\documentstyle`), prefer one with `\begin{document}`, then the
+/// largest, then the first path. Links are not followed. The files are only read as bytes; nothing is run.
 func arxivMainFile(_ folder: URL) throws -> String? {
     guard let walker = fm.enumerator(at: folder, includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey])
     else { return nil }
     var best: (begin: Bool, size: Int, path: String)?
-    let base = folder.resolvingSymlinksInPath().path + "/"
+    let prefix = folder.standardizedFileURL.path + "/"
     for case let url as URL in walker {
-        let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-        guard values.isRegularFile == true, values.isSymbolicLink != true,
-            ["tex", "ltx", "latex"].contains(url.pathExtension.lowercased())
-        else { continue }
+        let full = url.standardizedFileURL.path
+        guard full.hasPrefix(prefix) else { continue }
+        let path = String(full.dropFirst(prefix.count))
+        guard isLaTeXSource(path, in: folder) else { continue }
         let data = try Data(contentsOf: url)
         let text = String(decoding: data, as: UTF8.self)
         guard hasUncommented(text, #"\\document(class|style)"#) else { continue }
-        let resolved = url.resolvingSymlinksInPath().path
-        let path = resolved.hasPrefix(base) ? String(resolved.dropFirst(base.count)) : url.lastPathComponent
         let candidate = (begin: hasUncommented(text, #"\\begin\s*\{document\}"#), size: data.count, path: path)
         if let current = best {
             let better =

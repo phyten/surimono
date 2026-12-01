@@ -65,6 +65,7 @@ func arxivMain() throws {
 func arxivManifest() throws {
     let folder = try scratchFolder()
     defer { try? fm.removeItem(at: folder) }
+    try write(Data("\\documentclass{article}".utf8), folder.appendingPathComponent("2103.00783/PEDC.tex"))
     try write(
         Data(#"{"2103.00783":{"status":"tex","main":"PEDC.tex"},"2401.1":{"status":"pdf","main":"x.pdf"}}"#.utf8),
         folder.appendingPathComponent("manifest.json"))
@@ -102,4 +103,57 @@ func setNames() throws {
     #expect(try SetName.parse("set2") == .set2)
     #expect(try SetName.parse("arXiv") == .arxiv)
     #expect(throws: ShowcaseError.self) { try SetName.parse("3") }
+}
+
+@Test("arXiv のマニフェストの main は、論文フォルダーの中にある LaTeX の通常ファイルに限る")
+func arxivManifestRejects() throws {
+    let folder = try scratchFolder()
+    defer { try? fm.removeItem(at: folder) }
+    let outside = try scratchFolder()
+    defer { try? fm.removeItem(at: outside) }
+    try write(Data("<script></script>".utf8), folder.appendingPathComponent("p1/page.html"))
+    try write(Data("\\documentclass{article}".utf8), outside.appendingPathComponent("secret.tex"))
+    try fm.createDirectory(at: folder.appendingPathComponent("p2"), withIntermediateDirectories: true)
+    try fm.createSymbolicLink(
+        at: folder.appendingPathComponent("p2/main.tex"),
+        withDestinationURL: outside.appendingPathComponent("secret.tex"))
+    try write(Data("\\documentclass{article}".utf8), folder.appendingPathComponent("p3/main.tex"))
+    for (id, main) in [("p1", "page.html"), ("p2", "main.tex"), ("p3", "missing.tex"), ("p3", "../p3/main.tex")] {
+        try write(
+            Data(#"{"\#(id)":{"status":"tex","main":"\#(main)"}}"#.utf8), folder.appendingPathComponent("manifest.json")
+        )
+        #expect(throws: ShowcaseError.self) { try arxivDocuments(folder) }
+    }
+    try write(Data(#"{"p3":{"status":"tex","main":"main.tex"}}"#.utf8), folder.appendingPathComponent("manifest.json"))
+    #expect(try arxivDocuments(folder) == [ShowcaseDocument(id: "p3", path: "p3/main.tex")])
+}
+
+@Test("自動で探すときも、論文フォルダーの外を指すリンクの原稿は選ばない")
+func arxivScanSkipsLinks() throws {
+    let folder = try scratchFolder()
+    defer { try? fm.removeItem(at: folder) }
+    let outside = try scratchFolder()
+    defer { try? fm.removeItem(at: outside) }
+    try write(
+        Data(("\\documentclass{article}\n\\begin{document}\n" + String(repeating: "x", count: 900)).utf8),
+        outside.appendingPathComponent("big.tex"))
+    try write(Data("\\documentclass{article}\n\\begin{document}\n".utf8), folder.appendingPathComponent("p/small.tex"))
+    try fm.createSymbolicLink(
+        at: folder.appendingPathComponent("p/big.tex"), withDestinationURL: outside.appendingPathComponent("big.tex"))
+    try fm.createSymbolicLink(at: folder.appendingPathComponent("q"), withDestinationURL: outside)
+    // The linked paper folder q is not followed either.
+    #expect(try arxivDocuments(folder) == [ShowcaseDocument(id: "p", path: "p/small.tex")])
+}
+
+@Test("safeName で同じフォルダー名になる論文 ID は誤りにする")
+func arxivCollisions() throws {
+    let folder = try scratchFolder()
+    defer { try? fm.removeItem(at: folder) }
+    try write(Data("\\documentclass{article}".utf8), folder.appendingPathComponent("math_0101001/main.tex"))
+    try write(
+        Data(
+            #"{"math/0101001":{"status":"tex","main":"main.tex"},"math_0101001":{"status":"tex","main":"main.tex"}}"#
+                .utf8),
+        folder.appendingPathComponent("manifest.json"))
+    #expect(throws: ShowcaseError.self) { try arxivDocuments(folder) }
 }
