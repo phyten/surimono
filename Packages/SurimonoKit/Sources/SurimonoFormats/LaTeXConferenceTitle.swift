@@ -97,8 +97,12 @@ extension LaTeXReader {
         let names = style.anonymousAuthor ?? front.authors.map(\.name).joined(separator: #" \And "#)
         return LaTeXLexer.split(names, at: [#"\AND"#]).map { row in
             let blocks = LaTeXLexer.split(row, at: [#"\And"#]).map { block in
-                let lines = LaTeXLexer.split(block, at: [#"\\"#]).map {
-                    $0.trimmingCharacters(in: .whitespacesAndNewlines)
+                // A tabular in the byline keeps its own rows, and a break's star and space (`\\[-0.28em]`) are not
+                // text.
+                let lines = LaTeXLexer.split(block, at: [#"\\"#], protectingEnvironments: true).enumerated().map {
+                    index, line in
+                    (index == 0 ? line : Self.droppingBreakOptions(line))
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
                 }.filter { !$0.isEmpty }
                 let cells = lines.enumerated().map { index, line in
                     index == 0 && !style.regularAuthorNames ? "<strong>\(inline(line))</strong>" : inline(line)
@@ -111,6 +115,14 @@ extension LaTeXReader {
                 style.columns == 2 ? #"<span class="latex-author-separator" aria-hidden="true"></span>"# : ""
             return "<div class=\"latex-author-row\">\(blocks.joined(separator: separator))</div>\n"
         }.joined()
+    }
+
+    /// A line that followed `\\`, without the break's star and optional space.
+    static func droppingBreakOptions(_ line: String) -> String {
+        var rest = Substring(line).drop { $0.isWhitespace }
+        if rest.first == "*" { rest = rest.dropFirst().drop { $0.isWhitespace } }
+        guard rest.first == "[", let close = rest.firstIndex(of: "]") else { return String(rest) }
+        return String(rest[rest.index(after: close)...])
     }
 
     private func printAffiliationNotice(_ extra: String) {

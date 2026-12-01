@@ -391,4 +391,23 @@ struct LaTeXStylePackageTests {
             #"\usepackage{aaai2027}\setcounter{secnumdepth}{1}"#, body: #"\section{One}\subsection{Two}"#)
         #expect(numbered.body.components(separatedBy: #"class="secnum""#).count == 2)
     }
+
+    @Test("2段組の会議の著者欄は表の中の改行で切らず、改行の星と空きの指定を文字にしない")
+    func bylineBreakOptions() throws {
+        let fragment = LaTeXConverter.convert(
+            #"\documentclass{article}\usepackage[final]{acl}\title{T}"#
+                + #"\author{\begin{tabular}{c}Ann One\\[-0.28em]Ben Two\end{tabular} \\*[2pt] Lab \And Cy Three}"#
+                + #"\begin{document}\maketitle\end{document}"#)
+        let byline = try #require(
+            fragment.body.range(of: "latex-author-row").map { String(fragment.body[$0.lowerBound...]) })
+        let text = DocumentOutline.plainText(ofHTML: byline)
+        #expect(!text.contains("[-0.28em]"))
+        #expect(!text.contains("[2pt]"))
+        #expect(!text.contains("*"))
+        #expect(text.contains("Ann One"))
+        #expect(text.contains("Ben Two"))
+        #expect(text.contains("Lab"))
+        // The tabular stays one cell: its rows are not lines of the byline.
+        #expect(byline.contains("<table"))
+    }
 }
