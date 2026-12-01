@@ -171,6 +171,16 @@ struct ComputationalMarkdownTests {
         #expect(html.contains("</table>\n</div>\n<p>After.</p>"))
     }
 
+    @Test("表の題の前の塊が深く入れ子になっていても、変換を続けて題を書いた場所に残す")
+    func deeplyNestedBlockBeforeACaption() {
+        let deep = String(repeating: "> ", count: 5_000) + "| a | b |"
+        let html = ComputationalMarkdown.convert(
+            "Intro.\n\n" + deep + "\n" + deep + "\n\n: Checks {#tbl-checks}\n\nAfter.", format: .quarto
+        ).body
+        #expect(html.contains(#"<div id="tbl-checks" class="table-caption">Table 1 Checks</div>"#))
+        #expect(html.contains("After."))
+    }
+
     @Test(
         "表が前にない Quarto の表の題は書いた場所に残り、表に見える字下げのコードには付かない",
         arguments: [
