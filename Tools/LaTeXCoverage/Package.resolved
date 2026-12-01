@@ -1,6 +1,15 @@
 {
-  "originHash" : "d810df6d2c6ad19db620e5d63b40132fd5a67c082476c7fc9190f66191177eec",
+  "originHash" : "ef73b4ef58f9d7d366666db90a9522d9e6733b20b6af9b4b18c16b6d23ece572",
   "pins" : [
+    {
+      "identity" : "swatex",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/phyten/SwaTex.git",
+      "state" : {
+        "revision" : "6811d2cb4e0a038451d0be0be154bfd23150c0ac",
+        "version" : "0.6.0-surimono.1"
+      }
+    },
     {
       "identity" : "swift-cmark",
       "kind" : "remoteSourceControl",

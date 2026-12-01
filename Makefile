@@ -99,7 +99,7 @@ test-core:
 rst-compare:
 	SURIMONO_RST_LIVE=1 SURIMONO_RST_FIXTURES="$(abspath Packages/SurimonoKit/Tests/SurimonoFormatsTests/Fixtures/RST)" $(SWIFT_TEST) --filter 'RSTOracleTests|RSTClipboardTests'
 
-# Reads the vendored SwaTex package; see the script's header.
+# Needs the pinned SwaTex checkout (swift package resolve in Packages/SurimonoKit); see the script's header.
 math-catalog:
 	python3 Tools/MathCatalog/generate.py
 

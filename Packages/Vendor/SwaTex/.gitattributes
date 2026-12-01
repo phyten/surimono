@@ -1,3 +1,0 @@
-# Preserve upstream notice bytes and blank context lines in our unified patch.
-Sources/SwaTexRender/Resources/Fonts/OFL.txt whitespace=-blank-at-eol
-Patches/*.patch whitespace=-blank-at-eol
