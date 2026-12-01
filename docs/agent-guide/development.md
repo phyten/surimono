@@ -14,6 +14,7 @@ Packages/SurimonoKit/   ロジック本体（SwiftPM）
   Sources/SurimonoRendering/  AppKit / WebKit / PDFKit / CoreGraphics を使う描画（ページ分割、画像の PDF 化、面付け PDF の合成、印刷設定）
   Tests/                      Swift Testing のテスト
 Samples/                手動確認用のサンプル文書
+Snapshots/              スナップショットのケースと基準の数値。showcase/ は実地検証の長い文書セット
 Design/                 アプリアイコンの原画（AppIcon.svg と 16・32px 用の AppIcon-small.svg、開発版の AppIcon-Dev.svg・AppIcon-Dev-small.svg。App/Assets.xcassets の PNG はここから書き出す）
 Surimono.xcodeproj      手書きの最小プロジェクト（objectVersion 77）
 .github/workflows/      手動の CI（ci.yml）・ベンチマーク（bench.yml）、リリース（release.yml）、ダウンロード数（download-stats.yml）
@@ -119,6 +120,23 @@ WebKit の文書組版もメインディスプレイの倍率に影響される�
 
 画像付きの結果を共有するときは run フォルダー全体を使う。手動で起動した CI の snapshots ジョブは `SNAPSHOT_STORE=build/snapshot-store` で撮影し、その `runs/` を成果物に残す（基準とは比べない）。
 
+## 実地検証（showcase）
+
+スナップショットの短いケースとは別に、長く雑多な文書（`Snapshots/showcase/set1` 199 本・`set2` 198 本、手元の arXiv 原稿）を開発版で開き、窓の画像と読書用 PDF を前の run や版と比べる。任意の検査で CI では走らせず、実行はメンテナの指定か承認があるときだけ。リリース前と、形式・描画・LaTeX の読み取り・ページ分割を変えたあとに提案する。手順・読み方・報告はスキル `project-surimono-showcase`、文書の正解は各セットの `00_CATALOG.md`。
+
+| コマンド | 用途 |
+| --- | --- |
+| `make showcase-run SET=1\|2` | Debug を組み、全主文書（`ONLY=` で ID・パス・フォルダーに絞れる）を1本ずつ別の起動で撮る。窓 120 秒・PDF 180 秒、失敗は1回だけ再試行 |
+| `make showcase-run SET=arxiv DIR=<フォルダー>` | 論文ごとのフォルダーから主ファイルを選んで撮る（`DIR/manifest.json` があればその `main`）。原稿はリポジトリに入れない |
+| `make showcase-run SET=… REF=<tag>` | build/ の一時 worktree でその版を組み、参照 run `ref-<tag>-macos<版>` に撮る |
+| `make showcase-compare SET=… [AGAINST=<run>\|REF=<tag>] [RUN=<run>]` | 最新の run と前の run（または指定の相手）を比べ、`report.html`・`report.json` を書く |
+| `make showcase-import SET=… FROM=<フォルダー> NAME=<名前>` | 2026-11 の QA スクリプトの撮影（`log.csv`・`pdf/`・`shots/`）を run に取り込み、比較の相手にする |
+
+- 置き場所: `$(git rev-parse --git-common-dir)/surimono-snapshots/showcase-runs/<set>/<run>/`（`SNAPSHOT_STORE` で変更可、全 worktree で共有、git に入れない）。文書ごとに `docs/<ID>/` の `window.png`・`reading.pdf`・`reading.txt`、クラッシュレポートの写し `*-crash-*.ips`、タイムアウト時の `*-timeout-sample-*.txt`。`run.json` に試行ごとの状態（`ok`・`timeout`・`crash`・`failed`・`missing`）・秒数・頁ごとの寸法と画像の数、`log.txt` に1文書1行。比較は `compare-<相手>/`。
+- クラッシュは、起動トークンで追った PID と一致する開発版の `~/Library/Logs/DiagnosticReports/Surimono*.ips` で判定し、出力を書いた後のクラッシュも数える。
+- 比較: 頁は 40 dpi で描き、チャンネル差 24 を超える画素が頁の 0.05% を超えたら変化（窓は 800 px 幅で 0.2%）。頁数・本文の行の増減（改行位置だけの差は `layoutOnly`）・画像の数も比べる。判定は 悪化・失敗が続く・不安定（再試行で成功）・直った・変化あり・相手なし・変化なし。終了コードは 0 差なし、1 差か失敗あり（今回のクラッシュ・タイムアウトは前回と同じでも 1）、2 ツールの誤り、3 比べる相手がない。
+- 同じビルドの2回の撮影では、窓の画像は画素まで一致し、PDF の頁・本文にも差は出なかった（2026-12-01、set1・set2 の各 5 文書）。差が出たら撮影の揺れより先に中身を疑ってよい。
+
 ## コーディング規約
 
 - Swift 6 言語モード。アプリターゲットは既定で MainActor 分離（`SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`）。Kit では UI / WebKit を触る型に明示的に `@MainActor` を付ける。
@@ -197,6 +215,7 @@ WebKit の文書組版もメインディスプレイの倍率に影響される�
 - `project-surimono-release` — リリース手順
 - `project-surimono-snapshots-check` — スナップショットのチェック（基準との差分）
 - `project-surimono-snapshots-update` — スナップショットの基準の更新・承認・公開
+- `project-surimono-showcase` — 長い実地検証の文書（showcase・arXiv）の撮影と比較
 
 ## エージェントの指示を変更したとき
 

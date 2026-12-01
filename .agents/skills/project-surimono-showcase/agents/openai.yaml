@@ -1,0 +1,4 @@
+interface:
+  display_name: "Surimono Showcase Check"
+  short_description: "長い実地検証の文書を撮り、前の run や版と比べる"
+  default_prompt: "Use $project-surimono-showcase to capture the showcase documents and compare them with the previous run."
