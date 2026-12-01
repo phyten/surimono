@@ -120,6 +120,10 @@ public enum LaTeXConverter {
                 html += document.footnoteSection()
             }
             html = document.resolvePlaceholders(in: html)
+            // Korean breaks only at spaces (keep-all), so a Japanese run reads as one long word anywhere: in the
+            // text, in captions, cells and notes. Mark those runs once the whole body is in place.
+            // The language the page is marked with: a Korean class, babel, or \XeTeXlinebreaklocale.
+            if document.classInfo.mainLanguage == "ko" { html = LaTeXJapaneseRuns.allowBreaks(in: html) }
             if document.classInfo.profile.body.readsQuestions {
                 html = document.replacing("E", in: html)
                 document.classInfo.pageNumbers.examTotals = [
