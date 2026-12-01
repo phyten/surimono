@@ -85,6 +85,10 @@ func replacingCommits() throws {
     #expect(try git.run(["show", "\(third):26/2x/window@2x.png"]) == "older")
     #expect(try git.run(["show", "\(third):27/2x/window@2x.png"]) == "replaced")
     #expect(try git.run(["ls-tree", "--name-only", third]).split(separator: "\n") == ["26", "27"])
+    #expect(
+        try git.run(["ls-tree", "-r", "--name-only", third]).split(separator: "\n") == [
+            "26/2x/meta.json", "26/2x/window@2x.png", "27/2x/meta.json", "27/2x/window@2x.png",
+        ])
     #expect(try git.run(["show-ref", "--hash", "refs/snapshots/baseline"]) == third)
     #expect(baselines.pendingCommit() == third && first != third)
     #expect(try baselines.meta(major: 27, scale: 2)?.sourceCommit == "def")
