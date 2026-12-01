@@ -40,6 +40,182 @@ struct LaTeXConverterTests {
         )
     }
 
+    @Test("節の短縮見出しは制御記号・グループ・コメント中の括弧を終端にしない", arguments: ["\n", "\r\n"])
+    func optionalHeadingKeepsFollowingBody(_ newline: String) {
+        let source = document(
+            #"""
+            \tableofcontents
+            \section[Short \{\} {a]b}\% % ] not a closing bracket
+            Tail]{Full heading}
+            Paragraph after the heading.
+            \section{Following heading}
+            """#)
+        let html = body(source.replacingOccurrences(of: "\n", with: newline))
+        #expect(html.contains("<h2 id=\"sec-1\"><span class=\"secnum\">1</span>Full heading</h2>"))
+        #expect(html.contains("<p>Paragraph after the heading.</p>"))
+        #expect(html.contains("<h2 id=\"sec-2\"><span class=\"secnum\">2</span>Following heading</h2>"))
+        let contents = html.components(separatedBy: "</nav>")[0]
+        #expect(contents.contains("Short {} a]b% Tail"))
+        #expect(!contents.contains("Full heading"))
+        #expect(!contents.contains("not a closing bracket"))
+    }
+
+    @Test("短縮見出しではバックスラッシュの直後の閉じ括弧と制御記号の次の閉じ括弧を区別する")
+    func optionalHeadingClosingBracket() {
+        let html = body(
+            document(
+                #"""
+                \section[Before \] after]{First heading}
+                \section[Second \\]{Second heading}
+                Paragraph after both headings.
+                """#))
+        #expect(html.contains("First heading</h2>"))
+        #expect(html.contains("Second heading</h2>"))
+        #expect(html.contains("<p>Paragraph after both headings.</p>"))
+    }
+
+    @Test("短縮見出しの片側だけの波括弧やURL内のパーセントが後続の本文を取り込まない")
+    func optionalHeadingPreservesURLsAndBraces() {
+        let html = body(
+            document(
+                #"""
+                \tableofcontents
+                \section[Left brace \{]{First heading}
+                \section[Right brace \} \url{https://example.test/a%20b}]{Second heading}
+                Paragraph after both headings.
+                """#))
+        #expect(html.contains("First heading</h2>"))
+        #expect(html.contains("Second heading</h2>"))
+        #expect(html.contains("<p>Paragraph after both headings.</p>"))
+        let contents = html.components(separatedBy: "</nav>")[0]
+            .replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+        #expect(contents.contains("https://example.test/a%20b"))
+    }
+
+    @Test(
+        "短縮見出しの verb が閉じ括弧の後の本文を取り込まない",
+        arguments: [
+            #"See \verb"#, #"See \verb%"#, #"See \verb|a%b|"#, #"See \verb |a%b|"#,
+            #"See \lstinline|a%b|"#, #"See \mintinline{swift}|a%b|"#, #"See \verb|oops"#,
+        ])
+    func verbatimInOptionalHeading(_ short: String) {
+        let html = body(
+            document(
+                """
+                \\section[\(short)]{Full | heading}
+                Paragraph after the heading.
+                """))
+        #expect(html.contains("Full | heading</h2>"))
+        #expect(html.contains("<p>Paragraph after the heading.</p>"))
+    }
+
+    @Test(
+        "不完全な短縮見出しと波括弧に入ったコードで正式見出しと本文を維持する",
+        arguments: [
+            #"\section[See \verb]{Full [heading]}"#,
+            #"\section[See \{] \verb|x| \}]{Full [heading]}"#,
+            #"\section[See \{ \verb|a]{b}| \}]{Full [heading]}"#,
+            #"\section[See \mintinline]{Full [heading]}"#,
+            #"\section[See \verb|{a]{b}}|]{Full [heading]}"#,
+            #"\section[See {\verb|oops}]{Full [heading]}"#,
+            #"\section[See \mintinline c|c%2|]{Full [heading]}"#,
+            #"\section[Short {\lstinline|a]{%b}|}]{Full [heading]}"#,
+            #"\section[See \verb|oops] % | memo"# + "\n{Full [heading]}",
+        ])
+    func optionalVerbatimStopsBeforeMandatoryArgument(_ section: String) {
+        let html = body(document(section + "\nParagraph after the heading."))
+        #expect(html.contains("Full [heading]</h2>"))
+        #expect(html.contains("<p>Paragraph after the heading.</p>"))
+    }
+
+    @Test("閉じ方が曖昧な短縮見出しを後続のリストの位置まで探し続けない")
+    func manyMalformedOptionsBeforeListing() {
+        let headings = String(repeating: #"\section[Short \]{Full heading}"# + "\n", count: 80)
+        let output = body(document(headings + #"\verb|Tail|"#))
+        #expect(output.components(separatedBy: "Full heading</h2>").count == 81)
+        #expect(output.contains("Tail"))
+    }
+
+    @Test("長い短縮題でも文書の読み進め方を変えず、短縮題の後のコードブロックは残る")
+    func longProseOptionBeforeListing() {
+        let prefix = String(repeating: "x", count: 1100)
+        let tail = String(repeating: "y", count: 1100)
+        let source = document(
+            "\\section[\(prefix)" + #"\{] "# + tail + #" \verb|x| \}]{Long heading}"# + "\n"
+                + "\\section[\(prefix)" + #"\]{Second heading}"# + "\n"
+                + #"\begin{lstlisting}[language=Swift]"# + "\n"
+                + #"print("kept")"# + "\n"
+                + #"\end{lstlisting}"# + "\n"
+                + "Paragraph after the listing.")
+        let html = body(source)
+        #expect(html.contains("Long heading</h2>"))
+        #expect(html.contains("Second heading</h2>"))
+        #expect(html.contains("kept"))
+        #expect(html.contains(#"<code class="language-swift hl">"#))
+        #expect(html.contains("Paragraph after the listing."))
+    }
+
+    @Test(
+        "旧来の短縮題が正式題と後続段落の括弧を取り込まない",
+        arguments: ["", " % a comment with ]\n", " %" + String(repeating: "memo ", count: 260) + "\n"]
+    )
+    func legacyShortHeadingKeepsBodyBrackets(_ gap: String) {
+        let html = body(document(#"\section[Short \]"# + gap + "{Full heading}\nSee [1]."))
+        #expect(html.contains("Full heading</h2>"))
+        #expect(html.contains("<p>See [1].</p>"))
+    }
+
+    @Test(
+        "旧来の短縮題は1文字だけの正式題と、後続の括弧やグループを残す",
+        arguments: [
+            "X\nSee [1].",
+            " % note\nX\n\nSee [1] {more}.",
+            "X See [1] {more}.",
+            "X The interval (0, 1]\n\n{The next paragraph.}",
+            " % note\r\nX\r\n\r\nSee [1] {more}.",
+        ]
+    )
+    func legacyShortHeadingKeepsSingleTokenTitle(_ suffix: String) {
+        let html = body(document(#"\section[Short \]"# + suffix))
+        #expect(html.contains("X</h2>"))
+        #expect(html.contains(suffix.contains("interval") ? "The next paragraph." : "See [1]"))
+        if suffix.contains("interval") { #expect(html.contains("The interval (0, 1]")) }
+    }
+
+    @Test("図表一覧は短縮題を、図の下には正式題を表示する")
+    func shortCaptionKeepsFigureListAndFullCaption() {
+        let html = body(
+            document(
+                #"""
+                \listoffigures
+                \begin{figure}
+                \caption[Short \{ % comment with ]
+                caption]{Full caption}
+                \end{figure}
+                See [1].
+                """#))
+        let list = html.components(separatedBy: "</nav>")[0]
+        #expect(list.contains("Short { caption"))
+        #expect(!list.contains("Full caption"))
+        #expect(html.contains("Full caption</figcaption>"))
+        #expect(html.contains("See [1].</p>"))
+    }
+
+    @Test("短縮見出しのコメントを挟んだ制御綴と次行の英字が連結されない")
+    func optionalHeadingPreservesControlWordBoundary() {
+        let html = body(
+            document(
+                #"""
+                \tableofcontents
+                \section[Short \ldots% memo with ]
+                Tail]{Full heading}
+                Paragraph after the heading.
+                """#))
+        #expect(html.contains("Full heading</h2>"))
+        #expect(html.contains("<p>Paragraph after the heading.</p>"))
+        #expect(html.components(separatedBy: "</nav>")[0].contains("Short …Tail"))
+    }
+
     @Test("章のある文書クラスは章から番号を振り、付録は文字にし、星付きの節は番号なしで目次に入れない")
     func chaptersAppendixAndStars() {
         let html = body(
