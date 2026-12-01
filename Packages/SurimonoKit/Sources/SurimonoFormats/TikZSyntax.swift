@@ -76,7 +76,7 @@ struct TikZScanner {
         var count = 0
         func finishCell(_ end: String.Index) throws {
             let cell = String(source[start..<end]).tikzTrimmed
-            guard !cell.isEmpty, cell.first != "|", cell.first != "[", row.count < 64, count < 256 else {
+            guard cell.first != "|", cell.first != "[", row.count < 64, count < 256 else {
                 throw TikZError("matrix cell")
             }
             count += 1

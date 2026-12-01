@@ -84,6 +84,10 @@ struct PGFMath {
                 case "min": return min(a, b)
                 case "max": return max(a, b)
                 case "mod": return a.truncatingRemainder(dividingBy: b)
+                case "atan2":
+                    // PGF takes (y, x) in degrees; on the vertical axis it treats zero like positive y.
+                    if b == 0 { return a < 0 ? -90 : 90 }
+                    return atan2(a == 0 ? 0 : a, b) * 180 / .pi
                 default: throw TikZError(name)
                 }
             }
@@ -94,6 +98,13 @@ struct PGFMath {
             case "tan":
                 guard abs(a.truncatingRemainder(dividingBy: 180)) != 90 else { throw TikZError(name) }
                 return tan(a * .pi / 180)
+            case "atan": return atan(a) * 180 / .pi
+            case "asin":
+                guard abs(a) <= 1 else { throw TikZError(name) }
+                return asin(a) * 180 / .pi
+            case "acos":
+                guard abs(a) <= 1 else { throw TikZError(name) }
+                return acos(a) * 180 / .pi
             case "sqrt": return sqrt(a)
             case "abs": return abs(a)
             case "exp": return exp(a)
