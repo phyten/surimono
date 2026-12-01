@@ -1576,12 +1576,14 @@ public final class DocumentRenderer {
                 fragment.unreadFiles.map { ($0.id, Self.failure(of: $0, access: access)) },
                 uniquingKeysWith: { a, _ in a })
             let images = Dictionary(
-                fragment.unreadFiles.filter(\.isImage).map { ($0.id, $0.candidates.first) },
-                uniquingKeysWith: { a, _ in a })
+                fragment.unreadFiles.filter(\.isImage).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
             for index in text.issues.indices {
                 guard let id = text.issues[index].unreadFile else { continue }
                 if let failure = failures[id] { text.issues[index].referenceFailure = failure }
-                if let expected = images[id] { text.issues[index].resourceURL = expected }
+                if let image = images[id] {
+                    text.issues[index].resourceURL = image.candidates.first
+                    text.issues[index].upwardNames = image.upwardNames
+                }
             }
             // The page keeps a named file's line as written; the list says which file went unread and why.
             let references =
@@ -2219,6 +2221,8 @@ public final class DocumentRenderer {
     /// A file that is there but could not be read (too large, unreadable) gives no reason.
     nonisolated static func failure(of file: UnreadFile, access: LocalResourceAccess?) -> PrintIssue.ReferenceFailure? {
         if let access, file.candidates.contains(where: { !access.permits($0) }) { return .folderAccess }
+        // The reader already looked for an image where it may; asking the disk again could reach outside.
+        if file.isImage { return .missing }
         return file.candidates.contains { FileManager.default.fileExists(atPath: $0.path) } ? nil : .missing
     }
 

@@ -999,6 +999,13 @@ final class LaTeXDocument {
     /// An image's path as written, or with the extension LaTeX would find: graphicx tries several when a file is
     /// named without one, in the document's folder and in `\graphicspath`. `postScript` is the note for a PostScript
     /// file that was found with no drawable stand-in, which WebKit would draw as nothing.
+    /// The names an image is looked for by above the main folder, relative to it: graphicx's names in the main
+    /// folder and in each `\graphicspath` folder.
+    func upwardNames(_ file: String) -> [String] {
+        let names = LaTeXFileLookup.names(file, kind: .graphic) ?? []
+        return ([""] + graphicsPaths).flatMap { folder in names.map { folder + $0 } }
+    }
+
     func imageSource(_ file: String) -> (source: String, url: URL?, postScript: LaTeXPostScriptNote?) {
         guard let directory else { return (file, nil, nil) }
         let names = LaTeXFileLookup.names(file, kind: .graphic) ?? [file]
@@ -1017,9 +1024,13 @@ final class LaTeXDocument {
         }
         // A name written from the top of the upload is found once the reader allows a folder above the main one.
         let upward = LaTeXFileLookup.upwardCandidates(
-            ([""] + graphicsPaths).flatMap { folder in names.map { folder + $0 } }, mainFolder: directory,
-            granted: grantedFolders)
-        for url in upward where Self.postScriptKind(of: url) == nil && imageExists(url) {
+            upwardNames(file), mainFolder: directory, granted: grantedFolders)
+        // A link inside an allowed folder may lead out of it; only a place that really lies inside one is asked for.
+        let roots = grantedFolders.compactMap { try? ConfinedFile.canonicalPath($0) }
+        for url in upward where Self.postScriptKind(of: url) == nil {
+            guard let real = try? ConfinedFile.canonicalPath(url),
+                roots.contains(where: { real.hasPrefix($0.hasSuffix("/") ? $0 : $0 + "/") }), imageExists(url)
+            else { continue }
             return (resourceSource(url, relativeTo: directory), url, nil)
         }
         // Without a suffix, pdfLaTeX with epstopdf finds name.eps and draws its converted PDF.

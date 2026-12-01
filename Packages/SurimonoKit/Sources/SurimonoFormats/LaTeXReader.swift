@@ -3427,6 +3427,7 @@ final class LaTeXReader {
                 message, unread: expected.map { (reference: file, candidates: [$0]) })
             if let unread, let index = document.unreadFiles.lastIndex(where: { $0.id == unread }) {
                 document.unreadFiles[index].isImage = true
+                document.unreadFiles[index].upwardNames = document.upwardNames(file)
             }
             let mark = unread.map { " data-unread-file=\"\(HTML.escape($0))\"" } ?? ""
             return "<span class=\"latex-unsupported\"\(mark)>\(HTML.escape(message))</span>"

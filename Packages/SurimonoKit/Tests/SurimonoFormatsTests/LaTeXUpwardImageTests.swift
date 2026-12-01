@@ -75,6 +75,51 @@ struct LaTeXUpwardImageTests {
         #expect(url.lexicallyStandardized.path == "/private/tmp/paper/images/a.png")
     }
 
+    @Test("/tmp と /private/tmp は同じ場所として比べる")
+    func privateFolderSpellings() {
+        #expect(URL(fileURLWithPath: "/tmp/paper/../a.png").lexicallyStandardized.path == "/private/tmp/a.png")
+    }
+
+    @Test("/tmp と書いた許可でも、/private/tmp の主ファイルの上を探す")
+    func grantSpelledThroughTmp() {
+        let candidates = LaTeXFileLookup.upwardCandidates(
+            ["images/a.png"], mainFolder: URL(fileURLWithPath: "/private/tmp/demo/paper/latex", isDirectory: true),
+            granted: [URL(fileURLWithPath: "/tmp/demo/paper", isDirectory: true)])
+        #expect(candidates.map(\.path) == ["/private/tmp/demo/paper/images/a.png"])
+    }
+
+    @Test("許可したフォルダーの中のリンクが外を指していても、その先は探さない")
+    func linkOutOfTheGrantIsNotFollowed() throws {
+        let folder = try makeUpload()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let manager = FileManager.default
+        let outside = folder.appending(path: "outside")
+        try manager.createDirectory(at: outside, withIntermediateDirectories: true)
+        try manager.moveItem(at: folder.appending(path: "paper/images"), to: outside.appending(path: "images"))
+        try manager.createSymbolicLink(
+            at: folder.appending(path: "paper/images"), withDestinationURL: outside.appending(path: "images"))
+        let result = convert(granted: [folder.appending(path: "paper")], in: folder)
+        #expect(!result.body.contains("../images/fig.png"))
+        #expect(!result.asked.contains { $0.path.hasSuffix("paper/images/fig.png") })
+    }
+
+    @Test("読めない画像の注記は、上で探す名前を graphicspath ごとに残す")
+    func unreadImageKeepsItsUpwardNames() throws {
+        let folder = try makeUpload()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let fragment = LaTeXConverter.convert(
+            #"\documentclass{article}\graphicspath{{figs/}}\begin{document}\includegraphics{plot.png}\end{document}"#,
+            documentURL: folder.appending(path: "paper/latex/main.tex"),
+            imageExists: { FileManager.default.fileExists(atPath: $0.path) })
+        #expect(fragment.unreadFiles.first?.upwardNames == ["plot.png", "figs/plot.png"])
+    }
+
+    @Test("Data ボリューム経由の表記もふだんの表記にそろえる")
+    func dataVolumeSpelling() {
+        #expect(URL.lexicalPath("/System/Volumes/Data/Users/a/./b/../c") == "/Users/a/c")
+        #expect(URL.lexicalPath("/var/folders/x") == "/private/var/folders/x")
+    }
+
     @Test("上の候補は許可したフォルダーの中だけで、近い順")
     func upwardCandidatesStayInsideGrants() {
         let main = URL(fileURLWithPath: "/u/paper/latex", isDirectory: true)
