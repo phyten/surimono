@@ -121,6 +121,8 @@ private struct CompanionTextResources: Sendable {
     let access: LocalResourceAccess?
     let onDenied: @Sendable (URL) -> Void
     let roots: [String]
+    /// The same folders as written, for checks that must not touch the file system before matching a path.
+    let folders: [URL]
     /// Why each read failed, kept until the reader says which named files it could not read in the end.
     let failures = SharedValue<[URL: Failure]>([:])
 
@@ -131,6 +133,7 @@ private struct CompanionTextResources: Sendable {
         self.file = file
         let ownFolder = access == nil ? [file?.deletingLastPathComponent()].compactMap { $0 } : []
         let folders = ownFolder + (access?.folders ?? source.allowedResourceFolders)
+        self.folders = folders
         roots = folders.compactMap { try? ConfinedFile.canonicalPath($0) }
     }
 
@@ -150,7 +153,7 @@ private struct CompanionTextResources: Sendable {
     /// It never asks for a folder, and outside the folders the answer is no whether or not something is there.
     func exists(_ url: URL) -> Bool {
         guard url.isFileURL, access?.permits(url) != false else { return false }
-        return ConfinedFile.isRegularFile(url, withinAny: roots)
+        return ConfinedFile.isRegularFile(url, withinAny: folders)
     }
 
     func read(_ url: URL, maximumSize: Int = 8_000_004) -> Data? {
