@@ -6,9 +6,14 @@ struct TikZScope {
     /// `level distance` and `sibling distance` only steer the child layout of a tree, so they stay
     /// out of the node and path styles that reach the painter.
     var tree = ["level distance": "15mm", "sibling distance": "15mm"]
+    /// Built-in keys that a `/.append style` extended rather than replaced: PGF still runs the key's own code
+    /// and then the appended style.
+    var appendedBuiltIns: Set<String> = []
 }
 
 extension TikZParser {
+    /// Keys this reader implements itself whose PGF code a picture may extend with `/.append style`.
+    static let builtInStyleKeys: Set<String> = ["label", "label distance"]
     static let directions = [
         "above", "below", "left", "right", "above right", "above left", "below right", "below left",
     ]
@@ -131,6 +136,7 @@ extension TikZParser {
                 let name = String(key.dropLast(suffix.count)).tikzTrimmed
                 guard !name.isEmpty, !name.contains("/") else { throw TikZError(key) }
                 state.definitions[name] = Self.codeDefinition
+                state.appendedBuiltIns.remove(name)
             } else if let suffix = ["/.append style", "/.style"].first(where: { key.hasSuffix($0) }) {
                 guard kind == "scope", assigned else { throw TikZError(key) }
                 let name = String(key.dropLast(suffix.count)).tikzTrimmed
@@ -140,8 +146,16 @@ extension TikZParser {
                     state.definitions[name] = previous + "," + value
                 } else {
                     state.definitions[name] = value
+                    if suffix == "/.append style", Self.builtInStyleKeys.contains(name) {
+                        state.appendedBuiltIns.insert(name)
+                    } else {
+                        state.appendedBuiltIns.remove(name)
+                    }
                 }
             } else if let definition = state.definitions[key] {
+                // The built-in part of an extended key is drawn only by a standalone node, which expands the
+                // appended style itself; anywhere else the key would lose that part.
+                guard !state.appendedBuiltIns.contains(key) else { throw TikZError(key) }
                 guard definition != Self.codeDefinition, assigned == definition.contains("#1") else {
                     throw TikZError(key)
                 }
@@ -189,7 +203,16 @@ extension TikZParser {
                 if key.hasPrefix("-"), key.count > 2 { try tip(String(key.dropFirst()), to: &state) }
             } else {
                 switch key {
+                case "use as bounding box":
+                    guard kind == "path" else { throw TikZError(key) }
+                    try bare()
+                    state.values[key] = true
                 case ">": try tip(value, to: &state)
+                case "even odd rule", "nonzero rule":
+                    guard ["path", "draw", "fill", "filldraw", "clip", "scope"].contains(kind)
+                    else { throw TikZError(key) }
+                    try bare()
+                    state.values["fill rule"] = key == "even odd rule" ? "evenodd" : "nonzero"
                 case "draw", "fill", "text", "color":
                     if !assigned, key == "draw" || key == "fill" {
                         state.values[key] = "currentColor"
@@ -332,6 +355,7 @@ extension TikZParser {
         state.values[">"] = name
         state.values.removeValue(forKey: "tip length")
         state.values.removeValue(forKey: "tip width")
+        state.values.removeValue(forKey: "tip scale")
         let options = try scanner.options()
         for option in try TikZScanner.split(options, at: ",") where !option.isEmpty {
             guard ["Latex", "Stealth", "To"].contains(name) else { throw TikZError(value) }
@@ -341,6 +365,10 @@ extension TikZParser {
             case "length": state.values["tip length"] = try length(values[1])
             // The To tip has a fixed shape; only the two filled tips take a width of their own.
             case "width" where name != "To": state.values["tip width"] = try length(values[1])
+            case "scale":
+                let factor = try scalar(values[1])
+                guard factor > 0, factor <= 10 else { throw TikZError("arrow scale") }
+                state.values["tip scale"] = factor
             default: throw TikZError(value)
             }
         }

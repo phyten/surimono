@@ -110,10 +110,15 @@ final class TikZParser {
                 let env = try input.group("{", "}")
                 guard depth > 0, env == "scope" else { throw TikZError(env) }
                 return
+            case "useasboundingbox":
+                guard depth == 0 else { throw TikZError("bounding box scope") }
+                let paint = try style("use as bounding box," + input.options(), scope: scope, kind: "path")
+                let ops = try path(&input, style: paint, toOptions: [:], scope: scope, label: label)
+                try append(["kind": "path", "style": paint, "ops": ops])
             case "matrix": try matrix(&input, scope: scope, label: label)
             case "pic": try anglePic(&input, scope: scope, label: label)
             case "node", "coordinate":
-                let node = try readNode(&input, scope: scope, kind: command, label: label)
+                let node = try readNode(&input, scope: scope, kind: command, allowsLabels: true, label: label)
                 if input.take(";") {
                     try append(node)
                 } else if command == "node" {
@@ -150,6 +155,9 @@ final class TikZParser {
                 }
                 var paint = try style(
                     name == nil ? options : paintKeys.joined(separator: ","), scope: scope, kind: command)
+                // The same rule as `\useasboundingbox`: a declared box inside a scope would still size the whole
+                // picture, which this reader does not follow.
+                guard paint["use as bounding box"] == nil || depth == 0 else { throw TikZError("bounding box scope") }
                 let toOptions = paint.removeValue(forKey: Self.toOptionsKey) as? [String: Any] ?? [:]
                 var item: Object = [
                     "kind": command == "clip" ? "clip" : "path", "style": paint,
@@ -229,7 +237,12 @@ final class TikZParser {
         var cellOptions = ["anchor=base"]
         var rowSep = "0pt"
         var columnSep = "0pt"
+        var nodesInEmptyCells = false
         for option in options where !option.isEmpty && option != "matrix of nodes" {
+            if option == "nodes in empty cells" {
+                nodesInEmptyCells = true
+                continue
+            }
             let pair = try TikZScanner.split(option, at: "=")
             guard pair.count == 2 else { throw TikZError(option) }
             switch pair[0] {
@@ -266,10 +279,14 @@ final class TikZParser {
         guard input.take(";") else { throw TikZError(#"\matrix"#) }
         names.insert(name)
         anglePoints.removeValue(forKey: name)
-        var labels: [[String]] = []
+        var labels: [[Any]] = []
         for (row, entries) in rows.enumerated() {
-            var ids: [String] = []
+            var ids: [Any] = []
             for (column, entry) in entries.enumerated() {
+                if entry.isEmpty, !nodesInEmptyCells {
+                    ids.append(NSNull())
+                    continue
+                }
                 try countShape()
                 let cellName = "\(name)-\(row + 1)-\(column + 1)"
                 names.insert(cellName)
@@ -296,7 +313,7 @@ final class TikZParser {
     }
 
     private func readNode(
-        _ input: inout TikZScanner, scope: TikZScope, kind: String,
+        _ input: inout TikZScanner, scope: TikZScope, kind: String, allowsLabels: Bool = false,
         label: (String) -> String
     ) throws -> Object {
         var at: Object?
@@ -317,7 +334,60 @@ final class TikZParser {
                 break
             }
         }
-        var appearance = try style(options.joined(separator: ","), scope: scope, kind: kind)
+        let optionsText = options.joined(separator: ",")
+        var nodeLabels: [Object] = []
+        var shapeKeys: [String] = []
+        if allowsLabels, kind == "node", optionsText.contains("label") {
+            for option in try TikZScanner.split(optionsText, at: ",") {
+                let pair = try TikZScanner.split(option, at: "=")
+                // A user `/.style` or `/.code` of the same name replaces the built-in key in PGF too; an appended
+                // style keeps the built-in key and also applies to the node.
+                let key = pair.first ?? ""
+                let appended = scope.appendedBuiltIns.contains(key)
+                if appended, let definition = scope.definitions[key] {
+                    // Expand the appended style here: the style resolver refuses these keys, so a node that
+                    // cannot draw the built-in part (on a path, in a matrix) falls back as a whole.
+                    let occurrences = definition.components(separatedBy: "#1").count - 1
+                    guard (occurrences > 0) == (pair.count == 2),
+                        occurrences == 0 || pair[1].utf8.count <= work / occurrences
+                    else { throw TikZError(key) }
+                    shapeKeys.append(
+                        pair.count == 2 ? definition.replacingOccurrences(of: "#1", with: pair[1]) : definition)
+                }
+                switch scope.definitions[key] == nil || appended ? key : nil {
+                case "label distance":
+                    // PGF reads the distance when the label is made after the node, outside the node's own
+                    // options, so a value written on the node itself has no effect.
+                    guard pair.count == 2 else { throw TikZError("label distance") }
+                    _ = try length(pair[1])
+                case "label":
+                    guard pair.count == 2, nodeLabels.count < 8, scope.definitions["every label"] == nil else {
+                        throw TikZError("node label")
+                    }
+                    let argument = pair[1].tikzUnbraced
+                    let parts = try TikZScanner.split(argument, at: ":")
+                    guard (1...2).contains(parts.count), argument.first != "[" else { throw TikZError("node label") }
+                    let directions: [String: Double] = [
+                        "right": 0, "above right": 45, "above": 90, "above left": 135,
+                        "left": 180, "below left": 225, "below": 270, "below right": 315,
+                    ]
+                    let direction = parts.count == 1 ? "above" : parts[0]
+                    let value = (parts.last ?? "").tikzUnbraced
+                    guard !value.isEmpty, value.utf8.count <= 4096 else { throw TikZError("node label text") }
+                    var extra: Object = ["html": try labelID(value, label: label)]
+                    if direction != "center" {
+                        guard let angle = directions[direction] ?? Double(direction), angle.isFinite, abs(angle) <= 3600
+                        else { throw TikZError("node label direction") }
+                        extra["angle"] = angle
+                    }
+                    try countShape()
+                    nodeLabels.append(extra)
+                default: shapeKeys.append(option)
+                }
+            }
+        }
+        var appearance = try style(
+            nodeLabels.isEmpty ? optionsText : shapeKeys.joined(separator: ","), scope: scope, kind: kind)
         if let legacy = appearance.removeValue(forKey: Self.legacyPlacementKey) as? [Any],
             let reference = legacy.first as? String, let angle = legacy.last as? Double
         {
@@ -328,6 +398,26 @@ final class TikZParser {
         }
         var result: Object = ["kind": kind, "style": appearance]
         result["at"] = at
+        if !nodeLabels.isEmpty {
+            result["nodeLabels"] = nodeLabels
+            result["labelDistance"] = "0pt"
+            // A label is a node of its own: it inherits the picture, scope and every node options,
+            // but none of its parent's. Placement keys are fixed by the renderer.
+            var inherited = try style("", scope: scope, kind: "node")
+            for key in ["transforms", "rotate", "anchor", Self.legacyPlacementKey] {
+                inherited.removeValue(forKey: key)
+            }
+            // PGF sets the label's anchor after `every node`, so a bare `above` there does not move the label;
+            // a shift such as `right=3mm` still would, which this reader does not reproduce.
+            for key in Self.directions {
+                guard let value = inherited.removeValue(forKey: key) else { continue }
+                guard (value as? String)?.tikzTrimmed.isEmpty == true else { throw TikZError("label with " + key) }
+            }
+            // PGF's default `every label` is `draw=none,fill=none`; `every node` frames stay on the parent.
+            inherited["draw"] = "none"
+            inherited["fill"] = "none"
+            result["labelStyle"] = inherited
+        }
         if kind == "node" {
             let text = try input.group("{", "}")
             result["html"] = try labelID(text, label: label)
@@ -558,6 +648,11 @@ final class TikZParser {
                     ops.append(["op": "Z"])
                     continue
                 }
+                if token == "--", input.take("plot") {
+                    // Unlike a standalone plot, its first sample continues the current subpath.
+                    ops.append(contentsOf: try plot(&input, continuesPath: true))
+                    continue
+                }
                 var op: Object = [:]
                 switch token {
                 case "circle", "ellipse":
@@ -668,8 +763,9 @@ final class TikZParser {
         ]
     }
 
-    private func plot(_ input: inout TikZScanner) throws -> [Object] {
-        var options = try shapeOptions(input.options())
+    private func plot(_ input: inout TikZScanner, continuesPath: Bool = false) throws -> [Object] {
+        let keys = try input.options()
+        var options = try shapeOptions(keys)
         var points: [Object] = []
         if input.take("coordinates") {
             guard options.isEmpty else { throw TikZError("plot options") }
@@ -681,26 +777,37 @@ final class TikZParser {
                 values.space()
             }
         } else {
-            let range = try TikZScanner.split(options.removeValue(forKey: "domain") ?? "-5:5", at: ":")
-            let samples = Int(options.removeValue(forKey: "samples") ?? "25")
-            guard let samples, (2...2_000).contains(samples), range.count == 2 else {
-                throw TikZError("plot samples/domain")
-            }
+            let explicit = options.removeValue(forKey: "samples at")
+            let domain = options.removeValue(forKey: "domain") ?? "-5:5"
+            let sampleCount = options.removeValue(forKey: "samples") ?? "25"
             guard options.isEmpty else { throw TikZError(options.keys.sorted().joined(separator: ", ")) }
-            let a = try scalar(range[0])
-            let b = try scalar(range[1])
+            // The TikZ keys for domain and sample count reset the list when they follow samples at.
+            let last = try TikZScanner.split(keys, at: ",").compactMap {
+                $0.split(separator: "=", maxSplits: 1).first.map { String($0).tikzTrimmed }
+            }.last { ["domain", "samples", "samples at"].contains($0) }
+            let parameters: [Double]
+            if let explicit, last == "samples at" {
+                parameters = try PGFPlotSamples.explicit(explicit) { try scalar($0) }
+            } else {
+                let range = try TikZScanner.split(domain, at: ":")
+                guard let samples = Int(sampleCount), (2...2_000).contains(samples), range.count == 2 else {
+                    throw TikZError("plot samples/domain")
+                }
+                let a = try scalar(range[0])
+                let b = try scalar(range[1])
+                parameters = (0..<samples).map { a + (b - a) * Double($0) / Double(samples - 1) }
+            }
             let pair = try TikZScanner.split(input.group("(", ")"), at: ",")
             guard pair.count == 2 else { throw TikZError("plot") }
-            let cost = (pair[0].utf8.count + pair[1].utf8.count + 1) * samples
+            let cost = (pair[0].utf8.count + pair[1].utf8.count + 1) * parameters.count
             guard cost <= work else { throw TikZError("plot limit") }
             work -= cost
-            for i in 0..<samples {
-                let t = a + (b - a) * Double(i) / Double(samples - 1)
+            for t in parameters {
                 points.append(["x": try length(pair[0], variable: t), "y": try length(pair[1], variable: t)])
             }
         }
         guard !points.isEmpty else { throw TikZError("empty plot") }
         try countOperations(points.count)
-        return points.enumerated().map { ["op": $0.offset == 0 ? "M" : "L", "p": $0.element] }
+        return points.enumerated().map { ["op": $0.offset == 0 && !continuesPath ? "M" : "L", "p": $0.element] }
     }
 }

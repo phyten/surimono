@@ -84,7 +84,10 @@ extension LaTeXDocument {
             return "??"
         }
         defer { resolvingReferences.remove(index) }
-        let reference = references[index]
+        return referenceHTML(references[index])
+    }
+
+    private func referenceHTML(_ reference: Reference) -> String {
         var groups: [[String]] = []
         var positions: [String: Int] = [:]
         for key in reference.keys {
@@ -256,9 +259,31 @@ extension LaTeXDocument {
         let fallback: String
         let macros: String?
         let numbers: [String?]
+        let names: [String: ReferenceNames]
     }
 
-    private static let mathReference = try? NSRegularExpression(pattern: #"\\(eqref|ref)\s*\{([^{}]*)\}"#)
+    private static let mathReference = try? NSRegularExpression(
+        pattern: #"(?<!\\)((?:\\\\)*)\\(eqref|ref|Cref|cref)\s*\{([^{}]*)\}"#)
+
+    /// Use a later pass for row tags, whose HTML can be attached while rendering a deferred body formula.
+    func mathWithDeferredReferences(
+        _ latex: String, display: Bool, source: String, numbers: [String?], isTag: Bool = false
+    ) -> String {
+        let macros = mathDefinitions.preamble(for: latex)
+        let range = NSRange(latex.startIndex..., in: latex)
+        guard
+            latex.contains("\\ref") || latex.contains("\\eqref") || latex.contains("\\Cref")
+                || latex.contains("\\cref"),
+            let regex = Self.mathReference, regex.firstMatch(in: latex, range: range) != nil
+        else { return mathHTML(latex, display: display, macros: macros, source: source, numbers: numbers) }
+        let typed = latex.contains("\\Cref") || latex.contains("\\cref")
+        if typed { sharesReferenceNames = true }
+        deferredMath.append(
+            .init(
+                latex: latex, display: display, fallback: source, macros: macros, numbers: numbers,
+                names: typed ? referenceNames : [:]))
+        return placeholder(isTag ? "N" : "M", deferredMath.count - 1)
+    }
 
     /// Only formulae containing references wait for the label pass. Save the macros in force at their source.
     func renderFormula(_ index: Int) -> String {
@@ -269,11 +294,21 @@ extension LaTeXDocument {
         var cursor = 0
         for match in regex.matches(in: formula.latex, range: NSRange(location: 0, length: source.length)) {
             latex += source.substring(with: NSRange(location: cursor, length: match.range.location - cursor))
-            let key = source.substring(with: match.range(at: 2)).trimmingCharacters(in: .whitespacesAndNewlines)
-            let number = String((labels[key]?.number ?? "??").prefix(100))
-            let escaped = LaTeXSymbols.mathText(number)
-            latex +=
-                source.substring(with: match.range(at: 1)) == "eqref" ? "\\text{(\(escaped))}" : "\\text{\(escaped)}"
+            latex += source.substring(with: match.range(at: 1))
+            let command = source.substring(with: match.range(at: 2))
+            let key = source.substring(with: match.range(at: 3)).trimmingCharacters(in: .whitespacesAndNewlines)
+            let text: String
+            if command == "cref" || command == "Cref" {
+                let keys = key.components(separatedBy: ",").prefix(32).map {
+                    $0.trimmingCharacters(in: .whitespacesAndNewlines)
+                }
+                let html = referenceHTML(.init(command: command, keys: keys, names: formula.names))
+                text = HTML.unescape(html.replacingOccurrences(of: "<[^>]*>", with: "", options: .regularExpression))
+            } else {
+                let number = String((labels[key]?.number ?? "??").prefix(100))
+                text = command == "eqref" ? "(" + number + ")" : number
+            }
+            latex += "\\text{\(LaTeXSymbols.mathText(String(text.prefix(300))))}"
             cursor = NSMaxRange(match.range)
         }
         latex += source.substring(from: cursor)

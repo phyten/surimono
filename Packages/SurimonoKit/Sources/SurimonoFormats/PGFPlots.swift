@@ -24,7 +24,7 @@ enum PGFPlots {
         "width", "height", "xmin", "xmax", "ymin", "ymax", "xlabel", "ylabel", "title",
         "xtick", "ytick", "xticklabels", "yticklabels", "grid", "grid style", "axis lines",
         "legend pos", "legend style", "legend cell align", "legend entries", "tick label style", "label style",
-        "xmode", "ymode", "ybar", "bar width", "enlargelimits", "scaled ticks", "domain", "samples",
+        "xmode", "ymode", "ybar", "bar width", "enlargelimits", "scaled ticks", "domain", "samples", "samples at",
     ]
 
     static func lower(
