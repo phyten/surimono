@@ -8,15 +8,19 @@ struct LaTeXFixedMathSpacing {
     let mediumMu: Double?
     let thickMu: Double?
 
-    /// The assignments at the start of `input`, unless the document defines one of the register names as a command:
+    /// The TeX registers this reader assigns, plus the one its excluded skips read. LaTeX defines them, so a
+    /// document's `\providecommand` leaves them alone.
+    static let registers: Set<String> = [#"\medmuskip"#, #"\thickmuskip"#, #"\thinmuskip"#]
+
+    /// The assignments at the start of `input`, unless the document defines an assigned register name as a command:
     /// TeX would then expand that command, so the formula takes the ordinary path with its definitions.
     static func split(_ input: String, definitions: String) -> Self? {
-        if !definitions.isEmpty {
-            guard let macros = try? MathMacro.read(definitions),
-                macros[#"\medmuskip"#] == nil, macros[#"\thickmuskip"#] == nil
-            else { return nil }
-        }
-        return splitLeadingAssignments(input)
+        guard let spacing = splitLeadingAssignments(input) else { return nil }
+        guard !definitions.isEmpty else { return spacing }
+        guard let macros = try? MathMacro.read(definitions) else { return nil }
+        if spacing.mediumMu != nil, macros[#"\medmuskip"#] != nil { return nil }
+        if spacing.thickMu != nil, macros[#"\thickmuskip"#] != nil { return nil }
+        return spacing
     }
 
     static func splitLeadingAssignments(_ input: String) -> Self? {
@@ -41,9 +45,15 @@ struct LaTeXFixedMathSpacing {
     }
 
     /// TeX reads `plus` and `minus` after a glue value case-insensitively and after expanding macros, so the
-    /// expanded body is checked again: a stretch the reader missed must not be typeset as letters.
+    /// expanded body is checked again: a stretch the reader missed must not be typeset as letters. A command there
+    /// that might expand into a space (`\space`, a SwaTex template) or that SwaTex does not know could hide one, so
+    /// the formula is shown as written instead.
     static func acceptsExpandedBody(_ body: String) -> Bool {
-        acceptsBody(body) && !startsWithGlueComponent(body[...])
+        guard acceptsBody(body), !startsWithGlueComponent(body[...]) else { return false }
+        guard let first = tokens(body).first(where: { $0 != " " }), isControlWord(first) else { return true }
+        return first != #"\space"#
+            && (SwaTexCatalog.functions[first] != nil || SwaTexCatalog.mathSymbols.contains(first))
+            && SwaTexCatalog.templates[first] == nil
     }
 
     private static func startsWithGlueComponent(_ text: Substring) -> Bool {
@@ -56,16 +66,34 @@ struct LaTeXFixedMathSpacing {
         return head.hasPrefix("plus") || head.hasPrefix("minus")
     }
 
+    private static let excluded: Set<String> = [
+        #"\medmuskip"#, #"\thickmuskip"#, #"\thinmuskip"#, #"\mskip"#,
+        #"\:"#, #"\;"#, #"\>"#, #"\medspace"#, #"\thickspace"#,
+        #"\negmedspace"#, #"\negthickspace"#,
+        // SwaTex's built-in macros expand these into explicit skips, so they never show up in the source text.
+        #"\iff"#, #"\implies"#, #"\impliedby"#, #"\bmod"#,
+    ]
+
     /// Explicit skips can refer to the same TeX registers. Don't partly render
     /// a mixed expression, even if a document macro introduced an explicit skip.
+    /// Whole control sequences are compared, so a document's `\bmodulo` is not taken for `\bmod`.
     static func acceptsBody(_ body: String) -> Bool {
-        ![
-            #"\medmuskip"#, #"\thickmuskip"#, #"\thinmuskip"#, #"\mskip"#,
-            #"\:"#, #"\;"#, #"\>"#, #"\medspace"#, #"\thickspace"#,
-            #"\negmedspace"#, #"\negthickspace"#,
-            // SwaTex's built-in macros expand these into explicit skips, so they never show up in the source text.
-            #"\iff"#, #"\implies"#, #"\impliedby"#, #"\bmod"#,
-        ].contains { body.contains($0) }
+        !tokens(body).contains { excluded.contains($0) }
+    }
+
+    private static func tokens(_ text: String) -> [String] {
+        var lexer = Lexer(text)
+        var tokens: [String] = []
+        while true {
+            let token = lexer.lex()
+            if token.isEOF { break }
+            tokens.append(token.text)
+        }
+        return tokens
+    }
+
+    private static func isControlWord(_ token: String) -> Bool {
+        token.hasPrefix("\\") && token.dropFirst().first?.isLetter == true
     }
 
     func applying(to options: LayoutOptions) -> LayoutOptions {

@@ -89,7 +89,12 @@ struct MathMacro {
             var replacement = try input.group()
             // LaTeX keeps a command that exists. SwaTex's own conveniences (\\R, \\Z…) are not LaTeX's, so a
             // document's \\providecommand defines them.
-            if kind == "\\providecommand", macros[name] != nil || SwaTexCatalog.isLaTeXCommand(name) { continue }
+            if kind == "\\providecommand",
+                macros[name] != nil || SwaTexCatalog.isLaTeXCommand(name)
+                    || LaTeXFixedMathSpacing.registers.contains(name)
+            {
+                continue
+            }
             if checksRenewal, kind == "\\renewcommand", macros[name] == nil, !SwaTexCatalog.knows(name) {
                 throw Refusal.unsupported
             }

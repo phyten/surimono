@@ -118,4 +118,60 @@ struct LaTeXFixedSpacingTests {
             #expect(fixedWidth == plainWidth)
         }
     }
+
+    @Test(
+        "値の後ろに空白へ展開される命令や知らない命令が来たら、固定の間隔として描かない",
+        arguments: [
+            (#"\medmuskip=2mu \space PLUS 1mu a+b"#, ""),
+            (#"\medmuskip=2mu \gap PLUS 1mu a+b"#, #"\newcommand{\gap}{\space}"#),
+            (#"\thickmuskip=2mu \space minus 1mu a=b"#, ""),
+        ])
+    func refusesSpaceLikeCommandsAfterValue(_ formula: String, macros: String) {
+        #expect(
+            MathRenderer.html(
+                formula, display: false, macros: macros, rowNumberHTML: [], allowFixedLaTeXSpacing: true) == nil)
+    }
+
+    @Test("本文のマクロがもう一方のレジスタ名を使っても、先頭の代入は固定の間隔として読む")
+    func otherRegisterDefinitionDoesNotBlockLeadingAssignment() throws {
+        let macros = #"\def\thickmuskip{t}\def\term{\thickmuskip}"#
+        let svg = try #require(
+            MathRenderer.html(
+                #"\medmuskip=2mu a+\term"#, display: false, macros: macros, rowNumberHTML: [],
+                allowFixedLaTeXSpacing: true))
+        let fixed = try #require(
+            MathRenderer.html(
+                #"\medmuskip=2mu a+t"#, display: false, macros: "", rowNumberHTML: [], allowFixedLaTeXSpacing: true))
+        let width = #/viewBox="0 0 ([0-9.]+) /#
+        #expect(svg.firstMatch(of: width)?.output.1 == fixed.firstMatch(of: width)?.output.1)
+    }
+
+    @Test("TeX のレジスタ名への \\providecommand は効かず、代入は固定の間隔として読む")
+    func providecommandDoesNotRedefineRegisters() throws {
+        #expect(try MathMacro.read(#"\providecommand{\medmuskip}{m}"#)[#"\medmuskip"#] == nil)
+        #expect(try MathMacro.read(#"\def\medmuskip{m}"#)[#"\medmuskip"#] != nil)
+        let body = LaTeXConverter.convert(
+            #"\documentclass{article}\providecommand{\medmuskip}{m}\begin{document}$\medmuskip=2mu a+b$\end{document}"#
+        ).body
+        let fixed = try #require(
+            MathRenderer.html(
+                #"\medmuskip=2mu a+b"#, display: false, macros: "", rowNumberHTML: [], allowFixedLaTeXSpacing: true))
+        let width = #/viewBox="0 0 ([0-9.]+) /#
+        let shown = try #require(body.firstMatch(of: width)?.output.1)
+        #expect(shown == fixed.firstMatch(of: width)?.output.1)
+    }
+
+    @Test("組み込みの除外は制御綴の全体で比べ、名前の似た文書マクロは展開して描く")
+    func exclusionsMatchWholeControlWords() {
+        func render(_ formula: String, _ macros: String) -> String? {
+            MathRenderer.html(formula, display: false, macros: macros, rowNumberHTML: [], allowFixedLaTeXSpacing: true)
+        }
+        #expect(render(#"\medmuskip=2mu a+\bmodulo"#, #"\newcommand{\bmodulo}{x}"#) != nil)
+        #expect(render(#"\medmuskip=2mu a+\medspacer"#, #"\newcommand{\medspacer}{y}"#) != nil)
+        #expect(render(#"\medmuskip=2mu a\bmod b"#, "") == nil)
+        #expect(render(#"\medmuskip=2mu a\mymod b"#, #"\newcommand{\mymod}{\bmod}"#) == nil)
+        #expect(LaTeXFixedMathSpacing.acceptsBody(#"a\bmodulo b"#))
+        #expect(!LaTeXFixedMathSpacing.acceptsBody(#"a\bmod b"#))
+        #expect(!LaTeXFixedMathSpacing.acceptsBody(#"a\:b"#))
+    }
 }
