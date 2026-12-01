@@ -26,6 +26,26 @@ struct HTMLExporterTests {
         #expect(paginator.openSessionCount == 0)
     }
 
+    @Test("公開の互換入口でも HTML は同じで、空の PDF だけが付く")
+    func legacyCombinedResult() async throws {
+        let paginator = WebPaginator()
+        let source = WebPaginator.Source.html("<!doctype html><p>Compatible export</p>", baseURL: nil)
+        let size = CGSize(width: 400, height: 500)
+        let margins = WebPaginator.Margins.uniform(millimeters: 10)
+        let current = try await paginator.exportHTML(
+            .init(
+                source: source, pageSize: size, margins: margins, preparationScript: "", title: "Example",
+                richText: false, richTextTypeface: .style, composition: nil))
+        let legacy = try await paginator.paginateWithResult(
+            source, pageSize: size, margins: margins, allowsJavaScript: false,
+            preparationScript: "", rendersMermaid: true, rendersDiagrams: true, exportHTMLTitle: "Example")
+        #expect(legacy.exportedHTML == current.html)
+        #expect(legacy.document.pageCount == 0)
+        #expect(legacy.issues.map(\.id) == current.issues.map(\.id))
+        #expect(paginator.printStartCount == 0)
+        #expect(paginator.openSessionCount == 0)
+    }
+
     @Test("HTML とリッチテキストには選んだ欧文書体を埋め込む", .timeLimit(.minutes(1)))
     func typefaceForExportAndCopy() async throws {
         let source = DocumentSource(data: Data("# Western 本文\n\n`code`".utf8), format: .markdown)

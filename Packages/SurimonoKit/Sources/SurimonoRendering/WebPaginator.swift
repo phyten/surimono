@@ -294,6 +294,44 @@ public final class WebPaginator: NSObject {
         contentsHeadingIDs: [String] = [], footnotePass: FootnotePass? = nil,
         keepsHeadingsWithText: Bool = false, timeout: Duration? = nil
     ) async throws -> Result {
+        let output = try await paginateOutput(
+            source, pageSize: pageSize, margins: margins, allowsJavaScript: allowsJavaScript,
+            printsBackgrounds: printsBackgrounds, preparationScript: preparationScript, readsPageRules: readsPageRules,
+            drawsBackground: drawsBackground, fitsTables: fitsTables, rendersMermaid: rendersMermaid,
+            rendersDiagrams: rendersDiagrams, collectsDiagrams: collectsDiagrams, indexesFormulas: indexesFormulas,
+            exportHTMLTitle: exportHTMLTitle, richText: richText, richTextTypeface: richTextTypeface,
+            htmlComposition: htmlComposition, latexPageNumbers: latexPageNumbers,
+            restartsAfterTitle: restartsAfterTitle,
+            composesLaTeXParagraphs: composesLaTeXParagraphs, latexFlow: latexFlow, latexMarginInk: latexMarginInk,
+            checksVerticalLaTeXInk: checksVerticalLaTeXInk, verticalBooklet: verticalBooklet,
+            verticalTextScale: verticalTextScale, flow: flow, contentsHeadingIDs: contentsHeadingIDs,
+            footnotePass: footnotePass, keepsHeadingsWithText: keepsHeadingsWithText, timeout: timeout)
+        switch output {
+        case .pdf(let result): return result
+        case .html(let result): return result.paginationResult
+        }
+    }
+
+    enum PaginationOutput {
+        case pdf(Result)
+        case html(HTMLExportResult)
+    }
+
+    func paginateOutput(
+        _ source: Source, pageSize: CGSize, margins: Margins, allowsJavaScript: Bool,
+        printsBackgrounds: Bool = true, preparationScript: String? = nil, readsPageRules: Bool = false,
+        drawsBackground: Bool = true, fitsTables: Bool = false, rendersMermaid: Bool = false,
+        rendersDiagrams: Bool = false,
+        collectsDiagrams: Bool = false, indexesFormulas: Bool = false, exportHTMLTitle: String? = nil,
+        richText: Bool = false,
+        richTextTypeface: Typeface = .style, htmlComposition: HTMLComposition? = nil,
+        latexPageNumbers: LaTeXPageNumbers? = nil, restartsAfterTitle: Bool = false,
+        composesLaTeXParagraphs: Bool = false, latexFlow: Bool = false, latexMarginInk: Bool = false,
+        checksVerticalLaTeXInk: Bool = false,
+        verticalBooklet: Bool = false, verticalTextScale: Double = 1, flow: PrintFlow = .horizontal,
+        contentsHeadingIDs: [String] = [], footnotePass: FootnotePass? = nil,
+        keepsHeadingsWithText: Bool = false, timeout: Duration? = nil
+    ) async throws -> PaginationOutput {
         let htmlExport = exportHTMLTitle.map {
             HTMLExportMode(title: $0, richText: richText, typeface: richTextTypeface, composition: htmlComposition)
         }
@@ -343,7 +381,7 @@ public final class WebPaginator: NSObject {
             stoppedResources = try await session.loadForPrinting(
                 source, timeout: timeout, expireAfterCommit: expireNavigationAfterCommit)
         } catch {
-            return try await retrySingleColumn(after: error, usedFlow: latexFlow)
+            return .pdf(try await retrySingleColumn(after: error, usedFlow: latexFlow))
         }
         try await waitForCommittedResources(in: session, stoppedResources: stoppedResources, timeout: timeout)
         let preparedDOM: PreparedDOM
@@ -357,7 +395,7 @@ public final class WebPaginator: NSObject {
                     splitsDiagrams: flow == .horizontal && !latexFlow && htmlExport == nil && !richText,
                     keepsHeadingsWithText: keepsHeadingsWithText, defersMarks: checksVerticalLaTeXInk || latexFlow))
         } catch {
-            return try await retrySingleColumn(after: error, usedFlow: latexFlow)
+            return .pdf(try await retrySingleColumn(after: error, usedFlow: latexFlow))
         }
         try Task.checkCancellation()
         if htmlExport == nil {
@@ -375,7 +413,7 @@ public final class WebPaginator: NSObject {
             let exported = try await exportPreparedHTML(
                 in: session, pageSize: pageSize, margins: margins, timeout: timeout, printTimeout: printTimeout,
                 mode: htmlExport, composesLatin: composesLatin)
-            return exported.paginationResult
+            return .html(exported)
         }
         let pageRules = preparedDOM.pageRules
         let preparationResult = preparedDOM.scriptResult
@@ -475,7 +513,7 @@ public final class WebPaginator: NSObject {
             if measured.incomplete { result.issues.append(.unresolvedLaTeXPages) }
             if indexesFormulas { result.diagramPass = try await formulaPass(document) }
             try await applyLinks(bytes: printed, to: &result, verticalLayout: layout)
-            return result
+            return .pdf(result)
         }
         // Only a document with `@page` rules can set margins of its own and so draw below the paper; an unknown
         // answer counts as yes.
@@ -827,9 +865,9 @@ public final class WebPaginator: NSObject {
             return result
         }
         do {
-            return try await printHorizontal()
+            return .pdf(try await printHorizontal())
         } catch {
-            return try await retrySingleColumn(after: error, usedFlow: capturesLaTeXFlow)
+            return .pdf(try await retrySingleColumn(after: error, usedFlow: capturesLaTeXFlow))
         }
 
         func retrySingleColumn(after error: any Error, usedFlow: Bool) async throws -> Result {
