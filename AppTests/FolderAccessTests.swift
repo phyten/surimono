@@ -129,6 +129,27 @@ struct FolderAccessTests {
         #expect(store.acquireOthers(for: document).map(\.url.path) == [far.path])
         #expect(store.acquireOthers(for: URL(fileURLWithPath: "/work/other/notes.tex")).isEmpty)
         #expect(store.acquire(for: document) == nil)
+        // A document inside the far folder does not get it either: it was allowed for the paper only.
+        #expect(store.acquire(for: far.appending(path: "inner/notes.md")) == nil)
+        #expect(store.acquireOthers(for: far.appending(path: "inner/notes.md")).isEmpty)
+    }
+
+    @Test("別のフォルダの許可の古いブックマークは、使うときに作り直す")
+    func staleOtherFolderIsRenewed() throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        var creations = 0
+        let far = URL(fileURLWithPath: "/elsewhere/figures", isDirectory: true)
+        let backend = FolderAccess.Backend(
+            create: { _ in
+                creations += 1
+                return Data([UInt8(creations)])
+            }, resolve: { _ in (far, true) }, start: { _ in true }, stop: { _ in })
+        let document = URL(fileURLWithPath: "/work/paper/latex/main.tex")
+        let store = FolderAccess(defaults: suite.defaults, backend: backend)
+        try store.remember(far, for: document)
+        #expect(store.acquireOthers(for: document).map(\.url.path) == [far.path])
+        #expect(creations == 2)
     }
 
     @Test("文書を含むフォルダの許可は、これまでどおりそのフォルダの中の文書が使う")

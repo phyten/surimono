@@ -47,50 +47,59 @@ final class FolderAccess {
         self.backend = backend
     }
 
-    /// Folders allowed for the documents of a folder that they do not contain, by that folder's path: a far folder
-    /// a document's images were expected in is read for documents of that folder only, never for every document.
-    private let usesKey = "ResourceFolderUses"
+    /// Folders allowed for the documents of one folder that do not hold them, apart from the shared records: by
+    /// that folder's path, each folder's bookmark by its path. `acquire(for:)` never reads them, so a far folder
+    /// a document's images were expected in is read for documents of that folder only, never for every document,
+    /// not even one that lies inside it.
+    private let limitedKey = "ResourceFolderLimitedBookmarks"
 
     /// Remembers a folder the reader chose. One that does not hold `document` is kept for documents next to it only.
     func remember(_ folder: URL, for document: URL? = nil) throws {
         let started = backend.start(folder)
         defer { if started { backend.stop(folder) } }
         let data = try backend.create(folder)
-        var records = defaults.dictionary(forKey: key) as? [String: Data] ?? [:]
         let path = folder.standardizedFileURL.path
+        if let document, !LocalResourceAccess.contains(document.deletingLastPathComponent(), in: folder) {
+            var limited = defaults.dictionary(forKey: limitedKey) as? [String: [String: Data]] ?? [:]
+            limited[Self.owner(of: document), default: [:]][path] = data
+            defaults.set(limited, forKey: limitedKey)
+            return
+        }
+        var records = defaults.dictionary(forKey: key) as? [String: Data] ?? [:]
         records[path] = data
         defaults.set(records, forKey: key)
-        guard let document else { return }
-        let documentFolder = document.deletingLastPathComponent()
-        guard !LocalResourceAccess.contains(documentFolder, in: folder) else { return }
-        var uses = defaults.dictionary(forKey: usesKey) as? [String: [String]] ?? [:]
-        let owner = documentFolder.standardizedFileURL.path
-        if uses[owner]?.contains(path) != true { uses[owner, default: []].append(path) }
-        defaults.set(uses, forKey: usesKey)
     }
 
-    /// The folders allowed for the documents of `document`'s folder outside it (`remember(_:for:)`), each started.
+    /// The folders allowed for the documents of `document`'s folder that do not hold it (`remember(_:for:)`), each
+    /// started. A stale bookmark is renewed; one that no longer resolves, starts or renews is forgotten.
     func acquireOthers(for document: URL) -> [Lease] {
-        let owner = document.deletingLastPathComponent().standardizedFileURL.path
-        guard var uses = defaults.dictionary(forKey: usesKey) as? [String: [String]], let paths = uses[owner] else {
-            return []
-        }
-        let records = defaults.dictionary(forKey: key) as? [String: Data] ?? [:]
+        let owner = Self.owner(of: document)
+        let saved = defaults.dictionary(forKey: limitedKey) as? [String: [String: Data]]
+        guard var limited = saved, var records = limited[owner] else { return [] }
         var leases: [Lease] = []
-        var kept: [String] = []
-        for path in paths {
-            guard let data = records[path], let resolved = try? backend.resolve(data), backend.start(resolved.url)
-            else { continue }
-            kept.append(path)
+        for (path, data) in records.sorted(by: { $0.key < $1.key }) {
+            guard let resolved = try? backend.resolve(data), backend.start(resolved.url) else {
+                records.removeValue(forKey: path)
+                continue
+            }
+            if resolved.stale {
+                guard let renewed = try? backend.create(resolved.url) else {
+                    backend.stop(resolved.url)
+                    records.removeValue(forKey: path)
+                    continue
+                }
+                records[path] = renewed
+            }
             let stop = backend.stop
             leases.append(Lease(url: resolved.url, release: { stop(resolved.url) }))
         }
-        // A folder whose permission is gone is no longer offered to the documents it was for.
-        if kept != paths {
-            uses[owner] = kept.isEmpty ? nil : kept
-            defaults.set(uses, forKey: usesKey)
-        }
+        limited[owner] = records.isEmpty ? nil : records
+        if limited != saved ?? [:] { defaults.set(limited, forKey: limitedKey) }
         return leases
+    }
+
+    private static func owner(of document: URL) -> String {
+        document.deletingLastPathComponent().standardizedFileURL.path
     }
 
     func acquire(for document: URL) -> Lease? {
