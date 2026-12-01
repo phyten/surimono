@@ -91,7 +91,6 @@ final class InvisibleScroller: NSScroller {
 }
 
 final class PaperPDFView: PageTextPDFView, ShortcutSurface {
-    static let zoomSteps: [Double] = [1, 1.25, 1.5, 2, 3, 4, 6]
     /// Slows page-turn animations down; development screenshots use it to capture a turn halfway.
     static var animationScale: Double = 1
     #if DEBUG
@@ -99,7 +98,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         /// frame by frame.
         static var frozenTurnProgress: Double?
     #endif
-    static var maximumZoom: Double { zoomSteps[zoomSteps.count - 1] }
+    static var maximumZoom: Double { PaperZoomState.maximumZoom }
 
     var onZoomChange: ((Double) -> Void)?
     var onPageChange: ((Int) -> Void)?
@@ -131,14 +130,11 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
             }
         }
     }
-    private(set) var zoom: Double = 1
-    private(set) var displayedZoom: Double = 1
+    private var zoomState = PaperZoomState()
+    var zoom: Double { zoomState.zoom }
+    var displayedZoom: Double { zoomState.displayedZoom }
     var shouldReduceMotion: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     var isReturningToFit: Bool { zoomReturn != nil }
-    private var pinchDetector = PinchFlickDetector()
-    private var fingerZoom: Double = 1
-    private var pinchActive = false
-    private var ignoresPinchRemainder = false
     private var zoomDisplayLink: CADisplayLink?
     private var zoomReturn: ZoomReturn?
     private var isMeasuringFit = false
@@ -492,7 +488,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         if window == nil {
             stopZoomReturn()
             if displayedZoom < 1 { setZoom(1, anchor: nil) }
-            pinchActive = false
+            zoomState.endPinch()
         }
         // Arrow keys and the menu keys should work as soon as the window opens, without clicking the paper first.
         Task { @MainActor [weak self] in
@@ -688,9 +684,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
                     showsCoverAlone: false), hasLogicalMargins: false, showsNumbers: showsPageNumbers)
         stopZoomReturn()
         // A replacement keeps the user's zoom, but must not inherit transient rubber or old gesture events.
-        displayedZoom = zoom
-        if pinchActive { ignoresPinchRemainder = true }
-        pinchActive = false
+        zoomState.replaceDocument()
         wheelTurner = WheelPageTurner()
         if self.document !== document {
             // Selection ranges and highlights refer to the outgoing PDF even when the new page text is identical.
@@ -915,7 +909,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     private func handleZoomGesture(_ event: NSEvent) -> Bool {
         guard event.window === window else { return false }
         // Keep the rest of an accepted pinch, including its end, even when the pointer crosses a panel.
-        let continuingPinch = event.type == .magnify && pinchActive && !event.phase.contains(.began)
+        let continuingPinch = event.type == .magnify && zoomState.isPinching && !event.phase.contains(.began)
         guard continuingPinch || isPaper(atWindowPoint: event.locationInWindow) else { return false }
         let point = convert(event.locationInWindow, from: nil)
         if event.type == .magnify {
@@ -943,28 +937,24 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
 
     func magnify(by magnification: CGFloat, at anchor: NSPoint, phase: NSEvent.Phase, time: Double) {
         if phase.isEmpty {
-            guard !ignoresPinchRemainder else { return }
+            guard !zoomState.ignoresPinchRemainder else { return }
             magnify(by: magnification, at: anchor)
             return
         }
         if phase.contains(.began) {
             stopZoomReturn()
-            pinchActive = true
-            ignoresPinchRemainder = false
-            fingerZoom = PinchZoom.fingerZoom(for: displayedZoom)
-            _ = pinchDetector.update(timestamp: time, zoom: fingerZoom, phase: .began)
+            zoomState.beginPinch(at: time)
         }
-        guard pinchActive else { return }
+        guard zoomState.isPinching else { return }
         let ended = phase.contains(.ended) || phase.contains(.cancelled)
-        defer { if ended { pinchActive = false } }
-        guard !ignoresPinchRemainder else { return }
-        fingerZoom = min(Self.maximumZoom, max(Double.leastNormalMagnitude, fingerZoom * (1 + Double(magnification))))
+        defer { if ended { zoomState.endPinch() } }
+        guard !zoomState.ignoresPinchRemainder else { return }
         let detectorPhase: PinchFlickDetector.Phase =
             phase.contains(.cancelled) ? .cancelled : ended ? .ended : .changed
-        let flick = pinchDetector.update(timestamp: time, zoom: fingerZoom, phase: detectorPhase)
-        setDisplayedZoom(PinchZoom.rubberBand(fingerZoom), anchor: anchor)
-        if flick || (ended && displayedZoom < 1) {
-            ignoresPinchRemainder = true
+        let step = zoomState.advancePinch(by: Double(magnification), phase: detectorPhase, at: time)
+        setDisplayedZoom(step.displayedZoom, anchor: anchor)
+        if zoomState.shouldReturnToFit(flicked: step.flicked, ended: ended) {
+            zoomState.ignoreRemainingPinch()
             returnToFit()
         }
     }
@@ -996,24 +986,19 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     // MARK: - Zoom
 
     func stepZoom(up: Bool) {
-        let next =
-            up
-            ? Self.zoomSteps.first { $0 > zoom + 0.001 } ?? Self.maximumZoom
-            : Self.zoomSteps.last { $0 < zoom - 0.001 } ?? 1
-        setZoom(next, anchor: nil)
+        setZoom(zoomState.step(up: up), anchor: nil)
     }
 
     /// Changes the zoom while keeping the point under `anchor` (view coordinates) in place.
     func setZoom(_ value: Double, anchor: NSPoint?) {
         stopZoomReturn()
-        if pinchActive { ignoresPinchRemainder = true }
-        setDisplayedZoom(min(max(value, 1), Self.maximumZoom), anchor: anchor)
+        zoomState.interruptPinch()
+        setDisplayedZoom(PaperZoomState.clamp(value), anchor: anchor)
     }
 
     private func setDisplayedZoom(_ value: Double, anchor: NSPoint?, notify: Bool = true) {
         let previousZoom = zoom
-        displayedZoom = value
-        zoom = max(value, 1)
+        zoomState.setDisplayed(value)
         defer {
             // Rubber-band values are presentation only; the model must never persist a zoom below fit.
             if notify && previousZoom != zoom { onZoomChange?(zoom) }
@@ -1095,7 +1080,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         if elapsed >= PinchZoom.Return.duration { stopZoomReturn() }
     }
 
-    private var isZoomed: Bool { zoom > 1.001 }
+    private var isZoomed: Bool { zoomState.isZoomed }
 
     // MARK: - Turning pages
 
@@ -1327,7 +1312,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         } else {
             phase = .discrete
         }
-        let canTurn = options?.isContinuous == false && !isZoomed && !pinchActive && !isReturningToFit
+        let canTurn = options?.isContinuous == false && !isZoomed && !zoomState.isPinching && !isReturningToFit
         let command = event.modifierFlags.contains(.command)
         // Observe starts and ends even outside the paper. Current pointer position cannot steal momentum.
         let ownership = wheelSequence.update(
