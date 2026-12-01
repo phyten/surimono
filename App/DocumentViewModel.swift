@@ -2718,8 +2718,11 @@ final class DocumentViewModel {
 
     var currentChapterTitle: String {
         let spot = outlineSpot
-        return DocumentOutline.currentChapter(in: outlineEntries, at: spot, tops: tops(onPage: spot.page))
-            .map { outlineEntries[$0].title } ?? ""
+        return DocumentOutline.currentChapter(
+            in: outlineEntries, at: spot, tops: tops(onPage: spot.page),
+            regions: readingOutline.regions[spot.page] ?? []
+        )
+        .map { outlineEntries[$0].title } ?? ""
     }
 
     /// Where the reader reads: a third down the view while the paper scrolls, and a third down the last page on
@@ -2729,7 +2732,7 @@ final class DocumentViewModel {
             // Short pages joined at their seams can bring the next page into the view's upper third; the chapter
             // never runs ahead of the page the page indicator names.
             return readingSpot.page > currentPageIndex
-                ? ReadingSpot(page: currentPageIndex, fraction: 1) : readingSpot
+                ? ReadingSpot(page: currentPageIndex, fraction: 1, x: 1) : readingSpot
         }
         return ReadingSpot(page: lastVisiblePageIndex, fraction: 1.0 / 3)
     }
@@ -2786,7 +2789,9 @@ final class DocumentViewModel {
 
     var currentOutlineEntry: Int? {
         let spot = outlineSpot
-        return DocumentOutline.currentEntry(in: outlineEntries, at: spot, tops: tops(onPage: spot.page))
+        return DocumentOutline.currentEntry(
+            in: outlineEntries, at: spot, tops: tops(onPage: spot.page),
+            regions: readingOutline.regions[spot.page] ?? [])
     }
 
     func goToOutlineEntry(_ entry: OutlineEntry) {

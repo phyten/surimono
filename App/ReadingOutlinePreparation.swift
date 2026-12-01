@@ -13,12 +13,17 @@ final class ReadingOutlinePreparation {
     private var cache: Cache?
     private(set) var task: Task<Void, Never>?
     private(set) var document: PDFDocument?
+    /// The blocks of the pages the LaTeX compositor laid out in columns, from the same render as `document`.
+    private(set) var regions: [Int: [ReadingRegion]] = [:]
 
     var headings: [DocumentHeading]? { cache?.headings }
     var title: String? { cache?.title }
 
     func cancel() { task?.cancel() }
-    func clearDocument() { document = nil }
+    func clearDocument() {
+        document = nil
+        regions = [:]
+    }
 
     func invalidateCompanions() {
         cancel()
@@ -32,6 +37,7 @@ final class ReadingOutlinePreparation {
     ) {
         guard forReading, document !== prepared.logicalDocument else { return }
         document = prepared.logicalDocument
+        regions = prepared.facts?.pageRegions ?? [:]
         task?.cancel()
         let document = prepared.logicalDocument
         guard !hasCompositeSource(), source.images == nil, source.children == nil else { return }

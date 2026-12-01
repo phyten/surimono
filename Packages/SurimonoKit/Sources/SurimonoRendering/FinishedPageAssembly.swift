@@ -54,11 +54,39 @@ enum FinishedPageAssembly {
         facts.headingPages = facts.headingPages.compactMapValues {
             bodyPages.indices.contains($0) ? bodyPages[$0] : nil
         }
+        facts.pageRegions = shownRegions(
+            text.flowRegions, at: bodyPages, on: mirrored, settings: settings, mirrored: mirrored !== document)
         finished.finishing = FinishedPages(
             latexPages: text.finishing.latexPages, facts: facts, contentsPageCount: contents?.pageCount ?? 0,
             blankPages: plan.blankPages,
             plan: insertsNotes ? plan : nil, pagePlan: plan, bodyHTML: bodyHTML)
         return finished
+    }
+
+    /// The column blocks on the finished pages: moved with their pages, and on a page whose margins were turned the
+    /// other way shifted with its text, by the side of the page where it ends up.
+    static func shownRegions(
+        _ regions: [Int: [ReadingRegion]], at bodyPages: [Int], on document: PDFDocument, settings: RenderSettings,
+        mirrored: Bool
+    ) -> [Int: [ReadingRegion]] {
+        let shift = mirrored ? settings.layout.versoContentShift(options: settings.options) : 0
+        var shown: [Int: [ReadingRegion]] = [:]
+        for (page, blocks) in regions where bodyPages.indices.contains(page) {
+            let place = bodyPages[page]
+            guard shift != 0, settings.layout.swapsSides(onPage: place),
+                let width = document.page(at: place)?.bounds(for: .mediaBox).width, width > 0
+            else {
+                shown[place] = blocks
+                continue
+            }
+            let offset = shift / Double(width)
+            shown[place] = blocks.map {
+                ReadingRegion(
+                    top: $0.top, bottom: $0.bottom, left: $0.left + offset, right: $0.right + offset,
+                    section: $0.section)
+            }
+        }
+        return shown
     }
 
     /// Adds to the document itself, so that the links between its pages keep pointing at them. The note pages go in
