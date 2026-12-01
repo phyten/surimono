@@ -60,9 +60,12 @@ public enum ConfinedFile {
     }
 
     private static func regularFile(_ relative: String, beneath root: String) -> Bool {
-        let folder = Darwin.open(root, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
+        // The folder is opened once and checked to be the permitted one, so a folder swapped in after its path was
+        // resolved cannot become the starting point.
+        let folder = Darwin.open(root, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard folder >= 0 else { return false }
         defer { Darwin.close(folder) }
+        guard (try? openedPath(folder)) == root else { return false }
         var info = stat()
         // A link is followed by the open below, which stays beneath the folder; anything else must be a file.
         guard Darwin.fstatat(folder, relative, &info, AT_SYMLINK_NOFOLLOW) == 0,

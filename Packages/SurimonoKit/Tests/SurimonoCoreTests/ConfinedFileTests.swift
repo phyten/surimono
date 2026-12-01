@@ -156,10 +156,12 @@ struct ConfinedFileTests {
             #expect(!ConfinedFile.isRegularFile(pipe, withinAny: [fixture.inside]))
             Thread.sleep(forTimeInterval: 0.3)
             #expect(!opened.value, "\(name) in \(folder.lastPathComponent) was opened")
-            // Release the writer.
+            // Release the writer by opening the read end, and stop waiting for it after a few seconds either way.
             let reader = Darwin.open(pipe.path, O_RDONLY | O_NONBLOCK)
+            let deadline = Date().addingTimeInterval(5)
+            while !opened.value, Date() < deadline { Thread.sleep(forTimeInterval: 0.01) }
             if reader >= 0 { Darwin.close(reader) }
-            while !opened.value { Thread.sleep(forTimeInterval: 0.01) }
+            #expect(opened.value, "the writer on \(name) did not finish")
         }
     }
 }
