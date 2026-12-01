@@ -928,7 +928,7 @@ final class LaTeXReader {
         return String(character)
     }
 
-    func optional() -> String? {
+    func optional(proseBeforeArgument: Bool = false) -> String? {
         let start = index
         skipSpaces()
         guard peek() == "[" else {
@@ -936,16 +936,128 @@ final class LaTeXReader {
             return nil
         }
         index += 1
+        return proseBeforeArgument ? proseOptionalBody() : legacyOptionalBody()
+    }
+
+    /// Short titles are TeX prose, not a key/value option. Keep the original bytes for the inline reader.
+    /// Scan the legacy balance alongside the prose balance; lookahead must never cross into body text.
+    private func proseOptionalBody() -> String {
+        let start = index
+        let lookahead = 1024
         var depth = 0
-        var text: [Character] = []
-        while let character = peek() {
+        var legacyDepth = 0
+        var legacyBoundary: Int?
+        var limit = Int.max
+
+        func takeBody(endingAt end: Int) -> String {
+            index = end + 1
+            return String(buffer[start..<end])
+        }
+
+        func recordLegacyBalance(in range: Range<Int>) {
+            for offset in range {
+                if buffer[offset] == "{" { legacyDepth += 1 }
+                if buffer[offset] == "}" { legacyDepth -= 1 }
+            }
+        }
+
+        while index < limit, let character = peek() {
+            // A speculative suffix is only plain text on this source line. A citation, grouping
+            // construct, comment or line break may instead be part of the full title or its body.
+            if let legacyBoundary,
+                character == "\n" || character == "\\" || character == "[" || character == "{" || character == "%"
+            {
+                return takeBody(endingAt: legacyBoundary)
+            }
+            if character == "\\" {
+                let began = index
+                let name = controlToken()
+                if Self.optionalListingCommands.contains(name) {
+                    index = start
+                    return legacyOptionalBody()
+                }
+                if name == #"\]"#, depth == 0, legacyDepth == 0, legacyBoundary == nil {
+                    let oldEnd = began + 1
+                    if mayStartBracedArgument(after: index, within: lookahead) {
+                        return takeBody(endingAt: oldEnd)
+                    }
+                    legacyBoundary = oldEnd
+                    limit = index + lookahead
+                }
+                if Self.optionalOpaqueCommands.contains(name) {
+                    let afterName = index
+                    index = began
+                    index = opaqueEnd() ?? afterName
+                }
+                recordLegacyBalance(in: began..<index)
+                continue
+            }
+            if character == "%" {
+                let began = index
+                while index < limit, let next = peek(), next != "\n" { index += 1 }
+                if index < limit, peek() == "\n" { index += 1 }
+                recordLegacyBalance(in: began..<index)
+                continue
+            }
+            if character == "]", depth == 0 {
+                let end = index
+                if !mayStartBracedArgument(after: end + 1, within: lookahead, sameLine: legacyBoundary != nil) {
+                    if let legacyBoundary { return takeBody(endingAt: legacyBoundary) }
+                    if legacyDepth != 0 {
+                        index = start
+                        return legacyOptionalBody()
+                    }
+                }
+                return takeBody(endingAt: end)
+            }
+            if character == "{" {
+                depth += 1
+                legacyDepth += 1
+            }
+            if character == "}" {
+                depth = max(0, depth - 1)
+                legacyDepth -= 1
+            }
             index += 1
+        }
+        if let legacyBoundary { return takeBody(endingAt: legacyBoundary) }
+        return String(buffer[start..<index])
+    }
+
+    private static let optionalListingCommands: Set<String> = [#"\verb"#, #"\lstinline"#, #"\mintinline"#]
+    private static let optionalOpaqueCommands: Set<String> = [#"\url"#, #"\href"#, #"\path"#, #"\nolinkurl"#]
+
+    private func mayStartBracedArgument(after position: Int, within span: Int, sameLine: Bool = false) -> Bool {
+        var inComment = false
+        for cursor in position..<(position + span) {
+            guard let character = peek(cursor - index) else { return false }
+            if character == "\n" {
+                if sameLine { return false }
+                inComment = false
+            } else if character == "%" {
+                inComment = true
+            } else if !inComment && character != " " && character != "\t" {
+                return character == "{"
+            }
+        }
+        // With only TeX trivia in the bounded prefix, preserve the legacy boundary rather than reading the body.
+        return !sameLine
+    }
+
+    private func legacyOptionalBody() -> String {
+        let start = index
+        var depth = 0
+        while let character = peek() {
+            if character == "]", depth == 0 {
+                let text = String(buffer[start..<index])
+                index += 1
+                return text
+            }
             if character == "{" { depth += 1 }
             if character == "}" { depth -= 1 }
-            if character == "]" && depth == 0 { break }
-            text.append(character)
+            index += 1
         }
-        return String(text)
+        return String(buffer[start..<index])
     }
 
     func star() -> Bool {
@@ -1799,7 +1911,7 @@ final class LaTeXReader {
         // A chapter in skipped code cannot change the numbering of an article.
         if name == "chapter" { document.hasChapters = true }
         let starred = star()
-        let short = optional()
+        let short = optional(proseBeforeArgument: true)
         let source = argument() ?? ""
         let headings = document.classInfo.profile.headings
         if name == "part" {
@@ -3316,7 +3428,7 @@ final class LaTeXReader {
 
     private func caption(sub: Bool = false, starred: Bool? = nil) {
         let unnumbered = starred ?? star()
-        let short = optional()
+        let short = optional(proseBeforeArgument: true)
         let source = argument() ?? ""
         let info = document.classInfo
         let kind = floatKind ?? "figure"
