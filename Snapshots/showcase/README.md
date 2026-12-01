@@ -9,7 +9,7 @@
 
 - 主文書の一覧は各セットの `00_manifest.csv`（1列目が ID、2列目がセット内のパス）。それ以外のファイルは本文から参照する画像・文献・子原稿で、相対パスで参照されるのでフォルダーごと保つ。
 - 文書は原本として扱い、直さない。改行コードや Shift_JIS・UTF-16 などの文字コードも試験の一部なので、`.gitattributes` で git の変換を止めている。`set2/00_checksums.sha256` は `shasum -a 256 -c` で照合できる。
-- 第三者の素材: PDF に埋め込まれた書体は Noto Sans CJK JP（SIL Open Font License 1.1。文書への埋め込みは許諾の範囲）。Word ファイルは python-docx（MIT）の既定の雛形から作られている。そのほかの本文・図・画像はこのセットのために作ったもの。
+- 第三者の素材: PDF に埋め込まれた書体 Noto Sans CJK JP（SIL Open Font License 1.1）と、Word ファイルの元になった python-docx（MIT）の既定の雛形。著作権表示と許諾の本文は [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。そのほかの本文・図・画像はこのセットのために作ったもの。
 - arXiv の論文は著作権と容量のためリポジトリに入れない。手元のフォルダーを `DIR=` で渡す。
 
 撮影と比較の手順は [開発と検証](../../docs/agent-guide/development.md) と、スキル `project-surimono-showcase` にある。
