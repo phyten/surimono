@@ -31,6 +31,8 @@ for (const el of body.querySelectorAll('h1,h2,h3,h4,h5,h6,nav,header,section,div
 // \setcounter{page} right after the break numbers that page too. Read while the break and the numbering are still
 // siblings.
 const breakFolios = new Map();
+// The page numberings that set the page after a break; the others set the page they stand on (`pageFolios`).
+const breakFolioActions = new Set();
 // \clearpage writes a div, the matter commands a template; a column break does not start a page.
 for (const template of body.querySelectorAll('[data-latex-break]:not([data-latex-break="column"])')) {
     let folio;
@@ -38,6 +40,7 @@ for (const template of body.querySelectorAll('[data-latex-break]:not([data-latex
         if (next.nodeType === Node.TEXT_NODE && !next.data.trim()) continue;
         if (next.nodeType !== Node.ELEMENT_NODE || !next.matches('[data-latex-page-action]')) break;
         const action = next.dataset.latexPageAction;
+        breakFolioActions.add(next);
         if (action === 'pagenumbering') folio = 1;
         else if (action === 'page' && /^-?\d{1,6}$/.test(next.dataset.value || '')) folio = +next.dataset.value;
     }
@@ -1439,6 +1442,19 @@ for (const a of body.querySelectorAll('[data-latex-page-target],[data-latex-prob
     probes.push({index:a.hasAttribute('data-flow-sample-place') ? -1 : Number(a.dataset.latexPageTarget ?? a.dataset.latexProbe), strip,
         position:(a.getBoundingClientRect().top + scrollY)*unit - origins[strip].y});
 }
+// A \setcounter{page} inside the text numbers the page it lands on, which a later right-hand opening reads.
+const pageFolios = [];
+// \pagenumbering also sets the page in hand back to 1. Kept in source order, so the last on a page wins.
+for (const a of body.querySelectorAll('[data-latex-page-action="page"],[data-latex-page-action="pagenumbering"]')) {
+    if (breakFolioActions.has(a)) continue;
+    const resets = a.dataset.latexPageAction === 'pagenumbering';
+    if (!resets && !/^-?\d{1,6}$/.test(a.dataset.value || '')) continue;
+    const box = a.closest('[data-flow-strip]');
+    if (!box) continue;
+    const strip = +box.dataset.flowStrip;
+    pageFolios.push({strip, position:(a.getBoundingClientRect().top + scrollY)*unit - origins[strip].y,
+        value:resets ? 1 : +a.dataset.value});
+}
 // The ruler is independent of prose. Linenumbers follow the actual wrapped text ranges.
 // Measure a font's baseline against a zero-height box in an isolated sample; inserting
 // markers into words of the live paragraph would change shaping and PDF selection.
@@ -1568,7 +1584,7 @@ const glueStretch = flushBottom ? Object.fromEntries(Object.entries(insertions).
 // Journal notes are ruled across the actual column, including after a stock change.
 const noteRuleWidth = publicationGrid ? (firstColumns ? (width - firstColumns.gap) / 2 : width) :
     requestedNoteRuleWidth ?? (hasColumnTitleNotes ? undefined : 180);
-return JSON.stringify({mathProof:globalThis.surimonoMathProofs?.length ? true : undefined,segments,notes,glueShrink,glueStretch,floatFractions,noteSkip,noteStrutDepth,noteRuleWidth,noteRuleThickness,textFloatSep,floatSep,inTextSep,probes,review,reviewLines,
+return JSON.stringify({mathProof:globalThis.surimonoMathProofs?.length ? true : undefined,segments,notes,glueShrink,glueStretch,floatFractions,noteSkip,noteStrutDepth,noteRuleWidth,noteRuleThickness,textFloatSep,floatSep,inTextSep,probes,pageFolios,review,reviewLines,
     // The journal grids set both club and widow penalties to zero, including in two-column prose.
     allowsSingleLineFragments:publicationGrid || undefined,
     // These grids choose the left column break before the right column's length is known.

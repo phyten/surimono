@@ -51,15 +51,17 @@ struct LaTeXEPSAlternativeTests {
                 .body.contains(dataURL("image/png", Self.png)))
     }
 
-    @Test("代わりがなければ EPS のまま、名前の違う画像は使わない")
+    @Test("EPSの代替がなければ案内を出し、名前の違う画像は使わない")
     func noAlternative() {
         let result = body(
             #"\includegraphics{plot.eps}"#, files: ["/fixture/plot.eps": Data(), "/fixture/plot2.pdf": Self.pdf])
-        #expect(result.body.contains(#"src="plot.eps""#))
-        #expect(!result.body.contains("data:"))
+        #expect(result.body.contains("plot.eps: EPS cannot be shown"))
+        #expect(result.body.contains("Put a PDF with the same name"))
+        #expect(result.issues.count == 1)
+        #expect(!result.body.contains("<img") && !result.body.contains("data:"))
     }
 
-    @Test("許可の外にある、または中身が拡張子と違う代わりは使わず、次の候補か EPS にする")
+    @Test("許可の外にある、または中身が拡張子と違う代わりは使わず、次の候補かEPSの未対応案内にする")
     func confinedAlternative() {
         let refused = body(
             #"\includegraphics{plot.eps}"#,
@@ -68,12 +70,48 @@ struct LaTeXEPSAlternativeTests {
         #expect(refused.body.contains(dataURL("image/png", Self.png)))
         let mislabelled = body(
             #"\includegraphics{plot.eps}"#, files: ["/fixture/plot.eps": Data(), "/fixture/plot.pdf": Self.png])
-        #expect(mislabelled.body.contains(#"src="plot.eps""#))
+        #expect(mislabelled.body.contains("EPS cannot be shown"))
+        #expect(mislabelled.body.contains("Its stand-in plot.pdf could not be read"))
+        #expect(!mislabelled.body.contains("Put a PDF"))
+        #expect(!mislabelled.body.contains("<img"))
         let outside = body(
             #"\includegraphics{plot}"#,
             files: ["/fixture/plot.eps": Data(), "/fixture/plot-eps-converted-to.pdf": Self.pdf],
             unreadable: ["/fixture/plot-eps-converted-to.pdf"])
         #expect(!outside.body.contains("data:"))
+        #expect(outside.body.contains("plot: EPS cannot be shown"))
+        #expect(outside.body.contains("Its stand-in plot-eps-converted-to.pdf could not be read"))
+    }
+
+    @Test("代わりのない PS も空の画像にせず、PS として案内する")
+    func postScriptWithoutAlternative() {
+        let result = body(#"\includegraphics{chart.ps}"#, files: ["/fixture/chart.ps": Data()])
+        #expect(result.body.contains("chart.ps: PS cannot be shown"))
+        #expect(result.issues.count == 1)
+        #expect(!result.body.contains("<img"))
+    }
+
+    @Test("拡張子のない名前で PS だけが見つかったときも、PS として案内する")
+    func postScriptFoundWithoutSuffix() {
+        let result = body(#"\includegraphics{chart}"#, files: ["/fixture/chart.ps": Data()])
+        #expect(result.body.contains("chart: PS cannot be shown"))
+        #expect(result.body.contains("Put a PDF with the same name"))
+    }
+
+    @Test("EPSの存在を確認していなければ通常の画像欠落として扱う")
+    func missing() {
+        let result = body(#"\includegraphics{missing}"#, files: [:])
+        #expect(result.body.contains("Image missing could not be read"))
+        #expect(!result.body.contains("EPS cannot be shown"))
+    }
+
+    @Test("実ファイルがEPSのみなら日本語でもPDF版を案内する")
+    func japanese() {
+        let result = body(
+            #"\documentclass{jlreq}\begin{document}\includegraphics{plot}\end{document}"#,
+            files: ["/fixture/plot.eps": Data()])
+        #expect(result.body.contains("plot は EPS のため表示できません"))
+        #expect(result.body.contains("同じ名前の PDF を同じフォルダに置くと"))
     }
 
     @Test("拡張子のない名前でも epstopdf が作った PDF を見つける")
@@ -95,7 +133,7 @@ struct LaTeXEPSAlternativeTests {
         #expect(result.issues.contains { $0.contains("plot.pdf") && $0.contains("out of date") })
     }
 
-    @Test("採らなかった代わりも読み取りの予算に入れて読み直さず、予算を使い切ったら EPS のままにする")
+    @Test("採らなかった代わりも読み取りの予算に入れて読み直さず、予算を使い切ったらEPS未対応を案内する")
     func rejectedReadsAreCharged() {
         let reads = SharedCounter()
         // Seven megabytes that are not a PDF: read, rejected, and never read again.
@@ -142,7 +180,36 @@ struct LaTeXEPSAlternativeTests {
         #expect(limits.values.allSatisfy { $0 <= 8_000_004 })
         #expect(limits.values.last.map { $0 < 7_000_000 } == true)
         #expect(body.components(separatedBy: "data:application/pdf").count - 1 == 4)
-        #expect(body.contains(#"src="fig5.eps""#))
+        #expect(body.contains("fig5.eps: EPS cannot be shown"))
+        // fig5.pdf is there; it is the budget, not a missing file, that keeps it off the page.
+        #expect(body.contains("Its stand-in fig5.pdf is past the size this document may read"))
+        #expect(!body.contains("fig5.eps: EPS cannot be shown. Put a PDF"))
+        #expect(!body.contains(#"src="fig5.eps""#))
+    }
+
+    @Test("残りの予算が少なくても、開けなかった代わりは大きさではなく読めないと案内する")
+    func unreadableStandInIsNotTooLarge() {
+        let pdf = Data("%PDF-1.4\n".utf8) + Data(repeating: 0x20, count: 7_000_000)
+        let figures = (0..<4).map { "\\includegraphics{fig\($0).eps}" }.joined() + #"\includegraphics{plot.eps}"#
+        var files: [String: Data] = ["/fixture/plot.eps": Data(), "/fixture/plot.pdf": Data()]
+        for i in 0..<4 {
+            files["/fixture/fig\(i).eps"] = Data()
+            files["/fixture/fig\(i).pdf"] = pdf
+        }
+        let fixture = files
+        let body = LaTeXConverter.convert(
+            figures, directory: URL(fileURLWithPath: "/fixture"),
+            imageExists: { fixture[$0.standardizedFileURL.path] != nil },
+            readFileUpTo: { url, limit in
+                // plot.pdf stands for a folder of that name: it is there, and it never opens as a file.
+                let path = url.standardizedFileURL.path
+                guard path != "/fixture/plot.pdf", let data = fixture[path], data.count <= limit else { return nil }
+                return data
+            }
+        ).body
+        #expect(body.components(separatedBy: "data:application/pdf").count - 1 == 4)
+        #expect(body.contains("Its stand-in plot.pdf could not be read"))
+        #expect(!body.contains("make it smaller"))
     }
 }
 

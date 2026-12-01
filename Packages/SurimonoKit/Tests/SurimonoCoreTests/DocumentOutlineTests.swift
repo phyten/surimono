@@ -796,6 +796,87 @@ struct DocumentOutlineTests {
         #expect(DocumentOutline.currentChapter(in: entries, at: ReadingSpot(page: 1, fraction: 0.7), tops: tops) == 3)
     }
 
+    /// A page with a run across the width, two columns, then the full width again, in reading order.
+    private static let mixedPage = [
+        ReadingRegion(top: 0.05, bottom: 0.15, left: 0.1, right: 0.9, section: 0),
+        ReadingRegion(top: 0.15, bottom: 0.6, left: 0.1, right: 0.48, section: 1),
+        ReadingRegion(top: 0.15, bottom: 0.6, left: 0.52, right: 0.9, section: 1),
+        ReadingRegion(top: 0.62, bottom: 0.9, left: 0.1, right: 0.9, section: 2),
+    ]
+
+    private static func mixedEntries() -> [OutlineEntry] {
+        var entries = [
+            OutlineEntry(level: 1, title: "Opening", pageIndex: 0, topFraction: 0.06),
+            OutlineEntry(level: 1, title: "Left foot", pageIndex: 0, topFraction: 0.5),
+            OutlineEntry(level: 1, title: "Right top", pageIndex: 0, topFraction: 0.2),
+            OutlineEntry(level: 1, title: "After the columns", pageIndex: 0, topFraction: 0.65),
+        ]
+        for (index, region) in [0, 1, 2, 3].enumerated() { entries[index].region = region }
+        return entries
+    }
+
+    @Test("段組みのページを開いただけでは、右段の見出しを読んでいる章にしない")
+    func trailingColumnWaitsAtPageFit() {
+        let entries = Self.mixedEntries()
+        let pageFit = ReadingSpot(page: 0, fraction: 1.0 / 3)
+        #expect(DocumentOutline.currentChapter(in: entries, at: pageFit, tops: [:], regions: Self.mixedPage) == 0)
+        #expect(DocumentOutline.currentChapter(in: entries, at: ReadingSpot(page: 1, fraction: 0), tops: [:]) == 3)
+    }
+
+    @Test("右段の上の方を読んでいる間は、左段の下の見出しを始まったとみなし、段の後の全幅の見出しはまだとする")
+    func columnsReadInOrderBeforeTheFullWidthBelow() {
+        let entries = Self.mixedEntries()
+        let rightAbove = ReadingSpot(page: 0, fraction: 0.18, x: 0.7)
+        #expect(DocumentOutline.currentChapter(in: entries, at: rightAbove, tops: [:], regions: Self.mixedPage) == 1)
+        let rightBelow = ReadingSpot(page: 0, fraction: 0.3, x: 0.7)
+        #expect(DocumentOutline.currentChapter(in: entries, at: rightBelow, tops: [:], regions: Self.mixedPage) == 2)
+        let past = ReadingSpot(page: 0, fraction: 0.7, x: 0.5)
+        #expect(DocumentOutline.currentChapter(in: entries, at: past, tops: [:], regions: Self.mixedPage) == 3)
+    }
+
+    @Test("左右とも短い 2 段組みでは、段の下の余白でも左段（横位置があればその段）を読んでいるとみなす")
+    func shortColumnsKeepTheirColumn() {
+        let regions = [
+            ReadingRegion(top: 0.1, bottom: 0.2, left: 0.1, right: 0.48, section: 3),
+            ReadingRegion(top: 0.1, bottom: 0.18, left: 0.52, right: 0.9, section: 3),
+        ]
+        var entries = [
+            OutlineEntry(level: 1, title: "Left", pageIndex: 0, topFraction: 0.1),
+            OutlineEntry(level: 1, title: "Right", pageIndex: 0, topFraction: 0.1),
+        ]
+        entries[0].region = 0
+        entries[1].region = 1
+        let pageFit = ReadingSpot(page: 0, fraction: 1.0 / 3)
+        #expect(DocumentOutline.currentChapter(in: entries, at: pageFit, tops: [:], regions: regions) == 0)
+        let leftBelow = ReadingSpot(page: 0, fraction: 0.5, x: 0.3)
+        #expect(DocumentOutline.currentChapter(in: entries, at: leftBelow, tops: [:], regions: regions) == 0)
+        let rightBelow = ReadingSpot(page: 0, fraction: 0.5, x: 0.7)
+        #expect(DocumentOutline.currentChapter(in: entries, at: rightBelow, tops: [:], regions: regions) == 1)
+        // Only the left column is short: below it, panned to the left, the reader is still in it.
+        let longRight = [regions[0], ReadingRegion(top: 0.1, bottom: 0.8, left: 0.52, right: 0.9, section: 3)]
+        let pannedLeft = ReadingSpot(page: 0, fraction: 0.5, x: 0.3)
+        #expect(DocumentOutline.currentChapter(in: entries, at: pannedLeft, tops: [:], regions: longRight) == 0)
+    }
+
+    @Test("左右の余白が違っても、紙の中央を越えただけの左段の位置は右段と数えない")
+    func asymmetricMarginsUseColumnBounds() {
+        // A4 with a 60 mm left and a 10 mm right margin: the left column ends at about 128 mm of 210.
+        let regions = [
+            ReadingRegion(top: 0.1, bottom: 0.9, left: 60.0 / 210, right: 128.0 / 210),
+            ReadingRegion(top: 0.1, bottom: 0.9, left: 132.0 / 210, right: 200.0 / 210),
+        ]
+        var entries = [
+            OutlineEntry(level: 1, title: "Left", pageIndex: 0, topFraction: 0.1),
+            OutlineEntry(level: 1, title: "Right", pageIndex: 0, topFraction: 0.2),
+        ]
+        entries[0].region = 0
+        entries[1].region = 1
+        let insideLeft = ReadingSpot(page: 0, fraction: 0.5, x: 115.0 / 210)
+        #expect(DocumentOutline.currentChapter(in: entries, at: insideLeft, tops: [:], regions: regions) == 0)
+        let insideRight = ReadingSpot(page: 0, fraction: 0.5, x: 150.0 / 210)
+        #expect(DocumentOutline.currentChapter(in: entries, at: insideRight, tops: [:], regions: regions) == 1)
+    }
+
     @Test("ページの中の位置が分からない見出しは、そのページの上端で始まったとみなす")
     func currentEntryUnknownTop() {
         let entries = [

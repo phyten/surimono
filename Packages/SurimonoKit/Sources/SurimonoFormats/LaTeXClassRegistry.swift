@@ -539,7 +539,13 @@ enum LaTeXClassRegistry {
     private static func chinese(_ builder: Builder) {
         builder.structure.offersCompositionChoice = true
         builder.structure.hasChapters = builder.id != .ctexart
-        if builder.id == .ctexbook { builder.defineBookMatter(unnumbersChapters: true) }
+        if builder.id == .ctexbook {
+            // CTeX loads book.cls and inherits its two-sided default. Front and main matter clear to an odd
+            // page even under openany; the chapter and back matter breaks do honor openany.
+            builder.pageStyle.twoSidedNumbers = true
+            builder.structure.bookOpening = builder.effectiveOpening(builder.openingOption ?? .right)
+            builder.defineBookMatter(unnumbersChapters: true)
+        }
         builder.structure.usesNativeCJKHeadings = true
         builder.typography.mainLanguage = builder.options.contains("traditional") ? "zh-Hant" : "zh-Hans"
     }

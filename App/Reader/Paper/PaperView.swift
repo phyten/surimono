@@ -717,8 +717,16 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         else { return nil }
         let box = page.bounds(for: .mediaBox)
         guard box.height > 0 else { return nil }
-        let fraction = min(max((box.maxY - convert(point, to: page).y) / box.height, 0), 1)
-        return ReadingSpot(page: index, fraction: (fraction * 50).rounded() / 50)
+        let onPaper = convert(point, to: page)
+        let fraction = min(max((box.maxY - onPaper.y) / box.height, 0), 1)
+        // At page fit the probe stands between the columns and means the first one. Only a horizontally cropped view
+        // says how far across the reader is; the outline matches it against the page's actual columns.
+        var across: Double?
+        if convert(bounds, to: page).width < box.width, box.width > 0 {
+            let x = Double(min(max((onPaper.x - box.minX) / box.width, 0), 1))
+            across = (x * 50).rounded() / 50
+        }
+        return ReadingSpot(page: index, fraction: (fraction * 50).rounded() / 50, x: across)
     }
 
     func show(_ source: PDFDocument, at index: Int, since revision: UInt? = nil) {

@@ -25,6 +25,28 @@ struct PrintIssueTests {
         }
     }
 
+    @Test("EPS・PS の図の案内は、原稿の言語によらず選択言語の文で、理由ごとの直し方を出す")
+    func postScriptImage() {
+        let missing = PrintIssue(
+            id: "0", kind: .latex, detail: "画像 plot.eps は EPS のため表示できません。同じ名前の PDF を同じフォルダに置くと、それを表示します")
+        #expect(PrintIssueText.title(missing, language: "en") == "EPS image cannot be shown: plot.eps")
+        #expect(PrintIssueText.title(missing, language: "ja") == "EPS の画像は表示できません：plot.eps")
+        #expect(PrintIssueText.advice(missing, language: "en").contains("same name"))
+        let budget = PrintIssue(
+            id: "1", kind: .latex,
+            detail:
+                "Image fig5.eps: EPS cannot be shown. Its stand-in fig5.pdf is past the size this document may read; make it smaller"
+        )
+        #expect(PrintIssueText.advice(budget, language: "ja").contains("fig5.pdf"))
+        #expect(!PrintIssueText.advice(budget, language: "ja").contains("置く"))
+        for language in ["de", "es", "fr", "ko", "zh-Hans", "zh-Hant"] {
+            #expect(PrintIssueText.title(missing, language: language) != PrintIssueText.title(missing, language: "en"))
+            #expect(PrintIssueText.title(missing, language: language).contains("plot.eps"))
+            #expect(PrintIssueText.advice(budget, language: language).contains("fig5.pdf"))
+            #expect(PrintIssueText.advice(budget, language: language) != PrintIssueText.advice(budget, language: "en"))
+        }
+    }
+
     @Test("縮めた図と読めないファイルの知らせを、選択言語の文で配置と内容の組に分けて出す")
     func shrunkDiagramAndUnreadableFile() {
         let diagram = PrintIssue(id: "0", kind: .shrunkDiagram, detail: "23", element: .figure)

@@ -102,7 +102,8 @@ struct LaTeXClassRegistryTests {
             nativeHeadings: true, traditionalNames: true, paper: .a4, boxSides: true, fieldSides: true,
             numberSides: true, running: .verticalHead(outer: true, marks: true)),
         .init(names: ["ctexart"], language: "zh-Hans", nativeHeadings: true),
-        .init(names: ["ctexrep", "ctexbook"], chapters: true, language: "zh-Hans", nativeHeadings: true),
+        .init(names: ["ctexrep"], chapters: true, language: "zh-Hans", nativeHeadings: true),
+        .init(names: ["ctexbook"], chapters: true, language: "zh-Hans", nativeHeadings: true, numberSides: true),
         .init(names: ["oblivoir"], language: "ko", nativeHeadings: true),
         .init(
             names: ["foo", "jmlr", "scrlttr2", "ieeetran", "ARTICLE", "JSarticle", "REVTeX4-2", " article "],
@@ -388,7 +389,7 @@ struct LaTeXClassRegistryTests {
             #expect(headings.endDots == (name == "scrbook" ? .automatic : .never))
             #expect(
                 profile.structure.bookOpening
-                    == ((["scrbook", "jsbook", "ltjsbook", "bxjsbook", "tbook", "utbook", "ltjtbook"]
+                    == ((["scrbook", "jsbook", "ltjsbook", "bxjsbook", "tbook", "utbook", "ltjtbook", "ctexbook"]
                         + Self.traditionalBooks).contains(name)
                         ? .right : nil)
             )

@@ -53042,6 +53042,218 @@
         }
       }
     },
+    "%1$@ image cannot be shown: %2$@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ image cannot be shown: %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ の画像は表示できません：%2$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@-Bild kann nicht angezeigt werden: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede mostrar la imagen %1$@: %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’afficher l’image %1$@ : %2$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 이미지를 표시할 수 없습니다: %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法显示 %1$@ 图像：%2$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法顯示 %1$@ 影像：%2$@"
+          }
+        }
+      }
+    },
+    "Put a PDF with the same name in the same folder to show it instead.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put a PDF with the same name in the same folder to show it instead."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じ名前の PDF を同じフォルダに置くと、代わりにそれを表示します。"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lege ein PDF mit demselben Namen in denselben Ordner, um es stattdessen anzuzeigen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coloca un PDF con el mismo nombre en la misma carpeta para mostrarlo en su lugar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Placez un PDF du même nom dans le même dossier pour l’afficher à la place."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "같은 이름의 PDF를 같은 폴더에 두면 대신 표시합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在同一文件夹中放入同名的 PDF，即可改为显示它。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在同一檔案夾中放入同名的 PDF，即可改為顯示它。"
+          }
+        }
+      }
+    },
+    "The stand-in %@ could not be read, or its contents are not the kind its name says.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The stand-in %@ could not be read, or its contents are not the kind its name says."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代わりの %@ は読み込めないか、中身が拡張子と違います。"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ersatzdatei %@ konnte nicht gelesen werden, oder ihr Inhalt passt nicht zur Dateiendung."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer el archivo sustituto %@, o su contenido no coincide con su extensión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier de remplacement %@ n’a pas pu être lu, ou son contenu ne correspond pas à son extension."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대체 파일 %@을(를) 읽을 수 없거나 내용이 확장자와 다릅니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取替代文件 %@，或其内容与扩展名不符。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取替代檔案 %@，或其內容與副檔名不符。"
+          }
+        }
+      }
+    },
+    "The stand-in %@ is larger than this document can read. Make it smaller.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The stand-in %@ is larger than this document can read. Make it smaller."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代わりの %@ は、この文書で読み込める大きさを超えています。小さくしてください。"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ersatzdatei %@ ist größer, als dieses Dokument lesen kann. Verkleinere sie."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo sustituto %@ es más grande de lo que este documento puede leer. Reduce su tamaño."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier de remplacement %@ dépasse la taille que ce document peut lire. Réduisez sa taille."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대체 파일 %@은(는) 이 문서에서 읽을 수 있는 크기보다 큽니다. 크기를 줄이세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替代文件 %@ 超出了此文档可读取的大小。请减小其大小。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替代檔案 %@ 超出了此文件可讀取的大小。請減小其大小。"
+          }
+        }
+      }
+    },
     "Unsupported LaTeX: %@": {
       "localizations": {
         "en": {

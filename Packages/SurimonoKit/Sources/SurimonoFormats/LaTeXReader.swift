@@ -584,6 +584,266 @@ final class LaTeXReader {
         return trimmed
     }
 
+    /// Both short forms share the normal picture parser and keep their own source spelling. Without braces, TikZ
+    /// reads a path command to its own semicolon and any other command to the first semicolon outside braces.
+    private func readInlineTikZ() {
+        let start = index
+        // TikZ reads the options and the commands as macro arguments: a paragraph break inside either is an error.
+        let budget = min(200_000, document.inlineTikZRetryBudget)
+        var scan = InlineTikZScan(budget: budget)
+        let commands: String?
+        if budget > 0, let options = inlineTikZOptions(&scan), inlineTikZSpace(&scan) {
+            if peek() == "{" {
+                index += 1
+                commands = inlineTikZGroup(&scan).map { options + Self.closingFinalPath($0) }
+            } else {
+                commands = inlineTikZCommand(&scan).map { options + $0 }
+            }
+        } else {
+            commands = nil
+        }
+        if let commands {
+            let source = "\\tikz" + String(buffer[start..<index])
+            appendHTML(picture(environment: "tikzpicture", body: commands, originalSource: source))
+            return
+        }
+        // Do not swallow the following prose when the short form does not end where TikZ would end it. The
+        // source scanned in vain is read again, so it is charged to the document's retry budget.
+        document.inlineTikZRetryBudget -= budget - max(scan.budget, 0)
+        index = start
+        appendHTML(
+            picture(
+                environment: "tikzpicture", body: "", originalSource: "\\tikz",
+                syntaxIssue: "\\tikz requires a braced picture or a command ending with a semicolon"))
+    }
+
+    /// The UTF-8 bytes still allowed for one short form, shared by its options, spaces and commands.
+    private struct InlineTikZScan {
+        var budget: Int
+        /// Whether the current source line holds nothing but spaces so far, so an endline there is a blank line.
+        var lineIsBlank = false
+    }
+
+    /// Takes the next character into the scan, or nil when the budget is spent.
+    private func inlineTikZTake(_ scan: inout InlineTikZScan) -> Character? {
+        guard let character = peek() else { return nil }
+        scan.budget -= character.utf8.count
+        guard scan.budget >= 0 else { return nil }
+        index += 1
+        return character
+    }
+
+    /// A comment from its percent sign through the endline it consumes, as TeX drops it.
+    private func inlineTikZComment(_ scan: inout InlineTikZScan) -> String? {
+        var text = ""
+        while let character = inlineTikZTake(&scan) {
+            text.append(character)
+            if character == "\n" {
+                // The next source line starts afresh; the comment line itself never counts as blank.
+                scan.lineIsBlank = true
+                return text
+            }
+        }
+        return peek() == nil && scan.budget >= 0 ? text : nil
+    }
+
+    /// A backslash and the character after it. TikZ source is not scanned for opaque arguments: `\path` is a
+    /// TikZ command here, not hyperref's, and looking ahead for a closing brace would escape the budget.
+    private func inlineTikZEscape(_ scan: inout InlineTikZScan) -> String? {
+        guard let backslash = inlineTikZTake(&scan) else { return nil }
+        guard peek() != nil else { return String(backslash) }
+        guard let next = inlineTikZTake(&scan) else { return nil }
+        return String([backslash, next])
+    }
+
+    /// Records an endline; false at a blank line, which TeX turns into a paragraph break.
+    private func inlineTikZEndline(_ scan: inout InlineTikZScan) -> Bool {
+        if scan.lineIsBlank { return false }
+        scan.lineIsBlank = true
+        return true
+    }
+
+    /// Spaces and comments between the parts; false at a blank line or the end of the budget.
+    private func inlineTikZSpace(_ scan: inout InlineTikZScan) -> Bool {
+        while let character = peek() {
+            switch character {
+            case " ", "\t":
+                guard inlineTikZTake(&scan) != nil else { return false }
+            case "\n":
+                guard inlineTikZTake(&scan) != nil, inlineTikZEndline(&scan) else { return false }
+            case "%":
+                guard inlineTikZComment(&scan) != nil else { return false }
+            default:
+                return true
+            }
+        }
+        return true
+    }
+
+    /// The bracketed options with their brackets, an empty string without them, or nil when they do not close.
+    private func inlineTikZOptions(_ scan: inout InlineTikZScan) -> String? {
+        guard inlineTikZSpace(&scan) else { return nil }
+        guard peek() == "[" else { return "" }
+        _ = inlineTikZTake(&scan)
+        var text = "["
+        var depth = 0
+        while let character = peek() {
+            if character == "%" {
+                // A bracket inside the comment does not close the options. The comment stays in the text: the
+                // picture reader drops it together with the next line's indentation, as TeX does.
+                guard let comment = inlineTikZComment(&scan) else { return nil }
+                text += comment
+                continue
+            }
+            if character != " " && character != "\t" && character != "\n" { scan.lineIsBlank = false }
+            if character == "\\" {
+                guard let escape = inlineTikZEscape(&scan) else { return nil }
+                text += escape
+                continue
+            }
+            guard inlineTikZTake(&scan) != nil else { return nil }
+            switch character {
+            case "\n":
+                guard inlineTikZEndline(&scan) else { return nil }
+            case "{": depth += 1
+            case "}":
+                guard depth > 0 else { return nil }
+                depth -= 1
+            case "]" where depth == 0:
+                return text + "]"
+            default: break
+            }
+            text.append(character)
+        }
+        return nil
+    }
+
+    /// The braced commands without the outer braces, or nil when the group does not close. Blank lines are
+    /// allowed here: the braced form is not a macro argument.
+    private func inlineTikZGroup(_ scan: inout InlineTikZScan) -> String? {
+        var depth = 1
+        var text = ""
+        while let character = peek() {
+            if character == "%" || character == "\\" {
+                let taken = character == "%" ? inlineTikZComment(&scan) : inlineTikZEscape(&scan)
+                guard let taken else { return nil }
+                text += taken
+                continue
+            }
+            guard inlineTikZTake(&scan) != nil else { return nil }
+            if character == "{" {
+                depth += 1
+            } else if character == "}" {
+                depth -= 1
+                if depth == 0 { return text }
+            }
+            text.append(character)
+        }
+        return nil
+    }
+
+    /// Commands TikZ reads with its path parser, which ends at the path's own semicolon.
+    private static let tikzPathCommands: Set<String> = [
+        "draw", "pattern", "fill", "filldraw", "shade", "shadedraw", "clip", "graph", "useasboundingbox", "node",
+        "coordinate", "matrix", "datavisualization", "path", "pic",
+    ]
+
+    /// The unbraced command through its semicolon, or nil when a blank line, a stray closing brace or the budget
+    /// comes first.
+    private func inlineTikZCommand(_ scan: inout InlineTikZScan) -> String? {
+        var name = ""
+        if peek() == "\\" {
+            // The longest path command has 17 letters; a longer name is no path command, so stop there.
+            var offset = 1
+            while offset <= 18, let letter = peek(offset), letter.isLetter {
+                name.append(letter)
+                offset += 1
+            }
+        }
+        // A path's coordinates, node names and options may hold a semicolon; a plain macro argument may not.
+        let isPath = Self.tikzPathCommands.contains(name)
+        var braces = 0
+        // Open parentheses and brackets of the path. TikZ reads a name or coordinate to its `)` and options to
+        // their `]`, so inside one the other kind does not count; parentheses nest for calc coordinates.
+        var open: [Character] = []
+        var text = ""
+        while let character = peek() {
+            if character == "%" {
+                guard let comment = inlineTikZComment(&scan) else { return nil }
+                text += comment
+                continue
+            }
+            if character != " " && character != "\t" && character != "\n" { scan.lineIsBlank = false }
+            if character == "\\" {
+                guard let escape = inlineTikZEscape(&scan) else { return nil }
+                text += escape
+                continue
+            }
+            guard inlineTikZTake(&scan) != nil else { return nil }
+            let outside = isPath && braces == 0
+            switch character {
+            case "\n":
+                guard inlineTikZEndline(&scan) else { return nil }
+            case "{": braces += 1
+            case "}":
+                guard braces > 0 else { return nil }
+                braces -= 1
+            case "(" where outside && open.last != "[": open.append("(")
+            case ")" where outside && open.last == "(": open.removeLast()
+            case "[" where outside && open.isEmpty: open.append("[")
+            case "]" where outside && open.last == "[": open.removeLast()
+            default: break
+            }
+            text.append(character)
+            if character == ";", braces == 0, open.isEmpty { return text }
+        }
+        return nil
+    }
+
+    /// In the braced form the closing brace also ends the last path, so a final path without its semicolon gets
+    /// one. Anything else after the last top-level semicolon is left for the picture parser to judge.
+    static func closingFinalPath(_ commands: String) -> String {
+        var braces = 0
+        var open: [Character] = []
+        var tail = commands.startIndex
+        var position = commands.startIndex
+        while position < commands.endIndex {
+            let character = commands[position]
+            var next = commands.index(after: position)
+            switch character {
+            case "\\" where next < commands.endIndex: next = commands.index(after: next)
+            case "%": next = commands[position...].firstIndex(of: "\n").map(commands.index(after:)) ?? commands.endIndex
+            case "{": braces += 1
+            case "}": braces -= 1
+            case "(" where braces == 0 && open.last != "[": open.append("(")
+            case ")" where braces == 0 && open.last == "(": open.removeLast()
+            case "[" where braces == 0 && open.isEmpty: open.append("[")
+            case "]" where braces == 0 && open.last == "[": open.removeLast()
+            case ";" where braces == 0 && open.isEmpty: tail = next
+            default: break
+            }
+            position = next
+        }
+        let rest = commands[tail...]
+            .split(separator: "\n", omittingEmptySubsequences: false)
+            .map { line in line.firstIndex(of: "%").map { line[..<$0] } ?? line[...] }
+            .joined(separator: " ").tikzTrimmed
+        // Settings such as `\tikzset{…}` may come before the final path, so look at every top-level command.
+        var depth = 0
+        var cursor = rest.startIndex
+        while cursor < rest.endIndex {
+            let character = rest[cursor]
+            if character == "{" { depth += 1 }
+            if character == "}" { depth -= 1 }
+            cursor = rest.index(after: cursor)
+            guard character == "\\", depth == 0 else { continue }
+            let name = String(rest[cursor...].prefix(while: \.isLetter))
+            if tikzPathCommands.contains(name) { return commands + "\n;" }
+            if cursor < rest.endIndex, name.isEmpty { cursor = rest.index(after: cursor) }
+        }
+        return commands
+    }
+
     // MARK: - Arguments
 
     func skipSpaces() {
@@ -601,6 +861,12 @@ final class LaTeXReader {
     /// The source up to the brace that closes the one just read, without it. Escaped braces and comments do not
     /// count; with `comments` off, `%` is an ordinary character, as hyperref reads a URL.
     func balanced(open: Character = "{", close: Character = "}", comments: Bool = true) -> String {
+        balancedGroup(open: open, close: close, comments: comments).text
+    }
+
+    private func balancedGroup(
+        open: Character = "{", close: Character = "}", comments: Bool = true
+    ) -> (text: String, closed: Bool) {
         var depth = 1
         var text: [Character] = []
         while let character = peek() {
@@ -627,11 +893,11 @@ final class LaTeXReader {
                 depth += 1
             } else if character == close {
                 depth -= 1
-                if depth == 0 { break }
+                if depth == 0 { return (String(text), true) }
             }
             text.append(character)
         }
-        return String(text)
+        return (String(text), false)
     }
 
     /// A braced argument's source, or a single token as TeX takes it when there are no braces.
@@ -1032,6 +1298,7 @@ final class LaTeXReader {
         case "makecell":
             _ = optional()
             appendHTML(inline(argument() ?? ""))
+        case "tikz": readInlineTikZ()
         case "includegraphics": appendHTML(image())
         case "scalebox", "resizebox": scaledBox(name)
         case "rule": appendRule()
@@ -1914,19 +2181,8 @@ final class LaTeXReader {
         let units = LaTeXUnits.expandingInMath(
             clean.replacingOccurrences(of: "\\qedhere", with: ""), unitsPackage: document.loadsUnitsPackage)
         guard let math = mathWithLoopVariables(units) else { return anchor }
-        if math.contains("\\ref") || math.contains("\\eqref") {
-            document.deferredMath.append(
-                .init(
-                    latex: math, display: display, fallback: source,
-                    macros: document.mathDefinitions.preamble(for: math),
-                    numbers: numbers)
-            )
-            return anchor + document.placeholder("M", document.deferredMath.count - 1)
-        }
         return anchor
-            + document.mathHTML(
-                math, display: display, macros: document.mathDefinitions.preamble(for: math), source: source,
-                numbers: numbers)
+            + document.mathWithDeferredReferences(math, display: display, source: source, numbers: numbers)
     }
 
     private func inlineMath(closing: String) {
@@ -2019,9 +2275,8 @@ final class LaTeXReader {
         let value = tag.value
         if value.contains(where: { "\\{}$".contains($0) }) {
             let source = "\\tag" + (tag.starred ? "*" : "") + "{" + value + "}"
-            return document.mathHTML(
-                source, display: false, macros: document.mathDefinitions.preamble(for: source), source: source,
-                numbers: [])
+            return document.mathWithDeferredReferences(
+                source, display: false, source: source, numbers: [], isTag: true)
         }
         return HTML.escape(tag.starred ? value : "(" + value + ")")
     }
@@ -3150,7 +3405,13 @@ final class LaTeXReader {
         let clipped = star()
         let options = optional()
         let file = argument()?.trimmingCharacters(in: .whitespaces) ?? ""
-        let (source, url) = document.imageSource(file)
+        let (source, url, postScript) = document.imageSource(file)
+        if let postScript {
+            let message = document.readingNote(
+                postScript.text(japanese: false), japanese: postScript.text(japanese: true))
+            document.reportFileIssue(message)
+            return "<span class=\"latex-unsupported\">\(HTML.escape(message))</span>"
+        }
         if url == nil, document.directory != nil {
             // An image that is not there would draw nothing, and an empty alt leaves no trace on the paper: name it
             // in a frame, as a missing \input is, and list it among the reading issues.

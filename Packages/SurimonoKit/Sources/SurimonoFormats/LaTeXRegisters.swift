@@ -3,6 +3,8 @@ import Foundation
 extension LaTeXReader {
     static let registerCommands: Set<String> = [
         "newcount", "count", "advance", "multiply", "divide", "the", "number", "numexpr", "dimexpr",
+        // TeX's math spacing registers: \providecommand keeps them (LaTeXFixedMathSpacing reads their assignments).
+        "thinmuskip", "medmuskip", "thickmuskip",
     ]
 
     /// A count register in horizontal mode is an assignment. Only \the and \number print its value.

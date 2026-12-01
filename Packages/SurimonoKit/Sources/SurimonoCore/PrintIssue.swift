@@ -1,4 +1,5 @@
 import Foundation
+import SurimonoFormats
 
 public struct PrintIssue: Codable, Sendable, Equatable, Identifiable {
     public enum Kind: String, Codable, Sendable {
@@ -111,6 +112,37 @@ public struct PrintIssue: Codable, Sendable, Equatable, Identifiable {
     /// What a problem asks of the reader: content that will not print, or a layout worth a look. Told apart, an
     /// unreadable image is not mistaken for a table that merely runs past the margin.
     public enum Group: Sendable { case content, layout }
+
+    /// A PostScript image of a LaTeX document that is not drawn, with what keeps it off the page.
+    public struct PostScriptImage: Equatable, Sendable {
+        public enum Failure: Equatable, Sendable {
+            case missing
+            case unusable(String)
+            case overBudget(String)
+        }
+
+        public var file: String
+        public var kind: String
+        public var failure: Failure
+
+        public init(file: String, kind: String, failure: Failure) {
+            self.file = file
+            self.kind = kind
+            self.failure = failure
+        }
+    }
+
+    /// The note is written in the document's language; read back here, the list can tell it in the app's.
+    public var unsupportedPostScript: PostScriptImage? {
+        guard kind == .latex, let note = LaTeXPostScriptNote.parse(detail) else { return nil }
+        let failure: PostScriptImage.Failure =
+            switch note.failure {
+            case .missing: .missing
+            case .unusable(let name): .unusable(name)
+            case .overBudget(let name): .overBudget(name)
+            }
+        return PostScriptImage(file: note.file, kind: note.kind, failure: failure)
+    }
 
     public var unreadLaTeXCommands: String? {
         guard kind == .latex else { return nil }

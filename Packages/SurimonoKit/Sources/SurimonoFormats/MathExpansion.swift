@@ -84,7 +84,7 @@ struct MathExpansion {
         let affected = Self.affectedTemplates(macros)
         while let item = pop() {
             guard !item.native, let macro = macro(for: item.text, in: macros, affected: affected) else {
-                if !item.native, macros[item.text] == nil, try expandKernelCommand(item) { continue }
+                if !item.native, macros[item.text] == nil, try expandKernelCommand(item, macros: macros) { continue }
                 if Self.sizedDelimiters.contains(item.text) { unbraceDelimiter() }
                 if item.text == #"\mathbb"#, tracker.mode == .math, let digit = takeDigitArgument() {
                     // SwaTex's double-struck font has no digits; it would draw a plain one.
@@ -197,7 +197,7 @@ struct MathExpansion {
     /// LaTeX's own helpers that choose or drop their arguments, and commands that only change the text around a
     /// formula, resolved here so SwaTex never reads them: package files and `\makeatletter` definitions use the
     /// helpers, and SwaTex's versions are internal commands the final check refuses.
-    private mutating func expandKernelCommand(_ item: Item) throws -> Bool {
+    private mutating func expandKernelCommand(_ item: Item, macros: [String: MathMacro]) throws -> Bool {
         let name = item.text
         guard Self.kernelCommands.contains(name) else { return false }
         guard steps < Self.maximumSteps else { throw Refusal.steps }
@@ -237,6 +237,9 @@ struct MathExpansion {
             _ = try argument(optional: false)
         case #"\makebox"#, #"\parbox"#, #"\scalebox"#, #"\resizebox"#:
             chosen = try boxContent(name, call: item.call)
+        case #"\displaylines"#:
+            guard macros[#"\cr"#] == nil else { throw Refusal.unsupported }
+            chosen = try displayLines(call: item.call)
         case #"\ifmmode"#:
             chosen = try modeBranch()
         case #"\MakeLowercase"#, #"\MakeUppercase"#:
@@ -260,6 +263,52 @@ struct MathExpansion {
         }
         for token in chosen.reversed() { try push(token) }
         return true
+    }
+
+    /// Plain TeX's centered, unnumbered rows. Only row breaks belonging to this alignment are rewritten.
+    /// Nested environments and grouped arguments keep their tokens; a final \cr is not an additional row.
+    private mutating func displayLines(call: Call?) throws -> [Item] {
+        skipSpaces()
+        guard tracker.mode == .math, stack.last?.text == "{" else { throw Refusal.unsupported }
+        var body = try argument(optional: false)
+        var groups = 0
+        var environments = 0
+        var lastContent: Int?
+        var lastBreak: Int?
+        var breaks: [Int] = []
+        for index in body.indices {
+            let token = body[index].text
+            if groups == 0 {
+                if token == #"\begin"# { environments += 1 }
+                if token == #"\end"# {
+                    guard environments > 0 else { throw Refusal.unsupported }
+                    environments -= 1
+                }
+                if environments == 0, token == #"\cr"# {
+                    breaks.append(index)
+                    lastBreak = index
+                }
+            }
+            if token == "{" { groups += 1 }
+            if token == "}" { groups -= 1 }
+            if token != " " { lastContent = index }
+        }
+        guard environments == 0 else { throw Refusal.unsupported }
+        if let lastBreak, lastBreak == lastContent {
+            body.removeSubrange(lastBreak...)
+            breaks.removeLast()
+        }
+        // \cr ends a row, but `\\[` reads a following bracket as the row's extra space, even one a macro produces
+        // later. \relax ends that look ahead and draws nothing; an empty group would add an atom and move spacing.
+        for index in breaks.reversed() {
+            body.replaceSubrange(
+                index...index,
+                with: [#"\\"#, #"\relax"#].map { Item(text: $0, call: call, native: true) })
+        }
+        let head = [#"\begin"#, "{", "g", "a", "t", "h", "e", "r", "e", "d", "}"]
+        let tail = [#"\end"#] + head.dropFirst()
+        return head.map { Item(text: $0, call: call, native: true) } + body
+            + tail.map { Item(text: $0, call: call, native: true) }
     }
 
     /// A text box or a graphicx scaling in math: its content at its natural size, after each of the command's own
@@ -349,7 +398,7 @@ struct MathExpansion {
     static let kernelCommands: Set<String> = [
         #"\@ifstar"#, #"\@ifnextchar"#, #"\@firstoftwo"#, #"\@secondoftwo"#, #"\@firstofone"#, #"\@gobble"#,
         #"\@gobbletwo"#, #"\MakeLowercase"#, #"\MakeUppercase"#, #"\xspace"#, #"\ifmmode"#, #"\makebox"#,
-        #"\parbox"#, #"\scalebox"#, #"\resizebox"#,
+        #"\parbox"#, #"\scalebox"#, #"\resizebox"#, #"\displaylines"#,
     ]
 
     /// A document macro first; then a SwaTex template that reaches a name the document redefined, which LaTeX

@@ -88,7 +88,7 @@ function angle(v) {
 }
 // PGF describes length and width at the outside of the ink. A stroked centreline
 // at those coordinates would overshoot the endpoint by its front miter.
-function arrowTip(kind, requested, lineWidth, pt, requestedWidth = null) {
+function arrowTip(kind, requested, lineWidth, pt, requestedWidth = null, scale = 1) {
   const w = number(lineWidth),
     base = number(pt);
   const legacy = 0.28 * base + 0.3 * w;
@@ -133,7 +133,8 @@ function arrowTip(kind, requested, lineWidth, pt, requestedWidth = null) {
       true
     );
   }
-  const length = number(requested ?? (kind === 'To' ? 1.6 * base + 2.2 * w : 3 * base + 4.5 * w));
+  // arrows.meta scales the tip's dimensions before constructing its shape; the shaft's pen stays unchanged.
+  const length = number((requested ?? (kind === 'To' ? 1.6 * base + 2.2 * w : 3 * base + 4.5 * w)) * scale);
   if (!(length > 0)) fail('arrow length');
   if (kind === 'To') {
     const width = 2.096774 * length,
@@ -151,7 +152,7 @@ function arrowTip(kind, requested, lineWidth, pt, requestedWidth = null) {
       true
     );
   }
-  const width = number(requestedWidth ?? 0.75 * length);
+  const width = number(requestedWidth === null ? 0.75 * length : requestedWidth * scale);
   if (!(width > 0)) fail('arrow width');
   if (kind === 'Stealth') {
     // PGF insets the centreline of this polygon so that its mitered outer edges
@@ -421,6 +422,7 @@ for (const [index, block] of blocks.entries()) {
     block.append(root);
     let layer = content,
       serial = 0;
+    const intersectionPaths = new Map();
     const names = new Map(),
       layers = [],
       clips = new Map(),
@@ -428,6 +430,7 @@ for (const [index, block] of blocks.entries()) {
       axisEdges = new Map();
     const jsFloat = block.closest('body[data-latex-js-toc] figure[data-latex-float]');
     let padding = jsFloat ? 0 : 0.5;
+    let forcedBounds;
     const inkGuards = new Map();
     let fallbackFontMargin = 0;
     const unique = () => 'surimono-tikz-' + index + '-' + serial++;
@@ -513,10 +516,18 @@ for (const [index, block] of blocks.entries()) {
             if (!/^(?:math|math-inline|latex-(?:nowrap|sf|sc|size-[A-Za-z]+))$/.test(cls)) fail('label ' + cls);
             out.classList.add(cls);
           }
+          const texSize = el.getAttribute('data-latex-text-size');
+          const sizeRule = /^var\(--latex-size-([A-Za-z]+),\s*(\d*\.?\d+)em\)$/.exec(el.style.fontSize);
+          const classSize = el.localName === 'span' && sizeRule && texSize === sizeRule[1]
+            && Object.hasOwn(fontScales, texSize) && Number(sizeRule[2]) === fontScales[texSize];
           for (const property of Array.from(el.style)) {
             if (property === 'color') out.style.color = paint(el.style.color);
+            else if (property === 'font-size' && classSize)
+              out.style.fontSize = 'var(--latex-size-' + texSize + ', ' + fontScales[texSize] + 'em)';
             else if (property === 'font-size' && /^\d*\.?\d+em$/.test(el.style.fontSize))
               out.style.fontSize = el.style.fontSize;
+            // Paragraph pitch is not used by TikZ's label layout; don't copy it into the scratch DOM.
+            else if (property === '--latex-selected-pitch' && classSize) continue;
             else fail('label ' + property);
           }
           parent.append(out);
@@ -755,6 +766,7 @@ for (const [index, block] of blocks.entries()) {
       const contour = svg(out.localName);
       for (const key of ['d', 'x', 'y', 'width', 'height', 'rx', 'ry', 'cx', 'cy'])
         if (out.hasAttribute(key)) contour.setAttribute(key, out.getAttribute(key));
+      if (style['fill rule']) contour.setAttribute('clip-rule', style['fill rule']);
       clip.append(contour);
       definitions.append(clip);
       const hatch = svg('path', {
@@ -887,8 +899,89 @@ for (const [index, block] of blocks.entries()) {
       group.append(frame, label.group);
       if (item.name) names.set(item.name, n);
       layer.append(group);
+      for (const label of item.nodeLabels || []) {
+        check();
+        let pos = n.p, alignment = 'center';
+        if (label.angle !== undefined) {
+          // PGF uses the parent's angle anchor, which turns with the parent; the label itself stays upright.
+          const angle = number(label.angle + n.rot);
+          const dir = unit(angle);
+          const [x, y] = [dir.x, dir.y].map(v => Math.abs(v) <= Math.sin(2 * radians) ? 0 : -Math.sign(v));
+          alignment = Object.keys(origins).find(k => origins[k][0] === x && origins[k][1] === y) || 'center';
+          pos = add(perimeter(n, dir), mul(dir, size(item.labelDistance)));
+        }
+        // Render a fresh label node; fill, outline and rotation belong to its parent only.
+        place(label, { ...item.labelStyle, anchor: alignment, 'outer sep': '0pt' }, pos);
+      }
       return group;
     }
+    function intersectionSegments(parts) {
+      const out = [];
+      let previous, first;
+      const cross = (a, b) => a.x * b.y - a.y * b.x;
+      function edge(a, b) {
+        if (!a || !b || (a.x === b.x && a.y === b.y)) return;
+        if (out.length >= 512) fail('intersection path length');
+        out.push([a, b]);
+      }
+      function flatten(a, b, c, d, depth) {
+        check();
+        const axis = sub(d, a);
+        const length = Math.hypot(axis.x, axis.y);
+        const excess = Math.hypot(b.x-a.x, b.y-a.y) + Math.hypot(c.x-b.x, c.y-b.y)
+          + Math.hypot(d.x-c.x, d.y-c.y) - length;
+        const deviation = Math.max(Math.abs(cross(sub(b, a), axis)), Math.abs(cross(sub(c, a), axis)));
+        if (excess <= .02 && deviation <= .02 * length) {
+          edge(a, d);
+          return;
+        }
+        if (depth >= 12) fail('intersection path accuracy');
+        const ab = lerp(a,b,.5), bc = lerp(b,c,.5), cd = lerp(c,d,.5);
+        const abc = lerp(ab,bc,.5), bcd = lerp(bc,cd,.5), center = lerp(abc,bcd,.5);
+        flatten(a,ab,abc,center,depth+1);
+        flatten(center,bcd,cd,d,depth+1);
+      }
+      for (const part of parts) {
+        check();
+        switch (part.op) {
+          case 'M': previous = first = part.p; break;
+          case 'L': edge(previous, part.p); previous = part.p; break;
+          case 'C': flatten(previous, part.a, part.b, part.p, 0); previous = part.p; break;
+          case 'Z': edge(previous, first); previous = first; break;
+          default: fail('intersection path geometry');
+        }
+      }
+      return out;
+    }
+
+    function nameIntersections(item) {
+      const [left, right] = item.paths.map(name => intersectionPaths.get(name));
+      if (!left?.length || !right?.length || left.length * right.length > 65_536) fail('intersection work');
+      const hits = [];
+      const cross = (a, b) => a.x * b.y - a.y * b.x;
+      for (const [a, b] of left) {
+        const segment = sub(b, a);
+        const row = [];
+        for (const [c, d] of right) {
+          check();
+          const against = sub(d, c), start = sub(c, a);
+          const denominator = cross(segment, against);
+          if (Math.abs(denominator) < 1e-9) continue;
+          const t = cross(start, against) / denominator, u = cross(start, segment) / denominator;
+          if (t < -1e-9 || t > 1+1e-9 || u < -1e-9 || u > 1+1e-9) continue;
+          const p = lerp(a, b, Math.max(0, Math.min(1, t)));
+          if (!row.some(v => Math.hypot(v.p.x-p.x,v.p.y-p.y) <= .025)) row.push({t,p});
+        }
+        for (const { p } of row.sort((i, j) => i.t-j.t)) {
+          if (hits.some(q => Math.hypot(q.x-p.x,q.y-p.y) <= .025)) continue;
+          hits.push(p);
+          if (hits.length > 64) fail('intersection limit');
+        }
+      }
+      if (hits.length < item.aliases.length) fail('intersection alias count');
+      item.aliases.forEach((name,i) => names.set(name,{ p:hits[i], w:0, h:0, rot:0, sep:0 }));
+    }
+
     function path(item) {
       const s = item.style,
         parts = [],
@@ -1100,8 +1193,35 @@ for (const [index, block] of blocks.entries()) {
         } else fail(op.op);
         if (p && op.p.relative !== '+') reference = p;
       }
+      if (s['decorates brace']) {
+        // Nodes on the path were already placed on the original segment, as PGF places them
+        // before the decoration replaces the path.
+        if (parts.length !== 2 || parts[0].op !== 'M' || parts[1].op !== 'L'
+            || s['rounded corners'] || (s.arrows && s.arrows !== '-') || s.fill !== 'none' || s.pattern) fail('brace path');
+        const options = s.brace, start = parts[0].p, end = parts[1].p;
+        const delta = sub(end, start), length = Math.hypot(delta.x, delta.y);
+        const height = size(options.amplitude ?? '2.5pt');
+        if (!(length > 0 && height > 0)) fail('brace dimensions');
+        const middle = number(length * (options.aspect ?? .5));
+        const left = Math.min(height, middle / 2), right = Math.min(height, (length - middle) / 2);
+        const tangent = point(delta.x / length, delta.y / length);
+        const direction = (options.mirror ? -1 : 1) * height;
+        const normal = point(-tangent.y * direction, tangent.x * direction);
+        const onBrace = (x, y) => add(start, add(mul(tangent, x), mul(normal, y)));
+        parts.length = 1;
+        cubic(onBrace(left * .15, .3), onBrace(left * .5, .5), onBrace(left, .5));
+        line(onBrace(middle - left, .5));
+        cubic(onBrace(middle - left * .5, .5), onBrace(middle - left * .15, .7), onBrace(middle, 1));
+        cubic(onBrace(middle + right * .15, .7), onBrace(middle + right * .5, .5), onBrace(middle + right, .5));
+        line(onBrace(length - right, .5));
+        cubic(onBrace(length - right * .5, .5), onBrace(length - right * .15, .3), end);
+      }
       const xy = (p) => number(p.x) + ' ' + number(-p.y);
       const radius = size(s['rounded corners'] || 0);
+      if (item.intersectionPath) {
+        if (radius) fail('rounded named path');
+        intersectionPaths.set(item.intersectionPath, intersectionSegments(parts));
+      }
       function eased(a, b, distance) {
         const delta = sub(b, a),
           len = Math.hypot(delta.x, delta.y);
@@ -1116,7 +1236,8 @@ for (const [index, block] of blocks.entries()) {
           s['tip length'] === undefined ? null : size(s['tip length']),
           pen,
           pt,
-          s['tip width'] === undefined ? null : size(s['tip width'])
+          s['tip width'] === undefined ? null : size(s['tip width']),
+          number(s['tip scale'] ?? 1)
         );
         // Move the shaft endpoint behind the tip; leaving the end cap at the tip flattens its point.
         // Its marker refX later restores the original endpoint. Keep the endpoint tangent on a cubic.
@@ -1182,6 +1303,18 @@ for (const [index, block] of blocks.entries()) {
         }
       }
       const drawing = svg('path', { d: commands.join(' ') });
+      if (s['fill rule']) drawing.setAttribute(item.kind === 'clip' ? 'clip-rule' : 'fill-rule', s['fill rule']);
+      if (s['use as bounding box']) {
+        if (forcedBounds || layers.length || layer !== content || content.childElementCount) fail('bounding rectangle order');
+        if (labels.length || item.ops.length !== 2 || item.ops[0].op !== 'M' || item.ops[1].op !== 'rectangle'
+            || s.draw !== 'none' || s.fill !== 'none' || s['rounded corners'] || s.arrows) fail('bounding rectangle');
+        layer.append(drawing);
+        const box = drawing.getBBox();
+        forcedBounds = { x: box.x, y: box.y, width: box.width, height: box.height };
+        drawing.remove();
+        if (!(forcedBounds.width > 0 && forcedBounds.height > 0)) fail('bounding rectangle size');
+        return;
+      }
       if (item.kind === 'clip') {
         if (labels.length) fail('clip node');
         const id = unique(),
@@ -1255,6 +1388,7 @@ for (const [index, block] of blocks.entries()) {
         if (row.length !== columns) fail('matrix columns');
         for (const [c, html] of row.entries()) {
           check();
+          if (html === null) continue;
           const name = item.name + '-' + (r + 1) + '-' + (c + 1);
           const group = place({ name, html }, style, point(0, 0)),
             n = named(name);
@@ -1290,7 +1424,7 @@ for (const [index, block] of blocks.entries()) {
         h: vertical.width,
         baseY: vertical.width / 2
       });
-      layer.insertBefore(frame, frames[0].group);
+      if (frames.length) layer.insertBefore(frame, frames[0].group);
       const center = named(item.name).p;
       for (const { group, n, r, c } of frames) {
         const offset = point(horizontal.centers[c] - horizontal.width / 2, vertical.width / 2 - vertical.centers[r]);
@@ -1368,6 +1502,7 @@ for (const [index, block] of blocks.entries()) {
         if (!layers.length) fail('scope');
         layer = layers.pop();
       } else if (item.kind === 'path' || item.kind === 'clip') path(item);
+      else if (item.kind === 'intersections') nameIntersections(item);
       else if (item.kind === 'matrix') drawMatrix(item);
       else if (item.kind === 'legend') legend(item);
       else if (item.kind === 'coordinate') {
@@ -1442,11 +1577,11 @@ for (const [index, block] of blocks.entries()) {
       guards.push([element, guard]);
     }
     for (const [element, guard] of guards) element.after(guard);
-    const box = clips.size ? visibleBox(content) : content.getBBox();
+    const box = forcedBounds || (clips.size ? visibleBox(content) : content.getBBox());
     for (const [, guard] of guards) guard.remove();
     if (!box) fail('empty picture');
     if (!box.width || !box.height) padding = Math.max(0.5, padding);
-    padding += fallbackFontMargin;
+    padding = forcedBounds ? 0 : padding + fallbackFontMargin;
     const w = number(box.width + padding * 2),
       h = number(box.height + padding * 2);
     if (!w || !h) fail('empty picture');
@@ -1467,7 +1602,8 @@ for (const [index, block] of blocks.entries()) {
     root.style.cssText =
       'display:block;margin:auto;max-width:100%;height:auto;width:' +
       w * scale +
-      'px;direction:ltr;letter-spacing:normal;word-spacing:normal;text-transform:none';
+      'px;direction:ltr;letter-spacing:normal;word-spacing:normal;text-transform:none' +
+      (forcedBounds ? ';overflow:visible' : '');
     check();
     const original = block.querySelector('.latex-unsupported')?.dataset.source;
     if (original !== undefined) block.dataset.source = original;

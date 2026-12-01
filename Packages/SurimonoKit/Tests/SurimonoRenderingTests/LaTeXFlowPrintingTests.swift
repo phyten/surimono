@@ -31,6 +31,186 @@ struct LaTeXFlowPrintingTests {
         #expect(texts.firstIndex { $0.contains("Closing note") } == page)
     }
 
+    @Test(
+        "ctexbook の前付・本文章・後付が実 TeX と同じページから始まる",
+        .timeLimit(.minutes(1)),
+        arguments: [
+            ("", [0, 2, 4, 6]), ("[openany]", [0, 2, 3, 4]), ("[oneside]", [0, 1, 2, 3]),
+        ])
+    func ctexBookMatterPages(_ options: String, _ pages: [Int]) async throws {
+        let tex = #"""
+            \documentclass\#(options){ctexbook}
+            \begin{document}
+            \frontmatter
+            \chapter{Preface}AlphaPreface
+            \mainmatter
+            \chapter{Bench}BravoBench
+            \chapter{Next}CharlieNext
+            \backmatter
+            DeltaClosing
+            \end{document}
+            """#
+        let info = LaTeXConverter.documentClassInfo(tex)
+        let theme = try #require(
+            PrintThemeLibrary.load().first { $0.id == PrintThemeLibrary.defaultLaTeXStyle(for: info) })
+        var settings = RenderSettings(
+            layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""),
+            options: PrintOptions().defaults(for: .latex))
+        settings.applyLaTeXPage(info)
+        let pdf = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings
+        ).logicalDocument
+        let texts = (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" }
+        let markers = ["AlphaPreface", "BravoBench", "CharlieNext", "DeltaClosing"]
+        #expect(markers.map { marker in texts.firstIndex { $0.contains(marker) } } == pages.map(Optional.some))
+        #expect(pdf.pageCount == (pages.last ?? 0) + 1)
+    }
+
+    @Test(
+        "本文の途中で \\setcounter{page} を変えると、次の章の右起こしはそのノンブルの奇偶で決まる",
+        .timeLimit(.minutes(1)),
+        arguments: [
+            // Page 1 shows 2, so the next chapter opens on folio 3 right after it, with no blank.
+            (#"\chapter{First}AlphaFirst\par\setcounter{page}{2}\chapter{Second}BravoSecond"#, [0, 1]),
+            // Page 1 shows 2 and the chapter runs on to folio 3, so the next one waits for folio 5 behind a blank.
+            (#"\chapter{First}AlphaFirst\par\setcounter{page}{2}\newpage CarryOn\chapter{Second}BravoSecond"#, [0, 3]),
+            // Set after the page ends, the number is the next page's: folio 1 is odd, so no blank.
+            (#"\chapter{First}AlphaFirst\par\newpage\setcounter{page}{1}\chapter{Second}BravoSecond"#, [0, 1]),
+            // \pagenumbering resets the page in hand to 1 after the 2 set before it: the next one is even.
+            (
+                #"\chapter{First}AlphaFirst\setcounter{page}{2}\pagenumbering{arabic}\par\chapter{Second}BravoSecond"#,
+                [0, 2]
+            ),
+        ])
+    func pageCounterBeforeChapterOpening(_ body: String, _ pages: [Int]) async throws {
+        let tex = "\\documentclass{ctexbook}\n\\begin{document}\n" + body + "\n\\end{document}\n"
+        let info = LaTeXConverter.documentClassInfo(tex)
+        let theme = try #require(
+            PrintThemeLibrary.load().first { $0.id == PrintThemeLibrary.defaultLaTeXStyle(for: info) })
+        var settings = RenderSettings(
+            layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""),
+            options: PrintOptions().defaults(for: .latex))
+        settings.applyLaTeXPage(info)
+        let pdf = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings
+        ).logicalDocument
+        let texts = (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" }
+        let found = ["AlphaFirst", "BravoSecond"].map { marker in texts.firstIndex { $0.contains(marker) } }
+        #expect(found == pages.map(Optional.some), "\(texts)")
+    }
+
+    /// Pages read from pdflatex (scrbook) and xelatex (ctexbook, CTeX in TeX Live 2026) for the same sources: where each chapter starts, and how many pages.
+    /// book.cls is left out: Surimono does not open its chapters on a right-hand page (a choice older than this test).
+    nonisolated static let teXOpenings: [(String, String, [Int], Int)] = [
+        (
+            "{scrbook}", #"\chapter{First}AlphaFirst\chapter{Second}BravoSecond\chapter{Third}CharlieThird"#,
+            [0, 2, 4], 5
+        ),
+        (
+            "{scrbook}",
+            #"\chapter{First}AlphaFirst\par\setcounter{page}{2}\chapter{Second}BravoSecond\chapter{Third}CharlieThird"#,
+            [0, 1, 3], 4
+        ),
+        (
+            "{scrbook}",
+            #"\chapter{First}AlphaFirst\par\newpage\setcounter{page}{1}\chapter{Second}BravoSecond\chapter{Third}CharlieThird"#,
+            [0, 1, 3], 4
+        ),
+        (
+            "{scrbook}",
+            #"\chapter{First}AlphaFirst\setcounter{page}{2}\pagenumbering{arabic}\par\chapter{Second}BravoSecond\chapter{Third}CharlieThird"#,
+            [0, 2, 4], 5
+        ),
+        (
+            "{scrbook}",
+            #"\chapter{First}AlphaFirst\par\setcounter{page}{4}\newpage More\chapter{Second}BravoSecond\chapter{Third}CharlieThird"#,
+            [0, 3, 5], 6
+        ),
+        (
+            "{ctexbook}", #"\chapter{First}AlphaMark\chapter{Second}BravoMark\chapter{Third}CharlieMark"#,
+            [0, 2, 4], 5
+        ),
+        (
+            "[openany]{ctexbook}", #"\chapter{First}AlphaMark\chapter{Second}BravoMark\chapter{Third}CharlieMark"#,
+            [0, 1, 2], 3
+        ),
+        (
+            "[oneside]{ctexbook}", #"\chapter{First}AlphaMark\chapter{Second}BravoMark\chapter{Third}CharlieMark"#,
+            [0, 1, 2], 3
+        ),
+        (
+            "{ctexbook}",
+            #"\frontmatter\chapter{Preface}AlphaMark\mainmatter\chapter{Bench}BravoMark\chapter{Next}CharlieMark\backmatter DeltaMark"#,
+            [0, 2, 4, 6], 7
+        ),
+        (
+            "[openany]{ctexbook}",
+            #"\frontmatter\chapter{Preface}AlphaMark\mainmatter\chapter{Bench}BravoMark\chapter{Next}CharlieMark\backmatter DeltaMark"#,
+            [0, 2, 3, 4], 5
+        ),
+        (
+            "[oneside]{ctexbook}",
+            #"\frontmatter\chapter{Preface}AlphaMark\mainmatter\chapter{Bench}BravoMark\chapter{Next}CharlieMark\backmatter DeltaMark"#,
+            [0, 1, 2, 3], 4
+        ),
+        (
+            "{ctexbook}",
+            #"\frontmatter\chapter{Preface}AlphaMark\newpage More\mainmatter\chapter{Bench}BravoMark\chapter{Next}CharlieMark\backmatter DeltaMark"#,
+            [0, 2, 4, 6], 7
+        ),
+        (
+            "{ctexbook}",
+            #"\chapter{First}AlphaMark\par\setcounter{page}{2}\chapter{Second}BravoMark\chapter{Third}CharlieMark"#,
+            [0, 1, 3], 4
+        ),
+        (
+            "{ctexbook}",
+            #"\chapter{First}AlphaMark\par\newpage\setcounter{page}{1}\chapter{Second}BravoMark\chapter{Third}CharlieMark"#,
+            [0, 1, 3], 4
+        ),
+        (
+            "{ctexbook}",
+            #"\chapter{First}AlphaMark\setcounter{page}{2}\pagenumbering{arabic}\par\chapter{Second}BravoMark\chapter{Third}CharlieMark"#,
+            [0, 2, 4], 5
+        ),
+        (
+            "{ctexbook}",
+            #"\chapter{First}AlphaMark\par\setcounter{page}{4}\newpage More\chapter{Second}BravoMark\chapter{Third}CharlieMark"#,
+            [0, 3, 5], 6
+        ),
+        (
+            "[openany]{ctexbook}",
+            #"\chapter{First}AlphaMark\par\setcounter{page}{2}\newpage More\chapter{Second}BravoMark\backmatter CharlieMark"#,
+            [0, 2, 3], 4
+        ),
+    ]
+
+    @Test(
+        "右起こしのクラスの章の開始ページと白紙は、ノンブルの指定の有無によらず実 TeX と同じ",
+        .timeLimit(.minutes(1)),
+        arguments: teXOpenings)
+    func rightOpeningMatchesTeX(_ documentClass: String, _ body: String, _ pages: [Int], _ count: Int) async throws {
+        let tex = "\\documentclass" + documentClass + "\n\\begin{document}\n" + body + "\n\\end{document}\n"
+        let info = LaTeXConverter.documentClassInfo(tex)
+        let theme = try #require(
+            PrintThemeLibrary.load().first { $0.id == PrintThemeLibrary.defaultLaTeXStyle(for: info) })
+        var settings = RenderSettings(
+            layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""),
+            options: PrintOptions().defaults(for: .latex))
+        settings.applyLaTeXPage(info)
+        let pdf = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings
+        ).logicalDocument
+        let texts = (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" }
+        let markers = [
+            "AlphaFirst", "BravoSecond", "CharlieThird", "AlphaMark", "BravoMark", "CharlieMark", "DeltaMark",
+        ]
+        .filter { body.contains($0) }
+        let found = markers.map { marker in texts.firstIndex { $0.contains(marker) } }
+        #expect(found == pages.map(Optional.some))
+        #expect(pdf.pageCount == count)
+    }
+
     @Test("2 段組の目次の項目は、右の段の節も組んだページで見つかる", .timeLimit(.minutes(1)))
     func twoColumnOutlineFindsEveryHeading() async throws {
         let paragraph = String(
@@ -61,6 +241,119 @@ struct LaTeXFlowPrintingTests {
                 pdf.page(at: page)?.string?.contains(entry.title.drop { !$0.isLetter }) == true,
                 "\(entry.title) on \(page)")
         }
+    }
+
+    private func composedOutline(_ tex: String, adjust: (inout RenderSettings) -> Void = { _ in }) async throws -> (
+        entries: [OutlineEntry], facts: DocumentFacts
+    ) {
+        let info = LaTeXConverter.documentClassInfo(tex)
+        let theme = try #require(
+            PrintThemeLibrary.load().first { $0.id == PrintThemeLibrary.defaultLaTeXStyle(for: info) })
+        var settings = RenderSettings(
+            layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""),
+            options: PrintOptions().defaults(for: .latex))
+        adjust(&settings)
+        settings.applyLaTeXPage(info)
+        let prepared = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings)
+        let facts = try #require(prepared.facts)
+        let pdf = prepared.logicalDocument
+        return (facts.outlineEntries(inPageTexts: (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" }), facts)
+    }
+
+    @Test("2 段組は見出しが組まれた段を読む画面に渡す", .timeLimit(.minutes(1)))
+    func twoColumnOutlineUsesComposedPosition() async throws {
+        // In standard two-column LaTeX a \newpage in the left column moves on to the right one.
+        let (entries, facts) = try await composedOutline(
+            #"""
+            \documentclass[twocolumn]{article}
+            \begin{document}
+            \section{Left chapter}
+            A short note on the rail.
+            \newpage
+            \section{Right chapter}
+            A second note on the gauge.
+            \end{document}
+            """#)
+        let left = try #require(entries.first { $0.title.contains("Left chapter") })
+        let right = try #require(entries.first { $0.title.contains("Right chapter") })
+        #expect(left.pageIndex == 0 && right.pageIndex == 0)
+        let regions = try #require(facts.pageRegions[0])
+        let leftBlock = try #require(left.region)
+        let rightBlock = try #require(right.region)
+        #expect(leftBlock < rightBlock)
+        #expect(regions[rightBlock].left > regions[leftBlock].right)
+        let fraction = try #require(right.topFraction)
+        #expect((0..<0.33).contains(fraction))
+        // Both columns end high on the page: opening it, the reader is in the left one.
+        let pageFit = ReadingSpot(page: 0, fraction: 1.0 / 3)
+        let chosen = DocumentOutline.currentChapter(in: entries, at: pageFit, tops: [:], regions: regions)
+        #expect(
+            chosen.map { entries[$0].title.contains("Left chapter") } == true,
+            "\(regions) \(entries.map { ($0.title, $0.region, $0.topFraction) })")
+    }
+
+    @Test("右ページ起こしで白紙が入っても、段の枠は見出しと同じ仕上げ後のページに付く", .timeLimit(.minutes(1)))
+    func columnRegionsFollowFinishedPages() async throws {
+        let filler = String(repeating: "A line of text that fills the columns of the page. ", count: 60)
+        let body = ["One", "Two", "Three"].map { "\\section{\($0)}\n" + filler }.joined(separator: "\n")
+        let tex = "\\documentclass[twocolumn]{article}\n\\begin{document}\n" + body + "\n\\end{document}\n"
+        let (entries, facts) = try await composedOutline(tex) { settings in
+            settings.layout = .a4Duplex
+            settings.finish.breaks.h1 = .rightPage
+            settings.finish.breaks.h2 = .rightPage
+        }
+        let pages = try ["One", "Two", "Three"].map { title in
+            try #require(entries.first { $0.title.contains(title) }?.pageIndex)
+        }
+        #expect(pages == [0, 2, 4], "\(pages)")
+        #expect(Set(facts.pageRegions.keys).isSuperset(of: pages))
+        #expect(facts.pageRegions[1] == nil && facts.pageRegions[3] == nil)
+        for entry in entries where entry.region != nil {
+            let page = try #require(entry.pageIndex)
+            #expect(facts.pageRegions[page]?.indices.contains(entry.region ?? -1) == true, "\(entry.title)")
+        }
+    }
+
+    @Test("全幅・2 段・全幅が 1 ページに並ぶと、右段を読んでいる間は段の後の全幅の見出しを選ばない", .timeLimit(.minutes(1)))
+    func columnsBetweenFullWidthRuns() async throws {
+        let (entries, facts) = try await composedOutline(
+            #"""
+            \documentclass{article}
+            \usepackage{multicol}
+            \begin{document}
+            \section{Opening}
+            A short opening.
+            \begin{multicols}{2}
+            \section{Left part}
+            A note in the first column.
+            \columnbreak
+            \section{Right part}
+            A note in the second column.
+            \end{multicols}
+            \section{After}
+            A closing paragraph across the page.
+            \end{document}
+            """#)
+        let regions = try #require(facts.pageRegions[0])
+        let titles = ["Opening", "Left part", "Right part", "After"]
+        let found = try titles.map { title in try #require(entries.firstIndex { $0.title.contains(title) }) }
+        #expect(found.allSatisfy { entries[$0].pageIndex == 0 })
+        let blocks = try found.map { try #require(entries[$0].region) }
+        #expect(blocks == blocks.sorted() && Set(blocks).count == 4)
+        // Reading the first column, its heading is the chapter: the second column's heading higher up is not yet.
+        let first = regions[blocks[1]]
+        let left = ReadingSpot(page: 0, fraction: first.bottom - 0.002, x: (first.left + first.right) / 2)
+        #expect(DocumentOutline.currentChapter(in: entries, at: left, tops: [:], regions: regions) == found[1])
+        // Reading the second column, the full-width heading below the columns has not started however high it is.
+        let column = regions[blocks[2]]
+        let rightTop = try #require(entries[found[2]].topFraction)
+        let inside = ReadingSpot(
+            page: 0, fraction: min(column.bottom, rightTop + 0.01), x: (column.left + column.right) / 2)
+        #expect(DocumentOutline.currentChapter(in: entries, at: inside, tops: [:], regions: regions) == found[2])
+        let afterTop = try #require(entries[found[3]].topFraction)
+        let past = ReadingSpot(page: 0, fraction: afterTop + 0.01, x: 0.5)
+        #expect(DocumentOutline.currentChapter(in: entries, at: past, tops: [:], regions: regions) == found[3])
     }
 
     @Test("議事録の小型大文字を刷った PDF から原稿の綴りで検索できる", .timeLimit(.minutes(1)))

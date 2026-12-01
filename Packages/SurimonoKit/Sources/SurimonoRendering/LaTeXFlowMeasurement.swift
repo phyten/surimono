@@ -59,6 +59,12 @@ extension LaTeXFlowLayout {
         var items: [Item]
     }
 
+    struct PageFolio: Decodable {
+        let strip: Int
+        let position: CGFloat
+        let value: Int
+    }
+
     struct Probe: Decodable {
         let index: Int
         let strip: Int
@@ -94,6 +100,8 @@ extension LaTeXFlowLayout {
         var review: LaTeXResolvedStyle.Review?
         var reviewLines: [[CGFloat]]?
         var probes: [Probe]?
+        /// Each \setcounter{page} in the text, where it stands: the page holding it shows `value`.
+        var pageFolios: [PageFolio]?
         var segments: [Segment]
         var notes: [String: Slice]
         var noteSkip: CGFloat

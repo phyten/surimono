@@ -1,5 +1,6 @@
 import CoreText
 import PDFKit
+import SurimonoCore
 import SurimonoFormats
 import WebKit
 
@@ -222,21 +223,54 @@ enum LaTeXFlowPaginator {
 
     // Keep the measured page and point through composition. A local XYZ destination needs a
     // page reference from the finished page tree and an explicit zoom operand, even for "keep zoom".
+    struct Anchor {
+        let page: Int
+        let point: CGPoint
+        /// The block of a page laid out in columns that the anchor stands in (`pageLinks`'s regions).
+        var place: ReadingRegion.Place?
+    }
+
+    /// The links and anchors of the composed pages, and the blocks of each page laid out in columns: every piece the
+    /// compositor drew, in the order it drew them, which is reading order (a column before the next, then below).
     private static func pageLinks(
-        pages: [LaTeXFlowLayout.Page], origins: [Origin], textOrigin: CGPoint
-    ) -> (links: [Int: PageLinks], targets: [String: Int]) {
-        var targets: [String: (page: Int, point: CGPoint)] = [:]
+        pages: [LaTeXFlowLayout.Page], origins: [Origin], textOrigin: CGPoint, pageSize: CGSize
+    ) -> (links: [Int: PageLinks], targets: [String: Anchor], regions: [Int: [ReadingRegion]]) {
+        var targets: [String: Anchor] = [:]
+        var regions: [Int: [ReadingRegion]] = [:]
         var links: [(page: Int, rect: CGRect, href: String, pageTop: Bool)] = []
         let grouped = origins.map { Dictionary(grouping: $0.linkMarks ?? [], by: \.start) }
         for (index, layout) in pages.enumerated() {
-            for piece in layout.pieces {
+            let hasColumns = layout.pieces.contains { $0.x > 0 } && pageSize.width > 0 && pageSize.height > 0
+            // One multicolumn stretch is one section, whatever strips its columns were measured in; the full width
+            // between stretches makes another.
+            let widest = layout.pieces.map { $0.slice.width * $0.scale }.max() ?? 0
+            var section = 0
+            var previousIsColumn: Bool?
+            for (order, piece) in layout.pieces.enumerated() {
                 let ratio = WebPaginator.printPixelsPerPoint
                 let scale = piece.scale / ratio
+                if hasColumns {
+                    let isColumn = piece.slice.width * piece.scale < widest * 0.9
+                    if let previousIsColumn, previousIsColumn != isColumn { section += 1 }
+                    previousIsColumn = isColumn
+                    let left = (textOrigin.x + piece.x / ratio) / pageSize.width
+                    let top = (pageSize.height - textOrigin.y + piece.y / ratio) / pageSize.height
+                    regions[index, default: []].append(
+                        ReadingRegion(
+                            top: Double(top), bottom: Double(top + piece.slice.height * scale / pageSize.height),
+                            left: Double(left), right: Double(left + piece.slice.width * scale / pageSize.width),
+                            section: section))
+                }
                 for mark in grouped[piece.slice.strip][piece.slice.start] ?? [] {
                     let top = textOrigin.y - piece.y / ratio - (mark.y - piece.slice.start) * scale
                     let left = textOrigin.x + piece.x / ratio + mark.x * scale
                     if let id = mark.id, targets[id] == nil {
-                        targets[id] = (index, CGPoint(x: left, y: top))
+                        let place =
+                            hasColumns
+                            ? ReadingRegion.Place(
+                                region: order,
+                                top: Double(min(max((pageSize.height - top) / pageSize.height, 0), 1))) : nil
+                        targets[id] = Anchor(page: index, point: CGPoint(x: left, y: top), place: place)
                     }
                     if let href = mark.href {
                         let rect = CGRect(
@@ -261,7 +295,7 @@ enum LaTeXFlowPaginator {
                 result[link.page, default: PageLinks()].urls.append((url, link.rect))
             }
         }
-        return (result, targets.mapValues(\.page))
+        return (result, targets, regions)
     }
 
     struct DistributedHeading: Decodable {
@@ -317,8 +351,10 @@ enum LaTeXFlowPaginator {
         var blankPages: Set<Int> = []
         var pageCount: Int
         var locations: [Int: Int]
-        /// The page of each heading and link destination, as composed.
-        var anchorPages: [String: Int] = [:]
+        /// The composed locations of the headings and link destinations.
+        var anchors: [String: Anchor] = [:]
+        /// The blocks of each page laid out in columns, in reading order.
+        var regions: [Int: [ReadingRegion]] = [:]
     }
 
     typealias Evaluator = @MainActor (WKWebView, String, [String: Any], @escaping WebKitReply<Any>.Completion) -> Void
@@ -406,11 +442,12 @@ enum LaTeXFlowPaginator {
         let origins = try JSONDecoder().decode([Origin].self, from: Data(positions.utf8))
         var index = 0
         var lineNumber = 1
-        let (links, anchorPages) =
+        let (links, anchors, regions) =
             !sample && origins.contains { $0.linkMarks?.isEmpty == false }
             ? pageLinks(
-                pages: pages, origins: origins, textOrigin: CGPoint(x: margins.left, y: pageSize.height - margins.top))
-            : ([:], [:])
+                pages: pages, origins: origins,
+                textOrigin: CGPoint(x: margins.left, y: pageSize.height - margins.top), pageSize: pageSize)
+            : ([:], [:], [:])
         let pdf = try await PDFDrawing.data(pageSize: pageSize) { context in
             for (pageIndex, page) in pages.enumerated() {
                 if sample && pageIndex != (locations[-1] ?? 0) {
@@ -494,7 +531,7 @@ enum LaTeXFlowPaginator {
         }
         _ = try await run("surimonoRestoreFlow()")
         let linked = try await ReadingPDFNavigationWriter.adding(links.values.flatMap(\.destinations), to: pdf)
-        return Pass(data: linked, pageCount: pages.count, locations: locations, anchorPages: anchorPages)
+        return Pass(data: linked, pageCount: pages.count, locations: locations, anchors: anchors, regions: regions)
     }
 
     /// Candidate displacements, relative to the first source band. The DOM checks ink ownership

@@ -1025,6 +1025,41 @@ struct ViewBandTests {
         #expect(model.currentOutlineEntry == 1)
     }
 
+    @Test("左右の余白が違う 2 段組みでは、紙の中央を越えても左段の中を読んでいる間は右段の章に進まない", .timeLimit(.minutes(1)))
+    func asymmetricColumnsKeepTheLeftChapter() async throws {
+        let environment = Environment()
+        defer { environment.cleanUp() }
+        // Both columns run well past the middle of the page, so the spot at 30% stands in either.
+        let rail = String(repeating: "A note on the rail. ", count: 90)
+        let gauge = String(repeating: "A note on the gauge. ", count: 90)
+        let tex = #"""
+            \documentclass[twocolumn]{article}
+            \usepackage[a4paper,left=60mm,right=10mm,columnsep=10pt]{geometry}
+            \begin{document}
+            \section{Left Chapter}
+            \#(rail)
+            \newpage
+            \section{Right Chapter}
+            \#(gauge)
+            \end{document}
+            """#
+        let model = DocumentViewModel(
+            data: Data(tex.utf8), fileURL: nil, format: .latex, preferences: environment.preferences,
+            library: environment.library, renderer: DocumentRenderer(), settingsStore: environment.store)
+        model.isolateBandTestOutput()
+        defer { model.stop() }
+        try await open(model)
+        try await waitUntil { model.outlineEntries.count == 2 }
+        model.viewOptions.layout = .single
+        model.viewOptions.transition = .scroll
+        model.currentPageIndex = 0
+        // The paper's middle (105 mm) stands inside the left column, which ends at about 128 mm.
+        model.readingSpot = ReadingSpot(page: 0, fraction: 0.3, x: 115.0 / 210)
+        #expect(model.currentChapterTitle.hasSuffix("Left Chapter"), "\(model.currentChapterTitle)")
+        model.readingSpot = ReadingSpot(page: 0, fraction: 0.3, x: 170.0 / 210)
+        #expect(model.currentChapterTitle.hasSuffix("Right Chapter"))
+    }
+
     @Test("空白しかない文書は、紙に空のファイルだと出す", arguments: ["", "\n\n   \n", "# 題"])
     func blankSourceSaysSo(text: String) async throws {
         let environment = Environment()
