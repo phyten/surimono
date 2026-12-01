@@ -127,14 +127,15 @@ WebKit の文書組版もメインディスプレイの倍率に影響される�
 | コマンド | 用途 |
 | --- | --- |
 | `make showcase-run SET=1\|2` | Debug を組み、全主文書（`ONLY=` で ID・パス・フォルダーに絞れる）を1本ずつ別の起動で撮る。窓 120 秒・PDF 180 秒、失敗は1回だけ再試行 |
-| `make showcase-run SET=arxiv DIR=<フォルダー>` | 論文ごとのフォルダーから主ファイルを選んで撮る（`DIR/manifest.json` があればその `main`）。原稿はリポジトリに入れない |
+| `make showcase-run SET=arxiv DIR=<フォルダー>` | 論文ごとのフォルダーから主ファイルを選んで撮る（`DIR/manifest.json` があればその `main`）。主ファイルは、リンクをたどった実体が論文フォルダー内にある `.tex`・`.ltx`・`.latex` の通常ファイルに限る。原稿はリポジトリに入れない |
 | `make showcase-run SET=… REF=<tag>` | build/ の一時 worktree でその版を組み、参照 run `ref-<tag>-macos<版>` に撮る |
 | `make showcase-compare SET=… [AGAINST=<run>\|REF=<tag>] [RUN=<run>]` | 最新の run と前の run（または指定の相手）を比べ、`report.html`・`report.json` を書く |
 | `make showcase-import SET=… FROM=<フォルダー> NAME=<名前>` | 2026-11 の QA スクリプトの撮影（`log.csv`・`pdf/`・`shots/`）を run に取り込み、比較の相手にする |
 
 - 置き場所: `$(git rev-parse --git-common-dir)/surimono-snapshots/showcase-runs/<set>/<run>/`（`SNAPSHOT_STORE` で変更可、全 worktree で共有、git に入れない）。文書ごとに `docs/<ID>/` の `window.png`・`reading.pdf`・`reading.txt`、クラッシュレポートの写し `*-crash-*.ips`、タイムアウト時の `*-timeout-sample-*.txt`。`run.json` に試行ごとの状態（`ok`・`timeout`・`crash`・`failed`・`missing`）・秒数・頁ごとの寸法と画像の数、`log.txt` に1文書1行。比較は `compare-<相手>/`。
-- クラッシュは、起動トークンで追った PID と一致する開発版の `~/Library/Logs/DiagnosticReports/Surimono*.ips` で判定し、出力を書いた後のクラッシュも数える。
-- 比較: 頁は 40 dpi で描き、チャンネル差 24 を超える画素が頁の 0.05% を超えたら変化（窓は 800 px 幅で 0.2%）。頁数・本文の行の増減（改行位置だけの差は `layoutOnly`）・画像の数も比べる。判定は 悪化・失敗が続く・不安定（再試行で成功）・直った・変化あり・相手なし・変化なし。終了コードは 0 差なし、1 差か失敗あり（今回のクラッシュ・タイムアウトは前回と同じでも 1）、2 ツールの誤り、3 比べる相手がない。
+- 成功は、`open -W` が正常に終わり、期限（`deadline:`）・問題（`issue:`）の報告もクラッシュレポートもなく、出力が読める PNG・頁のある PDF のときだけ。クラッシュは、起動トークンと `proc_pidpath` の実パスで確かめた開発版の PID と一致する `~/Library/Logs/DiagnosticReports/Surimono*.ips` で判定し（出力を書いた後のクラッシュも数える）、run の最後に記録した全 PID でもう一度探す。止めるのも同じ照合で選んだアプリだけで、止められなければツールの誤りで終わる。
+- 文書は `docs/.partial-*` に撮ってから `docs/<ID>/` と入れ替え、その直後に `run.json` を書くので、中断しても前の結果と成果物は食い違わない。既存の `RUN=` に足せるのは、同じコミット（変更なし）・原稿・macOS・ビルド・倍率・外観のときだけ。`run.json` にはこの条件（`osMajor`・`appBuild`・`displayScale`・`appearance`）と文書ごとの原稿の SHA-256 を残す。
+- 比較: 頁は 40 dpi で描き、チャンネル差 24 を超える画素が頁の 0.05% を超えたら変化（窓は 800 px 幅で 0.2%）。頁数・本文の行の増減（改行位置だけの差は `layoutOnly`）・画像の数も比べる。判定は 悪化・失敗が続く・不安定（再試行で成功）・直った・変化あり・相手なし・変化なし。今回の失敗は相手の有無より先に判定する。終了コードは 0 すべて比べて差なし、1 差・今回の失敗（前回と同じでも）・相手のない文書のどれかがある、2 ツールの誤り（成功と記録された出力が消えているか読めない場合を含む）、3 何も比べられない。自動で選ぶ相手は同じ原稿フォルダー・同じ macOS メジャーの run に限り、`AGAINST=`・`REF=` で選んだ相手と条件（macOS・倍率・外観・原稿）が違えばレポートの上部に警告を出す。
 - 同じビルドの2回の撮影では、窓の画像は画素まで一致し、PDF の頁・本文にも差は出なかった（2026-12-01、set1・set2 の各 5 文書）。差が出たら撮影の揺れより先に中身を疑ってよい。
 
 ## コーディング規約

@@ -18,7 +18,7 @@ description: Captures Surimono's long real-world-style showcase documents (Snaps
 ## 比べる
 
 1. `make showcase-compare SET=1` は最新の run とその前の run を比べる。`AGAINST=<run>`、`REF=<tag>`（参照 run）、`RUN=<run>` で相手と対象を選ぶ。`make showcase-import SET=1 FROM=<2026-11 の撮影フォルダー> NAME=<名前>` で古い撮影も相手にできる。
-2. 終了コード: 0 差なし、1 差か失敗あり（今回の run のクラッシュ・タイムアウトは、前回と同じでも 1）、2 ツールの誤り、3 比べる相手がない。make の表示は `Error N`。
+2. 終了コード: 0 すべて比べて差なし、1 差・今回の失敗（前回と同じでも、相手のない文書でも）・相手のない文書がある、2 ツールの誤り（記録と合わない出力を含む）、3 何も比べられない。make の表示は `Error N`。上部の「条件の違い」（macOS・倍率・外観・原稿）があれば、差がアプリの変化とは限らないと報告に書く。
 3. `report.html`（run フォルダーの `compare-<相手>/`）を開く。上部の赤枠がクラッシュとタイムアウト。続いて 悪化 → 失敗が続く → 再試行で成功（不安定）→ 直った → 変化あり の順に、文書ごとの前・後・差の頁画像（40 dpi、先頭 8 頁）、窓の画像、本文の増減行、画像の数、時間が並ぶ。
 4. 変化のあった文書は、その文書のカタログの「確認すること」・期待値と照らし、意図した変化か崩れかを決める。頁画像だけで判断できなければ、run の `docs/<ID>/reading.pdf` と `window.png` を全頁見る。改行位置だけの本文差（`layoutOnly`）は組版の変化で、本文の欠落ではない。
 5. クラッシュは `docs/<ID>/*-crash-*.ips`、タイムアウトは `*-timeout-sample-*.txt` と `run.json` の `detail`（最後の待ち状態）を読み、原因の当たりを付ける。
