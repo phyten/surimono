@@ -16,6 +16,28 @@ struct SheetCompositionTests {
         DocumentSource(data: try #require(RenderingFixtures.pdf(count: count).dataRepresentation()), format: .pdf)
     }
 
+    @Test("別のレンダラーで準備した同じ連番のページは別の用紙を合成し、同じページの再利用は保つ")
+    func sheetCacheIncludesLogicalRenderer() async throws {
+        let first = DocumentRenderer()
+        let second = DocumentRenderer()
+        let pdfA = try #require(RenderingFixtures.pdf(count: 2).dataRepresentation())
+        let pdfB = try #require(RenderingFixtures.pdf(count: 3).dataRepresentation())
+        let settings = RenderSettings(
+            layout: .a4Single, theme: PrintTheme(id: "test", name: "Test", css: ""),
+            preset: HTMLCleanupPreset(id: "none", name: "None"))
+        let a = try await first.prepare(DocumentSource(data: pdfA, format: .pdf), settings: settings)
+        let b = try await second.prepare(DocumentSource(data: pdfB, format: .pdf), settings: settings)
+        #expect(a.id == b.id)
+        let sheetA = try await first.composeSheet(for: a).sheetDocument
+        #expect(sheetA.pageCount == 2)
+        let sheetB = try await first.composeSheet(for: b).sheetDocument
+        #expect(sheetB.pageCount == 3)
+        #expect(first.sheetCompositionCount == 2)
+        let reused = try await first.composeSheet(for: b).sheetDocument
+        #expect(reused === sheetB)
+        #expect(first.sheetCompositionCount == 2)
+    }
+
     @Test("論理ページは用紙の面付けを待たずに用意される")
     func preparesWithoutComposing() async throws {
         let renderer = DocumentRenderer()
