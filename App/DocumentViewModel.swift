@@ -2052,14 +2052,7 @@ final class DocumentViewModel {
                                 input.matchesContent(dataGeneration),
                                 settings == renderSettings, currentPageIndex < preview.document.pageCount
                             else { return }
-                            shownPageIndex = currentPageIndex
-                            previewPageCountForBand = preview.document.pageCount
-                            readingPreview = preview
-                            if isPrintModeRequested {
-                                isPrintModeRequested = false
-                                requestPrintMode()
-                            }
-                            sizeWindowToPaper(initialOnly: true)
+                            applyRenderUpdate(.leading(preview))
                         }
                     } else {
                         prepared = try await renderer.prepare(source, settings: settings)
@@ -2070,7 +2063,7 @@ final class DocumentViewModel {
                     }
                     // The paper can show the logical pages before any sheets are needed.
                     settings.options.rotatesBackSides = mode == .print && printerRotation(for: prepared.layout)
-                    applyPreparedRender(prepared, source: source, input: input, settings: settings)
+                    applyRenderUpdate(.logical(prepared, source: source, input: input, settings: settings))
                 }
                 if self?.mode == .print || self?.waitingOutput.requiresUnoutlinedSheets == true {
                     guard let renderer = self?.renderer else { return }
@@ -2078,19 +2071,7 @@ final class DocumentViewModel {
                     let output = try await renderer.composeSheet(
                         for: prepared, rotatesBackSides: settings.options.rotatesBackSides)
                     guard let self, renderSession.accepts(identity) else { return }
-                    composingSheets = false
-                    printResult = output
-                    if mode == .print, settings == renderSettings {
-                        trayFigures = TrayFigures(
-                            settings: settings, data: data, sourceURLs: input.urls, sheetCount: output.plan.sheetCount,
-                            paper: output.plan.paper.shortName)
-                    }
-                    printTraySourceURLs = input.urls
-                    printTraySettings = settings
-                    printTray = PrintTray(
-                        plan: output.plan, layout: output.layout, rotatesBackSides: settings.options.rotatesBackSides,
-                        sheetOrientations: output.sheetOrientations, blankPages: output.blankPages,
-                        notePages: output.notePages)
+                    applyRenderUpdate(.sheets(output, urls: input.urls, settings: settings))
                 }
                 guard let self else { return }
                 completeRender(prepared, reusingPages: currentPages != nil, settings: settings)
@@ -2107,22 +2088,74 @@ final class DocumentViewModel {
                 render()
             } catch {
                 guard let self, renderSession.accepts(identity) else { return }
-                if case DocumentRenderer.RenderingError.noReadableImages(let urls) = error {
-                    unreadableImageURLs = urls
-                }
-                if case DocumentRenderer.RenderingError.noReadableDocuments(let urls) = error { binder?.didFail(urls) }
-                if case DocumentRenderer.RenderingError.tooLarge = error { layoutTooLarge = true }
-                composingSheets = false
-                self.error = Self.message(for: error)
-                pendingPrint = nil
-                pendingPrintIssue = nil
-                outputAfterReview = nil
-                chosenTrial = nil
-                isRendering = false
-                finishFirstRender(succeeded: false)
+                applyRenderUpdate(.failed(error, binder: binder))
             }
         }
         renderSession.install(task, as: identity)
+    }
+
+    /// Distinct results of an accepted request. Each is applied where its existing validity checks are made.
+    private enum RenderUpdate {
+        case leading(DocumentRenderer.ReadingPreview)
+        case logical(PreparedRender, source: DocumentSource, input: RenderRequestSource, settings: RenderSettings)
+        case sheets(RenderResult, urls: [URL], settings: RenderSettings)
+        case failed(any Error, binder: BinderModel?)
+    }
+
+    private func applyRenderUpdate(_ update: RenderUpdate) {
+        switch update {
+        case .leading(let preview):
+            applyLeadingPages(preview)
+        case .logical(let prepared, let source, let input, let settings):
+            applyPreparedRender(prepared, source: source, input: input, settings: settings)
+        case .sheets(let output, let urls, let settings):
+            applySheetResult(output, urls: urls, settings: settings)
+        case .failed(let error, let binder):
+            applyRenderFailure(error, binder: binder)
+        }
+    }
+
+    private func applyLeadingPages(_ preview: DocumentRenderer.ReadingPreview) {
+        shownPageIndex = currentPageIndex
+        previewPageCountForBand = preview.document.pageCount
+        readingPreview = preview
+        if isPrintModeRequested {
+            isPrintModeRequested = false
+            requestPrintMode()
+        }
+        sizeWindowToPaper(initialOnly: true)
+    }
+
+    private func applySheetResult(_ output: RenderResult, urls: [URL], settings: RenderSettings) {
+        composingSheets = false
+        printResult = output
+        if mode == .print, settings == renderSettings {
+            trayFigures = TrayFigures(
+                settings: settings, data: data, sourceURLs: urls, sheetCount: output.plan.sheetCount,
+                paper: output.plan.paper.shortName)
+        }
+        printTraySourceURLs = urls
+        printTraySettings = settings
+        printTray = PrintTray(
+            plan: output.plan, layout: output.layout, rotatesBackSides: settings.options.rotatesBackSides,
+            sheetOrientations: output.sheetOrientations, blankPages: output.blankPages,
+            notePages: output.notePages)
+    }
+
+    private func applyRenderFailure(_ error: any Error, binder: BinderModel?) {
+        if case DocumentRenderer.RenderingError.noReadableImages(let urls) = error {
+            unreadableImageURLs = urls
+        }
+        if case DocumentRenderer.RenderingError.noReadableDocuments(let urls) = error { binder?.didFail(urls) }
+        if case DocumentRenderer.RenderingError.tooLarge = error { layoutTooLarge = true }
+        composingSheets = false
+        self.error = Self.message(for: error)
+        pendingPrint = nil
+        pendingPrintIssue = nil
+        outputAfterReview = nil
+        chosenTrial = nil
+        isRendering = false
+        finishFirstRender(succeeded: false)
     }
 
     /// Apply the logical pages of the accepted request before composing sheets.
