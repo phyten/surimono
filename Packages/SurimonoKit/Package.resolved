@@ -1,13 +1,13 @@
 {
-  "originHash" : "4d719a2c06b2fb725efdd44b863f1e551b7fcf44b233df0ec13f7c5403b0756c",
+  "originHash" : "518450a3712f78c17f07836d33f99ef69c23252dc6de214fc637e293556a027d",
   "pins" : [
     {
       "identity" : "swatex",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/phyten/SwaTex.git",
       "state" : {
-        "revision" : "6811d2cb4e0a038451d0be0be154bfd23150c0ac",
-        "version" : "0.6.0-surimono.1"
+        "revision" : "ebd084e4ff6fb2a9d92b22eb2da729e3e90d645b",
+        "version" : "0.6.0-surimono.2"
       }
     },
     {

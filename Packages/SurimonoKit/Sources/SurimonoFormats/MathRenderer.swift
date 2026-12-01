@@ -35,7 +35,7 @@ public enum MathRenderer {
         let start = preview?.now()
         defer { if let start { preview?.recordMathTime(since: start) } }
         let source = latex.trimmingCharacters(in: .whitespacesAndNewlines)
-        let spacing = allowFixedLaTeXSpacing ? LaTeXFixedMathSpacing.splitLeadingAssignments(source) : nil
+        let spacing = allowFixedLaTeXSpacing ? LaTeXFixedMathSpacing.split(source, definitions: macros) : nil
         let typeset = keepingControlSpace(spacing?.body ?? source)
         let input: String
         if preview != nil {
@@ -47,7 +47,7 @@ public enum MathRenderer {
             input = prepared.input
         }
         guard !PreviewConversion.expired, !source.isEmpty,
-            spacing == nil || LaTeXFixedMathSpacing.acceptsBody(input),
+            spacing == nil || LaTeXFixedMathSpacing.acceptsExpandedBody(input),
             let parsed = try? parseLaTeX(input)
         else {
             return nil
@@ -71,7 +71,7 @@ public enum MathRenderer {
         _ latex: String, display: Bool, macros: String, allowFixedLaTeXSpacing: Bool = false
     ) -> LaTeXFormulaFailure {
         let raw = latex.trimmingCharacters(in: .whitespacesAndNewlines)
-        let spacing = allowFixedLaTeXSpacing ? LaTeXFixedMathSpacing.splitLeadingAssignments(raw) : nil
+        let spacing = allowFixedLaTeXSpacing ? LaTeXFixedMathSpacing.split(raw, definitions: macros) : nil
         let source = keepingControlSpace(spacing?.body ?? raw)
         switch AppMathInput.refusal(source, definitions: macros) {
         case .expansion(let command)?: return .expansionRefused(command: command)
@@ -79,7 +79,7 @@ public enum MathRenderer {
         case nil: break
         }
         guard let prepared = AppMathInput.prepare(source, definitions: macros) else { return .output }
-        guard spacing == nil || LaTeXFixedMathSpacing.acceptsBody(prepared.input) else { return .output }
+        guard spacing == nil || LaTeXFixedMathSpacing.acceptsExpandedBody(prepared.input) else { return .output }
         let parsed: [ParseNode]
         do {
             parsed = try parseLaTeX(prepared.input)
