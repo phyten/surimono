@@ -1871,6 +1871,7 @@ public final class DocumentRenderer {
             let anchors = text.flowAnchors.filter { ids.contains($0.key) }
             facts.headingPages = anchors.mapValues(\.page)
             facts.trailingHeadingTops = anchors.compactMapValues(\.trailingTop)
+            facts.leadingColumnHeadings = Set(anchors.filter(\.value.inLeadingColumn).keys)
             facts.searchesUnmeasuredHeadings = true
         }
         result.finishing.facts = facts

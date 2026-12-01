@@ -93,6 +93,8 @@ struct LaTeXFlowPrintingTests {
         #expect(right.pageIndex == 0)
         #expect(!left.startsInTrailingColumn)
         #expect(right.startsInTrailingColumn)
+        #expect(left.startsInLeadingColumn)
+        #expect(!right.startsInLeadingColumn)
         let fraction = try #require(right.topFraction)
         #expect((0..<0.33).contains(fraction))
     }

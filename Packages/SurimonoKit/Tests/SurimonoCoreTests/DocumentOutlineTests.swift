@@ -815,6 +815,21 @@ struct DocumentOutlineTests {
         #expect(DocumentOutline.currentChapter(in: entries, at: ReadingSpot(page: 1, fraction: 0), tops: [:]) == 1)
     }
 
+    @Test("右段を読んでいる間は、同じ紙面の左段の見出しを下の方にあっても始まったとみなす")
+    func leadingColumnReadBeforeTrailing() {
+        var entries = [
+            OutlineEntry(level: 1, title: "Earlier", pageIndex: 0),
+            OutlineEntry(level: 1, title: "Left foot", pageIndex: 1, topFraction: 0.8),
+            OutlineEntry(level: 1, title: "Right top", pageIndex: 1, topFraction: 0.3),
+        ]
+        entries[1].startsInLeadingColumn = true
+        entries[2].startsInTrailingColumn = true
+        let rightAbove = ReadingSpot(page: 1, fraction: 0.1, isInTrailingColumn: true)
+        #expect(DocumentOutline.currentChapter(in: entries, at: rightAbove, tops: [:]) == 1)
+        let leftAbove = ReadingSpot(page: 1, fraction: 0.5)
+        #expect(DocumentOutline.currentChapter(in: entries, at: leftAbove, tops: [:]) == 0)
+    }
+
     @Test("ページの中の位置が分からない見出しは、そのページの上端で始まったとみなす")
     func currentEntryUnknownTop() {
         let entries = [

@@ -226,6 +226,8 @@ enum LaTeXFlowPaginator {
         let page: Int
         let point: CGPoint
         let trailingTop: Double?
+        /// True for an anchor in the first column of a page that the compositor laid out in columns.
+        var inLeadingColumn = false
     }
 
     private static func pageLinks(
@@ -235,6 +237,7 @@ enum LaTeXFlowPaginator {
         var links: [(page: Int, rect: CGRect, href: String, pageTop: Bool)] = []
         let grouped = origins.map { Dictionary(grouping: $0.linkMarks ?? [], by: \.start) }
         for (index, layout) in pages.enumerated() {
+            let hasColumns = layout.pieces.contains { $0.x > 0 }
             for piece in layout.pieces {
                 let ratio = WebPaginator.printPixelsPerPoint
                 let scale = piece.scale / ratio
@@ -246,7 +249,9 @@ enum LaTeXFlowPaginator {
                         let trailingTop =
                             piece.x > 0 && pageHeight > 0
                             ? Double(min(max((pageHeight - top) / pageHeight, 0), 1)) : nil
-                        targets[id] = Anchor(page: index, point: CGPoint(x: left, y: top), trailingTop: trailingTop)
+                        targets[id] = Anchor(
+                            page: index, point: CGPoint(x: left, y: top), trailingTop: trailingTop,
+                            inLeadingColumn: hasColumns && piece.x <= 0)
                     }
                     if let href = mark.href {
                         let rect = CGRect(

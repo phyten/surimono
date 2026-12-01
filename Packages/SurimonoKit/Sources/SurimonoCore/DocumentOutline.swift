@@ -23,6 +23,8 @@ public struct OutlineEntry: Equatable, Sendable {
     public var topFraction: Double?
     /// True only where the compositor identified a later column, not inferred from the text extraction order.
     public var startsInTrailingColumn = false
+    /// True where the compositor placed the entry in the first column of a page it laid out in columns.
+    public var startsInLeadingColumn = false
 
     public init(level: Int, title: String, pageIndex: Int?, topFraction: Double? = nil) {
         self.level = level
@@ -857,6 +859,8 @@ extension DocumentOutline {
         guard let page = entries[index].pageIndex else { return false }
         if page != spot.page { return page < spot.page }
         if entries[index].startsInTrailingColumn, !spot.isInTrailingColumn { return false }
+        // A later column is read after all of the first one, wherever on the page its headings stand.
+        if entries[index].startsInLeadingColumn, spot.isInTrailingColumn { return true }
         return (tops[index] ?? entries[index].topFraction ?? 0) <= spot.fraction
     }
 
@@ -962,6 +966,8 @@ public struct DocumentFacts: Equatable, Sendable {
     public var headingPages: [String: Int] = [:]
     /// The measured page-relative heights of headings in the trailing column, by heading id.
     public var trailingHeadingTops: [String: Double] = [:]
+    /// The ids of the headings measured in the first column of a page composed in columns.
+    public var leadingColumnHeadings: Set<String> = []
     /// Whether the headings without a measured page are still found in the pages' text. Columns composed by the
     /// LaTeX flow are measured, but a title without an id is not, and its page reads in order.
     public var searchesUnmeasuredHeadings = false
@@ -978,6 +984,7 @@ public struct DocumentFacts: Equatable, Sendable {
                 entries[index].topFraction = top
                 entries[index].startsInTrailingColumn = true
             }
+            entries[index].startsInLeadingColumn = leadingColumnHeadings.contains(id)
         }
         return entries
     }
