@@ -1,0 +1,39 @@
+% !TEX program = pdflatex
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+\begin{document}
+\section*{Templates for the foam cutter}
+The hot-wire cutter follows four card templates. The blue edge is smooth, the red one is drawn with a tight tension, and the green one keeps its corners even though the path asks for a smooth line.
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}
+\path[use as bounding box] (-0.5,-0.6) rectangle (10,4);
+\draw[gray] (0,0) -- (9.5,0);
+\draw[blue,thick] plot[smooth] coordinates {(0,0.4) (0.8,1.8) (1.6,1.0) (2.4,2.4)};
+\draw[red,thick] plot[smooth,tension=0.3] coordinates {(2.8,0.4) (3.6,1.8) (4.4,1.0) (5.2,2.4)};
+\draw[green!50!black,thick,smooth] plot[sharp plot] coordinates {(5.6,0.4) (6.0,1.8) (6.4,1.0) (6.8,2.4)};
+\draw[violet,thick] (7.2,0) -- plot[samples at={0,0.25,...,2}] ({7.2+\x},{0.3+0.5*\x*\x});
+\fill[violet] (7.2,0.3) circle (1.5pt) (8.2,0.8) circle (1.5pt) (9.2,2.3) circle (1.5pt);
+\draw[-{Stealth[scale=2]}] (0,3.4) -- (2.5,3.4) node[right] {feed};
+\draw[-{Latex[scale=1.5]},blue] (5,3.4) -- (7.5,3.4) node[right] {return};
+\end{tikzpicture}
+\caption{Smooth, tight and sharp edges, and a ramp that starts from the base line.}
+\end{figure}
+
+The second sheet is a ring gasket. The orange frame is cut with the even--odd rule, so its window stays open, and the blue ring is clipped to the same rule.
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}
+\fill[orange!60,even odd rule] (0,0) rectangle (3,2) (0.8,0.5) rectangle (2.2,1.5);
+\draw (0,0) rectangle (3,2);
+\begin{scope}[xshift=4cm,even odd rule]
+\clip (1.5,1) circle (1) (1.5,1) circle (0.5);
+\fill[blue!40] (0,0) rectangle (3,2);
+\end{scope}
+\draw[xshift=4cm] (1.5,1) circle (1);
+\end{tikzpicture}
+\caption{A frame with an open window and a ring.}
+\end{figure}
+\end{document}

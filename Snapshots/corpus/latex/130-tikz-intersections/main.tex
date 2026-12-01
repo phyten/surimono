@@ -1,0 +1,43 @@
+% !TEX program = pdflatex
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{intersections,decorations.pathreplacing}
+
+\begin{document}
+\section*{Marking the bridge arch}
+The water line crosses the arch at L and R, sorted along the water line. The zigzag fence crosses the same line three times, and those points keep their automatic names.
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}
+\draw[name path=arch,blue,thick] (0,0) .. controls (1.5,3) and (3.5,3) .. (5,0);
+\draw[name path=water,gray] (5.3,1.2) -- (-0.3,1.2);
+\path[name intersections={of=arch and water,by={R,L},sort by=water}];
+\fill[red] (L) circle (2pt) node[above left] {L};
+\fill[red] (R) circle (2pt) node[above right] {R};
+\draw[name path=zig,green!50!black] (6,0) -- (6.5,2) -- (7,0) -- (7.5,2);
+\draw[name path=line,gray] (5.8,1) -- (7.8,1);
+\path[name intersections={of=zig and line,name=Z}];
+\foreach \i in {1,2,3} \fill[orange] (Z-\i) circle (2pt);
+\draw[decorate,decoration={brace,mirror,amplitude=6pt}] (0,-0.2) -- (5,-0.2) node[midway,below=8pt] {span 5 cm};
+\draw[decorate,decoration={brace,amplitude=4pt}] (0.6,2.6) -- (4.4,2.6) node[midway,above=6pt] {crown};
+\end{tikzpicture}
+\caption{Named and automatic intersections, and two braces.}
+\end{figure}
+
+Each ray below is set by an inverse function: atan of 0.75 (about 37 degrees), atan2 of $(-3,-4)$ (about $-143$ degrees, lower left), asin of 0.5 (30 degrees) and acos of $-0.5$ (120 degrees).
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}
+\pgfmathsetmacro{\slope}{atan(0.75)}
+\pgfmathsetmacro{\heading}{atan2(-3,-4)}
+\pgfmathsetmacro{\rise}{asin(0.5)}
+\pgfmathsetmacro{\turn}{acos(-0.5)}
+\draw[gray] (-2.5,0) -- (2.5,0) (0,-2) -- (0,2.5);
+\draw[->,red,thick] (0,0) -- (\slope:1.6) node[above] {atan};
+\draw[->,blue,thick] (0,0) -- (\heading:2) node[left] {atan2};
+\draw[->,green!50!black,thick] (0,0) -- (\rise:2.4) node[right] {asin};
+\draw[->,violet,thick] (0,0) -- (\turn:2) node[left] {acos};
+\end{tikzpicture}
+\caption{Rays at the angles of the inverse functions.}
+\end{figure}
+\end{document}

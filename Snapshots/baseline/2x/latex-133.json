@@ -1,0 +1,148 @@
+{
+  "fonts" : [
+    "Helvetica"
+  ],
+  "pageCount" : 1,
+  "pages" : [
+    {
+      "firstY" : 147.8,
+      "height" : 841.9,
+      "lastY" : 717.2,
+      "lineCount" : 18,
+      "lines" : [
+        {
+          "height" : 21.7,
+          "text" : "Humidity cycle record",
+          "width" : 161.1,
+          "x" : 125.4,
+          "y" : 147.8
+        },
+        {
+          "height" : 14.8,
+          "text" : "Both panels are PostScript drawings from the old plotter. No PDF copies are",
+          "width" : 343.7,
+          "x" : 125.4,
+          "y" : 173.3
+        },
+        {
+          "height" : 14.8,
+          "text" : "kept beside them, so a viewer that cannot draw PostScript has to say so in place",
+          "width" : 343.7,
+          "x" : 125.4,
+          "y" : 185.3
+        },
+        {
+          "height" : 14.8,
+          "text" : "of each panel.",
+          "width" : 59.7,
+          "x" : 125.4,
+          "y" : 197.3
+        },
+        {
+          "height" : 13.3,
+          "text" : "Image rail-height-gauge-reading-b",
+          "width" : 131.9,
+          "x" : 136.8,
+          "y" : 239.5
+        },
+        {
+          "height" : 13.3,
+          "text" : "efore-the-first-humidity-cycle.eps:",
+          "width" : 130.5,
+          "x" : 137.4,
+          "y" : 251.5
+        },
+        {
+          "height" : 13.3,
+          "text" : "EPS cannot be shown. Put a",
+          "width" : 113.4,
+          "x" : 146.1,
+          "y" : 263.5
+        },
+        {
+          "height" : 13.3,
+          "text" : "PDF with the same name in the",
+          "width" : 126.8,
+          "x" : 139.4,
+          "y" : 275.5
+        },
+        {
+          "height" : 13.3,
+          "text" : "same folder to show it",
+          "width" : 86.7,
+          "x" : 159.4,
+          "y" : 287.5
+        },
+        {
+          "height" : 13.3,
+          "text" : "Image spacer-cross-section-after-t",
+          "width" : 130.7,
+          "x" : 326.5,
+          "y" : 239.5
+        },
+        {
+          "height" : 13.3,
+          "text" : "he-second-humidity-cycle.eps:",
+          "width" : 115.5,
+          "x" : 334,
+          "y" : 251.5
+        },
+        {
+          "height" : 13.3,
+          "text" : "EPS cannot be shown. Put a",
+          "width" : 113.4,
+          "x" : 335.1,
+          "y" : 263.5
+        },
+        {
+          "height" : 13.3,
+          "text" : "PDF with the same name in the",
+          "width" : 126.8,
+          "x" : 328.4,
+          "y" : 275.5
+        },
+        {
+          "height" : 13.3,
+          "text" : "same folder to show it",
+          "width" : 86.7,
+          "x" : 348.4,
+          "y" : 287.5
+        },
+        {
+          "height" : 14.8,
+          "text" : "Figure 1: Gauge reading before the first cycle and spacer section after the",
+          "width" : 343.7,
+          "x" : 125.4,
+          "y" : 325.6
+        },
+        {
+          "height" : 14.8,
+          "text" : "second.",
+          "width" : 31.6,
+          "x" : 125.4,
+          "y" : 337.6
+        },
+        {
+          "height" : 14.8,
+          "text" : "The text after the figure continues on the same page.",
+          "width" : 232.1,
+          "x" : 140.4,
+          "y" : 361.2
+        },
+        {
+          "height" : 14.8,
+          "text" : "1",
+          "width" : 5,
+          "x" : 294.8,
+          "y" : 717.2
+        }
+      ],
+      "textHeight" : 584.2,
+      "textLeft" : 125.4,
+      "textTop" : 147.8,
+      "textWidth" : 343.7,
+      "width" : 595.3
+    }
+  ],
+  "textSHA256" : "c187552148fa1ec97ba1957a59591937f3a30b772aa5a6ac5d8bbdad9821a0f3"
+}

@@ -1,5 +1,5 @@
 {
-  "approvalID" : "ef3b792f-5955-4581-a353-2a18322906ed",
+  "approvalID" : "546d406d-79b3-4394-877d-307380606827",
   "build" : "26B131",
   "cases" : [
     "format-image",
@@ -133,6 +133,12 @@
     "latex-125",
     "latex-126",
     "latex-127",
+    "latex-128",
+    "latex-129",
+    "latex-130",
+    "latex-131",
+    "latex-132",
+    "latex-133",
     "latex-beamer-handout",
     "latex-beamer-overflow",
     "latex-beamer-specimen",
@@ -390,11 +396,11 @@
     "variant-b5-paper",
     "variant-latex-face"
   ],
-  "date" : "2026-12-01T08:48:50Z",
-  "dirty" : false,
+  "date" : "2026-12-01T13:28:52Z",
+  "dirty" : true,
   "macOS" : "27.2.1",
   "major" : 27,
-  "manifestSHA256" : "1ca6cfc1277bceb674ecce614569ff0219fd7896de90064b8fd66c43251d5fe7",
+  "manifestSHA256" : "26b49038c51f49eb288d229b1edf69e2eac86f3e7ae9f5baa9edbb4d29d9e0af",
   "scale" : 2,
-  "sourceCommit" : "b07bb65cb7492ea884f0a27c78f5fbd2087573d5"
+  "sourceCommit" : "920658fae532231a5302c556237323fa7981dc4c"
 }

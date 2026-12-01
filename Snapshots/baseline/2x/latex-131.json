@@ -1,0 +1,154 @@
+{
+  "fidelity" : {
+    "anyPixelDifference" : true,
+    "changedAreaRatio" : 0.026703459109746898,
+    "dimensionsChanged" : false,
+    "layoutChanged" : true,
+    "lineCountChangedPages" : 0,
+    "maxBoxDeltaPt" : 23,
+    "maxLuminance" : 137.890625,
+    "maxShiftPt" : 69.3,
+    "pageDelta" : 0,
+    "repaginatedLines" : 0,
+    "textEdits" : 6
+  },
+  "fonts" : [
+    "Helvetica"
+  ],
+  "pageCount" : 1,
+  "pages" : [
+    {
+      "firstY" : 147.8,
+      "height" : 841.9,
+      "lastY" : 717.2,
+      "lineCount" : 17,
+      "lines" : [
+        {
+          "height" : 21.7,
+          "text" : "1 Mixing the glue",
+          "width" : 137.1,
+          "x" : 125.4,
+          "y" : 147.8
+        },
+        {
+          "height" : 14.8,
+          "text" : "The water mass comes from Equation (2), which is stated at the end. The",
+          "width" : 343.7,
+          "x" : 125.4,
+          "y" : 173.3
+        },
+        {
+          "height" : 14.8,
+          "text" : "working steps are",
+          "width" : 75.9,
+          "x" : 125.4,
+          "y" : 185.3
+        },
+        {
+          "height" : 12.2,
+          "text" : "mglue = 0.4 mwater",
+          "width" : 75.3,
+          "x" : 207.5,
+          "y" : 209.1
+        },
+        {
+          "height" : 12.2,
+          "text" : "mtotal = mglue + mwater = (2) scaled by 1.4.",
+          "width" : 183,
+          "x" : 205.6,
+          "y" : 224.1
+        },
+        {
+          "height" : 10.5,
+          "text" : "(by (2))",
+          "width" : 30.7,
+          "x" : 438.4,
+          "y" : 250.5
+        },
+        {
+          "height" : 13.4,
+          "text" : "(1)",
+          "width" : 11.6,
+          "x" : 457.6,
+          "y" : 267.4
+        },
+        {
+          "height" : 14.8,
+          "text" : "The three facts of the recipe are set one per line:",
+          "width" : 213,
+          "x" : 140.4,
+          "y" : 284.9
+        },
+        {
+          "height" : 12.2,
+          "text" : "mglue + mwater = mtotal",
+          "width" : 96.7,
+          "x" : 248.8,
+          "y" : 308.3
+        },
+        {
+          "height" : 11.5,
+          "text" : "[m] = g",
+          "width" : 32.5,
+          "x" : 281,
+          "y" : 323.3
+        },
+        {
+          "height" : 12.2,
+          "text" : "0 < mglue < mwater",
+          "width" : 79.2,
+          "x" : 257.5,
+          "y" : 338.2
+        },
+        {
+          "height" : 14.8,
+          "text" : "The same sum with tight and with ordinary spacing: a+b=c and a + b= c.",
+          "width" : 328.8,
+          "x" : 140.4,
+          "y" : 361.7
+        },
+        {
+          "height" : 14.8,
+          "text" : "With wide spacing it reads a + b− c.",
+          "width" : 170.2,
+          "x" : 125.4,
+          "y" : 373.7
+        },
+        {
+          "height" : 21.7,
+          "text" : "2 Water",
+          "width" : 67,
+          "x" : 125.4,
+          "y" : 401
+        },
+        {
+          "height" : 14.8,
+          "text" : "For a cup of volume v and the density ρ of water,",
+          "width" : 216.5,
+          "x" : 125.4,
+          "y" : 426.5
+        },
+        {
+          "height" : 14.8,
+          "text" : "mwater = ρ v. (2)",
+          "width" : 199.1,
+          "x" : 270,
+          "y" : 448.5
+        },
+        {
+          "height" : 14.8,
+          "text" : "1",
+          "width" : 5,
+          "x" : 294.8,
+          "y" : 717.2
+        }
+      ],
+      "textHeight" : 584.2,
+      "textLeft" : 125.4,
+      "textTop" : 147.8,
+      "textWidth" : 343.7,
+      "width" : 595.3
+    }
+  ],
+  "textSHA256" : "0d6ac8aabc677b07ecfd1d2513ab56086ff8de0f5c873eee53252634d885844f"
+}

@@ -1,0 +1,17 @@
+Marking the bridge arch
+The water line crosses the arch at L and R, sorted along the water line. The
+zigzag fence crosses the same line three times, and those points keep their au-
+tomatic names.
+crown
+L R
+span 5 cm
+Figure 1: Named and automatic intersections, and two braces.
+Each ray below is set by an inverse function: atan of 0.75 (about 37 de-
+grees), atan2 of (−3,−4) (about −143 degrees, lower left), asin of 0.5 (30 de-
+grees) and acos of −0.5 (120 degrees).
+acos
+atan
+asin
+atan2
+Figure 2: Rays at the angles of the inverse functions.
+1

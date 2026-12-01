@@ -951,6 +951,42 @@
     ],
     "macOS" : "Version 27.2.1 (Build 26B131)"
   },
+  "latex-128" : {
+    "fonts" : [
+      "Helvetica"
+    ],
+    "macOS" : "Version 27.2.1 (Build 26B131)"
+  },
+  "latex-129" : {
+    "fonts" : [
+      "Helvetica"
+    ],
+    "macOS" : "Version 27.2.1 (Build 26B131)"
+  },
+  "latex-130" : {
+    "fonts" : [
+      "Helvetica"
+    ],
+    "macOS" : "Version 27.2.1 (Build 26B131)"
+  },
+  "latex-131" : {
+    "fonts" : [
+      "Helvetica"
+    ],
+    "macOS" : "Version 27.2.1 (Build 26B131)"
+  },
+  "latex-132" : {
+    "fonts" : [
+      "Helvetica"
+    ],
+    "macOS" : "Version 27.2.1 (Build 26B131)"
+  },
+  "latex-133" : {
+    "fonts" : [
+      "Helvetica"
+    ],
+    "macOS" : "Version 27.2.1 (Build 26B131)"
+  },
   "latex-beamer-handout" : {
     "fonts" : [
       "Helvetica"

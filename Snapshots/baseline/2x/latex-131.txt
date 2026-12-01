@@ -1,0 +1,17 @@
+1 Mixing the glue
+The water mass comes from Equation (2), which is stated at the end. The
+working steps are
+mglue = 0.4 mwater
+mtotal = mglue + mwater = (2) scaled by 1.4.
+(by (2))
+(1)
+The three facts of the recipe are set one per line:
+mglue + mwater = mtotal
+[m] = g
+0 < mglue < mwater
+The same sum with tight and with ordinary spacing: a+b=c and a + b= c.
+With wide spacing it reads a + b− c.
+2 Water
+For a cup of volume v and the density ρ of water,
+mwater = ρ v. (2)
+1
