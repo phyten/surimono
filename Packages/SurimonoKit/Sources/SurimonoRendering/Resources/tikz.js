@@ -891,7 +891,8 @@ for (const [index, block] of blocks.entries()) {
         check();
         let pos = n.p, alignment = 'center';
         if (label.angle !== undefined) {
-          const angle = number(label.angle);
+          // PGF uses the parent's angle anchor, which turns with the parent; the label itself stays upright.
+          const angle = number(label.angle + n.rot);
           const dir = unit(angle);
           const [x, y] = [dir.x, dir.y].map(v => Math.abs(v) <= Math.sin(2 * radians) ? 0 : -Math.sign(v));
           alignment = Object.keys(origins).find(k => origins[k][0] === x && origins[k][1] === y) || 'center';

@@ -254,7 +254,9 @@ final class TikZParser {
         if allowsLabels, kind == "node", optionsText.contains("label") {
             for option in try TikZScanner.split(optionsText, at: ",") {
                 let pair = try TikZScanner.split(option, at: "=")
-                switch pair.first {
+                // A user definition of the same name replaces the built-in key in PGF too.
+                let builtIn = pair.first.map { scope.definitions[$0] == nil } ?? false
+                switch builtIn ? pair.first : nil {
                 case "label distance":
                     guard pair.count == 2, distance == nil else { throw TikZError("label distance") }
                     distance = try length(pair[1])
@@ -306,6 +308,9 @@ final class TikZParser {
             for key in ["transforms", "rotate", "anchor", Self.legacyPlacementKey] {
                 inherited.removeValue(forKey: key)
             }
+            // PGF's default `every label` is `draw=none,fill=none`; `every node` frames stay on the parent.
+            inherited["draw"] = "none"
+            inherited["fill"] = "none"
             result["labelStyle"] = inherited
         }
         if kind == "node" {
