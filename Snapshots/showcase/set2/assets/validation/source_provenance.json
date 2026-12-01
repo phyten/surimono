@@ -1,0 +1,194 @@
+{
+  "repository": "https://github.com/phyten/surimono",
+  "branch": "master",
+  "commit": "995f1bbd971dc411aa8a3d2a87294ae5afecb078",
+  "assembled_at_jst": "2026-11-28 22:02 JST",
+  "source_files": [
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoCore/NaturalOrder.swift",
+      "sha256": "b4360b396db7f4624aca6cff8b7b1eb15db91c69cb4a053b9f8a3644bd471372"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoCore/ZipImageSelection.swift",
+      "sha256": "c8be449825f24b1de18bec527bebeac306cd8edfaea4ca5d181d1188c6393339"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoFormats/ComputationalMarkdown.swift",
+      "sha256": "df71fbdc6ff3aa7b382438e81bf795607fdafab6016f2f64328f3155801f948b"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoFormats/DocumentFormat.swift",
+      "sha256": "4b4739afaaa2fc3142766691a5edc1a6cd4616111b25d41203aa78d6a686aee9"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoFormats/DocxConverter.swift",
+      "sha256": "68d075cab598c3e8cffe9cea14cdec6325d12a0fbc05efc45a745d94051abe6c"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoFormats/LaTeXClassRegistry.swift",
+      "sha256": "f4440566aa50b7df3db8a0ddf474297a29bcaeaa0d46dc95ed96a83662909656"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoFormats/LaTeXFiles.swift",
+      "sha256": "1df961a86b197596fda4baac58b4462db02d7cd7f0f1d2ef66f69122f530c85a"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoFormats/LaTeXStylePackageRegistry.swift",
+      "sha256": "674c12520e9424c8eef755ce2b0cbd49892082e61f8359d8f1e24a113267e8e3"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoFormats/MarkdownCitations.swift",
+      "sha256": "1e9e4a247b43477f2f0fa8041b03609478406246afbe19a66e7736feb36879bd"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoFormats/MarkdownConverter.swift",
+      "sha256": "d16b9907254e14a712a56a5d6fcbeea5d26497cf3ea5989d7c7c5cdaf6523001"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoFormats/MarkdownIncludes.swift",
+      "sha256": "6dc02b07becb175e25bca9e4fa6ef3eb9f393c47d860485e5ed2c4b240a4614c"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoFormats/MarkdownMetadata.swift",
+      "sha256": "791b893027b298a355ff36bbb48946a16c07e74e2d18f817b87ba86b51a7ce17"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoFormats/NotebookConverter.swift",
+      "sha256": "13009a89a2518d2e29f5918df5b69a0fa94900ff8b13ab9bcf9fb6a6eb7a05cd"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoFormats/NotebookHTML.swift",
+      "sha256": "687cc8ea3767ef7fdb78d3ebff5a7ca2d4835026fef93d34dd3668ea4125059f"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoFormats/NotebookImage.swift",
+      "sha256": "f8ba55b53d810473501fe71aaff7549c50377697d5a4d196361f50e1a85a9909"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoFormats/OrgConverter.swift",
+      "sha256": "fa849d82bb97ec608dc591fd0b96aebf27c58d329a6763638f9d70ada1ccb261"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoFormats/OrgOptions.swift",
+      "sha256": "a6a11906cfa6644249902ef0978198905ae92a2cc6411a57c31f9bc62d60becb"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoFormats/PGFPlotsInput.swift",
+      "sha256": "277d1090bfbf3ec241801a5d8709a22d5fd31cc9c2827f9819eedd07da05240a"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoFormats/RSTDirectiveTables.swift",
+      "sha256": "e9b6460a6b474a69b3854b2b0068e80d7a4d579fbf6144e6ece97467ca57d662"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoFormats/RSTResources.swift",
+      "sha256": "ea336d33dac1aa16a8cf8f65537f00fcef5f26076321c446e6687507f8a7c859"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoFormats/Resources/docx-bridge.js",
+      "sha256": "b02ccced6a8ae8831a6646a7cb13e0569aa11431b72854d5b3a4fed7a0be7762"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoFormats/SourceLanguage.swift",
+      "sha256": "dab52869c4bb5096f7efb06bc68476e4e86e2990c981294e6a7fe9a4a7045250"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoFormats/TextDecoding.swift",
+      "sha256": "b5e04ddc3e02c750224786dfae8e1b9f7c278f931501ced7a8b987fbbca04f63"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoFormats/TikZParser.swift",
+      "sha256": "b1a360f026b3904410190ca0aa5d2ec1af1694c4b032ce6f21d0f2b9a8582d31"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoRendering/DiagramScript.swift",
+      "sha256": "318b4ce3b0045854597eaa8e0c333194493bd701b64917281c64d3752745930f"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoRendering/LaTeXResources.swift",
+      "sha256": "352d70ebdb35545622fef3fba8436b5c9aa0e69b438721653f30122d1fbb00d6"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoRendering/MermaidScript.swift",
+      "sha256": "1b92c66dc03f424e49b1983799bc233d1023e6d44c5ca5e21f9f3d6cee78ee1e"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoRendering/Resources/diagrams.js",
+      "sha256": "447925cd5bce7d749f177cba0f46e5cd4079689e198253e093bdc60b9034f172"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoRendering/Resources/mermaid.min.js",
+      "sha256": "a8a6a6f805b074a8261a2825c86f99c8054acb3b35f50bb7e24a4f9f2c3c3b9f"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoRendering/Resources/plantuml.js",
+      "sha256": "21c049ce47d087eff61ae0836f9c62a2b0c0d2528a5f16c2247057544228fae7"
+    },
+    {
+      "path": "Packages/SurimonoKit/Sources/SurimonoRendering/Resources/viz-global.js",
+      "sha256": "c9e0b310f9883910e01c66054b48b7ff4be3d8695141116635e72b0af152692e"
+    },
+    {
+      "path": "Packages/SurimonoKit/Tests/SurimonoFormatsTests/AsciiDocTests.swift",
+      "sha256": "c897616dd1cd62cc06bd7d3ff715f47626dda862d920561265545d9d34ff3f52"
+    },
+    {
+      "path": "Packages/SurimonoKit/Tests/SurimonoFormatsTests/DjotTextileTests.swift",
+      "sha256": "9cfea31e543f83ebcaa75f1b2a0bd25587b841721218744e39d0d1e2f0a0da7b"
+    },
+    {
+      "path": "Packages/SurimonoKit/Tests/SurimonoFormatsTests/LaTeXBeamerTests.swift",
+      "sha256": "600ff67556ca1fad836c2a431611ef66eef3ef48974003213aae39ad3b5544b1"
+    },
+    {
+      "path": "Packages/SurimonoKit/Tests/SurimonoFormatsTests/LaTeXExamTests.swift",
+      "sha256": "9d357dfcdaf2a47fa4e6e667b55cd53a2463de4e47649bc6aac26d3c60fdfd9c"
+    },
+    {
+      "path": "Packages/SurimonoKit/Tests/SurimonoFormatsTests/LaTeXFileTests.swift",
+      "sha256": "43ee78c0a82776a3238dd34fa509fd758a4b9f91c0225565a35b1e0df26e1690"
+    },
+    {
+      "path": "Packages/SurimonoKit/Tests/SurimonoFormatsTests/LaTeXVerticalTests.swift",
+      "sha256": "3d9df6a3e9a070528ee984c4130f84bbd1d60821b49a5ba83eb6482142b00f10"
+    },
+    {
+      "path": "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MediaWikiTests.swift",
+      "sha256": "5d817ec35591e33c5c2871c11e713c33c6b6d6e66a9689d94dee5fb1f0b598bf"
+    }
+  ],
+  "main_documents": 198,
+  "folder_counts": {
+    "01_Markdown": 18,
+    "02_Org": 14,
+    "03_LaTeX": 61,
+    "04_Other_Markup": 14,
+    "05_Diagrams": 24,
+    "06_Notebooks": 4,
+    "07_Word_PDF": 8,
+    "08_Data_Text_Code": 43,
+    "09_HTML_Images": 12
+  },
+  "document_format_counts": {
+    "asciidoc": 2,
+    "csv": 4,
+    "djot": 2,
+    "docx": 4,
+    "graphviz": 8,
+    "html": 5,
+    "image": 5,
+    "latex": 61,
+    "markdown": 30,
+    "mediawiki": 2,
+    "notebook": 4,
+    "org": 14,
+    "pdf": 4,
+    "plainText": 39,
+    "plantuml": 4,
+    "quarto": 2,
+    "rmarkdown": 2,
+    "rst": 2,
+    "textile": 2,
+    "zipArchive": 2
+  }
+}

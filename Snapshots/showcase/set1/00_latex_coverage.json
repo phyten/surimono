@@ -1,0 +1,343 @@
+{
+  "source_archive": "surimono-master-20261128-163450.zip",
+  "class_registry": "Packages/SurimonoKit/Sources/SurimonoFormats/LaTeXClassRegistry.swift:LaTeXClassID and LaTeXClassRegistry.resolve",
+  "style_registry": "Packages/SurimonoKit/Sources/SurimonoFormats/LaTeXStylePackageRegistry.swift:match and resolve",
+  "registered_classes": 54,
+  "covered_classes": 54,
+  "class_files": {
+    "article": [
+      "03_LaTeX/Books_and_Reports/article_evidence_packet.tex",
+      "03_LaTeX/Conferences/NeurIPS_submission.tex",
+      "03_LaTeX/Conferences/NeurIPS_final.tex",
+      "03_LaTeX/Conferences/NeurIPS_preprint.tex",
+      "03_LaTeX/Conferences/ICLR_submission.tex",
+      "03_LaTeX/Conferences/ICLR_final.tex",
+      "03_LaTeX/Conferences/ICML_submission.tex",
+      "03_LaTeX/Conferences/ICML_final.tex",
+      "03_LaTeX/Conferences/ICML_preprint.tex",
+      "03_LaTeX/Conferences/CVPR_submission.tex",
+      "03_LaTeX/Conferences/CVPR_final.tex",
+      "03_LaTeX/Conferences/CVPR_rebuttal.tex",
+      "03_LaTeX/Conferences/ACL_submission.tex",
+      "03_LaTeX/Conferences/ACL_final.tex",
+      "03_LaTeX/Conferences/ACL_preprint.tex",
+      "03_LaTeX/Conferences/AAAI_submission.tex",
+      "03_LaTeX/Conferences/AAAI_final.tex",
+      "03_LaTeX/Conferences/AAAI_draft.tex",
+      "03_LaTeX/Conferences/AAAI_preprint.tex",
+      "03_LaTeX/Diagrams/TikZ_geometry_workbook.tex",
+      "03_LaTeX/Diagrams/PGFPlots_scientific_workbook.tex"
+    ],
+    "report": [
+      "03_LaTeX/Books_and_Reports/report_cooling_model.tex"
+    ],
+    "book": [
+      "03_LaTeX/Books_and_Reports/book_evidence_handbook.tex"
+    ],
+    "letter": [
+      "03_LaTeX/Teaching/letter_technical_decision.tex"
+    ],
+    "amsart": [
+      "03_LaTeX/Academic/AMS_amsart_revision_bounds.tex"
+    ],
+    "amsbook": [
+      "03_LaTeX/Academic/AMS_amsbook_revision_bounds.tex"
+    ],
+    "amsproc": [
+      "03_LaTeX/Academic/AMS_amsproc_revision_bounds.tex"
+    ],
+    "IEEEtran": [
+      "03_LaTeX/Academic/IEEEtran_journal.tex",
+      "03_LaTeX/Academic/IEEEtran_conference.tex"
+    ],
+    "llncs": [
+      "03_LaTeX/Academic/Springer_LNCS_runningheads.tex"
+    ],
+    "acmart": [
+      "03_LaTeX/Academic/ACM_acmart_manuscript.tex",
+      "03_LaTeX/Academic/ACM_acmart_sigconf.tex"
+    ],
+    "elsarticle": [
+      "03_LaTeX/Academic/Elsevier_elsarticle_preprint.tex",
+      "03_LaTeX/Academic/Elsevier_elsarticle_1p.tex",
+      "03_LaTeX/Academic/Elsevier_elsarticle_3p.tex",
+      "03_LaTeX/Academic/Elsevier_elsarticle_5p.tex"
+    ],
+    "ipsj": [
+      "03_LaTeX/Academic/IPSJ_Japanese_submit.tex",
+      "03_LaTeX/Academic/IPSJ_English_JIP.tex"
+    ],
+    "ieicej": [
+      "03_LaTeX/Academic/IEICE_Japanese_paper.tex",
+      "03_LaTeX/Academic/IEICE_Japanese_camera_ready.tex"
+    ],
+    "ieice": [
+      "03_LaTeX/Academic/IEICE_English_paper.tex",
+      "03_LaTeX/Academic/IEICE_English_referee.tex"
+    ],
+    "revtex4-2": [
+      "03_LaTeX/Academic/REVTeX_APS_reprint.tex",
+      "03_LaTeX/Academic/REVTeX_APS_preprint.tex",
+      "03_LaTeX/Academic/REVTeX_AIP_reprint.tex",
+      "03_LaTeX/Academic/REVTeX_AAPM_reprint.tex",
+      "03_LaTeX/Academic/REVTeX_SOR_reprint.tex"
+    ],
+    "scrartcl": [
+      "03_LaTeX/Books_and_Reports/KOMA_scrartcl_packet.tex"
+    ],
+    "scrreprt": [
+      "03_LaTeX/Books_and_Reports/KOMA_scrreprt_cooling.tex"
+    ],
+    "scrbook": [
+      "03_LaTeX/Books_and_Reports/KOMA_scrbook_archive.tex"
+    ],
+    "memoir": [
+      "03_LaTeX/Books_and_Reports/memoir_archive_handbook.tex"
+    ],
+    "exam": [
+      "03_LaTeX/Teaching/exam_questions.tex",
+      "03_LaTeX/Teaching/exam_solutions.tex"
+    ],
+    "moderncv": [
+      "03_LaTeX/Teaching/moderncv_research_profile.tex"
+    ],
+    "beamer": [
+      "03_LaTeX/Slides/beamer_presentation_169.tex",
+      "03_LaTeX/Slides/beamer_handout_169.tex",
+      "03_LaTeX/Slides/beamer_presentation_43_serif.tex"
+    ],
+    "jsarticle": [
+      "03_LaTeX/Japanese/jsarticle_archive_comparison.tex"
+    ],
+    "jsreport": [
+      "03_LaTeX/Japanese/jsreport_archive_comparison.tex"
+    ],
+    "jsbook": [
+      "03_LaTeX/Japanese/jsbook_archive_comparison.tex"
+    ],
+    "ltjsarticle": [
+      "03_LaTeX/Japanese/ltjsarticle_archive_comparison.tex"
+    ],
+    "ltjsreport": [
+      "03_LaTeX/Japanese/ltjsreport_archive_comparison.tex"
+    ],
+    "ltjsbook": [
+      "03_LaTeX/Japanese/ltjsbook_archive_comparison.tex"
+    ],
+    "bxjsarticle": [
+      "03_LaTeX/Japanese/bxjsarticle_archive_comparison.tex"
+    ],
+    "bxjsreport": [
+      "03_LaTeX/Japanese/bxjsreport_archive_comparison.tex"
+    ],
+    "bxjsbook": [
+      "03_LaTeX/Japanese/bxjsbook_archive_comparison.tex"
+    ],
+    "jlreq": [
+      "03_LaTeX/Japanese/jlreq_horizontal_archive.tex",
+      "03_LaTeX/Japanese/jlreq_book_archive.tex",
+      "03_LaTeX/Japanese/jlreq_vertical_archive.tex"
+    ],
+    "jarticle": [
+      "03_LaTeX/Japanese/jarticle_archive_comparison.tex"
+    ],
+    "jreport": [
+      "03_LaTeX/Japanese/jreport_archive_comparison.tex"
+    ],
+    "jbook": [
+      "03_LaTeX/Japanese/jbook_archive_comparison.tex"
+    ],
+    "ltjarticle": [
+      "03_LaTeX/Japanese/ltjarticle_archive_comparison.tex"
+    ],
+    "ltjreport": [
+      "03_LaTeX/Japanese/ltjreport_archive_comparison.tex"
+    ],
+    "ltjbook": [
+      "03_LaTeX/Japanese/ltjbook_archive_comparison.tex"
+    ],
+    "ujarticle": [
+      "03_LaTeX/Japanese/ujarticle_archive_comparison.tex"
+    ],
+    "ujreport": [
+      "03_LaTeX/Japanese/ujreport_archive_comparison.tex"
+    ],
+    "ujbook": [
+      "03_LaTeX/Japanese/ujbook_archive_comparison.tex"
+    ],
+    "utarticle": [
+      "03_LaTeX/Japanese/utarticle_vertical_archive.tex"
+    ],
+    "utreport": [
+      "03_LaTeX/Japanese/utreport_vertical_archive.tex"
+    ],
+    "utbook": [
+      "03_LaTeX/Japanese/utbook_vertical_archive.tex"
+    ],
+    "tarticle": [
+      "03_LaTeX/Japanese/tarticle_vertical_archive.tex"
+    ],
+    "treport": [
+      "03_LaTeX/Japanese/treport_vertical_archive.tex"
+    ],
+    "tbook": [
+      "03_LaTeX/Japanese/tbook_vertical_archive.tex"
+    ],
+    "ctexart": [
+      "03_LaTeX/Multilingual/ctexart_english_body.tex"
+    ],
+    "ctexrep": [
+      "03_LaTeX/Multilingual/ctexrep_english_body.tex"
+    ],
+    "ctexbook": [
+      "03_LaTeX/Multilingual/ctexbook_english_body.tex"
+    ],
+    "oblivoir": [
+      "03_LaTeX/Multilingual/oblivoir_english_body.tex"
+    ],
+    "ltjtarticle": [
+      "03_LaTeX/Japanese/ltjtarticle_vertical_archive.tex"
+    ],
+    "ltjtreport": [
+      "03_LaTeX/Japanese/ltjtreport_vertical_archive.tex"
+    ],
+    "ltjtbook": [
+      "03_LaTeX/Japanese/ltjtbook_vertical_archive.tex"
+    ]
+  },
+  "conference_families": {
+    "NeurIPS": [
+      {
+        "path": "03_LaTeX/Conferences/NeurIPS_submission.tex",
+        "package": "neurips_2026",
+        "options": "",
+        "mode": "submission"
+      },
+      {
+        "path": "03_LaTeX/Conferences/NeurIPS_final.tex",
+        "package": "neurips_2026",
+        "options": "final",
+        "mode": "final"
+      },
+      {
+        "path": "03_LaTeX/Conferences/NeurIPS_preprint.tex",
+        "package": "neurips_2026",
+        "options": "preprint",
+        "mode": "preprint"
+      }
+    ],
+    "ICLR": [
+      {
+        "path": "03_LaTeX/Conferences/ICLR_submission.tex",
+        "package": "iclr2027_conference",
+        "options": "",
+        "mode": "submission"
+      },
+      {
+        "path": "03_LaTeX/Conferences/ICLR_final.tex",
+        "package": "iclr2027_conference",
+        "options": "",
+        "mode": "final"
+      }
+    ],
+    "ICML": [
+      {
+        "path": "03_LaTeX/Conferences/ICML_submission.tex",
+        "package": "icml2026",
+        "options": "",
+        "mode": "submission"
+      },
+      {
+        "path": "03_LaTeX/Conferences/ICML_final.tex",
+        "package": "icml2026",
+        "options": "accepted",
+        "mode": "final"
+      },
+      {
+        "path": "03_LaTeX/Conferences/ICML_preprint.tex",
+        "package": "icml2026",
+        "options": "preprint",
+        "mode": "preprint"
+      }
+    ],
+    "CVPR": [
+      {
+        "path": "03_LaTeX/Conferences/CVPR_submission.tex",
+        "package": "cvpr",
+        "options": "review",
+        "mode": "submission"
+      },
+      {
+        "path": "03_LaTeX/Conferences/CVPR_final.tex",
+        "package": "cvpr",
+        "options": "",
+        "mode": "final"
+      },
+      {
+        "path": "03_LaTeX/Conferences/CVPR_rebuttal.tex",
+        "package": "cvpr",
+        "options": "rebuttal",
+        "mode": "rebuttal"
+      }
+    ],
+    "ACL": [
+      {
+        "path": "03_LaTeX/Conferences/ACL_submission.tex",
+        "package": "acl",
+        "options": "review",
+        "mode": "submission"
+      },
+      {
+        "path": "03_LaTeX/Conferences/ACL_final.tex",
+        "package": "acl",
+        "options": "final",
+        "mode": "final"
+      },
+      {
+        "path": "03_LaTeX/Conferences/ACL_preprint.tex",
+        "package": "acl",
+        "options": "preprint",
+        "mode": "preprint"
+      }
+    ],
+    "AAAI": [
+      {
+        "path": "03_LaTeX/Conferences/AAAI_submission.tex",
+        "package": "aaai2027",
+        "options": "submission",
+        "mode": "submission"
+      },
+      {
+        "path": "03_LaTeX/Conferences/AAAI_final.tex",
+        "package": "aaai2027",
+        "options": "",
+        "mode": "final"
+      },
+      {
+        "path": "03_LaTeX/Conferences/AAAI_draft.tex",
+        "package": "aaai2027",
+        "options": "draft",
+        "mode": "draft"
+      },
+      {
+        "path": "03_LaTeX/Conferences/AAAI_preprint.tex",
+        "package": "aaai2027",
+        "options": "preprint",
+        "mode": "preprint"
+      }
+    ]
+  },
+  "infinite_selectors": [
+    "neurips_[0-9]{4}",
+    "iclr[0-9]{4}_conference",
+    "icml[0-9]{4}",
+    "aaai[0-9]{4}"
+  ],
+  "scope_notes": [
+    "年号付きスタイルは無限の名称を受理するため、組込み定義の年に一致する代表名で6ファミリーすべてを網羅。あらゆる年号を個別に列挙するものではない。",
+    "不明なクラス名の接頭辞による代替は正規の対応クラスと数えない。",
+    "原稿の文字構造を検査する。MacのSurimono実機描画は未確認。",
+    "同一比較群の本文共通化はクラス・モード差を比較するための意図した設計。",
+    "学会・出版社のクラスファイルは同梱しない。Surimonoで開くことを目的とする。"
+  ]
+}

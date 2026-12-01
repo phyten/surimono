@@ -1,0 +1,62 @@
+\documentclass{article}
+\usepackage[review]{cvpr}
+\usepackage{hyperref,tikz}\usetikzlibrary{arrows.meta}\def\paperID{0421}\def\confName{CVPR}\def\confYear{2027}
+\author{Fictional CVPR Study Unit}
+\title{Occlusion patterns in invented paper-window scenes}
+\begin{document}
+\maketitle
+\begin{abstract}We generate fictional paper-window scenes with six rectangular tiles and a movable occluder. The study evaluates a geometric consistency rule rather than a learned recognition system. Scene identifiers and coordinates are entirely synthetic.\end{abstract}
+\section{Definitions and scope}\label{sec:58-1}
+An occluder changes visibility but not the identifier of a tile. The visible fragments on either side can therefore refer to one object. Treating each fragment as a new tile would inflate the object count when the occluder moves.
+\section{Recording convention}\label{sec:58-2}
+A hidden edge is present in the scene description but absent from the current image. An absent edge is not part of the tile at all. The annotation retains this difference because geometric consistency rules need to reason about hidden structure.
+\section{Controlled comparison}\label{sec:58-3}
+Mask area is measured in the uncropped coordinate system. Cropping the image first can change the denominator and make the same occlusion appear more severe. The report records both the full scene dimensions and the crop rectangle.
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\draw[step=1cm,gray!35] (0,0) grid (6,4);
+\filldraw[draw=blue,fill=blue!12] (1,1) rectangle (3,3);
+\draw[thick,red,->] (0,0) to[bend left=25] (5,3);
+\draw[green!60!black,thick] (4,2) circle (.6);
+\draw[dashed] (3,0)--(3,4);\node at (2,2){塗り領域};
+\node[above] at (5,3){移動先};
+\end{tikzpicture}
+\caption{塗りと経路を区別した配置図}\label{fig:geometry58}
+\end{figure}
+\section{Reconstruction}\label{sec:58-4}
+Long explanatory labels sit outside the geometric shapes. Otherwise a label can itself look like an occluding rectangle. Leader placement is part of figure construction, while the synthetic scene coordinates remain unchanged.
+\begin{table}[htbp]
+\centering
+\caption{windowとoccluderの比較}\label{tab:ledger58}
+\begin{tabular}{r r r p{0.50\textwidth}}
+番号 & 初回 & 再検 & 記録内容 \\ \hline
+01 & 52 & 1 & window: retain both the initial and the final record. \\
+02 & 12 & 6 & occluder: retain both the initial and the final record. \\
+03 & 19 & 2 & tile: retain both the initial and the final record. \\
+04 & 26 & 7 & edge: retain both the initial and the final record. \\
+05 & 33 & 3 & mask: retain both the initial and the final record. \\
+06 & 40 & 8 & scene: retain both the initial and the final record. \\
+07 & 47 & 4 & window: retain both the initial and the final record. \\
+08 & 54 & 9 & occluder: retain both the initial and the final record. \\
+09 & 14 & 5 & tile: retain both the initial and the final record. \\
+10 & 21 & 1 & edge: retain both the initial and the final record. \\
+11 & 28 & 6 & mask: retain both the initial and the final record. \\
+12 & 35 & 2 & scene: retain both the initial and the final record. \\
+13 & 42 & 7 & window: retain both the initial and the final record. \\
+14 & 49 & 3 & occluder: retain both the initial and the final record. \\
+15 & 56 & 8 & tile: retain both the initial and the final record. \\
+\hline\end{tabular}
+\end{table}
+表~\ref{tab:ledger58}は15件の架空記録を含む。\section{Unresolved cases}\label{sec:58-5}
+The second view reveals a corner that was hidden in the first. We keep both views and their visibility sets rather than replacing the first annotation. The test asks whether the two observations can refer to the same tile arrangement.
+\section{Decision boundary}\label{sec:58-6}
+Two constructed scenes remain ambiguous after the second view. They are shown as multiple admissible interpretations instead of being forced into a single answer. The conclusion reports what the consistency rule excludes, not a recognition accuracy.
+\begin{figure*}[t]\centering\begin{tikzpicture}\draw[fill=blue!10] (0,0) rectangle(11,2);\draw[fill=gray!40] (4,0) rectangle(6,2);\node at(2,1){見える領域};\node at(5,1){遮蔽};\node at(9,1){見える領域};\end{tikzpicture}\caption{幅広の架空遮蔽図}\end{figure*}
+\section{Limitations}
+The traces are constructed examples. They do not establish performance on real devices, real users, or a real population. The manuscript is a document-rendering fixture.
+架空の原理帳\cite{basis58}、比較記録\cite{trial58}、照合手順\cite{audit58}を参照した。
+\bibliographystyle{unsrt}
+\bibliography{assets/refs-58.bib}
+
+\noindent END-L58
+\end{document}

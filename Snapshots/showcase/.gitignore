@@ -1,0 +1,2 @@
+# A main document of set 2 (fictional values only) that the root .env.* rule would hide.
+!/set2/08_Data_Text_Code/named/.env.example

@@ -1,0 +1,53 @@
+% Showcase 2 / L30 / All people, institutions and data in this manuscript are fictional.
+\documentclass[a4paper,11pt]{bxjsreport}
+\usepackage{graphicx,hyperref}
+
+\title{朔棚展示室の環境資料を照合する}
+\author{架空編集班 30}
+\date{架空暦 2043 年 第 7 期}
+\begin{document}
+\maketitle
+\tableofcontents
+架空の朔棚展示室では、巡回記録と図版が別の担当から届く。本報告は同じフォルダー、下位フォルダー、親フォルダーの資料を参照し、欠落した資料を欠落として扱う。推定した図を実際の図版に置き換えない。
+
+\chapter{同梱資料を結ぶ}
+\section{展示箱の識別}\label{sec:30-1}
+同じフォルダーに本文を置くだけでは参照が揃ったとは言えない。文献と図版には別の相対位置を与え、どの基準から探すかを明示した。本文の引用キーはファイル名ではなく文献項目の識別子を指す。
+
+
+\section{湿度札の記録方法}\label{sec:30-2}
+図版は本文の下にあるassetsから読む。図が入れ替わってもキャプションの番号は本文側で管理する。図版の中にはA、B、Cと終端を印刷し、途中で切れた画像を完全な図だと思い込まないようにした。
+
+
+\chapter{未着の資料を残す}
+\section{巡回を比べる条件}\label{sec:30-3}
+親フォルダーの文献は、子フォルダー版と区別できる名前を使った。アクセスを許された範囲で読めることと、そもそもファイルが存在しないことは違う。拒否された場合は、内容を補わず参照不足として記録する。
+
+\begin{figure}[p]\centering\includegraphics[height=.72\textheight]{assets/plate-30.svg}\caption{縦長の図版 A B C}\label{fig:plate30}\end{figure}
+
+\section{記録紙の照合}\label{sec:30-4}
+未着の点検章を読み込む命令は故意に残す。章が届いていない状態でも、続く判断文と文献一覧は読める必要がある。空白を詰めて一続きの報告に見せるより、不足の箇所を残した方が確認者は判断しやすい。
+
+
+\chapter{不足を確認する}
+\section{図版の未確定記録}\label{sec:30-5}
+未着画像には代わりの図を勝手に生成しない。キャプションが期待しているものと違う画像が出ると、欠落より発見しにくい誤りになる。図の欠落を確認した後、後続の識別文へ到達できるかを調べる。
+
+\begin{figure}[htbp]\includegraphics[width=.7\linewidth]{assets/INTENTIONALLY-MISSING-PLATE.png}\caption{未着の架空図版}\end{figure}
+MISSING-IMAGE-AFTER：欠落画像の後にも本文が続く。
+
+\input{assets/INTENTIONALLY-MISSING-CHAPTER}
+MISSING-INPUT-AFTER：未着の章の後にある確認文。
+
+\section{所在に関する判断}\label{sec:30-6}
+確認者は不足の通知が出たことだけで作業を終えない。正常な図版、読めた文献、欠落した章、本文末への到達を別々に記録する。次に資料が届いたとき、どこだけを再確認すればよいか分かる形を目指す。
+
+
+\section*{判断と残る条件}
+資料の所在と到着状態を明示し、不足がある版でも何が欠けているか判断できるようにする。
+架空の原理帳\cite{basis30}、比較記録\cite{trial30}、照合手順\cite{audit30}を参照した。
+\bibliographystyle{unsrt}
+\bibliography{../refs-30.bib}
+
+\par\noindent END-L30：本文末の到達確認。
+\end{document}

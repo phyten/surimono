@@ -1,0 +1,71 @@
+% Showcase 2 / L05 / All people, institutions and data in this manuscript are fictional.
+\documentclass[a4paper,11pt]{amsart}
+\usepackage{amsmath,amsthm,hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\title{A parity bound for colored loop tiles}
+\author{架空編集班 05}
+\date{架空暦 2043 年 第 6 期}
+\begin{document}
+\maketitle
+\tableofcontents
+We study a fictional family of square loop tiles whose boundary carries two colors. A tile is admissible when the number of dark edges is even. The question is whether a local replacement can change the parity of the exterior boundary while preserving every interior match.
+
+\section{Definitions and scope}\label{sec:5-1}
+Each dark interior edge belongs to exactly two tiles. Adding the tile parity equations therefore cancels that edge modulo two. Exterior edges occur once, so the remaining equation concerns the boundary alone. This distinction is lost if interior matches are counted as a single observation.
+
+
+\section{Recording convention}\label{sec:5-2}
+A corner replacement exposes two previously internal edges and hides two exterior edges. Its effect can be evaluated without tracing the entire loop. The admissibility condition implies that the number of changed dark boundary edges is even, which preserves the exterior parity.
+
+\begin{theorem}[Even exterior parity]\label{thm:conservation5}
+If every tile has an even number of dark edges and matching interior edges have the same color, the exterior boundary contains an even number of dark edges.
+\end{theorem}
+\begin{proof}Add the number of dark edges over all tiles and reduce modulo two. Every interior edge is counted twice and vanishes. The sum is zero because each tile is admissible, leaving an even exterior boundary.\end{proof}
+\begin{lemma}\label{lem:duplicate5}A local replacement preserving admissibility cannot change the exterior parity.\end{lemma}
+\begin{proof}Apply the theorem to the old and new finite regions. Both exterior counts are even, so their difference is even.\end{proof}
+定理~\ref{thm:conservation5}と補題~\ref{lem:duplicate5}の内容を区別して参照する。
+
+\section{Controlled comparison}\label{sec:5-3}
+For a disconnected region, cancellation still works, but one must retain a boundary count for each component. Joining two components changes the list of boundaries. The parity statement concerns the sum after the join and does not claim that the old component counts remain individually meaningful.
+
+\begin{align}
+S_n &= \sum_{k=1}^n (2k+1) = 2\frac{n(n+1)}{2}+n,\label{eq:sum5}\\
+d_k &= x_{k+1}-x_k,\qquad k=1,2,\ldots,n-1,\\
+d_k &\ne 0\quad\text{when the two records differ.}
+\end{align}
+\[
+f(x)=\begin{cases}0&x<0,\\2x&0\le x\le1,\\2&x>1,\end{cases}
+\qquad
+A=\begin{pmatrix}1&2&0\\0&1&2\\0&0&1\end{pmatrix}.
+\]
+式~\eqref{eq:sum5}では有限和の添字と省略点を区別する。
+\[ B=\begin{bmatrix}1&2&\cdots&n\\2&3&\cdots&n+1\\\vdots&\vdots&\ddots&\vdots\\n&n+1&\cdots&2n-1\end{bmatrix}. \]
+
+\section{Reconstruction}\label{sec:5-4}
+The empty region has no exposed edges and hence parity zero. A one-tile region then supplies the first nontrivial case directly from admissibility. Stating this base case prevents the induction from silently assuming that every finite region contains a removable corner.
+
+
+\section{Unresolved cases}\label{sec:5-5}
+A minimal counterexample with a removable corner would reduce to a smaller region with the same exterior parity. Thus any remaining counterexample must violate the geometric hypothesis, not the arithmetic step. We separate this geometric requirement from the algebraic lemma.
+
+\subsection{\texorpdfstring{$x_1\ne x_2$}{x1 differs from x2} と \texttt{record-5} の確認}\label{sec:rich5}
+見出しの数式とコードが紙面・目次・現在の章の表示で欠落しないかを比較する。
+\subsection{注を含む見出し\footnote{見出し注 HEAD-NOTE-5}}
+見出しから始まる注記を本文の脚注と区別する。
+\subsection{\hyperref[sec:5-1]{最初の説明へ戻る}}
+内部リンクは同じ文書の最初の節へ戻る。
+
+\section{Decision boundary}\label{sec:5-6}
+No length, angle, or material property enters the cancellation. A stretched drawing of the same edge incidence has the same certificate. The result can therefore check a combinatorial reconstruction before a separate geometric placement algorithm is attempted.
+
+
+\section*{判断と残る条件}
+Use the boundary parity as a certificate before attempting a sequence of local replacements.
+架空の原理帳\cite{basis5}、比較記録\cite{trial5}、照合手順\cite{audit5}を参照した。
+\bibliographystyle{unsrt}
+\bibliography{refs-05.bib}
+
+\par\noindent END-L05：本文末の到達確認。
+\end{document}

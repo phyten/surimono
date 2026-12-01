@@ -1,0 +1,351 @@
+{
+  "notebooks": [
+    {
+      "path": "06_Notebooks/N01_saved_mime_outputs.ipynb",
+      "cells": 11,
+      "saved_outputs": 5,
+      "mime_types": [
+        "image/png",
+        "image/svg+xml",
+        "text/html",
+        "text/latex",
+        "text/plain"
+      ]
+    },
+    {
+      "path": "06_Notebooks/N02_matrix_raw_markdown.ipynb",
+      "cells": 9,
+      "saved_outputs": 4,
+      "mime_types": [
+        "text/latex",
+        "text/markdown"
+      ]
+    },
+    {
+      "path": "06_Notebooks/N03_errors_visibility_terminal.ipynb",
+      "cells": 14,
+      "saved_outputs": 9,
+      "mime_types": [
+        "application/vnd.jupyter.widget-view+json",
+        "text/plain"
+      ]
+    },
+    {
+      "path": "06_Notebooks/N04_attachments_languages_footnotes.ipynb",
+      "cells": 8,
+      "saved_outputs": 2,
+      "mime_types": []
+    }
+  ],
+  "docx": [
+    {
+      "path": "07_Word_PDF/W01_return_letter.docx",
+      "reference_pages": 1,
+      "reference_renderer": "LibreOffice",
+      "tables": 1,
+      "all_pages_visually_inspected": true
+    },
+    {
+      "path": "07_Word_PDF/W02_minutes_three_pages.docx",
+      "reference_pages": 3,
+      "reference_renderer": "LibreOffice",
+      "tables": 3,
+      "all_pages_visually_inspected": true
+    },
+    {
+      "path": "07_Word_PDF/W03_ten_section_report.docx",
+      "reference_pages": 11,
+      "reference_renderer": "LibreOffice",
+      "tables": 10,
+      "all_pages_visually_inspected": true
+    },
+    {
+      "path": "07_Word_PDF/W04_long_table_footnote.docx",
+      "reference_pages": 5,
+      "reference_renderer": "LibreOffice",
+      "tables": 1,
+      "all_pages_visually_inspected": true
+    }
+  ],
+  "pdf": [
+    {
+      "path": "07_Word_PDF/P01_bookmarks_internal_links.pdf",
+      "pages": 8,
+      "outlines": 10,
+      "internal_links": 14,
+      "sizes_pt": [
+        [
+          595.276,
+          841.89
+        ],
+        [
+          595.276,
+          841.89
+        ],
+        [
+          595.276,
+          841.89
+        ],
+        [
+          595.276,
+          841.89
+        ],
+        [
+          595.276,
+          841.89
+        ],
+        [
+          595.276,
+          841.89
+        ],
+        [
+          595.276,
+          841.89
+        ],
+        [
+          595.276,
+          841.89
+        ]
+      ],
+      "crop_boxes": [
+        [
+          0.0,
+          0.0,
+          595.276,
+          841.89
+        ],
+        [
+          0.0,
+          0.0,
+          595.276,
+          841.89
+        ],
+        [
+          0.0,
+          0.0,
+          595.276,
+          841.89
+        ],
+        [
+          0.0,
+          0.0,
+          595.276,
+          841.89
+        ],
+        [
+          0.0,
+          0.0,
+          595.276,
+          841.89
+        ],
+        [
+          0.0,
+          0.0,
+          595.276,
+          841.89
+        ],
+        [
+          0.0,
+          0.0,
+          595.276,
+          841.89
+        ],
+        [
+          0.0,
+          0.0,
+          595.276,
+          841.89
+        ]
+      ],
+      "font_family": "Noto Sans CJK JP",
+      "all_pages_rendered": true
+    },
+    {
+      "path": "07_Word_PDF/P02_mixed_paper_sizes.pdf",
+      "pages": 6,
+      "outlines": 6,
+      "internal_links": 0,
+      "sizes_pt": [
+        [
+          595.276,
+          841.89
+        ],
+        [
+          841.89,
+          595.276
+        ],
+        [
+          419.528,
+          595.276
+        ],
+        [
+          595.276,
+          419.528
+        ],
+        [
+          841.89,
+          1190.551
+        ],
+        [
+          1190.551,
+          841.89
+        ]
+      ],
+      "crop_boxes": [
+        [
+          0.0,
+          0.0,
+          595.276,
+          841.89
+        ],
+        [
+          0.0,
+          0.0,
+          841.89,
+          595.276
+        ],
+        [
+          0.0,
+          0.0,
+          419.528,
+          595.276
+        ],
+        [
+          0.0,
+          0.0,
+          595.276,
+          419.528
+        ],
+        [
+          0.0,
+          0.0,
+          841.89,
+          1190.551
+        ],
+        [
+          0.0,
+          0.0,
+          1190.551,
+          841.89
+        ]
+      ],
+      "font_family": "Noto Sans CJK JP",
+      "all_pages_rendered": true
+    },
+    {
+      "path": "07_Word_PDF/P03_landscape_ten_columns.pdf",
+      "pages": 4,
+      "outlines": 4,
+      "internal_links": 0,
+      "sizes_pt": [
+        [
+          841.89,
+          595.276
+        ],
+        [
+          841.89,
+          595.276
+        ],
+        [
+          841.89,
+          595.276
+        ],
+        [
+          841.89,
+          595.276
+        ]
+      ],
+      "crop_boxes": [
+        [
+          0.0,
+          0.0,
+          841.89,
+          595.276
+        ],
+        [
+          0.0,
+          0.0,
+          841.89,
+          595.276
+        ],
+        [
+          0.0,
+          0.0,
+          841.89,
+          595.276
+        ],
+        [
+          0.0,
+          0.0,
+          841.89,
+          595.276
+        ]
+      ],
+      "font_family": "Noto Sans CJK JP",
+      "all_pages_rendered": true
+    },
+    {
+      "path": "07_Word_PDF/P04_crop_boundaries_footer.pdf",
+      "pages": 5,
+      "outlines": 5,
+      "internal_links": 0,
+      "sizes_pt": [
+        [
+          595.276,
+          841.89
+        ],
+        [
+          595.276,
+          841.89
+        ],
+        [
+          595.276,
+          841.89
+        ],
+        [
+          595.276,
+          841.89
+        ],
+        [
+          595.276,
+          841.89
+        ]
+      ],
+      "crop_boxes": [
+        [
+          0.0,
+          0.0,
+          595.276,
+          841.89
+        ],
+        [
+          0.0,
+          0.0,
+          595.276,
+          841.89
+        ],
+        [
+          20.0,
+          20.0,
+          575.276,
+          821.89
+        ],
+        [
+          0.0,
+          0.0,
+          595.276,
+          841.89
+        ],
+        [
+          0.0,
+          0.0,
+          595.276,
+          841.89
+        ]
+      ],
+      "font_family": "Noto Sans CJK JP",
+      "all_pages_rendered": true
+    }
+  ],
+  "failures": []
+}

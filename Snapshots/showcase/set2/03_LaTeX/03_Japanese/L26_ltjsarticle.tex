@@ -1,0 +1,103 @@
+% Showcase 2 / L26 / All people, institutions and data in this manuscript are fictional.
+\documentclass[a4paper,11pt]{ltjsarticle}
+\usepackage{amsmath,hyperref}
+\usepackage{tikz}
+\usetikzlibrary{calc,matrix,arrows.meta}
+\title{七つの節点で表す雨滴分配器}
+\author{架空編集班 26}
+\date{架空暦 2043 年 第 3 期}
+\begin{document}
+\maketitle
+\tableofcontents
+架空の雨滴分配器は一本の流入口から四つの回収瓶へ液滴を導く。実測ではなく、構造を伝える図面の記述方法を検討する。七つの節点を持つ木と、中心線から求めた支持点を使い、接続関係と幾何位置を分けて描く。
+
+\section{分岐の識別}\label{sec:26-1}
+流入口から最初の分岐までを共通の樋とする。この区間に問題があれば四つの瓶すべてへ影響するため、末端の瓶の不具合と区別する。木の根は入口一つ、次の段は分岐二つ、最下段は瓶四つである。
+
+
+\section{滴下の記録方法}\label{sec:26-2}
+二段目の分岐を同じ高さへ置くのは、構造図を読みやすくするためであり、流量を等しくする物理的な証明ではない。線の長さから実寸を推定しないよう、図は接続だけを示すとキャプションに記した。
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[level distance=1.4cm,sibling distance=3.6cm,every node/.style={draw,circle,fill=blue!8}]
+\node {入口} child {node {左} [sibling distance=1.8cm] child {node {甲}} child {node {乙}}} child {node {右} [sibling distance=1.8cm] child {node {丙}} child {node {丁}}};
+\end{tikzpicture}
+\caption{雨滴の分配を示す七節点の木}\label{fig:tree26}
+\end{figure}
+図~\ref{fig:tree26}は入口一つ、分岐二つ、末端四つからなる。辺は六本である。
+
+\section{樋を比べる条件}\label{sec:26-3}
+瓶の記号は甲、乙、丙、丁の順に左から並べる。節点の位置を変えても、対応表の列順を暗黙に変えない。試料の回収順を変更した場合は、瓶の記号とは別の順番欄に記す。
+
+\begin{align}
+S_n &= \sum_{k=1}^n (3k+1) = 3\frac{n(n+1)}{2}+n,\label{eq:sum26}\\
+d_k &= x_{k+1}-x_k,\qquad k=1,2,\ldots,n-1,\\
+d_k &\ne 0\quad\text{when the two records differ.}
+\end{align}
+\[
+f(x)=\begin{cases}0&x<0,\\3x&0\le x\le1,\\3&x>1,\end{cases}
+\qquad
+A=\begin{pmatrix}1&3&0\\0&1&3\\0&0&1\end{pmatrix}.
+\]
+式~\eqref{eq:sum26}では有限和の添字と省略点を区別する。
+\[ B=\begin{bmatrix}1&2&\cdots&n\\2&3&\cdots&n+1\\\vdots&\vdots&\ddots&\vdots\\n&n+1&\cdots&2n-1\end{bmatrix}. \]
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[>=Stealth]
+\coordinate (A) at (0,0);\coordinate (B) at (6,0);
+\coordinate (M) at ($(A)!0.5!(B)$);\coordinate (T) at ($(M)+(0,2)$);
+\draw[thick,blue,->] (A)--(B);\draw[dashed] (M)--(T);
+\fill[orange!55] (A)--(T)--(B)--cycle;
+\node[below] at (A){A 起点};\node[below] at (B){B 終点};
+\node[below] at (M){M 中点};\node[above] at (T){$T=(3,2)$};
+\end{tikzpicture}
+\caption{内分点と加算で決めた支持点}\label{fig:calc26}
+\end{figure}
+図~\ref{fig:calc26}では M が AB の中点にあり、T は M の真上に位置する。
+
+\section{回収瓶の照合}\label{sec:26-4}
+支持点MはAとBの中点、TはMから上へ二単位の位置とした。図を手で描き直す代わりに内分と加算の式を使えば、端点を動かしても対応を保てる。計算で得た座標は本文にも明示して照合できるようにする。
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[>=Latex]
+\matrix (m) [matrix of nodes,nodes={draw,minimum width=1.2cm,minimum height=.6cm},row sep=.8cm,column sep=.8cm] {
+受付 & 確認 & 保留 \\
+準備 & 実施 & 検査 \\
+保存 & 照会 & 完了 \\
+};
+\draw[->,blue] (m-1-1)--(m-1-2);\draw[->,blue] (m-1-2)--(m-2-2);
+\draw[->,blue] (m-2-2)--(m-2-3);\draw[->,blue] (m-2-3)--(m-3-3);
+\end{tikzpicture}
+\caption{九つの状態と四本の主経路}\label{fig:matrix26}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\draw[step=1cm,gray!35] (0,0) grid (6,4);
+\filldraw[draw=blue,fill=blue!12] (1,1) rectangle (3,3);
+\draw[thick,red,->] (0,0) to[bend left=25] (5,3);
+\draw[green!60!black,thick] (4,2) circle (.6);
+\draw[dashed] (3,0)--(3,4);\node at (2,2){塗り領域};
+\node[above] at (5,3){移動先};
+\end{tikzpicture}
+\caption{塗りと経路を区別した配置図}\label{fig:geometry26}
+\end{figure}
+
+\section{中心線の未確定記録}\label{sec:26-5}
+矢印は液滴が移る向きを表し、組立の順序を表さない。組立説明では支持部を先に取り付けるため、矢印と逆順に作業する部分もある。同じ線に二つの意味を持たせず、組立手順は別の一覧にした。
+
+
+\section{経路に関する判断}\label{sec:26-6}
+縮小図では内側の二つの末端が重なる危険がある。上段の兄弟間隔を3.6cm、下段を1.8cmに変え、末端四点が重ならない木を描く。最終図では節点数だけでなく、甲から丁までのラベルが互いに読めることを確かめる。
+
+
+\section*{判断と残る条件}
+構造図と支持位置図を別図とし、節点名を共通にして対応を示す。
+補足帳\cite{manual26a}と覚書\cite{manual26b}を参照する。
+\begin{thebibliography}{9}
+\bibitem{manual26a} 架空編集班 26, \emph{七つの節点で表す雨滴分配器 補足帳}, 架空の記録室, 2040.
+\bibitem{manual26b} 架空照合班 26, \emph{独立観察の覚書 26}, 2042.
+\end{thebibliography}
+
+\par\noindent END-L26：本文末の到達確認。
+\end{document}

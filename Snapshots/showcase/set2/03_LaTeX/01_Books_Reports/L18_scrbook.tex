@@ -1,0 +1,85 @@
+% Showcase 2 / L18 / All people, institutions and data in this manuscript are fictional.
+\documentclass[paper=a4,fontsize=11pt,oneside,open=any]{scrbook}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{matrix,arrows.meta}
+\title{浮丘街の道しるべ設置手順}
+\author{架空編集班 18}
+\date{架空暦 2043 年 第 7 期}
+\begin{document}
+\maketitle
+\frontmatter
+\chapter*{この本の使い方}
+架空の浮丘街は階段の多い小さな街である。最短路の表示だけでは初めて来た人が分岐を判断できないため、目的地の名称、次の曲がり角、戻る経路を別々に示す。本書は案内板の設置から保守までの判断をまとめる。
+\tableofcontents
+\listoffigures
+\listoftables
+\mainmatter
+架空の浮丘街は階段の多い小さな街である。最短路の表示だけでは初めて来た人が分岐を判断できないため、目的地の名称、次の曲がり角、戻る経路を別々に示す。本書は案内板の設置から保守までの判断をまとめる。
+
+\chapter{道を選ぶ情報}
+\section{分岐の識別}\label{sec:18-1}
+分岐の直前だけに案内板を置くと、足を止めた人が通路を塞ぐ。手前の広い場所には予告を置き、分岐では左右の判断に必要な目的地だけを示す。一枚に全経路を載せる案は地図の役割として別に扱う。
+
+
+\section{案内板の記録方法}\label{sec:18-2}
+階段を避ける経路は長くなることを入口で伝える。途中で初めて迂回だと分かると、戻る判断も難しくなる。距離と段差の有無を並べ、利用者が目的に合わせて選べる案内にした。
+
+
+\chapter{設置の対応関係}
+\section{距離札を比べる条件}\label{sec:18-3}
+眺望地点の愛称は住民の道路名と一致しない。来訪者向けの名前だけを道しるべへ載せると、住民へ道を尋ねたときに話がつながらない。愛称を主表示にし、下に地域内で使う通りの名を添える。
+
+
+\section{眺望の照合}\label{sec:18-4}
+支柱交換時は板を再利用しても向きが変わる恐れがある。取り外す前に正面が向く分岐を記録し、設置後に進行方向から見直す。支柱の写真一枚では矢印と道の対応を確認できない。
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[>=Latex]
+\matrix (m) [matrix of nodes,nodes={draw,minimum width=1.2cm,minimum height=.6cm},row sep=.8cm,column sep=.8cm] {
+受付 & 確認 & 保留 \\
+準備 & 実施 & 検査 \\
+保存 & 照会 & 完了 \\
+};
+\draw[->,blue] (m-1-1)--(m-1-2);\draw[->,blue] (m-1-2)--(m-2-2);
+\draw[->,blue] (m-2-2)--(m-2-3);\draw[->,blue] (m-2-3)--(m-3-3);
+\end{tikzpicture}
+\caption{九つの状態と四本の主経路}\label{fig:matrix18}
+\end{figure}
+
+\chapter{点検を続ける}
+\section{支柱の未確定記録}\label{sec:18-5}
+距離を示す札に歩数と長さを混在させない。歩数は人によって変わり、短い数字が近い場所を意味するとも限らなくなる。見積もり距離にはその旨を付け、正確な測量値と同じ表記にしない。
+
+\subsection{\texorpdfstring{$x_1\ne x_2$}{x1 differs from x2} と \texttt{record-18} の確認}\label{sec:rich18}
+見出しの数式とコードが紙面・目次・現在の章の表示で欠落しないかを比較する。
+\subsection{注を含む見出し\footnote{見出し注 HEAD-NOTE-18}}
+見出しから始まる注記を本文の脚注と区別する。
+\subsection{\hyperref[sec:18-1]{最初の説明へ戻る}}
+内部リンクは同じ文書の最初の節へ戻る。
+
+\section{点検に関する判断}\label{sec:18-6}
+点検写真には板だけでなく、次の曲がり角を入れる。板の文字が鮮明でも、植栽や仮設物で矢印先が見えなければ案内として役に立たない。点検は文字の傷みと視界の遮りを別々に判定する。
+
+
+\section*{判断と残る条件}
+分岐で必要な情報を優先し、設置後の向きの点検を保守作業の中心に置く。
+\appendix
+\chapter{照合に使う付録}\label{app:18}
+付録は本文の節番号から独立し、A から始まる。本文中の対象 分岐 と 案内板 を同じ記録番号で照合する。
+\begin{enumerate}
+\item 分岐の手前には行先を絞った予告を置く。
+\item 階段を避ける経路は距離が長いことを先に伝える。
+\item 眺望地点の名称を生活道路の名称と混同しない。
+\item 支柱の交換時には看板の向きを記録する。
+\end{enumerate}
+付録~\ref{app:18}への参照を確認する。
+\backmatter
+補足帳\cite{manual18a}と覚書\cite{manual18b}を参照する。
+\begin{thebibliography}{9}
+\bibitem{manual18a} 架空編集班 18, \emph{浮丘街の道しるべ設置手順 補足帳}, 架空の記録室, 2040.
+\bibitem{manual18b} 架空照合班 18, \emph{独立観察の覚書 18}, 2042.
+\end{thebibliography}
+
+\par\noindent END-L18：本文末の到達確認。
+\end{document}

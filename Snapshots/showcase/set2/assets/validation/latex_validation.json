@@ -1,0 +1,24 @@
+{
+  "main_documents": 61,
+  "registered_classes": 54,
+  "covered_classes": 54,
+  "conference_documents": 6,
+  "primary_paragraphs": 336,
+  "duplicate_primary_paragraphs": 0,
+  "all_main_sha256_unique": true,
+  "issues": [],
+  "scope": "UTF-8, structured syntax, reference closure, asset presence, registry coverage, distinct prose. Surimono macOS rendering not executed.",
+  "verification_result": "pass",
+  "rendering_verified": false,
+  "notes": [
+    "336の主要本文段落は文書間で重複なし。題材固有の理由・手順・結果へ改稿済み。",
+    "54登録クラスと6会議系統をソースの列挙と照合。",
+    "使用環境のbegin/end、波括弧、ラベル参照、引用キー、正常系依存、意図的欠落を静的照合。",
+    "TikZ木の兄弟間隔を上段3.6cm/下段1.8cmに分け、中央葉の重なりを回避。",
+    "PGFPlotsのwidthは実装が受け付ける物理単位へ修正。",
+    "AAAI submissionの行番号なしを期待値へ反映。",
+    "TeXエンジンでの全件コンパイルとSurimono/macOSでの描画は未実施。"
+  ],
+  "main_document_bytes": 358672,
+  "dependency_files": 62
+}

@@ -1,0 +1,667 @@
+{
+  "dataset": "北浜資料室の架空目録",
+  "synthetic": true,
+  "version": 1,
+  "records": [
+    {
+      "id": "KH-00001",
+      "received_on": "2026-01-01",
+      "title": "港の仕事 1",
+      "type": "写真",
+      "count": 1,
+      "visibility": "公開",
+      "location": "棚01-箱01",
+      "description": "裏面に撮影年月の書き込み。提供者の証言と照合予定。",
+      "tags": [
+        "港の仕事",
+        "検証用"
+      ],
+      "review": {
+        "status": "pending",
+        "revision": 1
+      },
+      "links": {
+        "previous": null,
+        "next": "KH-00002"
+      }
+    },
+    {
+      "id": "KH-00002",
+      "received_on": "2026-01-02",
+      "title": "商店街の記録 2",
+      "type": "会報",
+      "count": 2,
+      "visibility": "館内のみ",
+      "location": "棚02-箱02",
+      "description": "見開きで一つの図になる。順序を保持して登録する。",
+      "tags": [
+        "商店街の記録",
+        "検証用"
+      ],
+      "review": {
+        "status": "approved",
+        "revision": 2
+      },
+      "links": {
+        "previous": "KH-00001",
+        "next": "KH-00003"
+      }
+    },
+    {
+      "id": "KH-00003",
+      "received_on": "2026-01-03",
+      "title": "祭りの支度 3",
+      "type": "地図",
+      "count": 3,
+      "visibility": "確認待ち",
+      "location": "棚03-箱03",
+      "description": "題名に「港, 仕事, 記録」を含む。カンマを保持する。",
+      "tags": [
+        "祭りの支度",
+        "検証用"
+      ],
+      "review": {
+        "status": "draft",
+        "revision": 3
+      },
+      "links": {
+        "previous": "KH-00002",
+        "next": "KH-00004"
+      }
+    },
+    {
+      "id": "KH-00004",
+      "received_on": "2026-01-04",
+      "title": "学校の暮らし 4",
+      "type": "聞き書き",
+      "count": 4,
+      "visibility": "公開",
+      "location": "棚04-箱04",
+      "description": "原文の引用は \"未整理\"。引用符を保持する。",
+      "tags": [
+        "学校の暮らし",
+        "検証用"
+      ],
+      "review": {
+        "status": "pending",
+        "revision": 4
+      },
+      "links": {
+        "previous": "KH-00003",
+        "next": "KH-00005"
+      }
+    },
+    {
+      "id": "KH-00005",
+      "received_on": "2026-01-05",
+      "title": "道具と手仕事 5",
+      "type": "写真",
+      "count": 5,
+      "visibility": "館内のみ",
+      "location": "棚05-箱05",
+      "description": "旧称と現在の呼称を別の項目で管理する。",
+      "tags": [
+        "道具と手仕事",
+        "検証用"
+      ],
+      "review": {
+        "status": "approved",
+        "revision": 1
+      },
+      "links": {
+        "previous": "KH-00004",
+        "next": "KH-00006"
+      }
+    },
+    {
+      "id": "KH-00006",
+      "received_on": "2026-01-06",
+      "title": "海辺の風景 6",
+      "type": "会報",
+      "count": 6,
+      "visibility": "確認待ち",
+      "location": "棚06-箱06",
+      "description": "表面の説明\n裏面の補足を同じセルに記録する。",
+      "tags": [
+        "海辺の風景",
+        "検証用"
+      ],
+      "review": {
+        "status": "draft",
+        "revision": 2
+      },
+      "links": {
+        "previous": "KH-00005",
+        "next": "KH-00007"
+      }
+    },
+    {
+      "id": "KH-00007",
+      "received_on": "2026-01-07",
+      "title": "暮らしの音 7",
+      "type": "地図",
+      "count": 7,
+      "visibility": "公開",
+      "location": "棚01-箱07",
+      "description": "裏面に撮影年月の書き込み。提供者の証言と照合予定。",
+      "tags": [
+        "暮らしの音",
+        "検証用"
+      ],
+      "review": {
+        "status": "pending",
+        "revision": 3
+      },
+      "links": {
+        "previous": "KH-00006",
+        "next": "KH-00008"
+      }
+    },
+    {
+      "id": "KH-00008",
+      "received_on": "2026-01-08",
+      "title": "地域の刊行物 8",
+      "type": "聞き書き",
+      "count": 1,
+      "visibility": "館内のみ",
+      "location": "棚02-箱08",
+      "description": "見開きで一つの図になる。順序を保持して登録する。",
+      "tags": [
+        "地域の刊行物",
+        "検証用"
+      ],
+      "review": {
+        "status": "approved",
+        "revision": 4
+      },
+      "links": {
+        "previous": "KH-00007",
+        "next": "KH-00009"
+      }
+    },
+    {
+      "id": "KH-00009",
+      "received_on": "2026-01-09",
+      "title": "港の仕事 9",
+      "type": "写真",
+      "count": 2,
+      "visibility": "確認待ち",
+      "location": "棚03-箱09",
+      "description": "題名に「港, 仕事, 記録」を含む。カンマを保持する。",
+      "tags": [
+        "港の仕事",
+        "検証用"
+      ],
+      "review": {
+        "status": "draft",
+        "revision": 1
+      },
+      "links": {
+        "previous": "KH-00008",
+        "next": "KH-00010"
+      }
+    },
+    {
+      "id": "KH-00010",
+      "received_on": "2026-01-10",
+      "title": "商店街の記録 10",
+      "type": "会報",
+      "count": 3,
+      "visibility": "公開",
+      "location": "棚04-箱10",
+      "description": "原文の引用は \"未整理\"。引用符を保持する。",
+      "tags": [
+        "商店街の記録",
+        "検証用"
+      ],
+      "review": {
+        "status": "pending",
+        "revision": 2
+      },
+      "links": {
+        "previous": "KH-00009",
+        "next": "KH-00011"
+      }
+    },
+    {
+      "id": "KH-00011",
+      "received_on": "2026-01-11",
+      "title": "祭りの支度 11",
+      "type": "地図",
+      "count": 4,
+      "visibility": "館内のみ",
+      "location": "棚05-箱11",
+      "description": "旧称と現在の呼称を別の項目で管理する。",
+      "tags": [
+        "祭りの支度",
+        "検証用"
+      ],
+      "review": {
+        "status": "approved",
+        "revision": 3
+      },
+      "links": {
+        "previous": "KH-00010",
+        "next": "KH-00012"
+      }
+    },
+    {
+      "id": "KH-00012",
+      "received_on": "2026-01-12",
+      "title": "学校の暮らし 12",
+      "type": "聞き書き",
+      "count": 5,
+      "visibility": "確認待ち",
+      "location": "棚06-箱12",
+      "description": "表面の説明\n裏面の補足を同じセルに記録する。",
+      "tags": [
+        "学校の暮らし",
+        "検証用"
+      ],
+      "review": {
+        "status": "draft",
+        "revision": 4
+      },
+      "links": {
+        "previous": "KH-00011",
+        "next": "KH-00013"
+      }
+    },
+    {
+      "id": "KH-00013",
+      "received_on": "2026-01-13",
+      "title": "道具と手仕事 13",
+      "type": "写真",
+      "count": 6,
+      "visibility": "公開",
+      "location": "棚01-箱01",
+      "description": "裏面に撮影年月の書き込み。提供者の証言と照合予定。",
+      "tags": [
+        "道具と手仕事",
+        "検証用"
+      ],
+      "review": {
+        "status": "pending",
+        "revision": 1
+      },
+      "links": {
+        "previous": "KH-00012",
+        "next": "KH-00014"
+      }
+    },
+    {
+      "id": "KH-00014",
+      "received_on": "2026-01-14",
+      "title": "海辺の風景 14",
+      "type": "会報",
+      "count": 7,
+      "visibility": "館内のみ",
+      "location": "棚02-箱02",
+      "description": "見開きで一つの図になる。順序を保持して登録する。",
+      "tags": [
+        "海辺の風景",
+        "検証用"
+      ],
+      "review": {
+        "status": "approved",
+        "revision": 2
+      },
+      "links": {
+        "previous": "KH-00013",
+        "next": "KH-00015"
+      }
+    },
+    {
+      "id": "KH-00015",
+      "received_on": "2026-01-15",
+      "title": "暮らしの音 15",
+      "type": "地図",
+      "count": 1,
+      "visibility": "確認待ち",
+      "location": "棚03-箱03",
+      "description": "題名に「港, 仕事, 記録」を含む。カンマを保持する。",
+      "tags": [
+        "暮らしの音",
+        "検証用"
+      ],
+      "review": {
+        "status": "draft",
+        "revision": 3
+      },
+      "links": {
+        "previous": "KH-00014",
+        "next": "KH-00016"
+      }
+    },
+    {
+      "id": "KH-00016",
+      "received_on": "2026-01-16",
+      "title": "地域の刊行物 16",
+      "type": "聞き書き",
+      "count": 2,
+      "visibility": "公開",
+      "location": "棚04-箱04",
+      "description": "原文の引用は \"未整理\"。引用符を保持する。",
+      "tags": [
+        "地域の刊行物",
+        "検証用"
+      ],
+      "review": {
+        "status": "pending",
+        "revision": 4
+      },
+      "links": {
+        "previous": "KH-00015",
+        "next": "KH-00017"
+      }
+    },
+    {
+      "id": "KH-00017",
+      "received_on": "2026-01-17",
+      "title": "港の仕事 17",
+      "type": "写真",
+      "count": 3,
+      "visibility": "館内のみ",
+      "location": "棚05-箱05",
+      "description": "旧称と現在の呼称を別の項目で管理する。",
+      "tags": [
+        "港の仕事",
+        "検証用"
+      ],
+      "review": {
+        "status": "approved",
+        "revision": 1
+      },
+      "links": {
+        "previous": "KH-00016",
+        "next": "KH-00018"
+      }
+    },
+    {
+      "id": "KH-00018",
+      "received_on": "2026-01-18",
+      "title": "商店街の記録 18",
+      "type": "会報",
+      "count": 4,
+      "visibility": "確認待ち",
+      "location": "棚06-箱06",
+      "description": "表面の説明\n裏面の補足を同じセルに記録する。",
+      "tags": [
+        "商店街の記録",
+        "検証用"
+      ],
+      "review": {
+        "status": "draft",
+        "revision": 2
+      },
+      "links": {
+        "previous": "KH-00017",
+        "next": "KH-00019"
+      }
+    },
+    {
+      "id": "KH-00019",
+      "received_on": "2026-01-19",
+      "title": "祭りの支度 19",
+      "type": "地図",
+      "count": 5,
+      "visibility": "公開",
+      "location": "棚01-箱07",
+      "description": "裏面に撮影年月の書き込み。提供者の証言と照合予定。",
+      "tags": [
+        "祭りの支度",
+        "検証用"
+      ],
+      "review": {
+        "status": "pending",
+        "revision": 3
+      },
+      "links": {
+        "previous": "KH-00018",
+        "next": "KH-00020"
+      }
+    },
+    {
+      "id": "KH-00020",
+      "received_on": "2026-01-20",
+      "title": "学校の暮らし 20",
+      "type": "聞き書き",
+      "count": 6,
+      "visibility": "館内のみ",
+      "location": "棚02-箱08",
+      "description": "見開きで一つの図になる。順序を保持して登録する。",
+      "tags": [
+        "学校の暮らし",
+        "検証用"
+      ],
+      "review": {
+        "status": "approved",
+        "revision": 4
+      },
+      "links": {
+        "previous": "KH-00019",
+        "next": "KH-00021"
+      }
+    },
+    {
+      "id": "KH-00021",
+      "received_on": "2026-01-21",
+      "title": "道具と手仕事 21",
+      "type": "写真",
+      "count": 7,
+      "visibility": "確認待ち",
+      "location": "棚03-箱09",
+      "description": "題名に「港, 仕事, 記録」を含む。カンマを保持する。",
+      "tags": [
+        "道具と手仕事",
+        "検証用"
+      ],
+      "review": {
+        "status": "draft",
+        "revision": 1
+      },
+      "links": {
+        "previous": "KH-00020",
+        "next": "KH-00022"
+      }
+    },
+    {
+      "id": "KH-00022",
+      "received_on": "2026-01-22",
+      "title": "海辺の風景 22",
+      "type": "会報",
+      "count": 1,
+      "visibility": "公開",
+      "location": "棚04-箱10",
+      "description": "原文の引用は \"未整理\"。引用符を保持する。",
+      "tags": [
+        "海辺の風景",
+        "検証用"
+      ],
+      "review": {
+        "status": "pending",
+        "revision": 2
+      },
+      "links": {
+        "previous": "KH-00021",
+        "next": "KH-00023"
+      }
+    },
+    {
+      "id": "KH-00023",
+      "received_on": "2026-01-23",
+      "title": "暮らしの音 23",
+      "type": "地図",
+      "count": 2,
+      "visibility": "館内のみ",
+      "location": "棚05-箱11",
+      "description": "旧称と現在の呼称を別の項目で管理する。",
+      "tags": [
+        "暮らしの音",
+        "検証用"
+      ],
+      "review": {
+        "status": "approved",
+        "revision": 3
+      },
+      "links": {
+        "previous": "KH-00022",
+        "next": "KH-00024"
+      }
+    },
+    {
+      "id": "KH-00024",
+      "received_on": "2026-01-24",
+      "title": "地域の刊行物 24",
+      "type": "聞き書き",
+      "count": 3,
+      "visibility": "確認待ち",
+      "location": "棚06-箱12",
+      "description": "表面の説明\n裏面の補足を同じセルに記録する。",
+      "tags": [
+        "地域の刊行物",
+        "検証用"
+      ],
+      "review": {
+        "status": "draft",
+        "revision": 4
+      },
+      "links": {
+        "previous": "KH-00023",
+        "next": "KH-00025"
+      }
+    },
+    {
+      "id": "KH-00025",
+      "received_on": "2026-01-25",
+      "title": "港の仕事 25",
+      "type": "写真",
+      "count": 4,
+      "visibility": "公開",
+      "location": "棚01-箱01",
+      "description": "裏面に撮影年月の書き込み。提供者の証言と照合予定。",
+      "tags": [
+        "港の仕事",
+        "検証用"
+      ],
+      "review": {
+        "status": "pending",
+        "revision": 1
+      },
+      "links": {
+        "previous": "KH-00024",
+        "next": "KH-00026"
+      }
+    },
+    {
+      "id": "KH-00026",
+      "received_on": "2026-01-26",
+      "title": "商店街の記録 26",
+      "type": "会報",
+      "count": 5,
+      "visibility": "館内のみ",
+      "location": "棚02-箱02",
+      "description": "見開きで一つの図になる。順序を保持して登録する。",
+      "tags": [
+        "商店街の記録",
+        "検証用"
+      ],
+      "review": {
+        "status": "approved",
+        "revision": 2
+      },
+      "links": {
+        "previous": "KH-00025",
+        "next": "KH-00027"
+      }
+    },
+    {
+      "id": "KH-00027",
+      "received_on": "2026-01-27",
+      "title": "祭りの支度 27",
+      "type": "地図",
+      "count": 6,
+      "visibility": "確認待ち",
+      "location": "棚03-箱03",
+      "description": "題名に「港, 仕事, 記録」を含む。カンマを保持する。",
+      "tags": [
+        "祭りの支度",
+        "検証用"
+      ],
+      "review": {
+        "status": "draft",
+        "revision": 3
+      },
+      "links": {
+        "previous": "KH-00026",
+        "next": "KH-00028"
+      }
+    },
+    {
+      "id": "KH-00028",
+      "received_on": "2026-01-28",
+      "title": "学校の暮らし 28",
+      "type": "聞き書き",
+      "count": 7,
+      "visibility": "公開",
+      "location": "棚04-箱04",
+      "description": "原文の引用は \"未整理\"。引用符を保持する。",
+      "tags": [
+        "学校の暮らし",
+        "検証用"
+      ],
+      "review": {
+        "status": "pending",
+        "revision": 4
+      },
+      "links": {
+        "previous": "KH-00027",
+        "next": "KH-00029"
+      }
+    },
+    {
+      "id": "KH-00029",
+      "received_on": "2026-01-29",
+      "title": "道具と手仕事 29",
+      "type": "写真",
+      "count": 1,
+      "visibility": "館内のみ",
+      "location": "棚05-箱05",
+      "description": "旧称と現在の呼称を別の項目で管理する。",
+      "tags": [
+        "道具と手仕事",
+        "検証用"
+      ],
+      "review": {
+        "status": "approved",
+        "revision": 1
+      },
+      "links": {
+        "previous": "KH-00028",
+        "next": "KH-00030"
+      }
+    },
+    {
+      "id": "KH-00030",
+      "received_on": "2026-01-30",
+      "title": "海辺の風景 30",
+      "type": "会報",
+      "count": 2,
+      "visibility": "確認待ち",
+      "location": "棚06-箱06",
+      "description": "表面の説明\n裏面の補足を同じセルに記録する。",
+      "tags": [
+        "海辺の風景",
+        "検証用"
+      ],
+      "review": {
+        "status": "draft",
+        "revision": 2
+      },
+      "links": {
+        "previous": "KH-00029",
+        "next": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+#+TITLE: 灯籠札の三つの記録図
+#+OPTIONS: num:t toc:2 ^:{}
+
+* 札の状態
+
+架空の灯籠札には、未点検、確認中、使用可、保留の四状態があります。状態の遷移を記録し、担当者が変わっても同じ意味で読めるようにします。
+
+#+CAPTION: 状態図 未点検から使用可へ
+#+BEGIN_SRC mermaid
+stateDiagram-v2
+    [*] --> 未点検
+    未点検 --> 確認中 : 取り出す
+    確認中 --> 使用可 : 一致
+    確認中 --> 保留 : 不一致
+    保留 --> 確認中 : 再照合
+    使用可 --> [*]
+#+END_SRC
+
+四つの名前付き状態と開始・終了の印を含みます。保留は終点ではなく、再照合へ戻る経路があります。
+
+* 保管場所
+
+#+BEGIN_SRC dot
+digraph Store {
+ graph [rankdir=TB];
+ node [shape=box, fontname="Noto Sans JP"];
+ entrance [label="入口の受取台"];
+ left [label="左の使用可棚"];
+ right [label="右の保留棚"];
+ exit [label="出口の照合台"];
+ entrance -> left;
+ entrance -> right;
+ left -> exit;
+ right -> exit [style=dashed,label="再確認後"];
+}
+#+END_SRC
+
+節点4個と辺4本があります。右の棚からの線だけが破線で、通常の搬出と再確認後の搬出を区別します。
+
+* 役割の分担
+
+#+BEGIN_SRC plantuml
+@startuml
+actor "運び手" as A
+participant "点検係" as B
+participant "台帳" as C
+A -> B : 札を渡す
+B -> C : 番号を探す
+C --> B : 現在の状態
+B --> A : 受取を知らせる
+@enduml
+#+END_SRC
+
+役割は3つ、メッセージは4本です。図は実行プログラムではなく保存済み原文から作図します。コード題名のCAPTIONが図の上に出るかは、現状のブロック題名未反映と合わせて記録します。

@@ -1,0 +1,58 @@
+---
+title: 灯りの配置比較ノート
+author: 架空の灯環比較班
+lang: ja
+toc: true
+number-sections: true
+format:
+  html:
+    toc-depth: 2
+execute:
+  eval: false
+  echo: true
+---
+
+# 比較の目的 {#sec-purpose}
+
+架空の灯りを並べる間隔を変えたとき、観察面にできる影の数を比較します。結果は創作した固定値であり、コードを実行して測定したものではありません。@fig-arrangement の配置と @tbl-counts の値を対応させて読みます。
+
+![横方向の配置 01から12](assets/wide.jpg){#fig-arrangement}
+
+# 架空の記録 {#sec-record}
+
+| 配置 | 間隔 | 影の数 |
+|---|---:|---:|
+| 近い | 2 | 7 |
+| 中間 | 4 | 5 |
+| 遠い | 6 | 4 |
+
+: 三つの配置の創作値 {#tbl-counts}
+
+この表から、間隔を広げればいつでも影が減ると一般化しません。光の向きや観察面の高さを変えていないという、限られた設定の例です。
+
+$$
+r=\frac{7-4}{7}=\frac{3}{7}
+$$ {#eq-reduction}
+
+@eq-reduction は最初と最後の差を比率で書いたものです。元の二つの値を必ず残します。
+
+```{python}
+#| label: count-example
+#| eval: false
+counts = [7, 5, 4]
+change = counts[0] - counts[-1]
+print(change)
+```
+
+::: {.callout-note}
+## 値の由来
+このコードは表示のみです。下の3は、原稿へ手で保存した説明用の値です。
+:::
+
+```text
+保存した説明用の値: 3
+```
+
+# 判断 {#sec-decision}
+
+@sec-purpose へ戻り、比率の大小だけでは目的を満たさないことを確認します。見やすさを比べる際は、影の数に加えて、境界の読みやすさと作業位置の自由度も記録します。

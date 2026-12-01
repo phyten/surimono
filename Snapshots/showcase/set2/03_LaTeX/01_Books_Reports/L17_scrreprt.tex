@@ -1,0 +1,29 @@
+% Showcase 2 / L17 / All people, institutions and data in this manuscript are fictional.
+\documentclass[a4paper,11pt]{scrreprt}
+\usepackage{hyperref}
+
+\title{霧庭貯水池の点検記録の接続}
+\author{架空編集班 17}
+\date{架空暦 2043 年 第 6 期}
+\usepackage[style=authoryear]{biblatex}
+\addbibresource{assets/refs-17.bib}
+\input{assets/defs-17}
+\begin{document}
+\maketitle
+\tableofcontents
+架空の霧庭貯水池では、巡回路ごとの点検票を一冊にまとめている。各担当が書く章を別ファイルとし、共通の識別規則だけを前置きで読み込む。欠落した点検票があっても、残る章と結論を確認できることを重視する。
+
+\input{assets/chapter-17-1}
+\include{assets/chapter-17-2}
+\input{assets/chapter-17-3}
+\include{assets/chapter-17-4}
+\input{assets/chapter-17-5}
+\input{assets/chapter-17-6}
+分割読込の識別子：\ledgercode。
+\section*{判断と残る条件}
+欠落章を明示したまま全体を配布し、あとから届いた章を版番号付きで追加する。
+先行する架空資料\textcite{basis17}と、対照記録\parencite{trial17,audit17}を区別する。
+\printbibliography
+
+\par\noindent END-L17：本文末の到達確認。
+\end{document}

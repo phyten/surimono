@@ -1,0 +1,50 @@
+\documentclass{article}
+\usepackage[preprint]{neurips_2026}
+\usepackage{amsmath,amsthm,hyperref,tikz,pgfplots}\pgfplotsset{compat=1.18}\newtheorem{theorem}{Theorem}
+\author{Fictional NEURIPS Study Unit}
+\title{A synthetic entropy budget for lantern scheduling}
+\begin{document}
+\maketitle
+\begin{abstract}A fictional lantern hall assigns inspection slots to lamps whose remaining lifetime is deliberately uncertain. We construct a scheduling objective that separates uncertainty reduction from immediate availability. All traces, devices, and outcomes are invented for this manuscript.\end{abstract}
+\section{Definitions and scope}\label{sec:55-1}
+A reserve slot is committed before a lamp inspection starts. The schedule cannot spend the same slot on an immediate replacement and on an uncertainty-reduction test. This makes the budget explicit at the point where a decision is made.
+\section{Recording convention}\label{sec:55-2}
+Postponing an inspection keeps the lamp's uncertainty label. Resetting that label would make inaction look like improved knowledge. The trace records the postponed decision so that the next scheduling round sees the unresolved question.
+\begin{align}
+S_n &= \sum_{k=1}^n (2k+1) = 2\frac{n(n+1)}{2}+n,\label{eq:sum55}\\
+d_k &= x_{k+1}-x_k,\qquad k=1,2,\ldots,n-1,\\
+d_k &\ne 0\quad\text{when the two records differ.}
+\end{align}
+\[
+f(x)=\begin{cases}0&x<0,\\2x&0\le x\le1,\\2&x>1,\end{cases}
+\qquad
+A=\begin{pmatrix}1&2&0\\0&1&2\\0&0&1\end{pmatrix}.
+\]
+式~\eqref{eq:sum55}では有限和の添字と省略点を区別する。
+\[ B=\begin{bmatrix}1&2&\cdots&n\\2&3&\cdots&n+1\\\vdots&\vdots&\ddots&\vdots\\n&n+1&\cdots&2n-1\end{bmatrix}. \]
+\section{Controlled comparison}\label{sec:55-3}
+A greedy score based only on immediate activity repeatedly serves the busiest lamp. The constructed quiet lamp can therefore wait indefinitely. Adding a bounded waiting term changes that example, but its weight must be stated rather than tuned after observing the result.
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[width=12cm,height=6cm,ybar,bar width=8pt,xlabel={条件},ylabel={件数},xtick={1,2,3,4,5},xticklabels={甲,乙,丙,丁,戊},legend pos=north west]
+\addplot[fill=blue!40] coordinates {(1,8)(2,11)(3,9)(4,14)(5,10)};\addlegendentry{初回}
+\addplot[fill=orange!50] coordinates {(1,10)(2,12)(3,7)(4,11)(5,13)};\addlegendentry{再検}
+\end{axis}
+\end{tikzpicture}
+\caption{plotbar の独立した架空系列}\label{fig:plotbar55}
+\end{figure}
+\section{Reconstruction}\label{sec:55-4}
+The finite horizon contains a final reserve that cannot benefit a later round. Reporting only average utilization would hide this unused capacity. We display the terminal budget separately and distinguish deliberate reserve from wasted work.
+\section{Unresolved cases}\label{sec:55-5}
+The ablation removes the uncertainty term while retaining the waiting term, then performs the opposite change. Removing both at once would not explain which part prevents starvation. The five-condition bar chart shows the two effects independently.
+\section{Decision boundary}\label{sec:55-6}
+This construction is a counterexample to one scoring rule, not evidence that another rule is generally optimal. A real scheduling study would need a cost model and observed failures. Here the useful result is the explicit assumption that the greedy rule violates.
+\begin{theorem}If every reservation consumes one of a finite set of distinct slots, the number of simultaneous reservations cannot exceed the number of slots.\end{theorem}\begin{proof}Map each reservation to its consumed slot. The uniqueness assumption makes the map injective.\end{proof}
+\section{Limitations}
+The traces are constructed examples. They do not establish performance on real devices, real users, or a real population. The manuscript is a document-rendering fixture.
+架空の原理帳\cite{basis55}、比較記録\cite{trial55}、照合手順\cite{audit55}を参照した。
+\bibliographystyle{unsrt}
+\bibliography{assets/refs-55.bib}
+
+\noindent END-L55
+\end{document}

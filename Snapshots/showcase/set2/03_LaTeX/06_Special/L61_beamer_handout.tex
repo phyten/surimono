@@ -1,0 +1,62 @@
+% The two versions are an intentional presentation/handout control pair.
+\documentclass[handout,aspectratio=169]{beamer}
+\usepackage{amsmath,tikz}
+\title{星砂工房の工程を見直す}
+\subtitle{架空工程による段階表示の比較}
+\author{架空工程班}
+\institute{架空の星砂工房}
+\date{架空暦 2043 年}
+\begin{document}
+\begin{frame}[plain]\titlepage\end{frame}
+\begin{frame}{今日の順序}\tableofcontents\end{frame}
+\section{状態を分ける}
+\begin{frame}{仮置きと保管を混ぜない}
+\begin{itemize}
+\item<1-> 受付では用途と識別札を確定する。
+\item<2-> 仮置きには未確認の条件が残る。
+\item<3-> 保管は加工と検査が完了した状態である。
+\end{itemize}
+\only<2>{OVERLAY-TWO：仮置きの例をここで説明する。}
+\uncover<3->{FINAL-STATE：保管と呼べる条件が揃った。}
+\note{仮置きの時間の長さと保管の完了を混同しない。}
+\end{frame}
+\begin{frame}{二つの運用案を比較する}
+\begin{columns}[T]
+\begin{column}{.48\textwidth}
+\begin{block}{案甲 状態を一つにする}
+\begin{itemize}\item 表示は短い。\item 未確認と完了を区別しにくい。\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.48\textwidth}
+\begin{exampleblock}{案乙 状態を分ける}
+\begin{itemize}\item 次の確認が分かる。\item 状態を変える責任を決める必要がある。\end{itemize}
+\end{exampleblock}
+\end{column}
+\end{columns}
+\end{frame}
+\section{移動と検査}
+\begin{frame}{検査を通る経路}
+\begin{center}\begin{tikzpicture}
+\node[draw] (a) at (0,0){受付};\node[draw] (b) at (3,0){検査};\node[draw] (c) at (6,0){保管};
+\draw[->,blue,thick] (a)--(b);\draw[->,blue,thick] (b)--(c);
+\end{tikzpicture}\end{center}
+\pause
+\begin{alertblock}{保留を消さない}検査で決められなかった対象は保留として残す。\end{alertblock}
+\end{frame}
+\begin{frame}{件数の照合}
+受付24件、確認済み18件、保留6件という架空例を用いる。
+\[24=18+6,\qquad\text{保留}\ne\text{不存在}.\]
+\begin{block}{集計の約束}観察回数と対象の個数を分ける。\end{block}
+\end{frame}
+\section{実施と振返り}
+\begin{frame}{一巡だけ試す}
+\begin{enumerate}\item 受付札を確認する。\item 仮置き理由を一つ選ぶ。\item 検査後に状態を変える。\item 末尾の残件を照合する。\end{enumerate}
+\mode<handout>{HANDOUT-ONLY：配布時の書込み欄。}
+\mode<beamer>{PRESENTATION-ONLY：説明中に残件を尋ねる。}
+\end{frame}
+\begin{frame}{判断と次の確認}
+仮置きと保管を別の状態にする案乙を試す。最初の一巡で、誤って完了とされた件数と状態変更を忘れた件数を別に数える。
+\begin{exampleblock}{合意すること}誰が検査完了を記録するかを先に決める。\end{exampleblock}
+END-BEAMER-8
+\end{frame}
+\end{document}

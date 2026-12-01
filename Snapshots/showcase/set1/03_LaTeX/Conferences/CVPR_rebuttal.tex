@@ -1,0 +1,168 @@
+% Original synthetic verification manuscript. Not a real publication or measured benchmark.
+\documentclass[10pt]{article}
+\usepackage[rebuttal]{cvpr}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,matrix,trees,patterns,angles,quotes}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{hyperref}
+\newcommand{\packet}{\mathcal{P}}
+\newcommand{\revset}{\mathcal{R}}
+\title{Structure-Aware Reading Order for Technical Documents}
+\author{Mio Shiosaki\\Harbour Archive Design Group, fictional\\\texttt{mio@example.test}
+\and Ren Aonagi\\Paper Systems Studio, fictional\\\texttt{ren@example.test}}
+\def\paperID{1729}\def\confName{CVPR}\def\confYear{2027}
+\begin{document}
+\maketitle
+\begin{abstract}
+We propose a fictional benchmark for reading-order reconstruction from document blocks. The design retains source-level partitions, records annotation disagreement, and combines pairwise edge metrics with checks for cycles, omissions, and caption association. Exact worked examples define the scoring rules. No model was trained and no empirical result is reported; the manuscript is a self-contained specification for typography and document verification.
+\end{abstract}
+\section{Learning from document structure}\label{sec:s0}
+This paper specifies a fictional benchmark for reconstructing the reading order of technical documents. The task is motivated by an ordinary failure: a page can look correct while its extracted text places a caption inside a paragraph or reads the right column before the left. The benchmark separates visible geometry from semantic reading order and asks a model to predict a directed relation between document blocks.
+
+All datasets, scores, institutions, and experiments in this manuscript are synthetic examples created for document-rendering verification. No training run was performed. The purpose is to present a complete research-style argument with an explicit task, data contract, evaluation design, failure analysis, and reproducibility plan. Several conference-style specimens intentionally share the same core study so that review and final modes can be compared under controlled content.
+
+\section{Task definition}\label{sec:s1}
+An input page contains $n$ blocks. Each block has a type, a bounding box, and a text string. The target is a partial order that identifies which blocks should be read before others. A partial order is preferable to a single sequence when a footnote or side note can be visited at several reasonable points without changing the main argument. The benchmark nevertheless defines a deterministic reference sequence for simple baseline scoring.
+
+The model must preserve all blocks rather than improve its score by dropping difficult material. Empty decorative shapes are outside the task, but a figure caption is included even when the figure itself contains no text. A table is represented by its title and a structured cell object. Flattening the table into arbitrary text lines would change the task. These boundary decisions are recorded in the annotation guide before any model comparison is designed.
+
+\section{Dataset construction}\label{sec:s2}
+The fictional collection contains twelve document families, each with ten source documents and four layout variants. This produces 480 pages if each source contributes one selected page. The variants change column count, caption placement, heading density, and the presence of a narrow side note. They retain the same underlying semantic blocks. The arrangement makes it possible to ask whether a model responds to layout changes while preserving meaning.
+
+The unit of splitting is the source document, not the rendered page. All variants of one source remain in the same partition. Otherwise a model could encounter almost identical prose during training and testing, making the apparent generalization misleading. A demonstration split uses eight families for development, two for validation, and two for testing, with the family assignment fixed in a manifest. These counts are a proposed protocol rather than evidence of a completed experiment.
+
+\section{Annotation and disagreement}\label{sec:s3}
+Two fictional annotators first label block types independently and then identify required precedence relations. Disagreements are retained as separate records. A third adjudication pass resolves errors in the guide and records genuinely ambiguous cases. The benchmark should not force a false consensus when two reading paths both preserve the argument. Ambiguous edges can be excluded from strict scoring while remaining visible in a qualitative appendix.
+
+The guide distinguishes an order error from a segmentation error. If a paragraph is split into two blocks, the order of those blocks may be correct even though the segmentation differs. Conversely, merging a caption into a paragraph can make a sequence score appear good while losing the distinction between evidence and explanation. Reporting both error types prevents an aggregate metric from hiding the reason a document becomes difficult to read.
+
+\section{Model and objective}\label{sec:s4}
+A simple model assigns a score $z_{ij}$ to a proposed edge from block $i$ to block $j$. Applying a sigmoid gives $p_{ij}=1/(1+\exp(-z_{ij}))$. A binary cross-entropy objective can train these pairwise predictions when labels are available. Pairwise probabilities alone do not guarantee an acyclic graph, so a separate decoding step enforces the structural constraints required by the output format.
+
+The decoding procedure begins with high-confidence edges and rejects any edge that would create a directed cycle. Ties are resolved using the block identifier, making the result reproducible. This greedy procedure is a baseline, not a claim of global optimality. Its value is that every accepted and rejected edge can be explained. A more elaborate decoder should be compared against this transparent baseline using the same blocks, labels, and partition boundaries.
+
+\subsection{A transparent consistency check}
+The following identities define the compact worked checks used in this packet.
+They are algebraic examples, not confidence estimates or software benchmarks.
+\begin{align}
+C &= \frac{n_{\mathrm{usable}}}{n_{\mathrm{expected}}}=\frac{10}{12}=\frac{5}{6},\\
+s(x+e)-s(x)&=\sum_{i=1}^{n}w_i e_i,\\
+\left|s(x+e)-s(x)\right|&\leq\sum_{i=1}^{n}w_i\varepsilon_i.
+\end{align}
+\begin{equation}
+Q=\begin{cases}
+1,&\text{if all required references resolve},\\
+0,&\text{otherwise}.
+\end{cases}\label{eq:quality}
+\end{equation}
+The binary indicator in Equation~\ref{eq:quality} checks reference completeness only.
+It does not certify the truth of any observation. Figure~\ref{fig:pipeline}
+shows where the reference check belongs in the proposed workflow.
+\begin{table}[tb]
+\centering
+\caption{Inspection responsibilities in the fictional packet. The entries are categories, not measured benchmark results.}
+\label{tab:workflow}
+\begin{tabular}{lll}
+\toprule
+Stage & Primary check & Evidence \\
+\midrule
+Input & Revision identity & Manifest \\
+Meaning & Units and counts & Ledger \\
+Layout & Reading order & Pages \\
+Figures & Labels and axes & Captions \\
+References & Target identity & Links \\
+Export & Edition purpose & Metadata \\
+Print & Sheet order & Imposition \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[node distance=11mm]
+\node[draw,rounded corners,fill=blue!8,text width=28mm,align=center] (source) {Source\\revision};
+\node[draw,rounded corners,fill=green!8,text width=28mm,align=center,below=of source] (check) {Meaning\\and references};
+\node[draw,rounded corners,fill=orange!10,text width=28mm,align=center,below=of check] (pages) {Logical\\pages};
+\node[draw,rounded corners,text width=25mm,align=center,below left=12mm and 4mm of pages] (read) {Reading\\edition};
+\node[draw,rounded corners,text width=25mm,align=center,below right=12mm and 4mm of pages] (print) {Sheet\\edition};
+\draw[-{Stealth}] (source)--(check);
+\draw[-{Stealth}] (check)--(pages);
+\draw[-{Stealth}] (pages)--(read);
+\draw[-{Stealth}] (pages)--(print);
+\end{tikzpicture}
+\caption{The reading edition and the sheet edition share logical pages but serve different purposes. This is an explanatory model, not an observed application trace.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Evidence and review notes}
+The packet specification~\cite{guide} defines identifiers; the constructed ledger~\cite{ledger}
+defines the arithmetic examples. The reading memorandum~\cite{reading} and the review
+protocol~\cite{protocol} are fictional internal references included to verify citation handling.
+\begin{enumerate}
+\item Confirm the revision and the denominator before reading any percentage.
+\item Follow the figure and table references after changing the page layout.
+\item Inspect the bibliography and final page in the reading edition.
+\item Inspect the center spread and last sheet separately in a booklet edition.
+\end{enumerate}
+The source is self-contained\footnote{No local class file, downloaded image, executable
+notebook, or network resource is included. The selected class is interpreted by the viewer.}.
+\section{Baselines and ablations}\label{sec:s5}
+Three proposed baselines are geometric sorting, a type-aware geometric rule, and the pairwise model. Geometric sorting orders by column and vertical position. The type-aware rule attaches a caption to its referenced figure before ordering the remaining blocks. The pairwise model can use text and geometry. None of these baselines is assumed to perform best; they represent progressively richer sources of information.
+
+An ablation removes block types while keeping text and geometry. Another removes text while keeping types and geometry. A third replaces the constrained decoder with independent edge decisions to measure the contribution of structural enforcement. These comparisons should retain the same random seeds and evaluation set. If a model variant also changes the data split, its result cannot isolate the contribution of the component that was supposedly removed.
+
+\section{Evaluation metrics}\label{sec:s6}
+Edge precision is the number of correct predicted edges divided by the number of predicted edges. Edge recall is the number of correct predicted edges divided by the number of reference edges. Their harmonic mean is $F_1=2PR/(P+R)$ when $P+R>0$. The protocol states how an empty reference graph is handled, because silent conventions in that case can noticeably alter an average over short documents.
+
+The benchmark also reports the fraction of pages with a cycle, the fraction with a missing block, and the fraction with a caption separated from its figure. These are not substitutes for the main score. They expose failures with a direct effect on reading. A model can achieve a high average edge score while failing on every two-column page with a side note. Results should therefore be grouped by document family and layout variant as well as averaged overall.
+
+\section{A worked scoring example}\label{sec:s7}
+Suppose a reference graph contains ten edges, a predicted graph contains nine edges, and eight edges are shared. Then precision is $8/9$, recall is $8/10$, and $F_1=16/19\approx0.8421$. This exact arithmetic example is included to define the metric, not to represent an observed model result. It should remain the same in the source, table, and explanatory paragraph.
+
+For a second page, suppose the predictor returns all ten reference edges plus two incorrect edges. Recall becomes one, but precision falls to $10/12$. Its $F_1$ is $10/11\approx0.9091$. This page scores better than the first under the chosen metric, although one additional edge could still create a harmful cycle. The structural checks therefore remain necessary even when a scalar score improves. Metric design must reflect the intended use of the reconstructed document.
+
+\section{Failure analysis}\label{sec:s8}
+The most informative errors are grouped by cause: incorrect column detection, caption association, table segmentation, and ambiguous side-note placement. Each group includes the source block identifiers, the predicted relations, and the reference relations. A visual overlay can help an annotator locate the error, but the machine-readable record is needed to reproduce the diagnosis and compare later revisions.
+
+The report also distinguishes recoverable and unrecoverable failures. A wrong reading edge can often be edited while preserving all content. A dropped block removes information and requires access to the original source. The benchmark therefore treats omission as a separate failure even if the remaining sequence looks plausible. This choice prevents a system from appearing more coherent simply because it discarded the parts of the page that were hardest to interpret.
+
+\section{Reproducibility and release design}\label{sec:s9}
+A complete release would include source documents, layout variants, annotations, split assignments, evaluation code, and a description of every filtering rule. Each item would have a stable identifier and a digest. A reader should be able to determine whether a reported result used the same dataset revision as a later reproduction. A version label without an exact content record is not sufficient when annotations can change.
+
+The present specimen contains no downloaded dataset and no executable training dependency. Its figures are local vector descriptions and its references are explicitly fictional internal documents. This keeps the rendering test offline and avoids implying that a real benchmark has been released. The reproducibility discussion is a proposed design that a future study could implement. It also provides meaningful long-form content for testing citations, nested lists, mathematical expressions, and conference front matter.
+
+\section{Limitations and responsible interpretation}\label{sec:s10}
+The constructed family structure is much smaller and more regular than a realistic collection of technical documents. It does not include handwriting, scans, heavily damaged pages, or arbitrary mathematical layouts. The proposed metrics also depend on an annotation guide that has not been tested with real annotators. An empirical study would need to evaluate both annotation reliability and the relation between automatic scores and human reading difficulty.
+
+No result in this manuscript should be used to rank a commercial model or document application. The numerical examples only establish how arithmetic and structural checks would be reported. A later empirical report should separate pre-registered choices from changes made after inspecting failures. That record helps readers understand whether an improvement reflects a general method, a correction to the benchmark, or adaptation to a small collection of visible examples.
+
+\section{Conclusion}\label{sec:s11}
+Reading-order reconstruction benefits from an explicit distinction between geometry, semantic blocks, and permissible reading paths. The proposed benchmark retains source-level partitions, records annotation disagreement, and combines edge metrics with checks for cycles, omissions, and broken caption associations. These choices make failures explainable and prevent one average score from carrying more meaning than it supports.
+
+The immediate deliverable is a reproducible specification and a set of internally consistent worked examples. A real study would next collect representative documents, test the annotation guide, and run the declared baselines. For the present rendering corpus, the paper supplies a substantial controlled manuscript whose anonymous, final, and preprint forms can be compared. The document makes its fictional status explicit while preserving the structure and detail of a serious technical paper.
+
+\appendix
+\section{Protocol checklist}
+
+The proposed release must identify the source-document split, annotation revision,
+decoder settings, handling of empty graphs, and rounding convention.
+The present file is a fictional demonstration manuscript. Conference notices generated
+by the selected style are template output and do not indicate acceptance or publication.
+\begin{thebibliography}{9}
+\bibitem[Harbour Archive(2026)]{guide}Harbour Archive Design Group.
+\emph{Observation identifiers and revision boundaries}.
+Fictional internal specification HA-01, 2026. Created solely for this demonstration.
+\bibitem[Seabright Workshop(2026)]{ledger}Seabright Instrument Workshop.
+\emph{Constructed observation ledger and exact arithmetic checks}.
+Fictional internal data note SW-02, 2026. No field measurements are reported.
+\bibitem[Paper Systems(2026)]{reading}Paper Systems Studio.
+\emph{Reading order, captions, and sheet editions}.
+Fictional design memorandum PS-03, 2026. Not a published research result.
+\bibitem[Methods Group(2026)]{protocol}Demonstration Methods Group.
+\emph{A proposed review protocol for self-contained technical packets}.
+Fictional protocol DM-04, 2026. Included to exercise local bibliography links.
+\end{thebibliography}
+
+\end{document}

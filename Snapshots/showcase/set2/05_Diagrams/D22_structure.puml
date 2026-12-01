@@ -1,0 +1,40 @@
+@startuml
+title 目録の型
+class "箱" as Box {
+ code : String
+ capacity : Integer
+}
+class "資料" as Item {
+ title : String
+}
+class "点検" as Check {
+ result : String
+}
+Box "1" o-- "1..*" Item : 収納
+Item "1" *-- "0..*" Check : 履歴
+@enduml
+
+@startuml
+title 仮箱の実例
+object "箱 K-07" as B
+object "資料 N-12" as I
+object "点検 C-04" as C
+B : 容量 = 12
+I : 状態 = 整理済
+C : 結果 = 良好
+B -- I
+I -- C
+@enduml
+
+@startuml
+title 架空の配置
+node "閲覧室" {
+component "照会面" as Q
+}
+node "保管室" {
+component "照合処理" as P
+database "目録" as D
+}
+Q --> P : 箱番号
+P --> D : 参照
+@enduml

@@ -1,0 +1,114 @@
+@startuml
+title Archive domain model
+hide empty members
+class Record {
+  recordId : String
+  title : String
+  currentEdition() : Edition
+}
+class Edition {
+  number : Integer
+  approvedAt : Date
+  publish()
+}
+class Asset {
+  role : String
+  checksum : String
+  bytes : Integer
+}
+class Rights {
+  accessLevel : String
+  reviewOn : Date
+}
+class Collection {
+  name : String
+  location : String
+}
+class Evidence {
+  statement : String
+  author : String
+}
+class Inspection {
+  date : Date
+  result : String
+}
+Record "1" *-- "1..*" Edition
+Edition "1" *-- "1..*" Asset
+Edition "1" --> "1" Rights
+Collection "1" o-- "1..*" Record
+Record "1" o-- "0..*" Evidence
+Record "1" o-- "0..*" Inspection
+note right of Edition
+A published edition is fixed.
+Corrections create the next edition.
+end note
+@enduml
+
+@startuml
+title One fictional record and its files
+object "record_0042 : Record" as record {
+  recordId = SM-2026-0042
+  title = Harbour notebook
+}
+object "edition_2 : Edition" as edition {
+  number = 2
+  state = approved
+}
+object "master : Asset" as master {
+  role = preservation
+  format = TIFF
+}
+object "reading : Asset" as reading {
+  role = reading
+  format = PDF
+}
+object "transcript : Asset" as transcript {
+  role = transcript
+  format = Markdown
+}
+object "rights : Rights" as rights {
+  access = public
+  review = scheduled
+}
+record --> edition
+edition --> master
+edition --> reading
+edition --> transcript
+edition --> rights
+note bottom of record
+Every identifier and value is fictional.
+The instance diagram is not production data.
+end note
+@enduml
+
+@startuml
+title Loans and inspections
+entity READER {
+  * reader_id : text
+  display_name : text
+}
+entity LOAN {
+  * loan_id : text
+  reader_id : text
+  item_id : text
+  returned_on : date
+}
+entity ITEM {
+  * item_id : text
+  title : text
+  location : text
+}
+entity INSPECTION {
+  * inspection_id : text
+  item_id : text
+  checked_on : date
+}
+entity STAFF {
+  * staff_id : text
+  display_name : text
+}
+READER ||--o{ LOAN
+ITEM ||--o{ LOAN
+ITEM ||--o{ INSPECTION
+STAFF ||--o{ INSPECTION
+@enduml

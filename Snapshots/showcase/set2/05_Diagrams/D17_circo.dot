@@ -1,0 +1,31 @@
+digraph {
+  graph [layout=circo, label="架空の作業経路 circo", labelloc=t, overlap=false, root=n0, start=42];
+  node [shape=box, style="rounded,filled", fillcolor="#e5eff0", fontname="Noto Sans CJK JP"];
+  edge [color="#316779"];
+  n0 [label="01 入口"];
+  n1 [label="02 仮受領"];
+  n2 [label="03 一覧の照合"];
+  n3 [label="04 封印の読取り"];
+  n4 [label="05 湿度票の確認"];
+  n5 [label="06 隔離棚"];
+  n6 [label="07 箱番号の付与"];
+  n7 [label="08 閲覧室"];
+  n8 [label="09 返却箱"];
+  n9 [label="10 不足の照合"];
+  n10 [label="11 保管室"];
+  n11 [label="12 引継ぎ完了"];
+  n0 -> n1;
+  n1 -> n2;
+  n2 -> n3;
+  n3 -> n4;
+  n4 -> n5;
+  n5 -> n6;
+  n6 -> n7;
+  n7 -> n8;
+  n8 -> n9;
+  n9 -> n10;
+  n10 -> n11;
+  n2 -> n8;
+  n5 -> n10;
+  n11 -> n0;
+}

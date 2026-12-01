@@ -1,0 +1,84 @@
+@startuml
+title Local document components
+package Input {
+  [Format detection] as detect
+  [Text decoder] as decode
+  [Local assets] as assets
+}
+package Composition {
+  [Document reader] as reader
+  [Math renderer] as math
+  [Diagram renderer] as diagrams
+  [Page layout] as pages
+}
+package Output {
+  [Reading PDF] as pdf
+  [Sheet layout] as sheets
+  [Print destination] as printer
+}
+detect --> decode
+decode --> reader
+assets --> reader
+reader --> math
+reader --> diagrams
+math --> pages
+diagrams --> pages
+pages --> pdf
+pages --> sheets
+sheets --> printer
+note bottom of Input
+Input files are read without rewriting them.
+All names describe a fictional architecture.
+end note
+@enduml
+
+@startuml
+title Fictional archive deployment
+node "Reader workstation" {
+  artifact "Source manuscript" as source
+  component "Document viewer" as viewer
+  artifact "Reading PDF" as pdf
+}
+node "Local storage" {
+  database "Approved records" as records
+  folder "Local images" as images
+}
+node "Print area" {
+  component "Sheet preparation" as sheets
+  component "Printer" as printer
+}
+source --> viewer
+records --> viewer
+images --> viewer
+viewer --> pdf
+viewer --> sheets
+sheets --> printer
+note right of pdf
+A reading file preserves logical order.
+A sheet file preserves the imposition.
+end note
+@enduml
+
+@startuml
+title Archive use cases
+left to right direction
+actor Reader
+actor Editor
+actor Archivist
+rectangle Archive {
+  usecase "Find a record" as Find
+  usecase "Read approved edition" as Read
+  usecase "Print a reading copy" as Print
+  usecase "Describe evidence" as Describe
+  usecase "Approve publication" as Approve
+  usecase "Verify preservation copy" as Verify
+}
+Reader --> Find
+Reader --> Read
+Reader --> Print
+Editor --> Describe
+Editor --> Approve
+Archivist --> Verify
+Print ..> Read : include
+Approve ..> Describe : include
+@enduml

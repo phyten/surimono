@@ -1,0 +1,39 @@
+% Showcase 2 / L40 / All people, institutions and data in this manuscript are fictional.
+\documentclass[a4paper,11pt]{ujreport}
+\usepackage{graphicx,longtable,hyperref}
+
+\title{星架棚の展示入替え報告}
+\author{架空編集班 40}
+\date{架空暦 2043 年 第 5 期}
+\input{assets/defs-40}
+\begin{document}
+\maketitle
+\tableofcontents
+架空の星架棚は一週間ごとに展示を入れ替える。展示物より先に作品札を外すと、回収箱で対応が分からなくなる。作業順序と照合記録を見直した報告を、章別ファイルで構成する。
+
+\input{assets/chapter-40-1}
+\include{assets/chapter-40-2}
+\input{assets/chapter-40-3}
+\include{assets/chapter-40-4}
+\input{assets/chapter-40-5}
+\input{assets/chapter-40-6}
+分割読込の識別子：\ledgercode。
+
+\section{背の高い図の照合}
+TALL-BEFORE-L40 の後に同梱画像を置く。画像の区間番号は01から24までである。
+\begin{figure}[p]\centering
+\includegraphics[height=1.15\textheight]{assets/tall-L40.png}
+\caption{一ページの本文高を超える縦長画像}\label{fig:tall-L40}
+\end{figure}
+TALL-AFTER-L40：図は縦横比を保ち、縮小またはページ配置で全体を読む。01と24の両端が欠けないことを確かめる。
+
+\section*{判断と残る条件}
+展示物と作品札の対応を保ったまま移動し、返送の完了を別に記録する。
+補足帳\cite{manual40a}と覚書\cite{manual40b}を参照する。
+\begin{thebibliography}{9}
+\bibitem{manual40a} 架空編集班 40, \emph{星架棚の展示入替え報告 補足帳}, 架空の記録室, 2040.
+\bibitem{manual40b} 架空照合班 40, \emph{独立観察の覚書 40}, 2042.
+\end{thebibliography}
+
+\par\noindent END-L40：本文末の到達確認。
+\end{document}

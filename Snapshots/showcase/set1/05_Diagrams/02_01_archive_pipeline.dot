@@ -1,0 +1,103 @@
+digraph G {
+  graph [layout="dot", label="Archive production responsibilities\nFictional design fixture", labelloc="t", fontsize=19, pad=0.35, nodesep=0.3, ranksep=0.6];
+  node [shape=box, style="rounded,filled", fillcolor="#f2f5f7", color="#426276", fontname="Helvetica", fontsize=11];
+  edge [color="#607d8b", fontname="Helvetica", fontsize=9];
+  rankdir=TB;
+  subgraph cluster_intake {
+    label="Intake"; color="#c3d1da";
+    intake0 [label="Receive box"];
+    intake1 [label="Assign intake ID"];
+    intake2 [label="Record donor"];
+    intake3 [label="Check contents"];
+    intake4 [label="Describe condition"];
+    intake5 [label="Photograph context"];
+    intake6 [label="Assign item IDs"];
+    intake7 [label="Register location"];
+    intake0 -> intake1;
+    intake1 -> intake2;
+    intake2 -> intake3;
+    intake3 -> intake4;
+    intake4 -> intake5;
+    intake5 -> intake6;
+    intake6 -> intake7;
+  }
+  subgraph cluster_editorial {
+    label="Editorial"; color="#c3d1da";
+    editorial0 [label="Draft title"];
+    editorial1 [label="Transcribe text"];
+    editorial2 [label="Review names"];
+    editorial3 [label="Review dates"];
+    editorial4 [label="Attach sources"];
+    editorial5 [label="Resolve questions"];
+    editorial6 [label="Approve wording"];
+    editorial7 [label="Record edition"];
+    editorial0 -> editorial1;
+    editorial1 -> editorial2;
+    editorial2 -> editorial3;
+    editorial3 -> editorial4;
+    editorial4 -> editorial5;
+    editorial5 -> editorial6;
+    editorial6 -> editorial7;
+  }
+  subgraph cluster_assets {
+    label="Assets"; color="#c3d1da";
+    assets0 [label="Scan master"];
+    assets1 [label="Check boundaries"];
+    assets2 [label="Store checksum"];
+    assets3 [label="Create preview"];
+    assets4 [label="Create reading PDF"];
+    assets5 [label="Link asset roles"];
+    assets6 [label="Verify offline access"];
+    assets7 [label="Preserve original"];
+    assets0 -> assets1;
+    assets1 -> assets2;
+    assets2 -> assets3;
+    assets3 -> assets4;
+    assets4 -> assets5;
+    assets5 -> assets6;
+    assets6 -> assets7;
+  }
+  subgraph cluster_quality {
+    label="Quality"; color="#c3d1da";
+    quality0 [label="Review captions"];
+    quality1 [label="Check table units"];
+    quality2 [label="Check reading order"];
+    quality3 [label="Inspect page breaks"];
+    quality4 [label="Print trial"];
+    quality5 [label="Review booklet"];
+    quality6 [label="Record corrections"];
+    quality7 [label="Approve proof"];
+    quality0 -> quality1;
+    quality1 -> quality2;
+    quality2 -> quality3;
+    quality3 -> quality4;
+    quality4 -> quality5;
+    quality5 -> quality6;
+    quality6 -> quality7;
+  }
+  subgraph cluster_publish {
+    label="Publish"; color="#c3d1da";
+    publish0 [label="Assign public URL"];
+    publish1 [label="Publish catalogue"];
+    publish2 [label="Publish files"];
+    publish3 [label="Record access rules"];
+    publish4 [label="Handle feedback"];
+    publish5 [label="Schedule review"];
+    publish6 [label="Verify backup"];
+    publish7 [label="Close release"];
+    publish0 -> publish1;
+    publish1 -> publish2;
+    publish2 -> publish3;
+    publish3 -> publish4;
+    publish4 -> publish5;
+    publish5 -> publish6;
+    publish6 -> publish7;
+  }
+  intake7 -> editorial0;
+  intake7 -> assets0;
+  editorial7 -> quality0;
+  assets7 -> quality0;
+  quality7 -> publish0;
+  quality6 -> editorial0 [label="correction", style=dashed];
+  publish4 -> editorial5 [label="question", style=dashed];
+}

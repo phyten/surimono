@@ -1,0 +1,123 @@
+% Original synthetic verification manuscript. Not a real publication or measured benchmark.
+\documentclass[a4paper,11pt]{exam}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,matrix,trees,patterns,angles,quotes}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{hyperref}
+\newcommand{\packet}{\mathcal{P}}
+\newcommand{\revset}{\mathcal{R}}
+\addpoints
+\firstpageheader{Harbour Archive Workshop}{Document reasoning exercise}{Fictional scenario}
+\runningheader{Document reasoning}{}{\thepage}
+\cfoot{Page \thepage}
+\begin{document}
+\begin{center}\Large Evidence, revisions, and readable documents\end{center}
+This is an original practice examination based on a fictional archive. No real organization or student result is described.
+There are \numquestions\ questions worth \numpoints\ points. Explain assumptions as well as calculations.
+\gradetable[h][questions]
+\begin{questions}
+\question[10] \textbf{Revision identity}. A team overwrites a report under the same filename while retaining an older printed copy. Explain which identifiers are needed to determine whether the two versions contain the same observations. Distinguish byte identity from the truth of the observations.
+
+A field team can collect useful evidence and still fail to produce a usable report. The failure often occurs after collection: a graph depends on a remote script, a caption is separated from its drawing, or a reader cannot identify which observations supported a decision. We study a deliberately small document pipeline in which sources, derived tables, vector figures, and page references can be inspected without contacting a server.
+
+\begin{parts}\part State the assumption that matters most.\part Give the calculation or reasoning.\part Identify a plausible incorrect interpretation.\end{parts}
+\begin{solution}[28mm]
+A digest can distinguish byte content, while a semantic revision record explains which observations changed. Neither verifies that a measurement was performed. Retain source identifiers, revision reasons, and the issued edition.
+\end{solution}
+\question[10] \textbf{Missing values}. Twelve observations were expected. Ten are usable, one lacks a humidity reading, and one cannot be matched to a station. Compute the usable-record fraction and explain why it cannot be called sensor accuracy.
+
+A preserved unit is a document revision together with its declared local resources. A filename alone is insufficient because the same name can refer to different bytes on different days. We therefore assign the revision a content digest and store a separate human-readable description of its purpose. The digest establishes identity; it does not establish that the observations are true. A reader must still inspect the measurement procedure and the original notes.
+
+\begin{parts}\part State the assumption that matters most.\part Give the calculation or reasoning.\part Identify a plausible incorrect interpretation.\end{parts}
+\begin{solution}[28mm]
+The fraction is $10/12=5/6$. It describes the availability of usable records. Accuracy requires a comparison with a reference value and is not measured by this ratio.
+\end{solution}
+\question[10] \textbf{Weighted corrections}. Four observations have weights $0.1,0.2,0.3,0.4$. Error radii are $1,2,1,0.5$. Derive the deterministic bound for the change in the weighted summary and calculate it.
+
+The principal acceptance criterion is recoverability: a person with the packet alone must be able to reconstruct the reason for each recommendation. Each observation carries a station identifier, a measurement window, a unit, and a quality status. A missing value is represented explicitly and is never converted to a numerical zero. The report must state whether a statistic describes individual readings, stations, or complete inspection rounds, because these denominators are not interchangeable.
+
+\begin{parts}\part State the assumption that matters most.\part Give the calculation or reasoning.\part Identify a plausible incorrect interpretation.\end{parts}
+\begin{solution}[28mm]
+The triangle inequality gives $|\sum_iw_ie_i|\leq\sum_iw_i\varepsilon_i=1.0$. The bound is attained by choosing all errors at their positive limits.
+\end{solution}
+\newpage
+\question[10] \textbf{Actual and possible changes}. Using the preceding weights, consider the correction vector $(1,-2,0,0.5)$. Calculate the actual change and explain why a small actual change does not invalidate a larger worst-case bound.
+
+The source model contains stations, observation rounds, observations, and decisions. An observation belongs to exactly one round. A decision cites one or more observations and records a short explanation of how conflicting evidence was resolved. Corrections create a new revision with a reason; they do not erase the prior observation. This makes a later disagreement inspectable without requiring the reader to trust the most recent narrative.
+
+\begin{parts}\part State the assumption that matters most.\part Give the calculation or reasoning.\part Identify a plausible incorrect interpretation.\end{parts}
+\begin{solution}[28mm]
+The change is $0.1-0.4+0+0.2=-0.1$. The bound describes every admissible correction, including aligned signs. Cancellation in one particular correction does not narrow that admissible set.
+\end{solution}
+\question[10] \textbf{Changing the population}. A late observation is added to a previously issued mean. The old readings are unchanged. Explain why the mean can change even when no old entry was corrected.
+
+Conversion proceeds through parsing, normalization, layout, and export. Parsing recognizes document structure but does not execute embedded programs. Normalization resolves units, local references, and display labels. Layout assigns content to logical pages. Export chooses the reading or sheet representation and records the selected output parameters. Each stage has a narrow input and an explicit output, making it possible to inspect intermediate meaning without exposing internal implementation details to the reader.
+
+\begin{parts}\part State the assumption that matters most.\part Give the calculation or reasoning.\part Identify a plausible incorrect interpretation.\end{parts}
+\begin{solution}[28mm]
+The denominator and normalized weights change when the population grows. The revision record must identify both populations and weights. Calling the revision a correction to one cell would conceal its wider effect.
+\end{solution}
+\question[10] \textbf{Cooling model}. A constructed enclosure follows $T(t)=20+20\exp(-t/10)$ with time in minutes. Determine $T(0)$, the limiting temperature, and whether the trajectory crosses the ambient temperature.
+
+Consider six fictional stations inspected twice. Four stations have complete records in both rounds, one has a missing humidity observation, and one has a damaged label that prevents reliable matching. The correct summary reports four paired stations for change estimates, five usable humidity readings in the second round, and one unmatched label. Reporting six observations for every statistic would conceal two different kinds of uncertainty.
+
+\begin{parts}\part State the assumption that matters most.\part Give the calculation or reasoning.\part Identify a plausible incorrect interpretation.\end{parts}
+\begin{solution}[28mm]
+The initial value is 40 and the limit is 20. The exponential term remains positive at every finite time, so the trajectory approaches 20 from above without crossing it.
+\end{solution}
+\newpage
+\question[10] \textbf{Reading-order metrics}. A reference graph contains ten edges. A predicted graph contains nine edges, eight of which are correct. Calculate precision, recall, and their harmonic mean. State one failure the metric alone might miss.
+
+A useful reader should preserve recoverable content when one feature cannot be interpreted. For a missing diagram resource, the report retains the figure caption and a visible description of the missing content. For an unsupported control sequence, the safest presentation depends on whether its arguments contain meaningful text. The system should not silently discard an entire paragraph simply because its decoration is unfamiliar.
+
+\begin{parts}\part State the assumption that matters most.\part Give the calculation or reasoning.\part Identify a plausible incorrect interpretation.\end{parts}
+\begin{solution}[28mm]
+Precision is $8/9$, recall is $8/10$, and $F_1=16/19$. A high score can still coexist with a directed cycle, a missing block, or a harmful caption association, so separate structural checks are needed.
+\end{solution}
+\question[10] \textbf{Source-level splitting}. A dataset has four layout variants of each source document. Explain why putting different variants of the same source into training and test sets can overstate generalization.
+
+Pagination is often treated as cosmetic, but a page break can alter how evidence is read. A table header must remain associated with its rows. A short warning should stay with the procedure it qualifies. A caption should not imply that it describes the nearest picture when it actually refers to a figure on the next page. These are relationships between content items, not merely preferences about whitespace.
+
+\begin{parts}\part State the assumption that matters most.\part Give the calculation or reasoning.\part Identify a plausible incorrect interpretation.\end{parts}
+\begin{solution}[28mm]
+Nearly identical text and structure can appear in both partitions. The split should keep every variant of a source together. Otherwise the evaluation partly rewards recognition of already seen material.
+\end{solution}
+\question[10] \textbf{Figure design}. A flow diagram is readable on a large monitor but its labels become tiny in a two-column paper. Describe a revision that preserves meaning when printed at column width.
+
+The constructed workload contains twelve observation records, four table styles, and two vector figures. It is chosen to expose semantic transitions rather than to simulate a maximum-size file. The exercise makes no claim about rendering latency, throughput, memory usage, or application stability. Those quantities require measurements on an identified computer with an identified build and a repeatable procedure.
+
+\begin{parts}\part State the assumption that matters most.\part Give the calculation or reasoning.\part Identify a plausible incorrect interpretation.\end{parts}
+\begin{solution}[28mm]
+Use shorter labels, reduce unnecessary nodes, arrange related stages vertically, and move conditions into the caption. Check the figure at its intended physical size and avoid relying only on color.
+\end{solution}
+\newpage
+\question[10] \textbf{Booklet imposition}. A reading edition has logical pages in ordinary order. A sheet edition rearranges them for folding. Explain which edition should be searched and which should be checked for front-back orientation.
+
+Reviewers begin with the manifest, then inspect the abstract, one evidence table, and the decision section. They compare the source identifiers in those sections with the ledger. A revision that changes only typography is reviewed for readability and page continuity. A revision that changes data is reviewed for both provenance and downstream interpretation. These review paths reduce unnecessary rereading while preserving a clear boundary around substantive changes.
+
+\begin{parts}\part State the assumption that matters most.\part Give the calculation or reasoning.\part Identify a plausible incorrect interpretation.\end{parts}
+\begin{solution}[28mm]
+Search and ordinary reading use the logical-page edition. Front-back orientation and folding order are checked in the imposed sheet edition. Retain distinct labels so that the two products cannot be confused.
+\end{solution}
+\question[10] \textbf{Interpreting evidence}. A report contains a clean graph and a precise percentage but omits the number of eligible observations. Explain the missing information and propose a short correction.
+
+An immutable packet simplifies review but is less convenient for live collaboration. A shared database can expose corrections immediately, whereas a frozen packet requires a new revision. The trade-off is acceptable for an issued report because the reader needs a stable account of what was known at the decision time. Working notes may remain collaborative, provided that issuing a report produces a clear, inspectable snapshot.
+
+\begin{parts}\part State the assumption that matters most.\part Give the calculation or reasoning.\part Identify a plausible incorrect interpretation.\end{parts}
+\begin{solution}[28mm]
+The denominator and eligibility rule are missing. State the number expected, number usable, exclusion reasons, and population represented. Precision of display does not repair an undefined statistic.
+\end{solution}
+\question[10] \textbf{Release decision}. A final review finds an unresolved figure reference and a missing observation note. The document opens successfully and its first page looks correct. Give a release decision and explain the minimum correction needed.
+
+The proposed packet treats reading, export, and physical output as connected stages. Its value comes from maintaining the relationship between observation, explanation, and presentation. Local resources, immutable revisions, explicit missing values, and stable references make the report inspectable even when the original author is unavailable. None of these properties requires a large synthetic dataset or a complicated interactive application.
+
+\begin{parts}\part State the assumption that matters most.\part Give the calculation or reasoning.\part Identify a plausible incorrect interpretation.\end{parts}
+\begin{solution}[28mm]
+Return it for correction. Resolve the figure target and restore the missing-data explanation, then inspect the affected pages and final output. Successful opening and an attractive title page do not establish completeness.
+\end{solution}
+\newpage
+\end{questions}
+\end{document}

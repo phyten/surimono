@@ -1,0 +1,32 @@
+digraph G {
+  graph [layout="dot", label="Record relationships with ports\nFictional design fixture", labelloc="t", fontsize=19, pad=0.35, nodesep=0.3, ranksep=0.6];
+  node [shape=box, style="rounded,filled", fillcolor="#f2f5f7", color="#426276", fontname="Helvetica", fontsize=11];
+  edge [color="#607d8b", fontname="Helvetica", fontsize=9];
+  rankdir=LR;
+  node [shape=record, style=filled];
+  record [label="{RECORD|<record_id>record_id|<title>title|<collection_id>collection_id|<current_version>current_version}"];
+  version [label="{VERSION|<version_id>version_id|<record_id>record_id|<number>number|<approved_at>approved_at}"];
+  asset [label="{ASSET|<asset_id>asset_id|<version_id>version_id|<role>role|<checksum>checksum}"];
+  rights [label="{RIGHTS|<rights_id>rights_id|<version_id>version_id|<access>access|<review_on>review_on}"];
+  person [label="{PERSON|<person_id>person_id|<name>name|<role>role|<note>note}"];
+  evidence [label="{EVIDENCE|<evidence_id>evidence_id|<record_id>record_id|<person_id>person_id|<statement>statement}"];
+  loan [label="{LOAN|<loan_id>loan_id|<record_id>record_id|<reader_id>reader_id|<returned_on>returned_on}"];
+  reader [label="{READER|<reader_id>reader_id|<name>name|<contact_state>contact_state}"];
+  collection [label="{COLLECTION|<collection_id>collection_id|<name>name|<location>location}"];
+  inspection [label="{INSPECTION|<inspection_id>inspection_id|<record_id>record_id|<staff_id>staff_id|<checked_on>checked_on}"];
+  staff [label="{STAFF|<staff_id>staff_id|<display_name>display_name|<team>team}"];
+  change [label="{CHANGE|<change_id>change_id|<version_id>version_id|<reason>reason|<author_id>author_id}"];
+  record:collection_id -> collection:collection_id;
+  record:current_version -> version:version_id;
+  version:record_id -> record:record_id;
+  asset:version_id -> version:version_id;
+  rights:version_id -> version:version_id;
+  evidence:record_id -> record:record_id;
+  evidence:person_id -> person:person_id;
+  loan:record_id -> record:record_id;
+  loan:reader_id -> reader:reader_id;
+  inspection:record_id -> record:record_id;
+  inspection:staff_id -> staff:staff_id;
+  change:version_id -> version:version_id;
+  change:author_id -> staff:staff_id;
+}

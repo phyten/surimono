@@ -1,0 +1,42 @@
+@startuml
+title 架空資料室の引継ぎ
+actor "閲覧者" as R
+participant "受付" as D
+database "貸出札" as C
+R -> D: 箱番号を伝える
+D -> C: 未返却を照会
+alt 返却済
+C --> D: 確認完了
+else 未返却
+C --> D: 受渡し時刻を確認
+end
+D --> R: 次の窓口を案内
+@enduml
+
+@startuml
+title 札の照合作業
+start
+:封筒を受け取る;
+if (封印を読めるか) then (はい)
+:台帳と照合する;
+else (いいえ)
+:隔離棚に置く;
+endif
+:引継ぎ札を残す;
+stop
+@enduml
+
+@startuml
+left to right direction
+actor "閲覧者" as R
+actor "担当者" as K
+rectangle "架空資料室" {
+usecase "箱を探す" as A
+usecase "貸出を記録" as B
+usecase "返却を照合" as C
+}
+R --> A
+R --> B
+K --> B
+K --> C
+@enduml

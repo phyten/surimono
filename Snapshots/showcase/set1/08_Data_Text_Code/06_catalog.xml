@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<catalog xmlns="urn:surimono:showcase:catalog" synthetic="true">
+  <title>北浜資料室の架空目録</title>
+  <record id="KH-00001">
+    <title>港の仕事 1</title>
+    <received>2026-01-01</received>
+    <type>写真</type>
+    <count unit="点">1</count>
+    <visibility>公開</visibility>
+    <location>棚01-箱01</location>
+    <description>裏面に撮影年月の書き込み。提供者の証言と照合予定。</description>
+  </record>
+  <record id="KH-00002">
+    <title>商店街の記録 2</title>
+    <received>2026-01-02</received>
+    <type>会報</type>
+    <count unit="点">2</count>
+    <visibility>館内のみ</visibility>
+    <location>棚02-箱02</location>
+    <description>見開きで一つの図になる。順序を保持して登録する。</description>
+  </record>
+  <record id="KH-00003">
+    <title>祭りの支度 3</title>
+    <received>2026-01-03</received>
+    <type>地図</type>
+    <count unit="点">3</count>
+    <visibility>確認待ち</visibility>
+    <location>棚03-箱03</location>
+    <description>題名に「港, 仕事, 記録」を含む。カンマを保持する。</description>
+  </record>
+  <record id="KH-00004">
+    <title>学校の暮らし 4</title>
+    <received>2026-01-04</received>
+    <type>聞き書き</type>
+    <count unit="点">4</count>
+    <visibility>公開</visibility>
+    <location>棚04-箱04</location>
+    <description>原文の引用は &quot;未整理&quot;。引用符を保持する。</description>
+  </record>
+  <record id="KH-00005">
+    <title>道具と手仕事 5</title>
+    <received>2026-01-05</received>
+    <type>写真</type>
+    <count unit="点">5</count>
+    <visibility>館内のみ</visibility>
+    <location>棚05-箱05</location>
+    <description>旧称と現在の呼称を別の項目で管理する。</description>
+  </record>
+  <record id="KH-00006">
+    <title>海辺の風景 6</title>
+    <received>2026-01-06</received>
+    <type>会報</type>
+    <count unit="点">6</count>
+    <visibility>確認待ち</visibility>
+    <location>棚06-箱06</location>
+    <description>表面の説明
+裏面の補足を同じセルに記録する。</description>
+  </record>
+  <record id="KH-00007">
+    <title>暮らしの音 7</title>
+    <received>2026-01-07</received>
+    <type>地図</type>
+    <count unit="点">7</count>
+    <visibility>公開</visibility>
+    <location>棚01-箱07</location>
+    <description>裏面に撮影年月の書き込み。提供者の証言と照合予定。</description>
+  </record>
+  <record id="KH-00008">
+    <title>地域の刊行物 8</title>
+    <received>2026-01-08</received>
+    <type>聞き書き</type>
+    <count unit="点">1</count>
+    <visibility>館内のみ</visibility>
+    <location>棚02-箱08</location>
+    <description>見開きで一つの図になる。順序を保持して登録する。</description>
+  </record>
+  <record id="KH-00009">
+    <title>港の仕事 9</title>
+    <received>2026-01-09</received>
+    <type>写真</type>
+    <count unit="点">2</count>
+    <visibility>確認待ち</visibility>
+    <location>棚03-箱09</location>
+    <description>題名に「港, 仕事, 記録」を含む。カンマを保持する。</description>
+  </record>
+  <record id="KH-00010">
+    <title>商店街の記録 10</title>
+    <received>2026-01-10</received>
+    <type>会報</type>
+    <count unit="点">3</count>
+    <visibility>公開</visibility>
+    <location>棚04-箱10</location>
+    <description>原文の引用は &quot;未整理&quot;。引用符を保持する。</description>
+  </record>
+  <record id="KH-00011">
+    <title>祭りの支度 11</title>
+    <received>2026-01-11</received>
+    <type>地図</type>
+    <count unit="点">4</count>
+    <visibility>館内のみ</visibility>
+    <location>棚05-箱11</location>
+    <description>旧称と現在の呼称を別の項目で管理する。</description>
+  </record>
+  <record id="KH-00012">
+    <title>学校の暮らし 12</title>
+    <received>2026-01-12</received>
+    <type>聞き書き</type>
+    <count unit="点">5</count>
+    <visibility>確認待ち</visibility>
+    <location>棚06-箱12</location>
+    <description>表面の説明
+裏面の補足を同じセルに記録する。</description>
+  </record>
+  <record id="KH-00013">
+    <title>道具と手仕事 13</title>
+    <received>2026-01-13</received>
+    <type>写真</type>
+    <count unit="点">6</count>
+    <visibility>公開</visibility>
+    <location>棚01-箱01</location>
+    <description>裏面に撮影年月の書き込み。提供者の証言と照合予定。</description>
+  </record>
+  <record id="KH-00014">
+    <title>海辺の風景 14</title>
+    <received>2026-01-14</received>
+    <type>会報</type>
+    <count unit="点">7</count>
+    <visibility>館内のみ</visibility>
+    <location>棚02-箱02</location>
+    <description>見開きで一つの図になる。順序を保持して登録する。</description>
+  </record>
+  <record id="KH-00015">
+    <title>暮らしの音 15</title>
+    <received>2026-01-15</received>
+    <type>地図</type>
+    <count unit="点">1</count>
+    <visibility>確認待ち</visibility>
+    <location>棚03-箱03</location>
+    <description>題名に「港, 仕事, 記録」を含む。カンマを保持する。</description>
+  </record>
+  <record id="KH-00016">
+    <title>地域の刊行物 16</title>
+    <received>2026-01-16</received>
+    <type>聞き書き</type>
+    <count unit="点">2</count>
+    <visibility>公開</visibility>
+    <location>棚04-箱04</location>
+    <description>原文の引用は &quot;未整理&quot;。引用符を保持する。</description>
+  </record>
+  <record id="KH-00017">
+    <title>港の仕事 17</title>
+    <received>2026-01-17</received>
+    <type>写真</type>
+    <count unit="点">3</count>
+    <visibility>館内のみ</visibility>
+    <location>棚05-箱05</location>
+    <description>旧称と現在の呼称を別の項目で管理する。</description>
+  </record>
+  <record id="KH-00018">
+    <title>商店街の記録 18</title>
+    <received>2026-01-18</received>
+    <type>会報</type>
+    <count unit="点">4</count>
+    <visibility>確認待ち</visibility>
+    <location>棚06-箱06</location>
+    <description>表面の説明
+裏面の補足を同じセルに記録する。</description>
+  </record>
+  <record id="KH-00019">
+    <title>祭りの支度 19</title>
+    <received>2026-01-19</received>
+    <type>地図</type>
+    <count unit="点">5</count>
+    <visibility>公開</visibility>
+    <location>棚01-箱07</location>
+    <description>裏面に撮影年月の書き込み。提供者の証言と照合予定。</description>
+  </record>
+  <record id="KH-00020">
+    <title>学校の暮らし 20</title>
+    <received>2026-01-20</received>
+    <type>聞き書き</type>
+    <count unit="点">6</count>
+    <visibility>館内のみ</visibility>
+    <location>棚02-箱08</location>
+    <description>見開きで一つの図になる。順序を保持して登録する。</description>
+  </record>
+  <record id="KH-00021">
+    <title>道具と手仕事 21</title>
+    <received>2026-01-21</received>
+    <type>写真</type>
+    <count unit="点">7</count>
+    <visibility>確認待ち</visibility>
+    <location>棚03-箱09</location>
+    <description>題名に「港, 仕事, 記録」を含む。カンマを保持する。</description>
+  </record>
+  <record id="KH-00022">
+    <title>海辺の風景 22</title>
+    <received>2026-01-22</received>
+    <type>会報</type>
+    <count unit="点">1</count>
+    <visibility>公開</visibility>
+    <location>棚04-箱10</location>
+    <description>原文の引用は &quot;未整理&quot;。引用符を保持する。</description>
+  </record>
+  <record id="KH-00023">
+    <title>暮らしの音 23</title>
+    <received>2026-01-23</received>
+    <type>地図</type>
+    <count unit="点">2</count>
+    <visibility>館内のみ</visibility>
+    <location>棚05-箱11</location>
+    <description>旧称と現在の呼称を別の項目で管理する。</description>
+  </record>
+  <record id="KH-00024">
+    <title>地域の刊行物 24</title>
+    <received>2026-01-24</received>
+    <type>聞き書き</type>
+    <count unit="点">3</count>
+    <visibility>確認待ち</visibility>
+    <location>棚06-箱12</location>
+    <description>表面の説明
+裏面の補足を同じセルに記録する。</description>
+  </record>
+  <record id="KH-00025">
+    <title>港の仕事 25</title>
+    <received>2026-01-25</received>
+    <type>写真</type>
+    <count unit="点">4</count>
+    <visibility>公開</visibility>
+    <location>棚01-箱01</location>
+    <description>裏面に撮影年月の書き込み。提供者の証言と照合予定。</description>
+  </record>
+  <record id="KH-00026">
+    <title>商店街の記録 26</title>
+    <received>2026-01-26</received>
+    <type>会報</type>
+    <count unit="点">5</count>
+    <visibility>館内のみ</visibility>
+    <location>棚02-箱02</location>
+    <description>見開きで一つの図になる。順序を保持して登録する。</description>
+  </record>
+  <record id="KH-00027">
+    <title>祭りの支度 27</title>
+    <received>2026-01-27</received>
+    <type>地図</type>
+    <count unit="点">6</count>
+    <visibility>確認待ち</visibility>
+    <location>棚03-箱03</location>
+    <description>題名に「港, 仕事, 記録」を含む。カンマを保持する。</description>
+  </record>
+  <record id="KH-00028">
+    <title>学校の暮らし 28</title>
+    <received>2026-01-28</received>
+    <type>聞き書き</type>
+    <count unit="点">7</count>
+    <visibility>公開</visibility>
+    <location>棚04-箱04</location>
+    <description>原文の引用は &quot;未整理&quot;。引用符を保持する。</description>
+  </record>
+  <record id="KH-00029">
+    <title>道具と手仕事 29</title>
+    <received>2026-01-29</received>
+    <type>写真</type>
+    <count unit="点">1</count>
+    <visibility>館内のみ</visibility>
+    <location>棚05-箱05</location>
+    <description>旧称と現在の呼称を別の項目で管理する。</description>
+  </record>
+  <record id="KH-00030">
+    <title>海辺の風景 30</title>
+    <received>2026-01-30</received>
+    <type>会報</type>
+    <count unit="点">2</count>
+    <visibility>確認待ち</visibility>
+    <location>棚06-箱06</location>
+    <description>表面の説明
+裏面の補足を同じセルに記録する。</description>
+  </record>
+</catalog>

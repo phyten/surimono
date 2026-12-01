@@ -1,0 +1,101 @@
+% Showcase 2 / L07 / All people, institutions and data in this manuscript are fictional.
+\documentclass[a4paper,11pt,leqno]{amsproc}
+\usepackage{amsmath,amsthm,hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\title{Balanced service in a three-lane cyclic queue}
+\author{架空編集班 07}
+\date{架空暦 2043 年 第 8 期}
+\begin{document}
+\maketitle
+\tableofcontents
+A fictional workshop distributes inspection tokens among three lanes. The cyclic scheduler is deterministic, but a paused lane can return with a backlog. We prove a small bound under an explicit one-pause assumption and show why the bound fails for two simultaneous pauses.
+
+\section{Definitions and scope}\label{sec:7-1}
+An empty lane releases its service slot immediately. It does not accumulate a credit that can later interrupt the other lanes. This rule makes the cycle length predictable and explains why a resumed lane can wait even when it was idle for several cycles.
+
+queueの説明1\footnote{注1：An empty lane releases its slot rather than storing credit。記録札 NOTE-07-01 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+tokenの説明2\footnote{注2：Every returning token receives a timestamp。記録札 NOTE-07-02 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+cycleの説明3\footnote{注3：The service bound is measured in completed cycles。記録札 NOTE-07-03 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+serviceの説明4\footnote{注4：The first cycle after resumption is exceptional。記録札 NOTE-07-04 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+delayの説明5\footnote{注5：A two-pause schedule produces the shortest counterexample。記録札 NOTE-07-05 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+laneの説明6\footnote{注6：The proof uses a potential function rather than a probabilistic arrival model。記録札 NOTE-07-06 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+queueの説明7\footnote{注7：An empty lane releases its slot rather than storing credit。記録札 NOTE-07-07 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+tokenの説明8\footnote{注8：Every returning token receives a timestamp。記録札 NOTE-07-08 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+\section{Recording convention}\label{sec:7-2}
+The returning token carries the time at which it became eligible again. Keeping the old arrival time would make the recovery delay appear to include the intentional pause. Both timestamps are retained so that the ordinary delay and the recovery delay can be distinguished.
+
+\begin{table}[htbp]
+\centering
+\caption{queueとtokenの比較}\label{tab:ledger7}
+\begin{tabular}{r r r p{0.50\textwidth}}
+番号 & 初回 & 再検 & 記録内容 \\ \hline
+01 & 40 & 4 & queue: retain both the initial and the final record. \\
+02 & 47 & 9 & token: retain both the initial and the final record. \\
+03 & 54 & 5 & cycle: retain both the initial and the final record. \\
+04 & 14 & 1 & service: retain both the initial and the final record. \\
+05 & 21 & 6 & delay: retain both the initial and the final record. \\
+06 & 28 & 2 & lane: retain both the initial and the final record. \\
+07 & 35 & 7 & queue: retain both the initial and the final record. \\
+08 & 42 & 3 & token: retain both the initial and the final record. \\
+09 & 49 & 8 & cycle: retain both the initial and the final record. \\
+10 & 56 & 4 & service: retain both the initial and the final record. \\
+11 & 16 & 9 & delay: retain both the initial and the final record. \\
+12 & 23 & 5 & lane: retain both the initial and the final record. \\
+\hline\end{tabular}
+\end{table}
+表~\ref{tab:ledger7}は12件の架空記録を含む。
+\begin{theorem}[Three-slot service bound]\label{thm:conservation7}
+A continuously eligible head token in a three-lane cyclic scheduler begins service within the next three service slots, provided each lane receives at most one slot per cycle and no new interruption occurs.
+\end{theorem}
+\begin{proof}After the token becomes eligible, at most the two other lanes can be visited before its lane. Empty lanes release their slots and cannot add another visit. Its lane is therefore reached no later than the third slot.\end{proof}
+\begin{lemma}\label{lem:duplicate7}Stored idle credits would invalidate the stated slot bound.\end{lemma}
+\begin{proof}A lane that spends several stored credits could occupy more than one slot before the waiting lane. That behavior violates the one-slot assumption.\end{proof}
+定理~\ref{thm:conservation7}と補題~\ref{lem:duplicate7}の内容を区別して参照する。
+
+\section{Controlled comparison}\label{sec:7-3}
+We count delay in completed service cycles. A wall-clock bound would require assumptions about service duration that this model does not make. The table therefore reports a cycle index rather than an invented physical processing rate.
+
+\begin{align}
+S_n &= \sum_{k=1}^n (4k+1) = 4\frac{n(n+1)}{2}+n,\label{eq:sum7}\\
+d_k &= x_{k+1}-x_k,\qquad k=1,2,\ldots,n-1,\\
+d_k &\ne 0\quad\text{when the two records differ.}
+\end{align}
+\[
+f(x)=\begin{cases}0&x<0,\\4x&0\le x\le1,\\4&x>1,\end{cases}
+\qquad
+A=\begin{pmatrix}1&4&0\\0&1&4\\0&0&1\end{pmatrix}.
+\]
+式~\eqref{eq:sum7}では有限和の添字と省略点を区別する。
+\[ B=\begin{bmatrix}1&2&\cdots&n\\2&3&\cdots&n+1\\\vdots&\vdots&\ddots&\vdots\\n&n+1&\cdots&2n-1\end{bmatrix}. \]
+
+\section{Reconstruction}\label{sec:7-4}
+The first cycle after resumption may already have passed the returning lane. The proof treats that cycle as an initial remainder. Subsequent complete cycles obey the cyclic order, so the exceptional remainder is charged once instead of on every step.
+
+
+\section{Unresolved cases}\label{sec:7-5}
+When two lanes pause together, their returning backlogs can meet at the same boundary. The single-pause potential no longer decreases as required. The constructed trace lists this failure explicitly rather than presenting the bound as a general fairness guarantee.
+
+
+\section{Decision boundary}\label{sec:7-6}
+The potential counts eligible tokens ahead of the lane under study plus the remaining slots in the current cycle. Every completed service reduces one of these terms. No arrival distribution is needed, but new arrivals must obey the stated eligibility rule.
+
+
+\section*{判断と残る条件}
+Apply the bound only when at most one lane is paused and record the exceptional first cycle separately.
+補足帳\cite{manual7a}と覚書\cite{manual7b}を参照する。
+\begin{thebibliography}{9}
+\bibitem{manual7a} 架空編集班 7, \emph{Balanced service in a three-lane cyclic queue 補足帳}, 架空の記録室, 2040.
+\bibitem{manual7b} 架空照合班 7, \emph{独立観察の覚書 7}, 2042.
+\end{thebibliography}
+
+\par\noindent END-L07：本文末の到達確認。
+\end{document}

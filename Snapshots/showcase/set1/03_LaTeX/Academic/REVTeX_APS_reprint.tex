@@ -1,0 +1,178 @@
+% Original synthetic verification manuscript. Not a real publication or measured benchmark.
+\documentclass[aps,prl,reprint]{revtex4-2}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,matrix,trees,patterns,angles,quotes}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{hyperref}
+\newcommand{\packet}{\mathcal{P}}
+\newcommand{\revset}{\mathcal{R}}
+\title{A Reproducible First-Order Cooling Model for a Sensor Enclosure}
+\author{Mio Shiosaki}
+\email{mio@example.test}
+\affiliation{Seabright Instrument Workshop, fictional institution}
+\author{Ren Aonagi}
+\affiliation{Demonstration Methods Group, fictional institution}
+\date{28 November 2026}
+\begin{document}
+\begin{abstract}
+A passive single-state thermal model is developed for a fictional sensor enclosure. The analytical solution connects a positive time constant with monotone cooling, a proposed sampling schedule, and an energy balance. All displayed values are generated from the stated equation. Residual interpretation, parameter identification, units, and model limitations are discussed without claiming that a physical experiment was performed.
+\end{abstract}
+\keywords{thermal models, time constants, constructed data}
+\maketitle
+\section{A synthetic cooling experiment}\label{sec:s0}
+This manuscript presents a constructed cooling experiment for a small sealed sensor enclosure. Every numerical value is generated from stated equations; no physical measurement was performed. The fictional Seabright Instrument Workshop uses the example to reason about sampling schedules, calibration records, and the difference between a descriptive curve and a validated physical model. It is written as a complete demonstration paper for journal-class rendering.
+
+The enclosure is modeled as a single thermal state exchanging heat with a constant environment. This is a deliberate simplification. The model cannot represent temperature gradients within the casing, solar loading, water ingress, or a changing ambient temperature. Its advantage is that every plotted value and every claimed relationship can be checked from a short analytical solution. The document emphasizes the assumptions that make those calculations meaningful and identifies observations that would invalidate them.
+
+\section{The physical idealization}\label{sec:s1}
+Let $T(t)$ denote the enclosure temperature and $T_a$ the fixed ambient temperature. We assume a positive lumped heat capacity $C$ and a positive heat-transfer coefficient $h$. With no internal heat source, conservation of energy gives $C\,dT/dt=-h(T-T_a)$. Defining $\tau=C/h$ produces the familiar first-order form $dT/dt=-(T-T_a)/\tau$.
+
+The coefficient $h$ here includes the effective exchange area, so its unit is power per temperature difference. Keeping that convention explicit prevents an accidental mixture of a surface coefficient with a total conductance. The time constant $\tau$ has units of time and is positive. A negative fitted time constant would contradict the passive cooling model. It should trigger inspection of the assumptions or the fitting procedure instead of being accepted as an unusual but valid material property.
+
+\section{Analytical solution and boundary conditions}\label{sec:s2}
+For an initial temperature $T(0)=T_0$, the solution is $T(t)=T_a+(T_0-T_a)\exp(-t/\tau)$. Substituting this expression into the differential equation verifies both the derivative and the initial condition. If $T_0>T_a$, the solution decreases monotonically toward $T_a$. If $T_0<T_a$, it increases monotonically toward the same limit. It cannot cross the ambient temperature in this single-state model.
+
+This monotonicity provides a useful qualitative check. A synthetic trace that repeatedly crosses the ambient line would require noise, external forcing, multiple thermal states, or a mistake in generation. The statement does not mean that real instruments never overshoot. It means that the chosen equation cannot explain overshoot. A scientific report should keep this distinction visible, particularly when an attractive smooth curve makes an incomplete model appear more authoritative than its assumptions allow.
+
+\section{Constructed observations}\label{sec:s3}
+The example uses $T_a=20$, $T_0=40$, and $\tau=10$ minutes. At $t=0,10,20,30$ minutes, the exact temperatures are $40$, $20+20/e$, $20+20/e^2$, and $20+20/e^3$. Rounded to two decimals, these are $40.00$, $27.36$, $22.71$, and $21.00$. The final two digits are display choices, not claims about sensor resolution.
+
+A second constructed series uses the same initial and ambient temperatures with $\tau=20$ minutes. Its slower approach to equilibrium illustrates the role of the time constant while holding the other parameters fixed. The comparison does not imply that a particular casing material is better. That judgment would require a defined operating goal, such as fast response, thermal isolation, or protection against short disturbances. The model alone supplies a relationship between parameters and trajectories.
+
+\subsection{A transparent consistency check}
+The following identities define the compact worked checks used in this packet.
+They are algebraic examples, not confidence estimates or software benchmarks.
+\begin{align}
+C &= \frac{n_{\mathrm{usable}}}{n_{\mathrm{expected}}}=\frac{10}{12}=\frac{5}{6},\\
+s(x+e)-s(x)&=\sum_{i=1}^{n}w_i e_i,\\
+\left|s(x+e)-s(x)\right|&\leq\sum_{i=1}^{n}w_i\varepsilon_i.
+\end{align}
+\begin{equation}
+Q=\begin{cases}
+1,&\text{if all required references resolve},\\
+0,&\text{otherwise}.
+\end{cases}\label{eq:quality}
+\end{equation}
+The binary indicator in Equation~\ref{eq:quality} checks reference completeness only.
+It does not certify the truth of any observation. Figure~\ref{fig:pipeline}
+shows where the reference check belongs in the proposed workflow.
+\begin{table}[tb]
+\centering
+\caption{Inspection responsibilities in the fictional packet. The entries are categories, not measured benchmark results.}
+\label{tab:workflow}
+\begin{tabular}{lll}
+\toprule
+Stage & Primary check & Evidence \\
+\midrule
+Input & Revision identity & Manifest \\
+Meaning & Units and counts & Ledger \\
+Layout & Reading order & Pages \\
+Figures & Labels and axes & Captions \\
+References & Target identity & Links \\
+Export & Edition purpose & Metadata \\
+Print & Sheet order & Imposition \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[node distance=11mm]
+\node[draw,rounded corners,fill=blue!8,text width=28mm,align=center] (source) {Source\\revision};
+\node[draw,rounded corners,fill=green!8,text width=28mm,align=center,below=of source] (check) {Meaning\\and references};
+\node[draw,rounded corners,fill=orange!10,text width=28mm,align=center,below=of check] (pages) {Logical\\pages};
+\node[draw,rounded corners,text width=25mm,align=center,below left=12mm and 4mm of pages] (read) {Reading\\edition};
+\node[draw,rounded corners,text width=25mm,align=center,below right=12mm and 4mm of pages] (print) {Sheet\\edition};
+\draw[-{Stealth}] (source)--(check);
+\draw[-{Stealth}] (check)--(pages);
+\draw[-{Stealth}] (pages)--(read);
+\draw[-{Stealth}] (pages)--(print);
+\end{tikzpicture}
+\caption{The reading edition and the sheet edition share logical pages but serve different purposes. This is an explanatory model, not an observed application trace.}
+\label{fig:pipeline}
+\end{figure}
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=7.1cm,height=4.7cm,xlabel={Time (min)},ylabel={Excess temperature},xmin=0,xmax=30,ymin=0,ymax=20,grid=major,legend pos=north east]
+\addplot[blue,mark=*] coordinates {(0,20) (5,12.1306) (10,7.3576) (20,2.7067) (30,0.9957)};
+\addlegendentry{$\tau=10$}
+\addplot[red,dashed,mark=square] coordinates {(0,20) (5,15.5760) (10,12.1306) (20,7.3576) (30,4.4626)};
+\addlegendentry{$\tau=20$}
+\end{axis}
+\end{tikzpicture}
+\caption{Constructed cooling curves. Values follow $20\exp(-t/\tau)$ and are not measurements.}
+\label{fig:cooling}
+\end{figure}
+
+\subsection{Evidence and review notes}
+The packet specification~\cite{guide} defines identifiers; the constructed ledger~\cite{ledger}
+defines the arithmetic examples. The reading memorandum~\cite{reading} and the review
+protocol~\cite{protocol} are fictional internal references included to verify citation handling.
+\begin{enumerate}
+\item Confirm the revision and the denominator before reading any percentage.
+\item Follow the figure and table references after changing the page layout.
+\item Inspect the bibliography and final page in the reading edition.
+\item Inspect the center spread and last sheet separately in a booklet edition.
+\end{enumerate}
+The source is self-contained\footnote{No local class file, downloaded image, executable
+notebook, or network resource is included. The selected class is interpreted by the viewer.}.
+
+\section{Sampling intervals}\label{sec:s4}
+Sampling every minute produces many similar late-time readings, while sampling only at the beginning and end leaves the curvature poorly described. A practical schedule can use shorter intervals near the start and longer intervals after the temperature difference has decreased. The schedule should be fixed before fitting if later observations will be used to assess predictive accuracy. Otherwise the chosen times can reflect knowledge of the outcome.
+
+For the demonstration, observations at $0,2,5,10,20,30$ minutes expose both the early slope and the long tail. The source retains the unrounded expression for each value and rounds only for display. A plot with a logarithmic vertical axis should use the positive difference $T-T_a$, rather than the absolute temperature, when illustrating exponential decay. Zero or negative differences cannot be placed on that logarithmic axis without changing the quantity being represented.
+
+\section{Estimating the time constant}\label{sec:s5}
+When the ambient temperature is known and two positive temperature differences are available, their ratio gives $\tau=(t_2-t_1)/\log((T(t_1)-T_a)/(T(t_2)-T_a))$. The formula follows by taking logarithms of the analytical solution. It requires distinct times and a ratio consistent with cooling. A ratio equal to one would produce an undefined or infinite estimate and cannot identify a finite cooling time from those two observations.
+
+Near equilibrium, small errors in temperature can cause a large relative error in the difference $T-T_a$. Estimation based only on late readings is therefore sensitive to the ambient reference. This is a property of the transformation, not evidence that the original measurements were necessarily poor. A report should state which readings were used for fitting and which were reserved for checking. It should also retain the ambient estimate rather than hide it inside a derived logarithmic column.
+
+\section{Residuals and diagnostic reasoning}\label{sec:s6}
+A residual is the observed value minus the model prediction at the same time. In this exact synthetic dataset, residuals are zero before rounding. If the displayed rounded values are used instead, residuals of at most half a display unit can appear. Such residuals reflect rounding and should not be interpreted as physical fluctuations or evidence of an additional thermal mechanism.
+
+For a later real experiment, a consistent pattern in residuals would be more informative than a small average residual. Early underprediction followed by late overprediction might suggest a missing state or an incorrect ambient value. Random-looking residuals alone would still not prove model adequacy. The analyst must also inspect the measurement protocol and the range of conditions. The demonstration keeps these diagnostic possibilities separate from its exact arithmetic so that readers can see where empirical work would begin.
+
+\section{Energy and units}\label{sec:s7}
+The excess thermal energy in the model is $E(t)=C(T(t)-T_a)$. Its derivative is $dE/dt=-h(T(t)-T_a)$, consistent with the assumed heat flow. Integrating from zero to infinity gives a total released energy of $C(T_0-T_a)$ when $T_0>T_a$. This identity checks the sign convention and provides a second route to the same physical interpretation.
+
+All temperature differences must use a consistent scale, and the time coordinate must match the units used for $h$ and $C$. If time is printed in minutes while conductance is expressed per second, the conversion factor belongs in the calculation. A table heading should not be expected to repair an equation written with inconsistent units. The example therefore states its time unit next to both the sampling schedule and the parameter definition.
+
+\section{Comparing alternative models}\label{sec:s8}
+A two-state model could represent a sensor core and an outer casing with different heat capacities. It would allow more than one decay rate and could fit a wider range of trajectories. The additional flexibility also introduces more parameters and more opportunities for weak identification. A lower residual on the fitting data would not by itself justify the added complexity.
+
+The fictional workshop would prefer the simplest model that answers its operational question over the intended range. If the question is merely whether the enclosure has cooled within a broad tolerance, a single time constant may be adequate. If the question concerns a short transient inside the casing, a more detailed model may be necessary. The decision should follow the intended use and the evidence, rather than the number of terms that can be placed in an equation.
+
+\section{Reporting the experiment}\label{sec:s9}
+A credible report would include the instrument identifier, calibration date, placement, ambient record, starting procedure, and complete observation times. It would distinguish readings excluded because of a documented failure from readings omitted because they fit the model poorly. Corrections should be retained with reasons so that another person can reconstruct the reported dataset.
+
+This demonstration includes none of those as real-world facts. Instead, it provides a clear specification of the constructed values and the assumptions behind them. The journal classes exercise different treatments of author affiliation, abstract, keywords, equations, figure captions, and references. They do not transform the fictional exercise into a published paper. The accompanying manifest identifies each class and its selected mode, including whether the specimen is a preprint or a two-column comparison.
+
+\section{Limitations}\label{sec:s10}
+The one-state model assumes a constant environment, fixed parameters, and no internal power dissipation. It also assumes that the measured temperature corresponds to the modeled state. These assumptions can fail independently. For example, a perfectly calibrated sensor on the outside of a casing may still fail to describe the temperature of an internal component.
+
+The constructed data do not include noise, missing readings, quantization beyond display rounding, or sensor lag. Consequently, the example cannot assess statistical estimators or uncertainty intervals. Adding a noise model would require stating its distribution and dependence structure. A future exercise could compare estimators under several declared noise mechanisms, but those results would remain simulation results until supported by physical measurements. This boundary is made explicit to keep the document useful as a technical specimen.
+
+\section{Conclusion}\label{sec:s11}
+The cooling example connects a differential equation, an analytical solution, a compact observation schedule, and several diagnostic checks. It shows how units, sign conventions, and qualitative behavior can expose errors before a complicated analysis is attempted. Its numerical values are reproducible directly from the stated parameters, making the manuscript suitable for careful reading and print comparison.
+
+The practical recommendation is to preserve the measurement protocol alongside the fitted curve and to report the range over which the model is intended to be used. For this synthetic exercise, the final conclusion is limited to the internal consistency of the chosen first-order model. No material, device, software application, or real monitoring system has been tested. The document is a controlled scientific narrative whose typography can be varied without changing its mathematical meaning.
+
+\begin{thebibliography}{9}
+\bibitem{guide}Harbour Archive Design Group.
+\emph{Observation identifiers and revision boundaries}.
+Fictional internal specification HA-01, 2026. Created solely for this demonstration.
+\bibitem{ledger}Seabright Instrument Workshop.
+\emph{Constructed observation ledger and exact arithmetic checks}.
+Fictional internal data note SW-02, 2026. No field measurements are reported.
+\bibitem{reading}Paper Systems Studio.
+\emph{Reading order, captions, and sheet editions}.
+Fictional design memorandum PS-03, 2026. Not a published research result.
+\bibitem{protocol}Demonstration Methods Group.
+\emph{A proposed review protocol for self-contained technical packets}.
+Fictional protocol DM-04, 2026. Included to exercise local bibliography links.
+\end{thebibliography}
+
+\end{document}

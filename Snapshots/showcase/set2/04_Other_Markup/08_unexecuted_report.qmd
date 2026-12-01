@@ -1,0 +1,50 @@
+---
+title: 未実行の計算を含む封筒計画
+lang: ja
+toc: true
+bibliography: assets/quarto_refs.bib
+execute:
+  eval: true
+  echo: true
+---
+
+# 計画
+
+架空の封筒を三つの棚へ配る計画です。この原稿には計算していないコードを含めています。読み取るだけのアプリが計算結果を作らず、結果が無いことを明示できるかを確かめます。参考文献 [@mist-ledger] も、この形式では現在解決しない例です。
+
+```{python}
+#| label: visible-code
+quantities = [12, 18, 24]
+total = sum(quantities)
+print(total)
+```
+
+上の結果欄には、未実行であることが分かる注記が必要です。計算していない54を、実行済みの出力として挿入しないでください。
+
+```{python}
+#| echo: false
+sum([1, 2, 3])
+```
+
+```{python}
+#| include: false
+HIDDEN-CODE-MARKER = "本文に表示しない"
+```
+
+# 計画上の数字
+
+本文中のインライン式 `{python} 2 + 3` は、値へ置き換えず式と未実行であることを残します。式の表示と結果の表示を混同すると、配布する数量が確定したように見えてしまいます。
+
+::: {.hidden}
+HIDDEN-DIV-MARKER これは非表示の補足です。
+:::
+
+{{< include assets/quarto_child.qmd >}}
+
+# 確定している作業
+
+- 三つの棚へ別々の記録札を置く。
+- 封筒の数は配布直前にもう一度数える。
+- 計算結果が無い時点では、予定数を確定数として書かない。
+
+末尾の印は QUARTO-UNEXECUTED-END です。

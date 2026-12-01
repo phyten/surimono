@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="340" viewBox="0 0 640 340" role="img" aria-label="教材用の確認状態の件数">
+<rect width="640" height="340" fill="#FAF8F1"/>
+<g font-family="Noto Sans JP,Hiragino Sans,Yu Gothic,sans-serif" fill="#20313A">
+<text x="32" y="38" font-size="21" font-weight="700">確認状態の分布</text>
+<text x="32" y="62" font-size="12">架空の教材値・件数・原稿 14</text>
+<text x="32" y="105" font-size="16">確認済み</text><rect x="142" y="86" width="297" height="28" rx="3" fill="#204D5B"/><text x="449" y="106" font-size="16">33</text><text x="32" y="159" font-size="16">修正中</text><rect x="142" y="140" width="108" height="28" rx="3" fill="#5C7E89"/><text x="260" y="160" font-size="16">12</text><text x="32" y="213" font-size="16">保留</text><rect x="142" y="194" width="162" height="28" rx="3" fill="#C28B37"/><text x="314" y="214" font-size="16">18</text><text x="32" y="267" font-size="16">未着手</text><rect x="142" y="248" width="108" height="28" rx="3" fill="#9BA6A8"/><text x="260" y="268" font-size="16">12</text>
+<text x="32" y="321" font-size="12">正確な値は本文の表を参照。状態は同じ時点で分類しています。</text>
+</g></svg>

@@ -1,0 +1,18 @@
+{
+  "main_documents": 46,
+  "unique_content_hashes": 46,
+  "counts": {
+    "01_Markdown": 18,
+    "02_Org": 14,
+    "04_Other_Markup": 14
+  },
+  "missing_test_paths": 5,
+  "all_declared_dependencies_present": true,
+  "native_js_parser_checks": [
+    "Djot2件を同梱djot-0.3.2+bridgeで変換し、見出し・表・脚注・数式マーカー・参照を確認",
+    "Textile2件を同梱textile-2.1.1+bridgeで変換し、見出し・結合表・定義・脚注・改行を確認",
+    "AsciiDoc2件を同梱asciidoctor-4.2.1+bridgeで変換し、属性展開・節番号・表脚・ブロックを確認"
+  ],
+  "surimono_macos_rendering": "not performed",
+  "page_numbers": "estimates only"
+}

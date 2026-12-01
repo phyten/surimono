@@ -1,0 +1,192 @@
+{
+  "fictional": true,
+  "title": "霧灯目録の交換記録",
+  "schema": 2,
+  "owner": {
+    "role": "記録係",
+    "address": null
+  },
+  "boxes": [
+    {
+      "id": "J-001",
+      "labels": [
+        "紙",
+        "閲覧用"
+      ],
+      "count": 2,
+      "verified": true,
+      "note": "第1箱。改行\nと引用符 \" を含む。"
+    },
+    {
+      "id": "J-002",
+      "labels": [
+        "紙",
+        "保管用"
+      ],
+      "count": 3,
+      "verified": true,
+      "note": "第2箱。改行\nと引用符 \" を含む。"
+    },
+    {
+      "id": "J-003",
+      "labels": [
+        "紙",
+        "閲覧用"
+      ],
+      "count": 4,
+      "verified": false,
+      "note": "第3箱。改行\nと引用符 \" を含む。"
+    },
+    {
+      "id": "J-004",
+      "labels": [
+        "紙",
+        "保管用"
+      ],
+      "count": 5,
+      "verified": true,
+      "note": "第4箱。改行\nと引用符 \" を含む。"
+    },
+    {
+      "id": "J-005",
+      "labels": [
+        "紙",
+        "閲覧用"
+      ],
+      "count": 6,
+      "verified": true,
+      "note": "第5箱。改行\nと引用符 \" を含む。"
+    },
+    {
+      "id": "J-006",
+      "labels": [
+        "紙",
+        "保管用"
+      ],
+      "count": 7,
+      "verified": false,
+      "note": "第6箱。改行\nと引用符 \" を含む。"
+    },
+    {
+      "id": "J-007",
+      "labels": [
+        "紙",
+        "閲覧用"
+      ],
+      "count": 1,
+      "verified": true,
+      "note": "第7箱。改行\nと引用符 \" を含む。"
+    },
+    {
+      "id": "J-008",
+      "labels": [
+        "紙",
+        "保管用"
+      ],
+      "count": 2,
+      "verified": true,
+      "note": "第8箱。改行\nと引用符 \" を含む。"
+    },
+    {
+      "id": "J-009",
+      "labels": [
+        "紙",
+        "閲覧用"
+      ],
+      "count": 3,
+      "verified": false,
+      "note": "第9箱。改行\nと引用符 \" を含む。"
+    },
+    {
+      "id": "J-010",
+      "labels": [
+        "紙",
+        "保管用"
+      ],
+      "count": 4,
+      "verified": true,
+      "note": "第10箱。改行\nと引用符 \" を含む。"
+    },
+    {
+      "id": "J-011",
+      "labels": [
+        "紙",
+        "閲覧用"
+      ],
+      "count": 5,
+      "verified": true,
+      "note": "第11箱。改行\nと引用符 \" を含む。"
+    },
+    {
+      "id": "J-012",
+      "labels": [
+        "紙",
+        "保管用"
+      ],
+      "count": 6,
+      "verified": false,
+      "note": "第12箱。改行\nと引用符 \" を含む。"
+    },
+    {
+      "id": "J-013",
+      "labels": [
+        "紙",
+        "閲覧用"
+      ],
+      "count": 7,
+      "verified": true,
+      "note": "第13箱。改行\nと引用符 \" を含む。"
+    },
+    {
+      "id": "J-014",
+      "labels": [
+        "紙",
+        "保管用"
+      ],
+      "count": 1,
+      "verified": true,
+      "note": "第14箱。改行\nと引用符 \" を含む。"
+    },
+    {
+      "id": "J-015",
+      "labels": [
+        "紙",
+        "閲覧用"
+      ],
+      "count": 2,
+      "verified": false,
+      "note": "第15箱。改行\nと引用符 \" を含む。"
+    },
+    {
+      "id": "J-016",
+      "labels": [
+        "紙",
+        "保管用"
+      ],
+      "count": 3,
+      "verified": true,
+      "note": "第16箱。改行\nと引用符 \" を含む。"
+    },
+    {
+      "id": "J-017",
+      "labels": [
+        "紙",
+        "閲覧用"
+      ],
+      "count": 4,
+      "verified": true,
+      "note": "第17箱。改行\nと引用符 \" を含む。"
+    },
+    {
+      "id": "J-018",
+      "labels": [
+        "紙",
+        "保管用"
+      ],
+      "count": 5,
+      "verified": false,
+      "note": "第18箱。改行\nと引用符 \" を含む。"
+    }
+  ],
+  "last": "JSON-END"
+}

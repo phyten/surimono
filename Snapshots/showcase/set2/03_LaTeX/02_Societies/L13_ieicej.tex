@@ -1,0 +1,88 @@
+% Showcase 2 / L13 / All people, institutions and data in this manuscript are fictional.
+\documentclass[paper]{ieicej}
+\usepackage{amsmath,hyperref}
+\usepackage{tikz,pgfplots}
+
+\pgfplotsset{compat=1.18}
+\title{断続する光符号の区切り推定}
+\date{架空暦 2043 年 第 2 期}
+\jtitle{断続する光符号の区切り推定}
+\etitle{Boundary inference for interrupted fictional light codes}
+\authorlist{\authorentry{符号 架空}{Fictional Coder}{unit}}
+\affiliate[unit]{架空の光路研究室}{Fictional Light Path Unit}
+\begin{document}
+\begin{jabstract}架空の展示通信路では、照明の明滅を符号として読む。観測窓が途中で閉じる場合、単に長い空白を区切りとみなすと一つの符号列を二つに分けてしまう。本稿は区切り候補を保留する有限の判定規則を検討する。\end{jabstract}
+\begin{jkeyword}区切り、光符号、保留\end{jkeyword}
+\maketitle
+架空の展示通信路では、照明の明滅を符号として読む。観測窓が途中で閉じる場合、単に長い空白を区切りとみなすと一つの符号列を二つに分けてしまう。本稿は区切り候補を保留する有限の判定規則を検討する。
+
+\section{光符号の識別}\label{sec:13-1}
+最初の明滅は語の先頭とは限らない。受信窓が途中から開く場合もあるため、前方の境界が不明という状態を持つ。後続の標識が現れるまでは、見えている部分を未確定の断片として保存する。
+
+光符号の説明1\footnote{注1：先頭の明滅だけでは語の開始を確定しない。記録札 NOTE-13-01 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+受信窓の説明2\footnote{注2：空白の長さは三段階に丸めて保存する。記録札 NOTE-13-02 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+空白の説明3\footnote{注3：受信窓の閉鎖を通常の空白と区別する。記録札 NOTE-13-03 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+標識の説明4\footnote{注4：保留した候補は後続の標識で解決する。記録札 NOTE-13-04 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+位相の説明5\footnote{注5：二つの候補が残った列は未確定として出力する。記録札 NOTE-13-05 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+復元の説明6\footnote{注6：復元率の分母には未確定の列を含める。記録札 NOTE-13-06 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+光符号の説明7\footnote{注7：先頭の明滅だけでは語の開始を確定しない。記録札 NOTE-13-07 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+受信窓の説明8\footnote{注8：空白の長さは三段階に丸めて保存する。記録札 NOTE-13-08 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+\section{受信窓の記録方法}\label{sec:13-2}
+空白は短・中・長の三段階に丸めるが、元の区間番号も残す。分類の閾値を変えたときに旧記録を再解釈できるためである。長い空白を直ちに語の終わりとする規則は対照条件にだけ用いた。
+
+
+\section{空白を比べる条件}\label{sec:13-3}
+受信窓の閉鎖中に暗く見えることは、通信路が空白を送った証拠ではない。窓の状態を独立した列に記し、閉鎖区間の長さを通常の空白の長さへ加算しない。欠測から符号を作らないことがこの規則の要点である。
+
+\begin{align}
+S_n &= \sum_{k=1}^n (5k+1) = 5\frac{n(n+1)}{2}+n,\label{eq:sum13}\\
+d_k &= x_{k+1}-x_k,\qquad k=1,2,\ldots,n-1,\\
+d_k &\ne 0\quad\text{when the two records differ.}
+\end{align}
+\[
+f(x)=\begin{cases}0&x<0,\\5x&0\le x\le1,\\5&x>1,\end{cases}
+\qquad
+A=\begin{pmatrix}1&5&0\\0&1&5\\0&0&1\end{pmatrix}.
+\]
+式~\eqref{eq:sum13}では有限和の添字と省略点を区別する。
+\[ B=\begin{bmatrix}1&2&\cdots&n\\2&3&\cdots&n+1\\\vdots&\vdots&\ddots&\vdots\\n&n+1&\cdots&2n-1\end{bmatrix}. \]
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[width=7.5cm,height=6cm,ybar,bar width=8pt,xlabel={条件},ylabel={件数},xtick={1,2,3,4,5},xticklabels={甲,乙,丙,丁,戊},legend pos=north west]
+\addplot[fill=blue!40] coordinates {(1,8)(2,11)(3,9)(4,14)(5,10)};\addlegendentry{初回}
+\addplot[fill=orange!50] coordinates {(1,10)(2,12)(3,7)(4,11)(5,13)};\addlegendentry{再検}
+\end{axis}
+\end{tikzpicture}
+\caption{plotbar の独立した架空系列}\label{fig:plotbar13}
+\end{figure}
+
+\section{標識の照合}\label{sec:13-4}
+保留候補が二つあるときは、次の標識との組合せをそれぞれ試す。片方だけが許された符号形になる場合に境界を確定する。両方が残る場合は、都合のよい解釈を選ばず候補を二つとも出力する。
+
+
+\section{位相の未確定記録}\label{sec:13-5}
+未確定の列にも受信した断片を添える。単に失敗と表示すると、後から長い文脈を使った復元を試せない。確定済みの部分と候補部分を分け、利用者が確度の違いを読み取れるようにする。
+
+
+\section{復元に関する判断}\label{sec:13-6}
+復元率はすべての入力列を分母にして算出する。未確定を除いた集合だけで正解率を求めると、難しい列を保留する方式ほど高く見える。確定率と、確定した部分の一致率を並べて比較する。
+
+
+\section*{判断と残る条件}
+受信窓の状態を記録に含め、推定した区切りと観測した区切りを表示上も区別する。
+補足帳\cite{manual13a}と覚書\cite{manual13b}を参照する。
+\begin{thebibliography}{9}
+\bibitem{manual13a} 架空編集班 13, \emph{断続する光符号の区切り推定 補足帳}, 架空の記録室, 2040.
+\bibitem{manual13b} 架空照合班 13, \emph{独立観察の覚書 13}, 2042.
+\end{thebibliography}
+
+\par\noindent END-L13：本文末の到達確認。
+\end{document}

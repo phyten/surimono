@@ -1,0 +1,88 @@
+% Showcase 2 / L25 / All people, institutions and data in this manuscript are fictional.
+\documentclass[a4paper,11pt,twoside,openany]{jsbook}
+\usepackage{hyperref}
+\usepackage{tikz}
+
+\title{霜輪分室の利用案内と引継ぎ帳}
+\author{架空編集班 25}
+\date{架空暦 2043 年 第 2 期}
+\begin{document}
+\maketitle
+\frontmatter
+\chapter*{この本の使い方}
+架空の霜輪分室は少人数で運営する閲覧室である。利用案内と作業者の引継ぎを一冊にまとめるが、利用者が読む章と担当者だけが読む章を区別する。閉室中に返された資料の扱いを中心に説明する。
+\tableofcontents
+\listoffigures
+\listoftables
+\mainmatter
+架空の霜輪分室は少人数で運営する閲覧室である。利用案内と作業者の引継ぎを一冊にまとめるが、利用者が読む章と担当者だけが読む章を区別する。閉室中に返された資料の扱いを中心に説明する。
+
+\chapter{返却と予約}
+\section{開室の識別}\label{sec:25-1}
+返却口から取り出した資料はまだ元の棚へ戻っていない。利用者への案内は返却済みとしつつ、係の一覧では配架前と表示する。新たな予約が入った場合は、棚を探さず返却仮置き台を確認する。
+
+開室の説明1\footnote{注1：返却口の資料は配架前の状態として扱う。記録札 NOTE-25-01 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+返却の説明2\footnote{注2：予約札は利用者の実名を持たない。記録札 NOTE-25-02 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+予約の説明3\footnote{注3：所在不明の資料には仮の棚を割り当てない。記録札 NOTE-25-03 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+配架の説明4\footnote{注4：開室時には前日の照会を確認する。記録札 NOTE-25-04 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+照会の説明5\footnote{注5：配架中の資料にも利用を受け付ける。記録札 NOTE-25-05 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+閉室の説明6\footnote{注6：閉室時には予約資料と返却資料を混ぜない。記録札 NOTE-25-06 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+開室の説明7\footnote{注7：返却口の資料は配架前の状態として扱う。記録札 NOTE-25-07 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+
+返却の説明8\footnote{注8：予約札は利用者の実名を持たない。記録札 NOTE-25-08 の条件を適用する。}は、本文中の判断と注の条件を結ぶ。
+\section{返却の記録方法}\label{sec:25-2}
+予約札は利用者の氏名を外へ見せないため、受付時に発行した番号だけで対応させる。番号の読み違いを避ける確認欄を持たせ、資料の題名を合言葉の代わりにしない。予約を取り消した札もその場で回収する。
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[level distance=1.4cm,sibling distance=3.6cm,every node/.style={draw,circle,fill=blue!8}]
+\node {入口} child {node {左} [sibling distance=1.8cm] child {node {甲}} child {node {乙}}} child {node {右} [sibling distance=1.8cm] child {node {丙}} child {node {丁}}};
+\end{tikzpicture}
+\caption{開室の分岐を示す七節点の木}\label{fig:tree25}
+\end{figure}
+図~\ref{fig:tree25}は入口一つ、分岐二つ、末端四つからなる。辺は六本である。
+
+\chapter{所在を探す}
+\section{予約を比べる条件}\label{sec:25-3}
+資料が見つからないとき、推定した棚へ所在を書き換えない。前に見た場所、最後に貸し出した時点、現在の探索状態を分けて残す。見つかった後に探索中の記録を消さず、発見場所を追記する。
+
+
+\section{配架の照合}\label{sec:25-4}
+開室準備では返却の処理に先立ち、前日からの照会を確認する。照会中の資料が返っている可能性があるためである。返却資料を先に棚へ戻すと、せっかく手元にある対象を再び探すことになる。
+
+
+\chapter{開閉室の引継ぎ}
+\section{照会の未確定記録}\label{sec:25-5}
+配架中でも貸出の依頼は受け付ける。ただし係が探している途中の資料を確保済みとは答えない。現物を手に取り予約札と照合してから確保を確定し、仮置きの位置を更新する。
+
+
+\section{閉室に関する判断}\label{sec:25-6}
+閉室時は予約資料と一般の返却資料を別の台へ置く。両者は翌日の行動が異なり、まとめて収納すると予約資料が棚へ戻ってしまう。引継ぎ帳には未完了の対象番号と次の置き場所だけを簡潔に記す。
+
+
+\section*{判断と残る条件}
+返却と配架を別の完了状態にし、引継ぎ帳から未配架の資料をすぐに確認できるようにする。
+\appendix
+\chapter{照合に使う付録}\label{app:25}
+付録は本文の節番号から独立し、A から始まる。本文中の対象 開室 と 返却 を同じ記録番号で照合する。
+\begin{enumerate}
+\item 返却口の資料は配架前の状態として扱う。
+\item 予約札は利用者の実名を持たない。
+\item 所在不明の資料には仮の棚を割り当てない。
+\item 開室時には前日の照会を確認する。
+\end{enumerate}
+付録~\ref{app:25}への参照を確認する。
+\backmatter
+補足帳\cite{manual25a}と覚書\cite{manual25b}を参照する。
+\begin{thebibliography}{9}
+\bibitem{manual25a} 架空編集班 25, \emph{霜輪分室の利用案内と引継ぎ帳 補足帳}, 架空の記録室, 2040.
+\bibitem{manual25b} 架空照合班 25, \emph{独立観察の覚書 25}, 2042.
+\end{thebibliography}
+
+\par\noindent END-L25：本文末の到達確認。
+\end{document}

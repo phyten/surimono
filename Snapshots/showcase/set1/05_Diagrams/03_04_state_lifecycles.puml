@@ -1,0 +1,83 @@
+@startuml
+title Record publication
+[*] --> Received
+Received --> Draft : identify
+Draft --> Review : submit
+Review --> Draft : revise
+Review --> Approved : accept
+Approved --> Active : start
+Active --> Suspended : question raised
+Suspended --> Review : recheck
+Active --> Completed : finish
+Completed --> [*]
+state Review {
+  [*] --> Content
+  Content --> Evidence
+  Evidence --> Presentation
+  Presentation --> [*]
+}
+note right of Suspended
+The record remains identifiable.
+Suspension does not erase history.
+end note
+note bottom of Completed
+This is a fictional state model.
+Transitions show permitted changes.
+end note
+@enduml
+
+@startuml
+title Print preparation
+[*] --> Received
+Received --> Draft : identify
+Draft --> Review : submit
+Review --> Draft : revise
+Review --> Approved : accept
+Approved --> Active : start
+Active --> Suspended : question raised
+Suspended --> Review : recheck
+Active --> Completed : finish
+Completed --> [*]
+state Review {
+  [*] --> Content
+  Content --> Evidence
+  Evidence --> Presentation
+  Presentation --> [*]
+}
+note right of Suspended
+The job remains identifiable.
+Suspension does not erase history.
+end note
+note bottom of Completed
+This is a fictional state model.
+Transitions show permitted changes.
+end note
+@enduml
+
+@startuml
+title Loan request
+[*] --> Received
+Received --> Draft : identify
+Draft --> Review : submit
+Review --> Draft : revise
+Review --> Approved : accept
+Approved --> Active : start
+Active --> Suspended : question raised
+Suspended --> Review : recheck
+Active --> Completed : finish
+Completed --> [*]
+state Review {
+  [*] --> Content
+  Content --> Evidence
+  Evidence --> Presentation
+  Presentation --> [*]
+}
+note right of Suspended
+The loan remains identifiable.
+Suspension does not erase history.
+end note
+note bottom of Completed
+This is a fictional state model.
+Transitions show permitted changes.
+end note
+@enduml

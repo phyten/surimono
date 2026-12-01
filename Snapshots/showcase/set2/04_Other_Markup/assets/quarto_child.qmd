@@ -1,0 +1,3 @@
+# 展開しない子原稿
+
+QMD-CHILD-ONLY 架空の子原稿です。shortcodeでは読み込みません。

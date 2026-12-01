@@ -1,0 +1,88 @@
+% Showcase 2 / L48 / All people, institutions and data in this manuscript are fictional.
+\documentclass[a4paper,11pt]{ctexart}
+\usepackage{amsmath,hyperref}
+\usepackage{tikz,pgfplots}
+
+\pgfplotsset{compat=1.18}
+\title{纸桥观察站的合成记录}
+\author{架空編集班 48}
+\date{架空暦 2043 年 第 1 期}
+\begin{document}
+\maketitle
+\tableofcontents
+本文介绍虚构纸桥观察站的一组人工记录。记录用于检查文字、表格与公式的排版，不描述真实的桥梁或实验。比较的目标是区分连接间隙与刻度读数的变化。
+
+\section{范围与编号}\label{sec:48-1}
+纸桥的连接编号固定在连接本身，而不是固定在照片中的左右位置。换一个观察方向之后，图上的位置会互换，编号仍然不变。这样可以把两次读数配成一组，避免把相邻连接误认为同一个对象。
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[width=12cm,height=6cm,xlabel={区間},ylabel={合成量},grid=both,legend pos=north west]
+\addplot[blue,mark=*] coordinates {(1,16) (2,4) (3,9) (4,14) (5,19) (6,7) (7,12) (8,17)};\addlegendentry{観測系列}
+\addplot[red,dashed,mark=square*] coordinates {(1,19) (2,7) (3,12) (4,17) (5,22) (6,10) (7,15) (8,20)};\addlegendentry{比較系列}
+\end{axis}
+\end{tikzpicture}
+\caption{plotline の独立した架空系列}\label{fig:plotline48}
+\end{figure}
+
+\section{读取顺序}\label{sec:48-2}
+增加载荷以前先读取刻度的零点。纸面受潮或者支架轻微移动都会使零点改变。记录中分别保留零点与加载后的值，差值用于比较，原始两列用于复查。
+
+\begin{table}[htbp]
+\centering
+\caption{纸桥と刻度の比較}\label{tab:ledger48}
+\begin{tabular}{r r r p{0.50\textwidth}}
+番号 & 初回 & 再検 & 記録内容 \\ \hline
+01 & 22 & 9 & 纸桥の状態を確認し、前後の記録を対応させる。 \\
+02 & 29 & 5 & 刻度の状態を確認し、前後の記録を対応させる。 \\
+03 & 36 & 1 & 载荷の状態を確認し、前後の記録を対応させる。 \\
+04 & 43 & 6 & 连接の状態を確認し、前後の記録を対応させる。 \\
+05 & 50 & 2 & 间隙の状態を確認し、前後の記録を対応させる。 \\
+06 & 57 & 7 & 读数の状態を確認し、前後の記録を対応させる。 \\
+07 & 17 & 3 & 纸桥の状態を確認し、前後の記録を対応させる。 \\
+08 & 24 & 8 & 刻度の状態を確認し、前後の記録を対応させる。 \\
+09 & 31 & 4 & 载荷の状態を確認し、前後の記録を対応させる。 \\
+10 & 38 & 9 & 连接の状態を確認し、前後の記録を対応させる。 \\
+11 & 45 & 5 & 间隙の状態を確認し、前後の記録を対応させる。 \\
+12 & 52 & 1 & 读数の状態を確認し、前後の記録を対応させる。 \\
+\hline\end{tabular}
+\end{table}
+表~\ref{tab:ledger48}は12件の架空記録を含む。
+\section{比较条件}\label{sec:48-3}
+重复读数按实际读取顺序保存，不先按大小排序。若前三次上升而第四次回落，排序后的列表就会隐藏这个变化。表格可以另加排序视图，但不能用排序结果替换原始顺序。
+
+\begin{align}
+S_n &= \sum_{k=1}^n (5k+1) = 5\frac{n(n+1)}{2}+n,\label{eq:sum48}\\
+d_k &= x_{k+1}-x_k,\qquad k=1,2,\ldots,n-1,\\
+d_k &\ne 0\quad\text{when the two records differ.}
+\end{align}
+\[
+f(x)=\begin{cases}0&x<0,\\5x&0\le x\le1,\\5&x>1,\end{cases}
+\qquad
+A=\begin{pmatrix}1&5&0\\0&1&5\\0&0&1\end{pmatrix}.
+\]
+式~\eqref{eq:sum48}では有限和の添字と省略点を区別する。
+\[ B=\begin{bmatrix}1&2&\cdots&n\\2&3&\cdots&n+1\\\vdots&\vdots&\ddots&\vdots\\n&n+1&\cdots&2n-1\end{bmatrix}. \]
+
+\section{复查路径}\label{sec:48-4}
+没有读到的值以未读标记表示，不写成零。零表示已经观察并得到零这个结果，未读表示缺少证据。两者在求平均和计算完成率时必须采用不同的规则。
+
+
+\section{未定记录}\label{sec:48-5}
+长表的最后一行带有结束标记，方便检查跨页时是否漏掉尾部。表头在续页重现，但数据行不能重复。读者按编号01到12核对短表，并在图中检查对应点的顺序。
+
+
+\section{下一次检查}\label{sec:48-6}
+结论只描述构造的数据：在这套人工记录里，连接间隙与读数变化并不完全同步。不能据此说明真实桥梁的承载能力。下一份作例会改变连接顺序，并保留当前记录作为对照。
+
+
+\section*{判断と残る条件}
+分别报告连接状态和刻度变化。
+補足帳\cite{manual48a}と覚書\cite{manual48b}を参照する。
+\begin{thebibliography}{9}
+\bibitem{manual48a} 架空編集班 48, \emph{纸桥观察站的合成记录 補足帳}, 架空の記録室, 2040.
+\bibitem{manual48b} 架空照合班 48, \emph{独立観察の覚書 48}, 2042.
+\end{thebibliography}
+
+\par\noindent END-L48：本文末の到達確認。
+\end{document}

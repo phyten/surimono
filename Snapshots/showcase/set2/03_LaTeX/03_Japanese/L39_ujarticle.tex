@@ -1,0 +1,102 @@
+% Showcase 2 / L39 / All people, institutions and data in this manuscript are fictional.
+\documentclass[a4paper,11pt]{ujarticle}
+\usepackage{amsmath,hyperref}
+\usepackage{tikz,pgfplots}
+\usetikzlibrary{calc,arrows.meta}
+\pgfplotsset{compat=1.18}
+\title{紺畝庭園の分水順序}
+\author{架空編集班 39}
+\date{架空暦 2043 年 第 4 期}
+\begin{document}
+\maketitle
+\tableofcontents
+架空の紺畝庭園では、分水板を動かす順序によって水が届く畝が偏る。小さな模型の合成記録から、均等な時間配分と到達の確認を組み合わせる方法を検討した。水利の実データは用いない。
+
+\section{畝の識別}\label{sec:39-1}
+水が畝の末端へ届く前に区間時間が終わった例を、失敗として別欄に残す。平均の流量だけを見ていると、手前だけ濡れた試行も十分な給水に見える。到達の有無を主たる判定にした。
+
+
+\section{分水板の記録方法}\label{sec:39-2}
+長い畝ほど遠い位置にある配置では、長さの影響と位置の影響を分けにくい。模型では長さを交代させ、入口からの順は固定した。位置だけで結果が変わるなら、板までの経路を再検討する。
+
+\begin{table}[htbp]
+\centering
+\caption{畝と分水板の比較}\label{tab:ledger39}
+\begin{tabular}{r r r p{0.50\textwidth}}
+番号 & 初回 & 再検 & 記録内容 \\ \hline
+01 & 42 & 9 & 畝の状態を確認し、前後の記録を対応させる。 \\
+02 & 49 & 5 & 分水板の状態を確認し、前後の記録を対応させる。 \\
+03 & 56 & 1 & 水面の状態を確認し、前後の記録を対応させる。 \\
+04 & 16 & 6 & 到達の状態を確認し、前後の記録を対応させる。 \\
+05 & 23 & 2 & 待機の状態を確認し、前後の記録を対応させる。 \\
+06 & 30 & 7 & 順序の状態を確認し、前後の記録を対応させる。 \\
+07 & 37 & 3 & 畝の状態を確認し、前後の記録を対応させる。 \\
+08 & 44 & 8 & 分水板の状態を確認し、前後の記録を対応させる。 \\
+09 & 51 & 4 & 水面の状態を確認し、前後の記録を対応させる。 \\
+10 & 58 & 9 & 到達の状態を確認し、前後の記録を対応させる。 \\
+11 & 18 & 5 & 待機の状態を確認し、前後の記録を対応させる。 \\
+12 & 25 & 1 & 順序の状態を確認し、前後の記録を対応させる。 \\
+\hline\end{tabular}
+\end{table}
+表~\ref{tab:ledger39}は12件の架空記録を含む。
+\section{水面を比べる条件}\label{sec:39-3}
+閉鎖の指示から実際に止まるまで水が流れ続ける。この遅れを無視すると、後に閉じた畝が余分に受け取る。板の操作時点と水面が止まった時点を別に記録し、保持時間へ混ぜない。
+
+\begin{align}
+S_n &= \sum_{k=1}^n (6k+1) = 6\frac{n(n+1)}{2}+n,\label{eq:sum39}\\
+d_k &= x_{k+1}-x_k,\qquad k=1,2,\ldots,n-1,\\
+d_k &\ne 0\quad\text{when the two records differ.}
+\end{align}
+\[
+f(x)=\begin{cases}0&x<0,\\6x&0\le x\le1,\\6&x>1,\end{cases}
+\qquad
+A=\begin{pmatrix}1&6&0\\0&1&6\\0&0&1\end{pmatrix}.
+\]
+式~\eqref{eq:sum39}では有限和の添字と省略点を区別する。
+\[ B=\begin{bmatrix}1&2&\cdots&n\\2&3&\cdots&n+1\\\vdots&\vdots&\ddots&\vdots\\n&n+1&\cdots&2n-1\end{bmatrix}. \]
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[>=Stealth]
+\coordinate (A) at (0,0);\coordinate (B) at (6,0);
+\coordinate (M) at ($(A)!0.5!(B)$);\coordinate (T) at ($(M)+(0,2)$);
+\draw[thick,blue,->] (A)--(B);\draw[dashed] (M)--(T);
+\fill[orange!55] (A)--(T)--(B)--cycle;
+\node[below] at (A){A 起点};\node[below] at (B){B 終点};
+\node[below] at (M){M 中点};\node[above] at (T){$T=(3,2)$};
+\end{tikzpicture}
+\caption{内分点と加算で決めた支持点}\label{fig:calc39}
+\end{figure}
+図~\ref{fig:calc39}では M が AB の中点にあり、T は M の真上に位置する。
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[width=12cm,height=6cm,ybar,bar width=8pt,xlabel={条件},ylabel={件数},xtick={1,2,3,4,5},xticklabels={甲,乙,丙,丁,戊},legend pos=north west]
+\addplot[fill=blue!40] coordinates {(1,8)(2,11)(3,9)(4,14)(5,10)};\addlegendentry{初回}
+\addplot[fill=orange!50] coordinates {(1,10)(2,12)(3,7)(4,11)(5,13)};\addlegendentry{再検}
+\end{axis}
+\end{tikzpicture}
+\caption{plotbar の独立した架空系列}\label{fig:plotbar39}
+\end{figure}
+
+\section{到達の照合}\label{sec:39-4}
+二つの畝を同時に開ける試行は、交互に開ける試行と同じ総時間でも状態が違う。同時開放を一つの独立条件とし、単独開放の平均から結果を予測しない。表では条件欄を明示する。
+
+
+\section{待機の未確定記録}\label{sec:39-5}
+均等にするのは操作時間ではなく、到達を確認した後の保持時間とした。入口から遠い畝には到達までの猶予が必要だからである。ただし到達を目視できない場合、この方式の前提は満たせない。
+
+
+\section{順序に関する判断}\label{sec:39-6}
+最短時間の案と到達率の高い案が一致しない場合、どちらかを総合点で隠さない。図では保持時間と到達件数を並べて示す。次の試行では遠い畝だけを改善し、すべての時間を一律に延ばす案と比較する。
+
+
+\section*{判断と残る条件}
+到達を確認してから保持時間を数える。
+補足帳\cite{manual39a}と覚書\cite{manual39b}を参照する。
+\begin{thebibliography}{9}
+\bibitem{manual39a} 架空編集班 39, \emph{紺畝庭園の分水順序 補足帳}, 架空の記録室, 2040.
+\bibitem{manual39b} 架空照合班 39, \emph{独立観察の覚書 39}, 2042.
+\end{thebibliography}
+
+\par\noindent END-L39：本文末の到達確認。
+\end{document}

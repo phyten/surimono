@@ -1,0 +1,6598 @@
+{
+  "version": "2026-11-28",
+  "source_archive": "surimono-master-20261128-163450.zip",
+  "specimen_count": 199,
+  "files": [
+    {
+      "path": "01_Markdown/01_coastal_archive.md",
+      "title": "海辺のまちの記録を未来へ渡す 地域資料室の整備計画",
+      "format": "Markdown",
+      "characters": 10626,
+      "bytes": 24294,
+      "lines": 384,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid er",
+        "文献引用とローカルBibTeX",
+        "定義リスト",
+        "ルビ",
+        "ハイライト",
+        "上付き・下付き",
+        "内部リンク",
+        "コールアウト",
+        "埋込Graphviz",
+        "埋込PlantUML",
+        "引渡し演習"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "引用から文献項目へ移動できる"
+      ],
+      "assets": [
+        "assets/md-org-md-01_coastal_archive.svg",
+        "assets/showcase-sources.bib"
+      ],
+      "flagship": true,
+      "sha256": "9268670bc53a75b1f98410f9d4dc46b6ab10d8076b7646d757b2fec248be8654",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-001"
+    },
+    {
+      "path": "01_Markdown/02_reading_festival.md",
+      "title": "小さな読書祭の実施要領",
+      "format": "Markdown",
+      "characters": 8559,
+      "bytes": 20457,
+      "lines": 314,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid gantt",
+        "文献引用とローカルBibTeX",
+        "定義リスト",
+        "ルビ",
+        "ハイライト",
+        "上付き・下付き",
+        "内部リンク",
+        "コールアウト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "引用から文献項目へ移動できる"
+      ],
+      "assets": [
+        "assets/md-org-md-02_reading_festival.svg",
+        "assets/showcase-sources.bib"
+      ],
+      "flagship": false,
+      "sha256": "ba1a60438c5f76a8ee077d53741af985ab69fc0bb8890b97a0c817848ad2f824",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-002"
+    },
+    {
+      "path": "01_Markdown/03_ai_review_handbook.md",
+      "title": "AIを使うチームの変更レビュー手引き",
+      "format": "Markdown",
+      "characters": 10378,
+      "bytes": 24002,
+      "lines": 375,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid sequence",
+        "文献引用とローカルBibTeX",
+        "定義リスト",
+        "ルビ",
+        "ハイライト",
+        "上付き・下付き",
+        "内部リンク",
+        "コールアウト",
+        "埋込Graphviz",
+        "埋込PlantUML",
+        "引渡し演習"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "引用から文献項目へ移動できる"
+      ],
+      "assets": [
+        "assets/md-org-md-03_ai_review_handbook.svg",
+        "assets/showcase-sources.bib"
+      ],
+      "flagship": true,
+      "sha256": "329b3716a82992de979038ff0e0a8364a0ade03c3f11a21ee6b4478538c7f44b",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-003"
+    },
+    {
+      "path": "01_Markdown/04_print_booklet_guide.md",
+      "title": "原稿から小冊子へ 編集と面付けの実務ガイド",
+      "format": "Markdown",
+      "characters": 10406,
+      "bytes": 23722,
+      "lines": 383,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid class",
+        "文献引用とローカルBibTeX",
+        "定義リスト",
+        "ルビ",
+        "ハイライト",
+        "上付き・下付き",
+        "内部リンク",
+        "コールアウト",
+        "埋込Graphviz",
+        "埋込PlantUML",
+        "引渡し演習"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "引用から文献項目へ移動できる"
+      ],
+      "assets": [
+        "assets/md-org-md-04_print_booklet_guide.svg",
+        "assets/showcase-sources.bib"
+      ],
+      "flagship": true,
+      "sha256": "ed9617778555d4594094f629fbb2e734549bf368d5163750df1b9d5b74221b85",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-004"
+    },
+    {
+      "path": "01_Markdown/05_mobility_study.md",
+      "title": "徒歩と小型バスを組み合わせる来館支援の検討",
+      "format": "Markdown",
+      "characters": 8562,
+      "bytes": 20188,
+      "lines": 302,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid xychart",
+        "文献引用とローカルBibTeX",
+        "定義リスト",
+        "ルビ",
+        "ハイライト",
+        "上付き・下付き",
+        "内部リンク",
+        "コールアウト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "引用から文献項目へ移動できる"
+      ],
+      "assets": [
+        "assets/md-org-md-05_mobility_study.svg",
+        "assets/showcase-sources.bib"
+      ],
+      "flagship": false,
+      "sha256": "1ef7c381a555f2567c4817a3fba9205064347d5541dc9ef302c5fd859ccfde1b",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-005"
+    },
+    {
+      "path": "01_Markdown/06_document_pipeline.md",
+      "title": "文書変換サービスの設計書",
+      "format": "Markdown",
+      "characters": 9163,
+      "bytes": 21001,
+      "lines": 326,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid state",
+        "文献引用とローカルBibTeX",
+        "定義リスト",
+        "ルビ",
+        "ハイライト",
+        "上付き・下付き",
+        "内部リンク",
+        "コールアウト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "引用から文献項目へ移動できる"
+      ],
+      "assets": [
+        "assets/md-org-md-06_document_pipeline.svg",
+        "assets/showcase-sources.bib"
+      ],
+      "flagship": false,
+      "sha256": "b95dd5f6552adbc0802d31a2948132cde655bd72a78de390b8c5a09c7a477cf9",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-006"
+    },
+    {
+      "path": "01_Markdown/07_field_data_dictionary.md",
+      "title": "観察記録のデータ辞書と収集手順",
+      "format": "Markdown",
+      "characters": 8688,
+      "bytes": 20111,
+      "lines": 319,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid class",
+        "文献引用とローカルBibTeX",
+        "定義リスト",
+        "ルビ",
+        "ハイライト",
+        "上付き・下付き",
+        "内部リンク",
+        "コールアウト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "引用から文献項目へ移動できる"
+      ],
+      "assets": [
+        "assets/md-org-md-07_field_data_dictionary.svg",
+        "assets/showcase-sources.bib"
+      ],
+      "flagship": false,
+      "sha256": "cc35bd1e44bbae576b886fd0981e09d4083f2c9780a0e449e6586868b610a488",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-007"
+    },
+    {
+      "path": "01_Markdown/08_api_transition.md",
+      "title": "API変更を段階的に届ける移行計画",
+      "format": "Markdown",
+      "characters": 9049,
+      "bytes": 20831,
+      "lines": 332,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid sequence",
+        "文献引用とローカルBibTeX",
+        "定義リスト",
+        "ルビ",
+        "ハイライト",
+        "上付き・下付き",
+        "内部リンク",
+        "コールアウト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "引用から文献項目へ移動できる"
+      ],
+      "assets": [
+        "assets/md-org-md-08_api_transition.svg",
+        "assets/showcase-sources.bib"
+      ],
+      "flagship": false,
+      "sha256": "1ee4292a06caec93cc363161d200eda52c4b829afb1d03872790e913751a2def",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-008"
+    },
+    {
+      "path": "01_Markdown/09_incident_exercise.md",
+      "title": "文書一覧が更新されない日の机上訓練",
+      "format": "Markdown",
+      "characters": 8379,
+      "bytes": 20179,
+      "lines": 311,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid timeline",
+        "文献引用とローカルBibTeX",
+        "定義リスト",
+        "ルビ",
+        "ハイライト",
+        "上付き・下付き",
+        "内部リンク",
+        "コールアウト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "引用から文献項目へ移動できる"
+      ],
+      "assets": [
+        "assets/md-org-md-09_incident_exercise.svg",
+        "assets/showcase-sources.bib"
+      ],
+      "flagship": false,
+      "sha256": "8d9bd376812d7ee85d859a5328124321468da824608a1c83305165b81c494dde",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-009"
+    },
+    {
+      "path": "01_Markdown/10_accessible_reading.md",
+      "title": "読み手を置き去りにしない文書設計",
+      "format": "Markdown",
+      "characters": 8437,
+      "bytes": 20277,
+      "lines": 312,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid journey",
+        "文献引用とローカルBibTeX",
+        "定義リスト",
+        "ルビ",
+        "ハイライト",
+        "上付き・下付き",
+        "内部リンク",
+        "コールアウト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "引用から文献項目へ移動できる"
+      ],
+      "assets": [
+        "assets/md-org-md-10_accessible_reading.svg",
+        "assets/showcase-sources.bib"
+      ],
+      "flagship": false,
+      "sha256": "d74eb5a1397b3f1affd0f20caf07b37403451161db0ad4aaf3fa2026320a8245",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-010"
+    },
+    {
+      "path": "01_Markdown/11_library_service.md",
+      "title": "まちの文庫の貸出業務設計",
+      "format": "Markdown",
+      "characters": 8539,
+      "bytes": 19949,
+      "lines": 325,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid er",
+        "文献引用とローカルBibTeX",
+        "定義リスト",
+        "ルビ",
+        "ハイライト",
+        "上付き・下付き",
+        "内部リンク",
+        "コールアウト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "引用から文献項目へ移動できる"
+      ],
+      "assets": [
+        "assets/md-org-md-11_library_service.svg",
+        "assets/showcase-sources.bib"
+      ],
+      "flagship": false,
+      "sha256": "c1dd80b22c25a9a9b3e34d3c3f9667894de103cc449c1b74ecdd90d5fc2cf2ca",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-011"
+    },
+    {
+      "path": "01_Markdown/12_coastal_observation.md",
+      "title": "海岸の季節を記録する観察手帳",
+      "format": "Markdown",
+      "characters": 8333,
+      "bytes": 20029,
+      "lines": 315,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid mindmap",
+        "文献引用とローカルBibTeX",
+        "定義リスト",
+        "ルビ",
+        "ハイライト",
+        "上付き・下付き",
+        "内部リンク",
+        "コールアウト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "引用から文献項目へ移動できる"
+      ],
+      "assets": [
+        "assets/md-org-md-12_coastal_observation.svg",
+        "assets/showcase-sources.bib"
+      ],
+      "flagship": false,
+      "sha256": "c6e5a864ab2637dc0759a7b55e5f9ea433a205dbad02bb215ba1c4a6c916401b",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-012"
+    },
+    {
+      "path": "01_Markdown/13_workshop_handbook.md",
+      "title": "文章を図に変えるワークショップ 参加者用手引き",
+      "format": "Markdown",
+      "characters": 8351,
+      "bytes": 20039,
+      "lines": 310,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid flowchart",
+        "文献引用とローカルBibTeX",
+        "定義リスト",
+        "ルビ",
+        "ハイライト",
+        "上付き・下付き",
+        "内部リンク",
+        "コールアウト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "引用から文献項目へ移動できる"
+      ],
+      "assets": [
+        "assets/md-org-md-13_workshop_handbook.svg",
+        "assets/showcase-sources.bib"
+      ],
+      "flagship": false,
+      "sha256": "3555a71d25eefc27782ff761cbdf11a6c580c0edda8b3d146e28490594470e65",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-013"
+    },
+    {
+      "path": "01_Markdown/14_editorial_style.md",
+      "title": "地域の冊子を読みやすくする表記と組版の指針",
+      "format": "Markdown",
+      "characters": 8200,
+      "bytes": 19724,
+      "lines": 307,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid pie",
+        "文献引用とローカルBibTeX",
+        "定義リスト",
+        "ルビ",
+        "ハイライト",
+        "上付き・下付き",
+        "内部リンク",
+        "コールアウト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "引用から文献項目へ移動できる"
+      ],
+      "assets": [
+        "assets/md-org-md-14_editorial_style.svg",
+        "assets/showcase-sources.bib"
+      ],
+      "flagship": false,
+      "sha256": "ba7f3ca45fe4d3543d6e5889bd84986d1450846ff5d9fcebb7b44f9df29f5674",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-014"
+    },
+    {
+      "path": "01_Markdown/15_ruby_typescript_review.md",
+      "title": "RubyとTypeScriptで読む予約受付の設計レビュー",
+      "format": "Markdown",
+      "characters": 9076,
+      "bytes": 20896,
+      "lines": 332,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid sequence",
+        "文献引用とローカルBibTeX",
+        "定義リスト",
+        "ルビ",
+        "ハイライト",
+        "上付き・下付き",
+        "内部リンク",
+        "コールアウト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "引用から文献項目へ移動できる"
+      ],
+      "assets": [
+        "assets/md-org-md-15_ruby_typescript_review.svg",
+        "assets/showcase-sources.bib"
+      ],
+      "flagship": false,
+      "sha256": "ce9685faf9c939eb8f5b34bfeedf74f9c16b49f63578d748a63fc5520ac8e2f4",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-015"
+    },
+    {
+      "path": "01_Markdown/16_measurement_math.md",
+      "title": "小さなデータを読むための数式ノート",
+      "format": "Markdown",
+      "characters": 8598,
+      "bytes": 20118,
+      "lines": 302,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid xychart",
+        "文献引用とローカルBibTeX",
+        "定義リスト",
+        "ルビ",
+        "ハイライト",
+        "上付き・下付き",
+        "内部リンク",
+        "コールアウト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "引用から文献項目へ移動できる"
+      ],
+      "assets": [
+        "assets/md-org-md-16_measurement_math.svg",
+        "assets/showcase-sources.bib"
+      ],
+      "flagship": false,
+      "sha256": "efa0cb1fedff4e263fc088bd29ff62e62431096a98024ff551978e0184668459",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-016"
+    },
+    {
+      "path": "01_Markdown/17_bilingual_catalogue.md",
+      "title": "紙と海のあいだ 小さな展示の図録",
+      "format": "Markdown",
+      "characters": 9105,
+      "bytes": 20617,
+      "lines": 321,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid mindmap",
+        "文献引用とローカルBibTeX",
+        "定義リスト",
+        "ルビ",
+        "ハイライト",
+        "上付き・下付き",
+        "内部リンク",
+        "コールアウト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "引用から文献項目へ移動できる"
+      ],
+      "assets": [
+        "assets/md-org-md-17_bilingual_catalogue.svg",
+        "assets/showcase-sources.bib"
+      ],
+      "flagship": false,
+      "sha256": "e7bbb25eb0e92681778ce943f82d8c3badf624c696d309c08b68e1354fe4041c",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-017"
+    },
+    {
+      "path": "01_Markdown/18_diagram_atlas.md",
+      "title": "図で読む文書工房 仕事とデータの設計図集",
+      "format": "Markdown",
+      "characters": 10902,
+      "bytes": 24393,
+      "lines": 414,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid atlas",
+        "文献引用とローカルBibTeX",
+        "定義リスト",
+        "ルビ",
+        "ハイライト",
+        "上付き・下付き",
+        "内部リンク",
+        "コールアウト",
+        "埋込Graphviz",
+        "埋込PlantUML",
+        "引渡し演習"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "引用から文献項目へ移動できる"
+      ],
+      "assets": [
+        "assets/md-org-md-18_diagram_atlas.svg",
+        "assets/showcase-sources.bib"
+      ],
+      "flagship": true,
+      "sha256": "c0ce3bbc0d024d8afc084cdbef28a94df601739dcb28fff55cecdaf69e1975b4",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-018"
+    },
+    {
+      "path": "02_Org/01_document_project.org",
+      "title": "文書制作基盤のプロジェクト計画",
+      "format": "Org",
+      "characters": 12003,
+      "bytes": 25171,
+      "lines": 428,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid gantt",
+        "TODO/NEXT/WAITING/REVIEW/DONE",
+        "優先度・タグ・進捗",
+        "SCHEDULED/DEADLINE",
+        "PROPERTIES/CUSTOM_ID",
+        "LOGBOOK",
+        "caption",
+        "定義リスト",
+        "埋込Graphviz",
+        "埋込PlantUML",
+        "引渡し演習"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "TODO・期限・タグと本文を区別できる"
+      ],
+      "assets": [
+        "assets/md-org-org-01_document_project.svg"
+      ],
+      "flagship": true,
+      "sha256": "a484b15394206f9ebda1ae215246b9bf425677883048c90f4aed2b398641f176",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-019"
+    },
+    {
+      "path": "02_Org/02_research_journal.org",
+      "title": "余白と読取り時間の研究日誌",
+      "format": "Org",
+      "characters": 11494,
+      "bytes": 24458,
+      "lines": 399,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid xychart",
+        "TODO/NEXT/WAITING/REVIEW/DONE",
+        "優先度・タグ・進捗",
+        "SCHEDULED/DEADLINE",
+        "PROPERTIES/CUSTOM_ID",
+        "LOGBOOK",
+        "caption",
+        "定義リスト",
+        "埋込Graphviz",
+        "埋込PlantUML",
+        "引渡し演習"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "TODO・期限・タグと本文を区別できる"
+      ],
+      "assets": [
+        "assets/md-org-org-02_research_journal.svg"
+      ],
+      "flagship": true,
+      "sha256": "a4a40f33468c5a0d829acee7a31bef9044c6ad3c4311d7d0861c770e6d1a5855",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-020"
+    },
+    {
+      "path": "02_Org/03_decision_minutes.org",
+      "title": "資料室運営会議の決定記録と次の作業",
+      "format": "Org",
+      "characters": 9490,
+      "bytes": 20846,
+      "lines": 348,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid state",
+        "TODO/NEXT/WAITING/REVIEW/DONE",
+        "優先度・タグ・進捗",
+        "SCHEDULED/DEADLINE",
+        "PROPERTIES/CUSTOM_ID",
+        "LOGBOOK",
+        "caption",
+        "定義リスト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "TODO・期限・タグと本文を区別できる"
+      ],
+      "assets": [
+        "assets/md-org-org-03_decision_minutes.svg"
+      ],
+      "flagship": false,
+      "sha256": "02f61141ec42dabcf21c2ec68964e7079843ffb745c167200596f3cdc34eda4c",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-021"
+    },
+    {
+      "path": "02_Org/04_course_plan.org",
+      "title": "地域データを読む十二回の学習計画",
+      "format": "Org",
+      "characters": 9529,
+      "bytes": 20794,
+      "lines": 352,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid gantt",
+        "TODO/NEXT/WAITING/REVIEW/DONE",
+        "優先度・タグ・進捗",
+        "SCHEDULED/DEADLINE",
+        "PROPERTIES/CUSTOM_ID",
+        "LOGBOOK",
+        "caption",
+        "定義リスト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "TODO・期限・タグと本文を区別できる"
+      ],
+      "assets": [
+        "assets/md-org-org-04_course_plan.svg"
+      ],
+      "flagship": false,
+      "sha256": "5ed82a1c1996856086f14953c8297c1f7158b8e2bd5ad1a0f0ab97b7c6eee7fa",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-022"
+    },
+    {
+      "path": "02_Org/05_exhibition_production.org",
+      "title": "青岬紙の展示 制作進行表と編集ノート",
+      "format": "Org",
+      "characters": 9584,
+      "bytes": 21018,
+      "lines": 352,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid gantt",
+        "TODO/NEXT/WAITING/REVIEW/DONE",
+        "優先度・タグ・進捗",
+        "SCHEDULED/DEADLINE",
+        "PROPERTIES/CUSTOM_ID",
+        "LOGBOOK",
+        "caption",
+        "定義リスト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "TODO・期限・タグと本文を区別できる"
+      ],
+      "assets": [
+        "assets/md-org-org-05_exhibition_production.svg"
+      ],
+      "flagship": false,
+      "sha256": "f68d365a8d9cdd913193154adc91ab236d10c1b67f87f95b14b3962cd7379178",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-023"
+    },
+    {
+      "path": "02_Org/06_release_checklist.org",
+      "title": "読み取りアプリのリリース判定記録",
+      "format": "Org",
+      "characters": 11831,
+      "bytes": 24693,
+      "lines": 424,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid state",
+        "TODO/NEXT/WAITING/REVIEW/DONE",
+        "優先度・タグ・進捗",
+        "SCHEDULED/DEADLINE",
+        "PROPERTIES/CUSTOM_ID",
+        "LOGBOOK",
+        "caption",
+        "定義リスト",
+        "埋込Graphviz",
+        "埋込PlantUML",
+        "引渡し演習"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "TODO・期限・タグと本文を区別できる"
+      ],
+      "assets": [
+        "assets/md-org-org-06_release_checklist.svg"
+      ],
+      "flagship": true,
+      "sha256": "3c8af0cbd0c09390a7021b27c8d2fd5fa7606fc54c48a0b1372606a65375598e",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-024"
+    },
+    {
+      "path": "02_Org/07_knowledge_garden.org",
+      "title": "小さなチームの知識ノート運用規約",
+      "format": "Org",
+      "characters": 9471,
+      "bytes": 20929,
+      "lines": 353,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid mindmap",
+        "TODO/NEXT/WAITING/REVIEW/DONE",
+        "優先度・タグ・進捗",
+        "SCHEDULED/DEADLINE",
+        "PROPERTIES/CUSTOM_ID",
+        "LOGBOOK",
+        "caption",
+        "定義リスト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "TODO・期限・タグと本文を区別できる"
+      ],
+      "assets": [
+        "assets/md-org-org-07_knowledge_garden.svg"
+      ],
+      "flagship": false,
+      "sha256": "da1c5dbcc8e0e84f989cf96969d652a2bd72b3f56a16318461651c9123c22c08",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-025"
+    },
+    {
+      "path": "02_Org/08_translation_plan.org",
+      "title": "八言語の文書UIをそろえる翻訳作業簿",
+      "format": "Org",
+      "characters": 9656,
+      "bytes": 21244,
+      "lines": 354,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid sequence",
+        "TODO/NEXT/WAITING/REVIEW/DONE",
+        "優先度・タグ・進捗",
+        "SCHEDULED/DEADLINE",
+        "PROPERTIES/CUSTOM_ID",
+        "LOGBOOK",
+        "caption",
+        "定義リスト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "TODO・期限・タグと本文を区別できる"
+      ],
+      "assets": [
+        "assets/md-org-org-08_translation_plan.svg"
+      ],
+      "flagship": false,
+      "sha256": "9b20fca82aa9217c9832b567617f54a25f5b3f6292b8498e7c09b939fd29b538",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-026"
+    },
+    {
+      "path": "02_Org/09_collection_inventory.org",
+      "title": "資料室の棚卸しと所在確認の作業帳",
+      "format": "Org",
+      "characters": 9543,
+      "bytes": 21005,
+      "lines": 348,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid flowchart",
+        "TODO/NEXT/WAITING/REVIEW/DONE",
+        "優先度・タグ・進捗",
+        "SCHEDULED/DEADLINE",
+        "PROPERTIES/CUSTOM_ID",
+        "LOGBOOK",
+        "caption",
+        "定義リスト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "TODO・期限・タグと本文を区別できる"
+      ],
+      "assets": [
+        "assets/md-org-org-09_collection_inventory.svg"
+      ],
+      "flagship": false,
+      "sha256": "b161e245c08df17a756d407c76d39e84f07882169bf0fc34b22b3345ac4c8684",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-027"
+    },
+    {
+      "path": "02_Org/10_design_experiments.org",
+      "title": "紙面デザインの比較実験ノート",
+      "format": "Org",
+      "characters": 9382,
+      "bytes": 20750,
+      "lines": 345,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid pie",
+        "TODO/NEXT/WAITING/REVIEW/DONE",
+        "優先度・タグ・進捗",
+        "SCHEDULED/DEADLINE",
+        "PROPERTIES/CUSTOM_ID",
+        "LOGBOOK",
+        "caption",
+        "定義リスト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "TODO・期限・タグと本文を区別できる"
+      ],
+      "assets": [
+        "assets/md-org-org-10_design_experiments.svg"
+      ],
+      "flagship": false,
+      "sha256": "f6a6d048d1ff788bcae62f577d650cceab65ec83b01575abce7a62e8ac4f89a8",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-028"
+    },
+    {
+      "path": "02_Org/11_migration_notebook.org",
+      "title": "古い文書を読み続けるための移行ノート",
+      "format": "Org",
+      "characters": 9711,
+      "bytes": 20953,
+      "lines": 362,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid class",
+        "TODO/NEXT/WAITING/REVIEW/DONE",
+        "優先度・タグ・進捗",
+        "SCHEDULED/DEADLINE",
+        "PROPERTIES/CUSTOM_ID",
+        "LOGBOOK",
+        "caption",
+        "定義リスト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "TODO・期限・タグと本文を区別できる"
+      ],
+      "assets": [
+        "assets/md-org-org-11_migration_notebook.svg"
+      ],
+      "flagship": false,
+      "sha256": "76a107fa1f4f68ea6847b1846b1b8dd945fa503847f1ec21dc562298e918bc95",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-029"
+    },
+    {
+      "path": "02_Org/12_volunteer_board.org",
+      "title": "地域ワークショップの当番ボード",
+      "format": "Org",
+      "characters": 9467,
+      "bytes": 20917,
+      "lines": 350,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid journey",
+        "TODO/NEXT/WAITING/REVIEW/DONE",
+        "優先度・タグ・進捗",
+        "SCHEDULED/DEADLINE",
+        "PROPERTIES/CUSTOM_ID",
+        "LOGBOOK",
+        "caption",
+        "定義リスト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "TODO・期限・タグと本文を区別できる"
+      ],
+      "assets": [
+        "assets/md-org-org-12_volunteer_board.svg"
+      ],
+      "flagship": false,
+      "sha256": "e9f2853b1b2dba23419a87978a8ecfbc17db7507102f02b09cbdb048270f08a4",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-030"
+    },
+    {
+      "path": "02_Org/13_math_lab_book.org",
+      "title": "小さな待ち行列を考える数理ノート",
+      "format": "Org",
+      "characters": 11508,
+      "bytes": 24494,
+      "lines": 399,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid xychart",
+        "TODO/NEXT/WAITING/REVIEW/DONE",
+        "優先度・タグ・進捗",
+        "SCHEDULED/DEADLINE",
+        "PROPERTIES/CUSTOM_ID",
+        "LOGBOOK",
+        "caption",
+        "定義リスト",
+        "埋込Graphviz",
+        "埋込PlantUML",
+        "引渡し演習"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "TODO・期限・タグと本文を区別できる"
+      ],
+      "assets": [
+        "assets/md-org-org-13_math_lab_book.svg"
+      ],
+      "flagship": true,
+      "sha256": "86bc047af45fcbcc741474e319a69ec0dbc6f701b996dea634eda8527e67385b",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-031"
+    },
+    {
+      "path": "02_Org/14_team_retrospective.org",
+      "title": "四週間の改善を振り返るチームノート",
+      "format": "Org",
+      "characters": 9511,
+      "bytes": 21075,
+      "lines": 349,
+      "features": [
+        "8章の固有判断と例外",
+        "階層見出し",
+        "目次",
+        "長い表",
+        "脚注",
+        "数式",
+        "ローカルSVG",
+        "コードブロック",
+        "受入れ表",
+        "Mermaid timeline",
+        "TODO/NEXT/WAITING/REVIEW/DONE",
+        "優先度・タグ・進捗",
+        "SCHEDULED/DEADLINE",
+        "PROPERTIES/CUSTOM_ID",
+        "LOGBOOK",
+        "caption",
+        "定義リスト"
+      ],
+      "checkpoints": [
+        "先頭・中盤・末尾の見出しと目次を照合",
+        "長表の後半と脚注が欠落しない",
+        "SVG・Mermaidのラベルが読める",
+        "コードの記号と日本語が保持される",
+        "用紙変更後も本文の順が維持される",
+        "TODO・期限・タグと本文を区別できる"
+      ],
+      "assets": [
+        "assets/md-org-org-14_team_retrospective.svg"
+      ],
+      "flagship": false,
+      "sha256": "de93166b25fe7df078e07d366694190aabe66df665bb43f627abb0dda3b40aa4",
+      "source_evidence": [
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownExtensionTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/MarkdownCitationTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoFormatsTests/OrgPrintContractTests.swift",
+        "Packages/SurimonoKit/Tests/SurimonoRenderingTests/MermaidRenderingTests.swift",
+        "AGENTS.md Graphviz と PlantUML"
+      ],
+      "quantitative_validation": "12行の数値を主題別に作成。分母・内訳・合計・単位の定義を追記し、該当する恒等式と範囲を検証。",
+      "case_id": "SM-032"
+    },
+    {
+      "path": "03_LaTeX/Academic/ACM_acmart_manuscript.tex",
+      "title": "技術文書の構造に基づく読書順序の復元",
+      "class": "acmart",
+      "options": "manuscript",
+      "theme": "ml",
+      "comparison_group": "ml",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": "manuscript",
+      "notes": [],
+      "bytes": 16870,
+      "characters": 16870,
+      "words_approx": 2471,
+      "sha256": "52769b2c0a1536a00b6a4cc74f80cf4b47023cd1c0f3fb29ef2debf4582f88f6",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-033"
+    },
+    {
+      "path": "03_LaTeX/Academic/ACM_acmart_sigconf.tex",
+      "title": "技術文書の構造に基づく読書順序の復元",
+      "class": "acmart",
+      "options": "sigconf",
+      "theme": "ml",
+      "comparison_group": "ml",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": "sigconf",
+      "notes": [],
+      "bytes": 16867,
+      "characters": 16867,
+      "words_approx": 2471,
+      "sha256": "927b18018dddf8dc4330c79f8a31303e02361fa8e33f78e6da57faa80a1a2212",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-034"
+    },
+    {
+      "path": "03_LaTeX/Academic/AMS_amsart_revision_bounds.tex",
+      "title": "重み付き集計の訂正に対する決定論的な誤差評価",
+      "class": "amsart",
+      "options": "11pt",
+      "theme": "math",
+      "comparison_group": "math",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 17066,
+      "characters": 17066,
+      "words_approx": 2547,
+      "sha256": "6aa1eb8821d7b7576ff8962ec1e876ef68e230f908731f02060fc8842d4077ed",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-035"
+    },
+    {
+      "path": "03_LaTeX/Academic/AMS_amsbook_revision_bounds.tex",
+      "title": "重み付き集計の訂正に対する決定論的な誤差評価",
+      "class": "amsbook",
+      "options": "11pt",
+      "theme": "math",
+      "comparison_group": "math",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "数式",
+        "表",
+        "TikZ"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 17064,
+      "characters": 17064,
+      "words_approx": 2556,
+      "sha256": "7808b5c20585f6ea86f3dc19f99a8681af7eafb575e8763fe2089f3998de73bf",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-036"
+    },
+    {
+      "path": "03_LaTeX/Academic/AMS_amsproc_revision_bounds.tex",
+      "title": "重み付き集計の訂正に対する決定論的な誤差評価",
+      "class": "amsproc",
+      "options": "11pt",
+      "theme": "math",
+      "comparison_group": "math",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 17067,
+      "characters": 17067,
+      "words_approx": 2547,
+      "sha256": "dc80eabd9e7ba2ceff34909f27bc7d20474b54d6df587f650a668901a53993b3",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-037"
+    },
+    {
+      "path": "03_LaTeX/Academic/Elsevier_elsarticle_1p.tex",
+      "title": "センサー筐体の一次冷却モデルと検算可能な例",
+      "class": "elsarticle",
+      "options": "1p",
+      "theme": "physics",
+      "comparison_group": "physics",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": "1p",
+      "notes": [],
+      "bytes": 17349,
+      "characters": 17349,
+      "words_approx": 2561,
+      "sha256": "05eb683929e9e7b952c26feb84c623f69bdb34671cf6c69eb4ca395e06902f0c",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-038"
+    },
+    {
+      "path": "03_LaTeX/Academic/Elsevier_elsarticle_3p.tex",
+      "title": "センサー筐体の一次冷却モデルと検算可能な例",
+      "class": "elsarticle",
+      "options": "3p,twocolumn",
+      "theme": "physics",
+      "comparison_group": "physics",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": "3p,twocolumn",
+      "notes": [],
+      "bytes": 17359,
+      "characters": 17359,
+      "words_approx": 2562,
+      "sha256": "d1c3787ec3dd634715472fe8d1bc52e7f74fdff1cd4126fbbef4dddb8d27b46e",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-039"
+    },
+    {
+      "path": "03_LaTeX/Academic/Elsevier_elsarticle_5p.tex",
+      "title": "センサー筐体の一次冷却モデルと検算可能な例",
+      "class": "elsarticle",
+      "options": "5p",
+      "theme": "physics",
+      "comparison_group": "physics",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": "5p",
+      "notes": [],
+      "bytes": 17349,
+      "characters": 17349,
+      "words_approx": 2561,
+      "sha256": "531e08bbbce63dfd967b5e4d652e9f2250c98dbbbfd4709226acf29a3436de57",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-040"
+    },
+    {
+      "path": "03_LaTeX/Academic/Elsevier_elsarticle_preprint.tex",
+      "title": "センサー筐体の一次冷却モデルと検算可能な例",
+      "class": "elsarticle",
+      "options": "preprint,12pt",
+      "theme": "physics",
+      "comparison_group": "physics",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": "preprint,12pt",
+      "notes": [],
+      "bytes": 17360,
+      "characters": 17360,
+      "words_approx": 2562,
+      "sha256": "b5f826320be235896804503e265fbdeae8c3fb7693e0281453b622b25675f1ba",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-041"
+    },
+    {
+      "path": "03_LaTeX/Academic/IEEEtran_conference.tex",
+      "title": "海辺の観測記録を読み継ぐための文書設計",
+      "class": "IEEEtran",
+      "options": "conference",
+      "theme": "local",
+      "comparison_group": "local",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": "conference",
+      "notes": [],
+      "bytes": 17512,
+      "characters": 17512,
+      "words_approx": 2533,
+      "sha256": "0a4c76a8e5fc5a712dec3fa953ec09645043d20f4efc278e54ad5e42df579f21",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-042"
+    },
+    {
+      "path": "03_LaTeX/Academic/IEEEtran_journal.tex",
+      "title": "海辺の観測記録を読み継ぐための文書設計",
+      "class": "IEEEtran",
+      "options": "journal",
+      "theme": "local",
+      "comparison_group": "local",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": "journal",
+      "notes": [],
+      "bytes": 17509,
+      "characters": 17509,
+      "words_approx": 2533,
+      "sha256": "43c0302bc9185e607d4f29fd8c0f62b0907eb74a3c4ff63e02d1fc2c9fdb72ad",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-043"
+    },
+    {
+      "path": "03_LaTeX/Academic/IEICE_English_paper.tex",
+      "title": "海辺の観測記録を読み継ぐための文書設計",
+      "class": "ieice",
+      "options": "paper",
+      "theme": "local",
+      "comparison_group": "local",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": "paper",
+      "notes": [],
+      "bytes": 17483,
+      "characters": 17483,
+      "words_approx": 2544,
+      "sha256": "eace8c1cbd41fc1a1eb19068175c496bbcb1465a1d0276cc49fa5e28133e036a",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-044"
+    },
+    {
+      "path": "03_LaTeX/Academic/IEICE_English_referee.tex",
+      "title": "海辺の観測記録を読み継ぐための文書設計",
+      "class": "ieice",
+      "options": "referee",
+      "theme": "local",
+      "comparison_group": "local",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": "referee",
+      "notes": [],
+      "bytes": 17485,
+      "characters": 17485,
+      "words_approx": 2544,
+      "sha256": "23789d61ed539cd7db8980aedf4f578a6a7e63bc3e27e2b83952a2382d890955",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-045"
+    },
+    {
+      "path": "03_LaTeX/Academic/IEICE_Japanese_camera_ready.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "ieicej",
+      "options": "paper,cameraready",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": "camera_ready",
+      "notes": [],
+      "bytes": 20092,
+      "characters": 8908,
+      "words_approx": 891,
+      "sha256": "ba9579507811e9dd3298fdd43a0dadaac6110f2e54e0880146c6647dd22d922d",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-046"
+    },
+    {
+      "path": "03_LaTeX/Academic/IEICE_Japanese_paper.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "ieicej",
+      "options": "paper",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": "paper",
+      "notes": [],
+      "bytes": 20080,
+      "characters": 8896,
+      "words_approx": 890,
+      "sha256": "3946027aea8cbd7e57c8f40248ac094d51d6c3906c9341b388ff7faf12f89c98",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-047"
+    },
+    {
+      "path": "03_LaTeX/Academic/IPSJ_English_JIP.tex",
+      "title": "海辺の観測記録を読み継ぐための文書設計",
+      "class": "ipsj",
+      "options": "JIP",
+      "theme": "local",
+      "comparison_group": "local",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": "journal",
+      "notes": [],
+      "bytes": 17427,
+      "characters": 17391,
+      "words_approx": 2531,
+      "sha256": "831a08da19054f287cd7b8d99ec86c2099cb279cc6ee17600b3c772a85157348",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-048"
+    },
+    {
+      "path": "03_LaTeX/Academic/IPSJ_Japanese_submit.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "ipsj",
+      "options": "submit",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": "submission",
+      "notes": [],
+      "bytes": 20015,
+      "characters": 8827,
+      "words_approx": 885,
+      "sha256": "02ad8564a104259ff0aaa31c2eee179e186a5e211c78b4477e1cedc2c6cdcd15",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-049"
+    },
+    {
+      "path": "03_LaTeX/Academic/REVTeX_AAPM_reprint.tex",
+      "title": "センサー筐体の一次冷却モデルと検算可能な例",
+      "class": "revtex4-2",
+      "options": "aapm,reprint",
+      "theme": "physics",
+      "comparison_group": "physics",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": "AAPM_reprint",
+      "notes": [
+        "クラスとして認識される派生団体オプションの確認用。ソースではAPS専用体裁の適用対象外であり、団体ごとの完全な再現を主張しない。"
+      ],
+      "bytes": 17218,
+      "characters": 17218,
+      "words_approx": 2543,
+      "sha256": "aad4885c5df63ecbdc6777c3794500d5f41dfeab5e998790dec6f5374601e379",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-050"
+    },
+    {
+      "path": "03_LaTeX/Academic/REVTeX_AIP_reprint.tex",
+      "title": "センサー筐体の一次冷却モデルと検算可能な例",
+      "class": "revtex4-2",
+      "options": "aip,reprint",
+      "theme": "physics",
+      "comparison_group": "physics",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": "AIP_reprint",
+      "notes": [
+        "クラスとして認識される派生団体オプションの確認用。ソースではAPS専用体裁の適用対象外であり、団体ごとの完全な再現を主張しない。"
+      ],
+      "bytes": 17217,
+      "characters": 17217,
+      "words_approx": 2543,
+      "sha256": "e5a9859a8e59025516f7fb1f024d5507a811db0eeee834002c65a9ca7cd83d9c",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-051"
+    },
+    {
+      "path": "03_LaTeX/Academic/REVTeX_APS_preprint.tex",
+      "title": "センサー筐体の一次冷却モデルと検算可能な例",
+      "class": "revtex4-2",
+      "options": "aps,preprint",
+      "theme": "physics",
+      "comparison_group": "physics",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": "APS_preprint",
+      "notes": [],
+      "bytes": 17218,
+      "characters": 17218,
+      "words_approx": 2543,
+      "sha256": "21fb96b8b92de429e8c0f5b47c0978a89a3708c11529f9b553a1cca3836a9f9e",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-052"
+    },
+    {
+      "path": "03_LaTeX/Academic/REVTeX_APS_reprint.tex",
+      "title": "センサー筐体の一次冷却モデルと検算可能な例",
+      "class": "revtex4-2",
+      "options": "aps,prl,reprint",
+      "theme": "physics",
+      "comparison_group": "physics",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": "APS_reprint",
+      "notes": [],
+      "bytes": 17221,
+      "characters": 17221,
+      "words_approx": 2544,
+      "sha256": "5bf84a17047e6d79f4793c7bad1116c7d0c42aa88b28ee817c8a429a1e908f71",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-053"
+    },
+    {
+      "path": "03_LaTeX/Academic/REVTeX_SOR_reprint.tex",
+      "title": "センサー筐体の一次冷却モデルと検算可能な例",
+      "class": "revtex4-2",
+      "options": "sor,reprint",
+      "theme": "physics",
+      "comparison_group": "physics",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": "SOR_reprint",
+      "notes": [
+        "クラスとして認識される派生団体オプションの確認用。ソースではAPS専用体裁の適用対象外であり、団体ごとの完全な再現を主張しない。"
+      ],
+      "bytes": 17217,
+      "characters": 17217,
+      "words_approx": 2543,
+      "sha256": "0d2819759cf83c86c72ed62a39cb2d2daa2f51c765c8acdf10cb3b5263de3947",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-054"
+    },
+    {
+      "path": "03_LaTeX/Academic/Springer_LNCS_runningheads.tex",
+      "title": "海辺の観測記録を読み継ぐための文書設計",
+      "class": "llncs",
+      "options": "runningheads",
+      "theme": "local",
+      "comparison_group": "local",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 17462,
+      "characters": 17462,
+      "words_approx": 2537,
+      "sha256": "293e9178d3274a1a8fdb036716dffbe25e623f7fc4dc9e2c4b6dce06e3b7e999",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-055"
+    },
+    {
+      "path": "03_LaTeX/Books_and_Reports/article_evidence_packet.tex",
+      "title": "海辺の観測記録を読み継ぐための文書設計",
+      "class": "article",
+      "options": "a4paper,11pt",
+      "theme": "local",
+      "comparison_group": "local",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 17211,
+      "characters": 17211,
+      "words_approx": 2506,
+      "sha256": "92a1ff8bcdb929e92927cdb8001dcf5f69418212b83d883d61b9e0232c592530",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-056"
+    },
+    {
+      "path": "03_LaTeX/Books_and_Reports/book_evidence_handbook.tex",
+      "title": "海辺の観測記録を読み継ぐための文書設計",
+      "class": "book",
+      "options": "a4paper,11pt,twoside,openright",
+      "theme": "local",
+      "comparison_group": "local",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "数式",
+        "表",
+        "TikZ"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 17582,
+      "characters": 17582,
+      "words_approx": 2558,
+      "sha256": "084da1256d5f83b8005895684ca71fda20e35608d9f49e9c7e5862c0857bf67c",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-057"
+    },
+    {
+      "path": "03_LaTeX/Books_and_Reports/KOMA_scrartcl_packet.tex",
+      "title": "海辺の観測記録を読み継ぐための文書設計",
+      "class": "scrartcl",
+      "options": "paper=a4,fontsize=11pt",
+      "theme": "local",
+      "comparison_group": "local",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 17222,
+      "characters": 17222,
+      "words_approx": 2508,
+      "sha256": "b334f867c07926cebf2ed57311cdf796f61a0a7ba9910d0acbfcf84d56a2c533",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-058"
+    },
+    {
+      "path": "03_LaTeX/Books_and_Reports/KOMA_scrbook_archive.tex",
+      "title": "海辺の観測記録を読み継ぐための文書設計",
+      "class": "scrbook",
+      "options": "paper=a4,fontsize=11pt,twoside,open=right",
+      "theme": "local",
+      "comparison_group": "local",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "数式",
+        "表",
+        "TikZ"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 17596,
+      "characters": 17596,
+      "words_approx": 2561,
+      "sha256": "1545779ee9cb6cb5a0284686776c0231f48955f605198581ccb89d60e02b58df",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-059"
+    },
+    {
+      "path": "03_LaTeX/Books_and_Reports/KOMA_scrreprt_cooling.tex",
+      "title": "センサー筐体の一次冷却モデルと検算可能な例",
+      "class": "scrreprt",
+      "options": "paper=a4,fontsize=11pt",
+      "theme": "physics",
+      "comparison_group": "physics",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "数式",
+        "表",
+        "TikZ"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 17349,
+      "characters": 17349,
+      "words_approx": 2570,
+      "sha256": "ad51a1f3715f135753b36b46ef8e7d1398c6d095026c0b6705b8d653a1d62561",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-060"
+    },
+    {
+      "path": "03_LaTeX/Books_and_Reports/memoir_archive_handbook.tex",
+      "title": "海辺の観測記録を読み継ぐための文書設計",
+      "class": "memoir",
+      "options": "a4paper,11pt,twoside",
+      "theme": "local",
+      "comparison_group": "local",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "数式",
+        "表",
+        "TikZ"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 17574,
+      "characters": 17574,
+      "words_approx": 2557,
+      "sha256": "eb443c2b069d0e12fb9b505003decb0a33f50c4985da009006408b76d12098dc",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-061"
+    },
+    {
+      "path": "03_LaTeX/Books_and_Reports/report_cooling_model.tex",
+      "title": "センサー筐体の一次冷却モデルと検算可能な例",
+      "class": "report",
+      "options": "a4paper,11pt",
+      "theme": "physics",
+      "comparison_group": "physics",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "数式",
+        "表",
+        "TikZ"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 17337,
+      "characters": 17337,
+      "words_approx": 2568,
+      "sha256": "391837cd4948340bd8383abd10e54560bcb557eb567ce56ddfe755a996dda704",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-062"
+    },
+    {
+      "path": "03_LaTeX/Conferences/AAAI_draft.tex",
+      "title": "技術文書の構造に基づく読書順序の復元",
+      "class": "article",
+      "options": "10pt",
+      "theme": "ml",
+      "comparison_group": "ml",
+      "features": [
+        "長文研究論文",
+        "会議スタイル",
+        "匿名・最終稿の比較",
+        "段組み",
+        "数式",
+        "表",
+        "TikZ",
+        "脚注",
+        "引用"
+      ],
+      "mode": "draft",
+      "notes": [
+        "会議の採択・刊行を示すものではない。体裁上の会議表記は選択した組込み定義に由来する。",
+        "同一会議のモード間で本文を共通化し、匿名化・行番号・柱・注記を比較する。"
+      ],
+      "bytes": 17113,
+      "characters": 17113,
+      "words_approx": 2508,
+      "sha256": "cd80dae91d16c284e1c7447c81d11c9f4eec839b9a4b65bc1bb017465fd6475d",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "style_package": "aaai2027",
+      "style_options": "draft",
+      "format": "LaTeX",
+      "case_id": "SM-063"
+    },
+    {
+      "path": "03_LaTeX/Conferences/AAAI_final.tex",
+      "title": "技術文書の構造に基づく読書順序の復元",
+      "class": "article",
+      "options": "10pt",
+      "theme": "ml",
+      "comparison_group": "ml",
+      "features": [
+        "長文研究論文",
+        "会議スタイル",
+        "匿名・最終稿の比較",
+        "段組み",
+        "数式",
+        "表",
+        "TikZ",
+        "脚注",
+        "引用"
+      ],
+      "mode": "final",
+      "notes": [
+        "会議の採択・刊行を示すものではない。体裁上の会議表記は選択した組込み定義に由来する。",
+        "同一会議のモード間で本文を共通化し、匿名化・行番号・柱・注記を比較する。"
+      ],
+      "bytes": 17106,
+      "characters": 17106,
+      "words_approx": 2507,
+      "sha256": "e06fdd713b89ce7097379208dbec773e457b714757a9a639b3b02d98f8cd4909",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "style_package": "aaai2027",
+      "style_options": "",
+      "format": "LaTeX",
+      "case_id": "SM-064"
+    },
+    {
+      "path": "03_LaTeX/Conferences/AAAI_preprint.tex",
+      "title": "技術文書の構造に基づく読書順序の復元",
+      "class": "article",
+      "options": "10pt",
+      "theme": "ml",
+      "comparison_group": "ml",
+      "features": [
+        "長文研究論文",
+        "会議スタイル",
+        "匿名・最終稿の比較",
+        "段組み",
+        "数式",
+        "表",
+        "TikZ",
+        "脚注",
+        "引用"
+      ],
+      "mode": "preprint",
+      "notes": [
+        "会議の採択・刊行を示すものではない。体裁上の会議表記は選択した組込み定義に由来する。",
+        "同一会議のモード間で本文を共通化し、匿名化・行番号・柱・注記を比較する。"
+      ],
+      "bytes": 17116,
+      "characters": 17116,
+      "words_approx": 2508,
+      "sha256": "089e213d6ce699ce20c66b9fd745d3dfdd2a0460e73b2184ff4eb12ad8d193f4",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "style_package": "aaai2027",
+      "style_options": "preprint",
+      "format": "LaTeX",
+      "case_id": "SM-065"
+    },
+    {
+      "path": "03_LaTeX/Conferences/AAAI_submission.tex",
+      "title": "技術文書の構造に基づく読書順序の復元",
+      "class": "article",
+      "options": "10pt",
+      "theme": "ml",
+      "comparison_group": "ml",
+      "features": [
+        "長文研究論文",
+        "会議スタイル",
+        "匿名・最終稿の比較",
+        "段組み",
+        "数式",
+        "表",
+        "TikZ",
+        "脚注",
+        "引用"
+      ],
+      "mode": "submission",
+      "notes": [
+        "会議の採択・刊行を示すものではない。体裁上の会議表記は選択した組込み定義に由来する。",
+        "同一会議のモード間で本文を共通化し、匿名化・行番号・柱・注記を比較する。"
+      ],
+      "bytes": 17118,
+      "characters": 17118,
+      "words_approx": 2508,
+      "sha256": "300eb4de842280d6613267b09da289da477570c55732be719acd3b97aa63af04",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "style_package": "aaai2027",
+      "style_options": "submission",
+      "format": "LaTeX",
+      "case_id": "SM-066"
+    },
+    {
+      "path": "03_LaTeX/Conferences/ACL_final.tex",
+      "title": "技術文書の構造に基づく読書順序の復元",
+      "class": "article",
+      "options": "11pt",
+      "theme": "ml",
+      "comparison_group": "ml",
+      "features": [
+        "長文研究論文",
+        "会議スタイル",
+        "匿名・最終稿の比較",
+        "段組み",
+        "数式",
+        "表",
+        "TikZ",
+        "脚注",
+        "引用"
+      ],
+      "mode": "final",
+      "notes": [
+        "会議の採択・刊行を示すものではない。体裁上の会議表記は選択した組込み定義に由来する。",
+        "同一会議のモード間で本文を共通化し、匿名化・行番号・柱・注記を比較する。"
+      ],
+      "bytes": 17038,
+      "characters": 17038,
+      "words_approx": 2503,
+      "sha256": "317fd28e8b38fe870cfd082a7c5f9aed62a6aaa8cb90ed3a057d48ae4e09e29e",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "style_package": "acl",
+      "style_options": "final",
+      "format": "LaTeX",
+      "case_id": "SM-067"
+    },
+    {
+      "path": "03_LaTeX/Conferences/ACL_preprint.tex",
+      "title": "技術文書の構造に基づく読書順序の復元",
+      "class": "article",
+      "options": "11pt",
+      "theme": "ml",
+      "comparison_group": "ml",
+      "features": [
+        "長文研究論文",
+        "会議スタイル",
+        "匿名・最終稿の比較",
+        "段組み",
+        "数式",
+        "表",
+        "TikZ",
+        "脚注",
+        "引用"
+      ],
+      "mode": "preprint",
+      "notes": [
+        "会議の採択・刊行を示すものではない。体裁上の会議表記は選択した組込み定義に由来する。",
+        "同一会議のモード間で本文を共通化し、匿名化・行番号・柱・注記を比較する。"
+      ],
+      "bytes": 17041,
+      "characters": 17041,
+      "words_approx": 2503,
+      "sha256": "b7c19a5a6f154d99c9de10bbfb0f894061293381e5e956ef1c0e1b0ddc6edb75",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "style_package": "acl",
+      "style_options": "preprint",
+      "format": "LaTeX",
+      "case_id": "SM-068"
+    },
+    {
+      "path": "03_LaTeX/Conferences/ACL_submission.tex",
+      "title": "技術文書の構造に基づく読書順序の復元",
+      "class": "article",
+      "options": "11pt",
+      "theme": "ml",
+      "comparison_group": "ml",
+      "features": [
+        "長文研究論文",
+        "会議スタイル",
+        "匿名・最終稿の比較",
+        "段組み",
+        "数式",
+        "表",
+        "TikZ",
+        "脚注",
+        "引用"
+      ],
+      "mode": "submission",
+      "notes": [
+        "会議の採択・刊行を示すものではない。体裁上の会議表記は選択した組込み定義に由来する。",
+        "同一会議のモード間で本文を共通化し、匿名化・行番号・柱・注記を比較する。"
+      ],
+      "bytes": 17039,
+      "characters": 17039,
+      "words_approx": 2503,
+      "sha256": "0aae290b681dcb1e200c62a72b3aa8e9f970d6ad68e1d718e9e9b6b27d112c80",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "style_package": "acl",
+      "style_options": "review",
+      "format": "LaTeX",
+      "case_id": "SM-069"
+    },
+    {
+      "path": "03_LaTeX/Conferences/CVPR_final.tex",
+      "title": "技術文書の構造に基づく読書順序の復元",
+      "class": "article",
+      "options": "10pt",
+      "theme": "ml",
+      "comparison_group": "ml",
+      "features": [
+        "長文研究論文",
+        "会議スタイル",
+        "匿名・最終稿の比較",
+        "段組み",
+        "数式",
+        "表",
+        "TikZ",
+        "脚注",
+        "引用"
+      ],
+      "mode": "final",
+      "notes": [
+        "会議の採択・刊行を示すものではない。体裁上の会議表記は選択した組込み定義に由来する。",
+        "同一会議のモード間で本文を共通化し、匿名化・行番号・柱・注記を比較する。"
+      ],
+      "bytes": 17089,
+      "characters": 17089,
+      "words_approx": 2511,
+      "sha256": "ebf50f81f5b74d8686d96db6282b1a51d3777b59f005b879d80ebdfac5c36797",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "style_package": "cvpr",
+      "style_options": "",
+      "format": "LaTeX",
+      "case_id": "SM-070"
+    },
+    {
+      "path": "03_LaTeX/Conferences/CVPR_rebuttal.tex",
+      "title": "技術文書の構造に基づく読書順序の復元",
+      "class": "article",
+      "options": "10pt",
+      "theme": "ml",
+      "comparison_group": "ml",
+      "features": [
+        "長文研究論文",
+        "会議スタイル",
+        "匿名・最終稿の比較",
+        "段組み",
+        "数式",
+        "表",
+        "TikZ",
+        "脚注",
+        "引用"
+      ],
+      "mode": "rebuttal",
+      "notes": [
+        "会議の採択・刊行を示すものではない。体裁上の会議表記は選択した組込み定義に由来する。",
+        "同一会議のモード間で本文を共通化し、匿名化・行番号・柱・注記を比較する。"
+      ],
+      "bytes": 17099,
+      "characters": 17099,
+      "words_approx": 2512,
+      "sha256": "44d4bd48fd1f93bb339a7892ec65d83baad934c1b1aa3b9d2b8e3395b5d87238",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "style_package": "cvpr",
+      "style_options": "rebuttal",
+      "format": "LaTeX",
+      "case_id": "SM-071"
+    },
+    {
+      "path": "03_LaTeX/Conferences/CVPR_submission.tex",
+      "title": "技術文書の構造に基づく読書順序の復元",
+      "class": "article",
+      "options": "10pt",
+      "theme": "ml",
+      "comparison_group": "ml",
+      "features": [
+        "長文研究論文",
+        "会議スタイル",
+        "匿名・最終稿の比較",
+        "段組み",
+        "数式",
+        "表",
+        "TikZ",
+        "脚注",
+        "引用"
+      ],
+      "mode": "submission",
+      "notes": [
+        "会議の採択・刊行を示すものではない。体裁上の会議表記は選択した組込み定義に由来する。",
+        "同一会議のモード間で本文を共通化し、匿名化・行番号・柱・注記を比較する。"
+      ],
+      "bytes": 17097,
+      "characters": 17097,
+      "words_approx": 2512,
+      "sha256": "26f212ef268c4dc5a73c115745d7eaa3ebb5aaa5a80bbf1b73a87b4c9da33932",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "style_package": "cvpr",
+      "style_options": "review",
+      "format": "LaTeX",
+      "case_id": "SM-072"
+    },
+    {
+      "path": "03_LaTeX/Conferences/ICLR_final.tex",
+      "title": "技術文書の構造に基づく読書順序の復元",
+      "class": "article",
+      "options": "10pt",
+      "theme": "ml",
+      "comparison_group": "ml",
+      "features": [
+        "長文研究論文",
+        "会議スタイル",
+        "匿名・最終稿の比較",
+        "段組み",
+        "数式",
+        "表",
+        "TikZ",
+        "脚注",
+        "引用"
+      ],
+      "mode": "final",
+      "notes": [
+        "会議の採択・刊行を示すものではない。体裁上の会議表記は選択した組込み定義に由来する。",
+        "同一会議のモード間で本文を共通化し、匿名化・行番号・柱・注記を比較する。"
+      ],
+      "bytes": 17062,
+      "characters": 17062,
+      "words_approx": 2503,
+      "sha256": "e612eafe2e99f2f701801c569e019984ccb5ccbc9ca5129ef6e5f1e117f1466d",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "style_package": "iclr2027_conference",
+      "style_options": "",
+      "format": "LaTeX",
+      "case_id": "SM-073"
+    },
+    {
+      "path": "03_LaTeX/Conferences/ICLR_submission.tex",
+      "title": "技術文書の構造に基づく読書順序の復元",
+      "class": "article",
+      "options": "10pt",
+      "theme": "ml",
+      "comparison_group": "ml",
+      "features": [
+        "長文研究論文",
+        "会議スタイル",
+        "匿名・最終稿の比較",
+        "段組み",
+        "数式",
+        "表",
+        "TikZ",
+        "脚注",
+        "引用"
+      ],
+      "mode": "submission",
+      "notes": [
+        "会議の採択・刊行を示すものではない。体裁上の会議表記は選択した組込み定義に由来する。",
+        "同一会議のモード間で本文を共通化し、匿名化・行番号・柱・注記を比較する。"
+      ],
+      "bytes": 17047,
+      "characters": 17047,
+      "words_approx": 2502,
+      "sha256": "bbe8b8e07cfe11bf58cfdc0c15a26614ed9a23ab149c382f075503dd07fb3fd4",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "style_package": "iclr2027_conference",
+      "style_options": "",
+      "format": "LaTeX",
+      "case_id": "SM-074"
+    },
+    {
+      "path": "03_LaTeX/Conferences/ICML_final.tex",
+      "title": "技術文書の構造に基づく読書順序の復元",
+      "class": "article",
+      "options": "10pt",
+      "theme": "ml",
+      "comparison_group": "ml",
+      "features": [
+        "長文研究論文",
+        "会議スタイル",
+        "匿名・最終稿の比較",
+        "段組み",
+        "数式",
+        "表",
+        "TikZ",
+        "脚注",
+        "引用"
+      ],
+      "mode": "final",
+      "notes": [
+        "会議の採択・刊行を示すものではない。体裁上の会議表記は選択した組込み定義に由来する。",
+        "同一会議のモード間で本文を共通化し、匿名化・行番号・柱・注記を比較する。"
+      ],
+      "bytes": 17339,
+      "characters": 17339,
+      "words_approx": 2530,
+      "sha256": "7a56de0ff62caf70830b560fb5f178a165412b1f11ab2862ded1792421b3b178",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "style_package": "icml2026",
+      "style_options": "accepted",
+      "format": "LaTeX",
+      "case_id": "SM-075"
+    },
+    {
+      "path": "03_LaTeX/Conferences/ICML_preprint.tex",
+      "title": "技術文書の構造に基づく読書順序の復元",
+      "class": "article",
+      "options": "10pt",
+      "theme": "ml",
+      "comparison_group": "ml",
+      "features": [
+        "長文研究論文",
+        "会議スタイル",
+        "匿名・最終稿の比較",
+        "段組み",
+        "数式",
+        "表",
+        "TikZ",
+        "脚注",
+        "引用"
+      ],
+      "mode": "preprint",
+      "notes": [
+        "会議の採択・刊行を示すものではない。体裁上の会議表記は選択した組込み定義に由来する。",
+        "同一会議のモード間で本文を共通化し、匿名化・行番号・柱・注記を比較する。"
+      ],
+      "bytes": 17339,
+      "characters": 17339,
+      "words_approx": 2530,
+      "sha256": "c8a22fafaa38ba4e19f8420ea039ee8c44719c5596fe571fc6b132d252a7f198",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "style_package": "icml2026",
+      "style_options": "preprint",
+      "format": "LaTeX",
+      "case_id": "SM-076"
+    },
+    {
+      "path": "03_LaTeX/Conferences/ICML_submission.tex",
+      "title": "技術文書の構造に基づく読書順序の復元",
+      "class": "article",
+      "options": "10pt",
+      "theme": "ml",
+      "comparison_group": "ml",
+      "features": [
+        "長文研究論文",
+        "会議スタイル",
+        "匿名・最終稿の比較",
+        "段組み",
+        "数式",
+        "表",
+        "TikZ",
+        "脚注",
+        "引用"
+      ],
+      "mode": "submission",
+      "notes": [
+        "会議の採択・刊行を示すものではない。体裁上の会議表記は選択した組込み定義に由来する。",
+        "同一会議のモード間で本文を共通化し、匿名化・行番号・柱・注記を比較する。"
+      ],
+      "bytes": 17329,
+      "characters": 17329,
+      "words_approx": 2529,
+      "sha256": "6c13d4130d1c7bc05d08f76c0bbac0fe8a2dc72ea9d7d1022b244eac3cb6a258",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "style_package": "icml2026",
+      "style_options": "",
+      "format": "LaTeX",
+      "case_id": "SM-077"
+    },
+    {
+      "path": "03_LaTeX/Conferences/NeurIPS_final.tex",
+      "title": "技術文書の構造に基づく読書順序の復元",
+      "class": "article",
+      "options": "10pt",
+      "theme": "ml",
+      "comparison_group": "ml",
+      "features": [
+        "長文研究論文",
+        "会議スタイル",
+        "匿名・最終稿の比較",
+        "段組み",
+        "数式",
+        "表",
+        "TikZ",
+        "脚注",
+        "引用"
+      ],
+      "mode": "final",
+      "notes": [
+        "会議の採択・刊行を示すものではない。体裁上の会議表記は選択した組込み定義に由来する。",
+        "同一会議のモード間で本文を共通化し、匿名化・行番号・柱・注記を比較する。"
+      ],
+      "bytes": 17047,
+      "characters": 17047,
+      "words_approx": 2503,
+      "sha256": "ec3f6ac0fe59d3377b111f571e8adbc6ee3236cc442dc8188dddd60635bcbd45",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "style_package": "neurips_2026",
+      "style_options": "final",
+      "format": "LaTeX",
+      "case_id": "SM-078"
+    },
+    {
+      "path": "03_LaTeX/Conferences/NeurIPS_preprint.tex",
+      "title": "技術文書の構造に基づく読書順序の復元",
+      "class": "article",
+      "options": "10pt",
+      "theme": "ml",
+      "comparison_group": "ml",
+      "features": [
+        "長文研究論文",
+        "会議スタイル",
+        "匿名・最終稿の比較",
+        "段組み",
+        "数式",
+        "表",
+        "TikZ",
+        "脚注",
+        "引用"
+      ],
+      "mode": "preprint",
+      "notes": [
+        "会議の採択・刊行を示すものではない。体裁上の会議表記は選択した組込み定義に由来する。",
+        "同一会議のモード間で本文を共通化し、匿名化・行番号・柱・注記を比較する。"
+      ],
+      "bytes": 17050,
+      "characters": 17050,
+      "words_approx": 2503,
+      "sha256": "8b11b7ca0625d3efee72ea0324ef1a30d54954c63c86a7e75f20beec824ba04e",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "style_package": "neurips_2026",
+      "style_options": "preprint",
+      "format": "LaTeX",
+      "case_id": "SM-079"
+    },
+    {
+      "path": "03_LaTeX/Conferences/NeurIPS_submission.tex",
+      "title": "技術文書の構造に基づく読書順序の復元",
+      "class": "article",
+      "options": "10pt",
+      "theme": "ml",
+      "comparison_group": "ml",
+      "features": [
+        "長文研究論文",
+        "会議スタイル",
+        "匿名・最終稿の比較",
+        "段組み",
+        "数式",
+        "表",
+        "TikZ",
+        "脚注",
+        "引用"
+      ],
+      "mode": "submission",
+      "notes": [
+        "会議の採択・刊行を示すものではない。体裁上の会議表記は選択した組込み定義に由来する。",
+        "同一会議のモード間で本文を共通化し、匿名化・行番号・柱・注記を比較する。"
+      ],
+      "bytes": 17040,
+      "characters": 17040,
+      "words_approx": 2502,
+      "sha256": "d2a6d579a625086feffea4d41fd76ac0f1a01e0f4f787da7904c7450c2bf7e29",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "style_package": "neurips_2026",
+      "style_options": "",
+      "format": "LaTeX",
+      "case_id": "SM-080"
+    },
+    {
+      "path": "03_LaTeX/Diagrams/PGFPlots_scientific_workbook.tex",
+      "title": "センサー筐体の一次冷却モデルと検算可能な例",
+      "class": "article",
+      "options": "a4paper,11pt",
+      "theme": "physics",
+      "comparison_group": "physics",
+      "features": [
+        "長文のグラフ解説",
+        "8種のpgfplots",
+        "線形軸",
+        "半対数・両対数",
+        "群別棒",
+        "散布図",
+        "数式plot",
+        "インラインtable",
+        "凡例・目盛り"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 16482,
+      "characters": 16482,
+      "words_approx": 2554,
+      "sha256": "550b6368ac3c72e7b07968e05bded14d0de67168ec1d65d2cbc928c1934c8f7e",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-081"
+    },
+    {
+      "path": "03_LaTeX/Diagrams/TikZ_geometry_workbook.tex",
+      "title": "海辺の観測記録を読み継ぐための文書設計",
+      "class": "article",
+      "options": "a4paper,11pt",
+      "theme": "local",
+      "comparison_group": "local",
+      "features": [
+        "長文図解",
+        "8種のTikZ図",
+        "フロー",
+        "座標補間",
+        "行列",
+        "木",
+        "Bézier",
+        "クリップ・ハッチ",
+        "scope変換",
+        "foreach",
+        "相互参照"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 15647,
+      "characters": 15647,
+      "words_approx": 2411,
+      "sha256": "a5bb13129dfb07677d324a042f2984327abf1c6ac0b8fb9171b777b485aac98a",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-082"
+    },
+    {
+      "path": "03_LaTeX/Japanese/bxjsarticle_archive_comparison.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "bxjsarticle",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 19169,
+      "characters": 8051,
+      "words_approx": 778,
+      "sha256": "4f37795211384f0c1b6a04f75e45878896f9907b7bed4d3f1a6772f4fb8586af",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-083"
+    },
+    {
+      "path": "03_LaTeX/Japanese/bxjsbook_archive_comparison.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "bxjsbook",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "数式",
+        "表",
+        "TikZ"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 19516,
+      "characters": 8186,
+      "words_approx": 789,
+      "sha256": "03f14fb6140cc17224e4aa2878b6905eef017e38831348049d0a4fda9c1f59b1",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-084"
+    },
+    {
+      "path": "03_LaTeX/Japanese/bxjsreport_archive_comparison.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "bxjsreport",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "数式",
+        "表",
+        "TikZ"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 19493,
+      "characters": 8163,
+      "words_approx": 787,
+      "sha256": "712bd5b7274b8fed08861453dae239b1ac98e5d59f6a5e762e04fb0d8cb71d38",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-085"
+    },
+    {
+      "path": "03_LaTeX/Japanese/jarticle_archive_comparison.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "jarticle",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 19149,
+      "characters": 8031,
+      "words_approx": 777,
+      "sha256": "a6651cddc3e1a10da7368a50e0a0af8f1a672ebc8a8619bb2d2d7f82db95ae4b",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-086"
+    },
+    {
+      "path": "03_LaTeX/Japanese/jbook_archive_comparison.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "jbook",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "数式",
+        "表",
+        "TikZ"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 19513,
+      "characters": 8183,
+      "words_approx": 789,
+      "sha256": "36fa4de7886459ecfaf2cfaed53016ac8e198ca89428fc276abc185c9cbdc5ab",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-087"
+    },
+    {
+      "path": "03_LaTeX/Japanese/jlreq_book_archive.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "jlreq",
+      "options": "book,paper=a4",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "数式",
+        "表",
+        "TikZ"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 19489,
+      "characters": 8159,
+      "words_approx": 788,
+      "sha256": "9862a9f912015bdc66b0b2a5d108355d9b90a6801fa61ca477af6b76e66fb2a5",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-088"
+    },
+    {
+      "path": "03_LaTeX/Japanese/jlreq_horizontal_archive.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "jlreq",
+      "options": "paper=a4",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 19159,
+      "characters": 8041,
+      "words_approx": 778,
+      "sha256": "ea8a2fa69ce75517b2643d794fe091a2c61fcabc6aabfcdee6a726e1eed3b674",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-089"
+    },
+    {
+      "path": "03_LaTeX/Japanese/jlreq_vertical_archive.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "jlreq",
+      "options": "tate,paper=a4",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "長文",
+        "縦書き",
+        "見出し",
+        "目次",
+        "和文約物",
+        "参考文献"
+      ],
+      "mode": null,
+      "notes": [
+        "縦書き本文の比較に集中するため横長の図表は含まない。"
+      ],
+      "bytes": 16399,
+      "characters": 5981,
+      "words_approx": 500,
+      "sha256": "c7a00fa4ff1c31b3b6d9d45aee2d2f17862f932f73cab831f0a3709c112d1e2a",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-090"
+    },
+    {
+      "path": "03_LaTeX/Japanese/jreport_archive_comparison.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "jreport",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "数式",
+        "表",
+        "TikZ"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 19490,
+      "characters": 8160,
+      "words_approx": 787,
+      "sha256": "e6a0b7706be37ec2dc12886e6579ccbd96889a123badc773e75a5d7f577c246b",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-091"
+    },
+    {
+      "path": "03_LaTeX/Japanese/jsarticle_archive_comparison.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "jsarticle",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 19167,
+      "characters": 8049,
+      "words_approx": 778,
+      "sha256": "afe58a8516f0baf9579a4597ee71e06cb1371ef660127fbfa46cf42b1e2e233a",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-092"
+    },
+    {
+      "path": "03_LaTeX/Japanese/jsbook_archive_comparison.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "jsbook",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "数式",
+        "表",
+        "TikZ"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 19514,
+      "characters": 8184,
+      "words_approx": 789,
+      "sha256": "70408364369738476f63aaa75b08bdc3d1f8429ffd00763afa8295d7620a9486",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-093"
+    },
+    {
+      "path": "03_LaTeX/Japanese/jsreport_archive_comparison.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "jsreport",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "数式",
+        "表",
+        "TikZ"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 19491,
+      "characters": 8161,
+      "words_approx": 787,
+      "sha256": "15abe0df179847997fe71884b876ade1d1ebaff30f1fd4f855472877b80c3363",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-094"
+    },
+    {
+      "path": "03_LaTeX/Japanese/ltjarticle_archive_comparison.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "ltjarticle",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 19151,
+      "characters": 8033,
+      "words_approx": 777,
+      "sha256": "806d8543e57a2b636f20964409afeeaae369d207ca3cb8d8b92336e5f548a3b1",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-095"
+    },
+    {
+      "path": "03_LaTeX/Japanese/ltjbook_archive_comparison.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "ltjbook",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "数式",
+        "表",
+        "TikZ"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 19515,
+      "characters": 8185,
+      "words_approx": 789,
+      "sha256": "79abeae308ccf51840ee6cd6aa229c696cf3a9c355df2bbc6f2a4c88a9931dd4",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-096"
+    },
+    {
+      "path": "03_LaTeX/Japanese/ltjreport_archive_comparison.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "ltjreport",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "数式",
+        "表",
+        "TikZ"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 19492,
+      "characters": 8162,
+      "words_approx": 787,
+      "sha256": "acaa8c244c9a1a2fe0ce5bbc8c010a317bf83f1c843bca807595e60a0b58e62a",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-097"
+    },
+    {
+      "path": "03_LaTeX/Japanese/ltjsarticle_archive_comparison.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "ltjsarticle",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 19169,
+      "characters": 8051,
+      "words_approx": 778,
+      "sha256": "64f15db67d7a31ede4ce97411f74131d906530b45c4ea0a1912911bc9b9d14ce",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-098"
+    },
+    {
+      "path": "03_LaTeX/Japanese/ltjsbook_archive_comparison.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "ltjsbook",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "数式",
+        "表",
+        "TikZ"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 19516,
+      "characters": 8186,
+      "words_approx": 789,
+      "sha256": "ce13706493249afea54d7a8a2599d9e3d5601113807323354d2e748dbb58ff73",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-099"
+    },
+    {
+      "path": "03_LaTeX/Japanese/ltjsreport_archive_comparison.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "ltjsreport",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "数式",
+        "表",
+        "TikZ"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 19493,
+      "characters": 8163,
+      "words_approx": 787,
+      "sha256": "80197ea21362bb079ced6feee8ab1ade04abd117fe9559f7d02573f736d91546",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-100"
+    },
+    {
+      "path": "03_LaTeX/Japanese/ltjtarticle_vertical_archive.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "ltjtarticle",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "長文",
+        "縦書き",
+        "見出し",
+        "目次",
+        "和文約物",
+        "参考文献"
+      ],
+      "mode": null,
+      "notes": [
+        "縦書き本文の比較に集中するため横長の図表は含まない。"
+      ],
+      "bytes": 16404,
+      "characters": 5986,
+      "words_approx": 499,
+      "sha256": "5ed024cadc7d8d8d940a494d4e0ae762c4675779dd21a6cd2ff3c09a8a2a5760",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-101"
+    },
+    {
+      "path": "03_LaTeX/Japanese/ltjtbook_vertical_archive.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "ltjtbook",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "縦書き",
+        "和文約物"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 17223,
+      "characters": 6313,
+      "words_approx": 532,
+      "sha256": "730e742ea114c65976487d99d6d01ce60cfeb36ca363a96ac74beb352428576d",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-102"
+    },
+    {
+      "path": "03_LaTeX/Japanese/ltjtreport_vertical_archive.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "ltjtreport",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "縦書き",
+        "和文約物"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 17200,
+      "characters": 6290,
+      "words_approx": 530,
+      "sha256": "63b63b47093aa3658042e4034598fdd4ec4170fa6f6b55f005a30eabec91549c",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-103"
+    },
+    {
+      "path": "03_LaTeX/Japanese/tarticle_vertical_archive.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "tarticle",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "長文",
+        "縦書き",
+        "見出し",
+        "目次",
+        "和文約物",
+        "参考文献"
+      ],
+      "mode": null,
+      "notes": [
+        "縦書き本文の比較に集中するため横長の図表は含まない。"
+      ],
+      "bytes": 16401,
+      "characters": 5983,
+      "words_approx": 499,
+      "sha256": "126c9d470b6f1d5f83a7d537fcb906454cc7fd3e426694aee0adfd554ecf01f0",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-104"
+    },
+    {
+      "path": "03_LaTeX/Japanese/tbook_vertical_archive.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "tbook",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "縦書き",
+        "和文約物"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 17220,
+      "characters": 6310,
+      "words_approx": 532,
+      "sha256": "e1ad39a0afb2d51d4f4faa89dfffcdcbc842378d2e79211c1cb8218f664dea91",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-105"
+    },
+    {
+      "path": "03_LaTeX/Japanese/treport_vertical_archive.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "treport",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "縦書き",
+        "和文約物"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 17197,
+      "characters": 6287,
+      "words_approx": 530,
+      "sha256": "1aeae0c0f59d3ade5acc449abfc98da1abc87b068053686e645a7f10720d7b9a",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-106"
+    },
+    {
+      "path": "03_LaTeX/Japanese/ujarticle_archive_comparison.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "ujarticle",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 19150,
+      "characters": 8032,
+      "words_approx": 777,
+      "sha256": "a7711ec2f4b79804171720e2700a2588c7344ef132c709a9c9cb806fe8eee6b9",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-107"
+    },
+    {
+      "path": "03_LaTeX/Japanese/ujbook_archive_comparison.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "ujbook",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "数式",
+        "表",
+        "TikZ"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 19514,
+      "characters": 8184,
+      "words_approx": 789,
+      "sha256": "f61df2163b6d0cf2842cdb8941a32f1625e9e12424d7b7222b4d8e40707dd6dd",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-108"
+    },
+    {
+      "path": "03_LaTeX/Japanese/ujreport_archive_comparison.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "ujreport",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "数式",
+        "表",
+        "TikZ"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 19491,
+      "characters": 8161,
+      "words_approx": 787,
+      "sha256": "93c6a1b9a9487a2a0577c5151572498a609662a48fe1da13ec2f29ceae1d9b30",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-109"
+    },
+    {
+      "path": "03_LaTeX/Japanese/utarticle_vertical_archive.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "utarticle",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "長文",
+        "縦書き",
+        "見出し",
+        "目次",
+        "和文約物",
+        "参考文献"
+      ],
+      "mode": null,
+      "notes": [
+        "縦書き本文の比較に集中するため横長の図表は含まない。"
+      ],
+      "bytes": 16402,
+      "characters": 5984,
+      "words_approx": 499,
+      "sha256": "2d28852b1d84e705ae1093506bb07b50f18e768f4ae489cb0585412e9044e8ea",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-110"
+    },
+    {
+      "path": "03_LaTeX/Japanese/utbook_vertical_archive.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "utbook",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "縦書き",
+        "和文約物"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 17221,
+      "characters": 6311,
+      "words_approx": 532,
+      "sha256": "621ebe35bbdd1126b4859c1ae9842e8310895a88995fa992629352f02a5d9356",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-111"
+    },
+    {
+      "path": "03_LaTeX/Japanese/utreport_vertical_archive.tex",
+      "title": "海辺の記録を読み継ぐための文書設計",
+      "class": "utreport",
+      "options": "a4paper,11pt",
+      "theme": "ja",
+      "comparison_group": "ja",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "縦書き",
+        "和文約物"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 17198,
+      "characters": 6288,
+      "words_approx": 530,
+      "sha256": "fbcc4310ec700a5d5ec6e2de56e221e6b491f8c0ae7c6d99a2f2a79790762dce",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-112"
+    },
+    {
+      "path": "03_LaTeX/Multilingual/ctexart_english_body.tex",
+      "title": "海辺の観測記録を読み継ぐための文書設計",
+      "class": "ctexart",
+      "options": "a4paper,11pt",
+      "theme": "local",
+      "comparison_group": "local",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": null,
+      "notes": [
+        "本文は英語。クラスの認識と母語の見出しラベルを確認するための資料。日本語本文を中国語用書体で組む指定は行わない。"
+      ],
+      "bytes": 17194,
+      "characters": 17194,
+      "words_approx": 2505,
+      "sha256": "ec2b9173742788db066134365e1f8daa5cc1bca090194513c99b862a3f0ef1e1",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-113"
+    },
+    {
+      "path": "03_LaTeX/Multilingual/ctexbook_english_body.tex",
+      "title": "海辺の観測記録を読み継ぐための文書設計",
+      "class": "ctexbook",
+      "options": "a4paper,11pt",
+      "theme": "local",
+      "comparison_group": "local",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "数式",
+        "表",
+        "TikZ"
+      ],
+      "mode": null,
+      "notes": [
+        "本文は英語。クラスの認識と母語の見出しラベルを確認するための資料。日本語本文を中国語用書体で組む指定は行わない。"
+      ],
+      "bytes": 17568,
+      "characters": 17568,
+      "words_approx": 2556,
+      "sha256": "b77786787d5838d9cace89e061106b7fad82c99952f7ddf1798feee95ddd5148",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-114"
+    },
+    {
+      "path": "03_LaTeX/Multilingual/ctexrep_english_body.tex",
+      "title": "センサー筐体の一次冷却モデルと検算可能な例",
+      "class": "ctexrep",
+      "options": "a4paper,11pt",
+      "theme": "physics",
+      "comparison_group": "physics",
+      "features": [
+        "12章の長文",
+        "目次",
+        "前付け・本文・付録",
+        "柱・ノンブル",
+        "参考文献",
+        "数式",
+        "表",
+        "TikZ"
+      ],
+      "mode": null,
+      "notes": [
+        "本文は英語。クラスの認識と母語の見出しラベルを確認するための資料。日本語本文を中国語用書体で組む指定は行わない。"
+      ],
+      "bytes": 17338,
+      "characters": 17338,
+      "words_approx": 2568,
+      "sha256": "fbba13c2f672934c6494bdbc8653113b8c7fefee582ceb8af70eb8c2c4df4988",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-115"
+    },
+    {
+      "path": "03_LaTeX/Multilingual/oblivoir_english_body.tex",
+      "title": "海辺の観測記録を読み継ぐための文書設計",
+      "class": "oblivoir",
+      "options": "a4paper,11pt",
+      "theme": "local",
+      "comparison_group": "local",
+      "features": [
+        "長文",
+        "見出し",
+        "数式",
+        "表",
+        "TikZ",
+        "相互参照",
+        "参考文献"
+      ],
+      "mode": null,
+      "notes": [
+        "本文は英語。クラスの認識と母語の見出しラベルを確認するための資料。日本語本文を中国語用書体で組む指定は行わない。"
+      ],
+      "bytes": 17195,
+      "characters": 17195,
+      "words_approx": 2505,
+      "sha256": "d696ed5bf2635123de7d048ad6ea41941a82413a6435d0a565d6bb69d790f51f",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-116"
+    },
+    {
+      "path": "03_LaTeX/Slides/beamer_handout_169.tex",
+      "title": "海辺の観測記録を読み継ぐための文書設計",
+      "class": "beamer",
+      "options": "aspectratio=169,10pt,handout",
+      "theme": "local",
+      "comparison_group": "local",
+      "features": [
+        "22フレーム",
+        "節目次",
+        "オーバーレイ",
+        "columns",
+        "block・alertblock",
+        "数式",
+        "TikZ",
+        "ノート",
+        "付録"
+      ],
+      "mode": "handout",
+      "notes": [
+        "ノートは原稿に含めるが、表示・印刷される範囲はアプリのBeamer処理に従う。外部テーマは使わない。"
+      ],
+      "bytes": 16446,
+      "characters": 16446,
+      "words_approx": 2392,
+      "sha256": "f4bbc68980b40f48fe9f722214fa48558f9058362c51d422bec37d0c688979cb",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-117"
+    },
+    {
+      "path": "03_LaTeX/Slides/beamer_presentation_169.tex",
+      "title": "海辺の観測記録を読み継ぐための文書設計",
+      "class": "beamer",
+      "options": "aspectratio=169,10pt",
+      "theme": "local",
+      "comparison_group": "local",
+      "features": [
+        "22フレーム",
+        "節目次",
+        "オーバーレイ",
+        "columns",
+        "block・alertblock",
+        "数式",
+        "TikZ",
+        "ノート",
+        "付録"
+      ],
+      "mode": "presentation",
+      "notes": [
+        "ノートは原稿に含めるが、表示・印刷される範囲はアプリのBeamer処理に従う。外部テーマは使わない。"
+      ],
+      "bytes": 16438,
+      "characters": 16438,
+      "words_approx": 2391,
+      "sha256": "171b43f3c5e535088ced735987d0b8b1357693302452b52bcbec70b1a94f46cc",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-118"
+    },
+    {
+      "path": "03_LaTeX/Slides/beamer_presentation_43_serif.tex",
+      "title": "海辺の観測記録を読み継ぐための文書設計",
+      "class": "beamer",
+      "options": "aspectratio=43,10pt",
+      "theme": "local",
+      "comparison_group": "local",
+      "features": [
+        "22フレーム",
+        "節目次",
+        "オーバーレイ",
+        "columns",
+        "block・alertblock",
+        "数式",
+        "TikZ",
+        "ノート",
+        "付録"
+      ],
+      "mode": "presentation",
+      "notes": [
+        "ノートは原稿に含めるが、表示・印刷される範囲はアプリのBeamer処理に従う。外部テーマは使わない。"
+      ],
+      "bytes": 16458,
+      "characters": 16458,
+      "words_approx": 2393,
+      "sha256": "a59b70ca0934fa8aa59a952d525dd00bf5722d4ad87525c6a36d7fd121d308d3",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-119"
+    },
+    {
+      "path": "03_LaTeX/Teaching/exam_questions.tex",
+      "title": "海辺の観測記録を読み継ぐための文書設計",
+      "class": "exam",
+      "options": "a4paper,11pt",
+      "theme": "local",
+      "comparison_group": "local",
+      "features": [
+        "12問・120点",
+        "長い背景説明",
+        "小問",
+        "採点表",
+        "解答欄",
+        "解答表示切替",
+        "式"
+      ],
+      "mode": "questions",
+      "notes": [],
+      "bytes": 14050,
+      "characters": 14050,
+      "words_approx": 2059,
+      "sha256": "06790c8d2e56c6ab1e87d59770a1e4479c5335929dc8c37a399f255b42d2d58f",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-120"
+    },
+    {
+      "path": "03_LaTeX/Teaching/exam_solutions.tex",
+      "title": "海辺の観測記録を読み継ぐための文書設計",
+      "class": "exam",
+      "options": "a4paper,11pt,answers",
+      "theme": "local",
+      "comparison_group": "local",
+      "features": [
+        "12問・120点",
+        "長い背景説明",
+        "小問",
+        "採点表",
+        "解答欄",
+        "解答表示切替",
+        "式"
+      ],
+      "mode": "answers",
+      "notes": [],
+      "bytes": 14058,
+      "characters": 14058,
+      "words_approx": 2060,
+      "sha256": "ffca189867b97721a43327e839b7e96f917ed7fda84fa03899990e6b4d5e7216",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-121"
+    },
+    {
+      "path": "03_LaTeX/Teaching/letter_technical_decision.tex",
+      "title": "海辺の観測記録を読み継ぐための文書設計",
+      "class": "letter",
+      "options": "11pt,a4paper",
+      "theme": "local",
+      "comparison_group": "local",
+      "features": [
+        "複数ページの書簡",
+        "差出人・宛先",
+        "opening・closing",
+        "長文の技術判断",
+        "追伸"
+      ],
+      "mode": null,
+      "notes": [],
+      "bytes": 12893,
+      "characters": 12893,
+      "words_approx": 1888,
+      "sha256": "ea21ed35a47c9a836df3195f00758c4e0b04f06ed5fdf48143193c9336cfa84d",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-122"
+    },
+    {
+      "path": "03_LaTeX/Teaching/moderncv_research_profile.tex",
+      "title": "海辺の観測記録を読み継ぐための文書設計",
+      "class": "moderncv",
+      "options": "11pt,a4paper",
+      "theme": "local",
+      "comparison_group": "local",
+      "features": [
+        "長文プロフィール",
+        "cventry",
+        "cvitem",
+        "cvdoubleitem",
+        "cvlistitem",
+        "連絡先・所属"
+      ],
+      "mode": null,
+      "notes": [
+        "人物・経歴・所属・著作はすべて架空。"
+      ],
+      "bytes": 14888,
+      "characters": 14888,
+      "words_approx": 2114,
+      "sha256": "8df6f08c0c75d2aca66078e216bd646cefe966b85d3344f13f465e2ad4c802ae",
+      "checkpoints": [
+        "表題と著者・所属",
+        "節見出しと段組み",
+        "図表とキャプション",
+        "参照と脚注",
+        "参考文献と最終ページ"
+      ],
+      "format": "LaTeX",
+      "case_id": "SM-123"
+    },
+    {
+      "path": "04_Other_Markup/01_archive.adoc",
+      "title": "地域アーカイブの保存と公開を設計する",
+      "format": "AsciiDoc",
+      "features": [
+        "長文13節",
+        "見出し階層",
+        "表",
+        "用語定義",
+        "コード",
+        "注",
+        "数式",
+        "形式間比較"
+      ],
+      "checkpoints": [
+        "裏面と表面を同じ識別子から追える",
+        "非公開の理由と見直し日が残る",
+        "公開PDFに出典が含まれる",
+        "複製から目録と画像を一組で復旧できる"
+      ],
+      "size_bytes": 15422,
+      "characters": 5644,
+      "comparison_group": "archive",
+      "synthetic": true,
+      "bytes": 15422,
+      "sha256": "e7d178ba349ac0434f63632701d79ac3cc7dff8654dea1bb8aff0679e9ab7f58",
+      "case_id": "SM-124"
+    },
+    {
+      "path": "04_Other_Markup/01_archive.djot",
+      "title": "地域アーカイブの保存と公開を設計する",
+      "format": "Djot",
+      "features": [
+        "長文13節",
+        "見出し階層",
+        "表",
+        "用語定義",
+        "コード",
+        "注",
+        "数式",
+        "形式間比較"
+      ],
+      "checkpoints": [
+        "裏面と表面を同じ識別子から追える",
+        "非公開の理由と見直し日が残る",
+        "公開PDFに出典が含まれる",
+        "複製から目録と画像を一組で復旧できる"
+      ],
+      "size_bytes": 15259,
+      "characters": 5537,
+      "comparison_group": "archive",
+      "synthetic": true,
+      "bytes": 15259,
+      "sha256": "87d1164ddb4e01e9910915c200df6b99e89ad1ce5b2a4035e246b6e559678745",
+      "case_id": "SM-125"
+    },
+    {
+      "path": "04_Other_Markup/01_archive.mediawiki",
+      "title": "地域アーカイブの保存と公開を設計する",
+      "format": "MediaWiki",
+      "features": [
+        "長文13節",
+        "見出し階層",
+        "表",
+        "用語定義",
+        "コード",
+        "注",
+        "数式",
+        "形式間比較"
+      ],
+      "checkpoints": [
+        "裏面と表面を同じ識別子から追える",
+        "非公開の理由と見直し日が残る",
+        "公開PDFに出典が含まれる",
+        "複製から目録と画像を一組で復旧できる"
+      ],
+      "size_bytes": 15289,
+      "characters": 5621,
+      "comparison_group": "archive",
+      "synthetic": true,
+      "bytes": 15289,
+      "sha256": "c4ab43b13bf97598a07ed3b92abec2cb16783193f0878a820961a988d7a16931",
+      "case_id": "SM-126"
+    },
+    {
+      "path": "04_Other_Markup/02_coastal.qmd",
+      "title": "海辺の観測ノートを再利用できる記録にする",
+      "format": "Quarto",
+      "features": [
+        "長文13節",
+        "見出し階層",
+        "表",
+        "用語定義",
+        "コード",
+        "注",
+        "数式",
+        "形式間比較"
+      ],
+      "checkpoints": [
+        "欠測をゼロへ置換していない",
+        "地点と時刻と器具を追える",
+        "外れ値の判断理由が残る",
+        "図を白黒にしても系列が分かる"
+      ],
+      "size_bytes": 15214,
+      "characters": 5791,
+      "comparison_group": "coastal",
+      "synthetic": true,
+      "bytes": 15214,
+      "sha256": "09f5bc6906e58dbb9d6c2d6c2c862ee87e833a457a8c368e7971b2c5c0f94b01",
+      "case_id": "SM-127"
+    },
+    {
+      "path": "04_Other_Markup/02_coastal.rst",
+      "title": "海辺の観測ノートを再利用できる記録にする",
+      "format": "reStructuredText",
+      "features": [
+        "長文13節",
+        "見出し階層",
+        "表",
+        "用語定義",
+        "コード",
+        "注",
+        "数式",
+        "形式間比較"
+      ],
+      "checkpoints": [
+        "欠測をゼロへ置換していない",
+        "地点と時刻と器具を追える",
+        "外れ値の判断理由が残る",
+        "図を白黒にしても系列が分かる"
+      ],
+      "size_bytes": 14903,
+      "characters": 5704,
+      "comparison_group": "coastal",
+      "synthetic": true,
+      "bytes": 14903,
+      "sha256": "a1014a9ae53b5ae23f58ce04a302e279383dcd84b358a777bf750bc07f24a053",
+      "case_id": "SM-128"
+    },
+    {
+      "path": "04_Other_Markup/02_coastal.textile",
+      "title": "海辺の観測ノートを再利用できる記録にする",
+      "format": "Textile",
+      "features": [
+        "長文13節",
+        "見出し階層",
+        "表",
+        "用語定義",
+        "コード",
+        "注",
+        "引用",
+        "形式間比較"
+      ],
+      "checkpoints": [
+        "欠測をゼロへ置換していない",
+        "地点と時刻と器具を追える",
+        "外れ値の判断理由が残る",
+        "図を白黒にしても系列が分かる"
+      ],
+      "size_bytes": 14350,
+      "characters": 5161,
+      "comparison_group": "coastal",
+      "synthetic": true,
+      "bytes": 14350,
+      "sha256": "ea03fb856ea0ca2d848d00a09bf51559acd76116c728a627797b2c129f1fe36d",
+      "case_id": "SM-129"
+    },
+    {
+      "path": "04_Other_Markup/03_manufacturing.djot",
+      "title": "少量多品種の製造引継ぎを文書で支える",
+      "format": "Djot",
+      "features": [
+        "長文13節",
+        "見出し階層",
+        "表",
+        "用語定義",
+        "コード",
+        "注",
+        "数式",
+        "形式間比較"
+      ],
+      "checkpoints": [
+        "工程票から使用した図面の版を追える",
+        "保留と完了が区別される",
+        "測定値と合否が別に残る",
+        "例外の期限と適用対象が分かる"
+      ],
+      "size_bytes": 14178,
+      "characters": 5154,
+      "comparison_group": "manufacturing",
+      "synthetic": true,
+      "bytes": 14178,
+      "sha256": "f7a5b136572890c70950102bd7f901f02af53b77d9607fc3fdcb2c29c9218742",
+      "case_id": "SM-130"
+    },
+    {
+      "path": "04_Other_Markup/03_manufacturing.mediawiki",
+      "title": "少量多品種の製造引継ぎを文書で支える",
+      "format": "MediaWiki",
+      "features": [
+        "長文13節",
+        "見出し階層",
+        "表",
+        "用語定義",
+        "コード",
+        "注",
+        "数式",
+        "形式間比較"
+      ],
+      "checkpoints": [
+        "工程票から使用した図面の版を追える",
+        "保留と完了が区別される",
+        "測定値と合否が別に残る",
+        "例外の期限と適用対象が分かる"
+      ],
+      "size_bytes": 14208,
+      "characters": 5238,
+      "comparison_group": "manufacturing",
+      "synthetic": true,
+      "bytes": 14208,
+      "sha256": "dec1583a2a918fc0abdaee7815f938c21d4da1cfa55ef08f5168e151b8f5e064",
+      "case_id": "SM-131"
+    },
+    {
+      "path": "04_Other_Markup/03_manufacturing.Rmd",
+      "title": "少量多品種の製造引継ぎを文書で支える",
+      "format": "R Markdown",
+      "features": [
+        "長文13節",
+        "見出し階層",
+        "表",
+        "用語定義",
+        "コード",
+        "注",
+        "数式",
+        "形式間比較"
+      ],
+      "checkpoints": [
+        "工程票から使用した図面の版を追える",
+        "保留と完了が区別される",
+        "測定値と合否が別に残る",
+        "例外の期限と適用対象が分かる"
+      ],
+      "size_bytes": 14886,
+      "characters": 5648,
+      "comparison_group": "manufacturing",
+      "synthetic": true,
+      "bytes": 14886,
+      "sha256": "bb8a6a2a8112179d950db26f838d9e879808aebf8cd8616964b8c1656dfb3e1f",
+      "case_id": "SM-132"
+    },
+    {
+      "path": "04_Other_Markup/04_booklet.adoc",
+      "title": "読み物を小さな冊子へ仕上げる編集計画",
+      "format": "AsciiDoc",
+      "features": [
+        "長文13節",
+        "見出し階層",
+        "表",
+        "用語定義",
+        "コード",
+        "注",
+        "数式",
+        "形式間比較"
+      ],
+      "checkpoints": [
+        "完成寸法で本文を読める",
+        "出典と写真が対応する",
+        "読むPDFと印刷用紙PDFを区別する",
+        "変更後のページ移動を確認する"
+      ],
+      "size_bytes": 14044,
+      "characters": 5182,
+      "comparison_group": "booklet",
+      "synthetic": true,
+      "bytes": 14044,
+      "sha256": "9eecbe6282930fbbac9381079302b88320ba38bafa426767664f2cfa9052d0ac",
+      "case_id": "SM-133"
+    },
+    {
+      "path": "04_Other_Markup/04_booklet.qmd",
+      "title": "読み物を小さな冊子へ仕上げる編集計画",
+      "format": "Quarto",
+      "features": [
+        "長文13節",
+        "見出し階層",
+        "表",
+        "用語定義",
+        "コード",
+        "注",
+        "数式",
+        "形式間比較"
+      ],
+      "checkpoints": [
+        "完成寸法で本文を読める",
+        "出典と写真が対応する",
+        "読むPDFと印刷用紙PDFを区別する",
+        "変更後のページ移動を確認する"
+      ],
+      "size_bytes": 14659,
+      "characters": 5639,
+      "comparison_group": "booklet",
+      "synthetic": true,
+      "bytes": 14659,
+      "sha256": "9b5c1ea2c32905e4d7808490758226b481bce84d6fb3f63d71732807bd840aad",
+      "case_id": "SM-134"
+    },
+    {
+      "path": "04_Other_Markup/04_booklet.textile",
+      "title": "読み物を小さな冊子へ仕上げる編集計画",
+      "format": "Textile",
+      "features": [
+        "長文13節",
+        "見出し階層",
+        "表",
+        "用語定義",
+        "コード",
+        "注",
+        "引用",
+        "形式間比較"
+      ],
+      "checkpoints": [
+        "完成寸法で本文を読める",
+        "出典と写真が対応する",
+        "読むPDFと印刷用紙PDFを区別する",
+        "変更後のページ移動を確認する"
+      ],
+      "size_bytes": 13765,
+      "characters": 4979,
+      "comparison_group": "booklet",
+      "synthetic": true,
+      "bytes": 13765,
+      "sha256": "79b3351a42deffce183a33b093710b3bcdb65c41cc70a2e94c9052d8c00d90bb",
+      "case_id": "SM-135"
+    },
+    {
+      "path": "04_Other_Markup/05_mobility.mediawiki",
+      "title": "小さな地域交通を利用者の行動から設計する",
+      "format": "MediaWiki",
+      "features": [
+        "長文13節",
+        "見出し階層",
+        "表",
+        "用語定義",
+        "コード",
+        "注",
+        "数式",
+        "形式間比較"
+      ],
+      "checkpoints": [
+        "受付と確定を区別する",
+        "帰りの移動も検討する",
+        "不成立の理由を残す",
+        "古い時刻表の差替え先を追える"
+      ],
+      "size_bytes": 13892,
+      "characters": 5112,
+      "comparison_group": "mobility",
+      "synthetic": true,
+      "bytes": 13892,
+      "sha256": "134a5dff152b2d572ab94cd327ce14afb63d64ce2ff863ae30371cd16d73f066",
+      "case_id": "SM-136"
+    },
+    {
+      "path": "04_Other_Markup/05_mobility.Rmd",
+      "title": "小さな地域交通を利用者の行動から設計する",
+      "format": "R Markdown",
+      "features": [
+        "長文13節",
+        "見出し階層",
+        "表",
+        "用語定義",
+        "コード",
+        "注",
+        "数式",
+        "形式間比較"
+      ],
+      "checkpoints": [
+        "受付と確定を区別する",
+        "帰りの移動も検討する",
+        "不成立の理由を残す",
+        "古い時刻表の差替え先を追える"
+      ],
+      "size_bytes": 14595,
+      "characters": 5547,
+      "comparison_group": "mobility",
+      "synthetic": true,
+      "bytes": 14595,
+      "sha256": "c043f37dd9ebad2af21657991aac898e2b31bbe41ab62929e2722d8ae14e7d65",
+      "case_id": "SM-137"
+    },
+    {
+      "path": "04_Other_Markup/05_mobility.rst",
+      "title": "小さな地域交通を利用者の行動から設計する",
+      "format": "reStructuredText",
+      "features": [
+        "長文13節",
+        "見出し階層",
+        "表",
+        "用語定義",
+        "コード",
+        "注",
+        "数式",
+        "形式間比較"
+      ],
+      "checkpoints": [
+        "受付と確定を区別する",
+        "帰りの移動も検討する",
+        "不成立の理由を残す",
+        "古い時刻表の差替え先を追える"
+      ],
+      "size_bytes": 14325,
+      "characters": 5501,
+      "comparison_group": "mobility",
+      "synthetic": true,
+      "bytes": 14325,
+      "sha256": "71f7e3e2d88e36c67355e18a34dba2c47c5e7f01c87fcabef5401de7bfb823db",
+      "case_id": "SM-138"
+    },
+    {
+      "path": "04_Other_Markup/06_release.adoc",
+      "title": "小さな開発チームのリリース運用設計",
+      "format": "AsciiDoc",
+      "features": [
+        "長文13節",
+        "見出し階層",
+        "表",
+        "用語定義",
+        "コード",
+        "注",
+        "数式",
+        "形式間比較"
+      ],
+      "checkpoints": [
+        "データ変更をコード変更と分けて確認する",
+        "旧版と新版の共存期間を説明できる",
+        "停止条件と判断者が決まっている",
+        "復旧後に残る影響を記録する"
+      ],
+      "size_bytes": 14497,
+      "characters": 5319,
+      "comparison_group": "release",
+      "synthetic": true,
+      "bytes": 14497,
+      "sha256": "aff9baabc768a54e3b5bcee025b999d16562c3b8e8f91b1d3e58a0abedb86183",
+      "case_id": "SM-139"
+    },
+    {
+      "path": "04_Other_Markup/06_release.djot",
+      "title": "小さな開発チームのリリース運用設計",
+      "format": "Djot",
+      "features": [
+        "長文13節",
+        "見出し階層",
+        "表",
+        "用語定義",
+        "コード",
+        "注",
+        "数式",
+        "形式間比較"
+      ],
+      "checkpoints": [
+        "データ変更をコード変更と分けて確認する",
+        "旧版と新版の共存期間を説明できる",
+        "停止条件と判断者が決まっている",
+        "復旧後に残る影響を記録する"
+      ],
+      "size_bytes": 14334,
+      "characters": 5212,
+      "comparison_group": "release",
+      "synthetic": true,
+      "bytes": 14334,
+      "sha256": "1e7f0141bc49d7bad6bc9c22a91e919a9c5c8d1c1a2bcf6abb03e9ad015bf0ee",
+      "case_id": "SM-140"
+    },
+    {
+      "path": "04_Other_Markup/06_release.qmd",
+      "title": "小さな開発チームのリリース運用設計",
+      "format": "Quarto",
+      "features": [
+        "長文13節",
+        "見出し階層",
+        "表",
+        "用語定義",
+        "コード",
+        "注",
+        "数式",
+        "形式間比較"
+      ],
+      "checkpoints": [
+        "データ変更をコード変更と分けて確認する",
+        "旧版と新版の共存期間を説明できる",
+        "停止条件と判断者が決まっている",
+        "復旧後に残る影響を記録する"
+      ],
+      "size_bytes": 15112,
+      "characters": 5776,
+      "comparison_group": "release",
+      "synthetic": true,
+      "bytes": 15112,
+      "sha256": "4274062af6c4d307f64b811d4bb7c47aac5e2fb10fc5005e887216cde04ddb56",
+      "case_id": "SM-141"
+    },
+    {
+      "path": "04_Other_Markup/07_museum.Rmd",
+      "title": "地域資料館の展示を読むためのフィールドガイド",
+      "format": "R Markdown",
+      "features": [
+        "長文13節",
+        "見出し階層",
+        "表",
+        "用語定義",
+        "コード",
+        "注",
+        "数式",
+        "形式間比較"
+      ],
+      "checkpoints": [
+        "観察と解釈を分ける",
+        "資料と出典を対応付ける",
+        "推定した年代を明示する",
+        "見開きで問いと記録欄を使える"
+      ],
+      "size_bytes": 14413,
+      "characters": 5475,
+      "comparison_group": "museum",
+      "synthetic": true,
+      "bytes": 14413,
+      "sha256": "2f14f239731323e972a7e2fb10cdda98ebd54ca7731ce3b06f0732303eb1eaaf",
+      "case_id": "SM-142"
+    },
+    {
+      "path": "04_Other_Markup/07_museum.rst",
+      "title": "地域資料館の展示を読むためのフィールドガイド",
+      "format": "reStructuredText",
+      "features": [
+        "長文13節",
+        "見出し階層",
+        "表",
+        "用語定義",
+        "コード",
+        "注",
+        "数式",
+        "形式間比較"
+      ],
+      "checkpoints": [
+        "観察と解釈を分ける",
+        "資料と出典を対応付ける",
+        "推定した年代を明示する",
+        "見開きで問いと記録欄を使える"
+      ],
+      "size_bytes": 14202,
+      "characters": 5488,
+      "comparison_group": "museum",
+      "synthetic": true,
+      "bytes": 14202,
+      "sha256": "d78dad1982a7aae7e88f73819caeedaedd7d0827afbbe05a544143a4f6145a09",
+      "case_id": "SM-143"
+    },
+    {
+      "path": "04_Other_Markup/07_museum.textile",
+      "title": "地域資料館の展示を読むためのフィールドガイド",
+      "format": "Textile",
+      "features": [
+        "長文13節",
+        "見出し階層",
+        "表",
+        "用語定義",
+        "コード",
+        "注",
+        "引用",
+        "形式間比較"
+      ],
+      "checkpoints": [
+        "観察と解釈を分ける",
+        "資料と出典を対応付ける",
+        "推定した年代を明示する",
+        "見開きで問いと記録欄を使える"
+      ],
+      "size_bytes": 13636,
+      "characters": 4932,
+      "comparison_group": "museum",
+      "synthetic": true,
+      "bytes": 13636,
+      "sha256": "aaa736f798fdc07d561b56f66da4e2c1086c0cab37bc984bac8861bc4b595f1d",
+      "case_id": "SM-144"
+    },
+    {
+      "path": "05_Diagrams/01_1_mermaid_atlas.md",
+      "title": "構造とふるまいを読む図のアトラス",
+      "format": "Markdown",
+      "features": [
+        "flowchart-v2",
+        "sequence",
+        "classDiagram",
+        "stateDiagram",
+        "er",
+        "requirement",
+        "c4",
+        "architecture",
+        "block",
+        "usecase"
+      ],
+      "checkpoints": [
+        "図の全文と対応",
+        "ラベルの欠け",
+        "図の線と凡例",
+        "PDFと紙面での判読性"
+      ],
+      "characters": 8858,
+      "size_bytes": 16400,
+      "diagram_count": 10,
+      "bytes": 16400,
+      "sha256": "f30e144b42703433274443b496d8f254f6144b45124356db2ddc7c906b1e1d6e",
+      "case_id": "SM-145"
+    },
+    {
+      "path": "05_Diagrams/01_2_mermaid_atlas.md",
+      "title": "計画と仕事の流れを読む図のアトラス",
+      "format": "Markdown",
+      "features": [
+        "gantt",
+        "timeline",
+        "journey",
+        "mindmap",
+        "kanban",
+        "gitGraph",
+        "swimlane",
+        "agentflow",
+        "eventmodeling"
+      ],
+      "checkpoints": [
+        "図の全文と対応",
+        "ラベルの欠け",
+        "図の線と凡例",
+        "PDFと紙面での判読性"
+      ],
+      "characters": 7644,
+      "size_bytes": 14194,
+      "diagram_count": 9,
+      "bytes": 14194,
+      "sha256": "43c6912dd2c4cb890bf2a1edc97c4762d111a588d3ac90a62ff0bd0879dea3a6",
+      "case_id": "SM-146"
+    },
+    {
+      "path": "05_Diagrams/01_3_mermaid_atlas.md",
+      "title": "量と判断の関係を読む図のアトラス",
+      "format": "Markdown",
+      "features": [
+        "pie",
+        "quadrantChart",
+        "sankey",
+        "xychart",
+        "radar",
+        "treemap",
+        "venn",
+        "ishikawa",
+        "wardley",
+        "cynefin"
+      ],
+      "checkpoints": [
+        "図の全文と対応",
+        "ラベルの欠け",
+        "図の線と凡例",
+        "PDFと紙面での判読性"
+      ],
+      "characters": 6964,
+      "size_bytes": 13956,
+      "diagram_count": 10,
+      "bytes": 13956,
+      "sha256": "65bd2cfdaedeaa368e8dbc0103d45b26905b274e12fb2fe1a5b345f1635179d9",
+      "case_id": "SM-147"
+    },
+    {
+      "path": "05_Diagrams/01_4_mermaid_atlas.md",
+      "title": "構文と階層を読む図のアトラス",
+      "format": "Markdown",
+      "features": [
+        "packet",
+        "treeView",
+        "railroadEbnf",
+        "railroadAbnf",
+        "railroadPeg",
+        "railroad",
+        "flowchart-elk"
+      ],
+      "checkpoints": [
+        "図の全文と対応",
+        "ラベルの欠け",
+        "図の線と凡例",
+        "PDFと紙面での判読性"
+      ],
+      "characters": 5354,
+      "size_bytes": 11054,
+      "diagram_count": 7,
+      "bytes": 11054,
+      "sha256": "a9d9b476d61ecb16dbaf11137ec87eb07945a8ae45e9eda96a69b1b24ed36e0a",
+      "case_id": "SM-148"
+    },
+    {
+      "path": "05_Diagrams/02_01_archive_pipeline.dot",
+      "title": "資料の受入から公開までの40工程",
+      "format": "Graphviz",
+      "features": [
+        "dot",
+        "clusters",
+        "directed",
+        "feedback",
+        "40 nodes"
+      ],
+      "checkpoints": [
+        "全ノードと全エッジ",
+        "矢印とラベル",
+        "図全体の収まり"
+      ],
+      "lines": 103,
+      "size_bytes": 3474,
+      "bytes": 3474,
+      "sha256": "1d0a727f48947ad50cdaaf99a5be6fc24b571f66f58e70e257f33edaa534c122",
+      "case_id": "SM-149"
+    },
+    {
+      "path": "05_Diagrams/02_02_schema_ports.dot",
+      "title": "資料管理の12記録とキーの関係",
+      "format": "Graphviz",
+      "features": [
+        "dot",
+        "record nodes",
+        "ports",
+        "12 tables"
+      ],
+      "checkpoints": [
+        "全ノードと全エッジ",
+        "矢印とラベル",
+        "図全体の収まり"
+      ],
+      "lines": 32,
+      "size_bytes": 2217,
+      "bytes": 2217,
+      "sha256": "bb2ee261eb9f61a5e76b40fdb12d67a04725cba7b63971b4879a6f3a15302e1e",
+      "case_id": "SM-150"
+    },
+    {
+      "path": "05_Diagrams/02_03_community_network.dot",
+      "title": "地域の移動関係を表す24地点",
+      "format": "Graphviz",
+      "features": [
+        "neato",
+        "undirected",
+        "edge labels",
+        "24 nodes"
+      ],
+      "checkpoints": [
+        "全ノードと全エッジ",
+        "矢印とラベル",
+        "図全体の収まり"
+      ],
+      "lines": 65,
+      "size_bytes": 2508,
+      "bytes": 2508,
+      "sha256": "7bc360dfc00d6fd326b50b2730945420cb599289e8b9ae3862691a4b538ed8aa",
+      "case_id": "SM-151"
+    },
+    {
+      "path": "05_Diagrams/02_04_radial_catalogue.dot",
+      "title": "放射状に読む資料分類",
+      "format": "Graphviz",
+      "features": [
+        "twopi",
+        "radial",
+        "hierarchy",
+        "36 nodes"
+      ],
+      "checkpoints": [
+        "全ノードと全エッジ",
+        "矢印とラベル",
+        "図全体の収まり"
+      ],
+      "lines": 78,
+      "size_bytes": 1922,
+      "bytes": 1922,
+      "sha256": "8206d9a12b0c57ac4560c527bb5aea22ebecee2f2edf790ef60d46c0e4192e3e",
+      "case_id": "SM-152"
+    },
+    {
+      "path": "05_Diagrams/02_05_fdp_collaboration.dot",
+      "title": "fdpで配置する担当間のつながり",
+      "format": "Graphviz",
+      "features": [
+        "fdp",
+        "undirected",
+        "groups",
+        "25 nodes"
+      ],
+      "checkpoints": [
+        "全ノードと全エッジ",
+        "矢印とラベル",
+        "図全体の収まり"
+      ],
+      "lines": 65,
+      "size_bytes": 1838,
+      "bytes": 1838,
+      "sha256": "e4d62f314f9381c92e82a43ed32cb448b19cc11afc1c6cc54aa7edadf038654a",
+      "case_id": "SM-153"
+    },
+    {
+      "path": "05_Diagrams/02_06_sfdp_collaboration.dot",
+      "title": "sfdpで配置する担当間のつながり",
+      "format": "Graphviz",
+      "features": [
+        "sfdp",
+        "undirected",
+        "groups",
+        "25 nodes"
+      ],
+      "checkpoints": [
+        "全ノードと全エッジ",
+        "矢印とラベル",
+        "図全体の収まり"
+      ],
+      "lines": 65,
+      "size_bytes": 1840,
+      "bytes": 1840,
+      "sha256": "36c95443c65cb8d8f9d5b86686f28f52c4c66a4ce963e93251e329a60315545a",
+      "case_id": "SM-154"
+    },
+    {
+      "path": "05_Diagrams/02_07_circo_collaboration.dot",
+      "title": "circoで配置する担当間のつながり",
+      "format": "Graphviz",
+      "features": [
+        "circo",
+        "undirected",
+        "groups",
+        "25 nodes"
+      ],
+      "checkpoints": [
+        "全ノードと全エッジ",
+        "矢印とラベル",
+        "図全体の収まり"
+      ],
+      "lines": 65,
+      "size_bytes": 1842,
+      "bytes": 1842,
+      "sha256": "bb3070ee89e360cbe4876fd2aa253ae91adfcb56d73e653e22c14b0cff1cb063",
+      "case_id": "SM-155"
+    },
+    {
+      "path": "05_Diagrams/02_08_osage_allocation.dot",
+      "title": "osageで配置する資料群",
+      "format": "Graphviz",
+      "features": [
+        "osage",
+        "nested clusters",
+        "25 nodes"
+      ],
+      "checkpoints": [
+        "全ノードと全エッジ",
+        "矢印とラベル",
+        "図全体の収まり"
+      ],
+      "lines": 45,
+      "size_bytes": 1770,
+      "bytes": 1770,
+      "sha256": "18fc09c8860dd9081fc63cda3db90c76f28007605ebf3cd5540b1e531b776338",
+      "case_id": "SM-156"
+    },
+    {
+      "path": "05_Diagrams/02_09_patchwork_allocation.dot",
+      "title": "patchworkで配置する資料群",
+      "format": "Graphviz",
+      "features": [
+        "patchwork",
+        "nested clusters",
+        "25 nodes"
+      ],
+      "checkpoints": [
+        "全ノードと全エッジ",
+        "矢印とラベル",
+        "図全体の収まり"
+      ],
+      "lines": 45,
+      "size_bytes": 1778,
+      "bytes": 1778,
+      "sha256": "c33e99dc4ff7699b334b0370934b5bb1526741789f4a0d99e45260b1c16ee570",
+      "case_id": "SM-157"
+    },
+    {
+      "path": "05_Diagrams/03_01_sequence_workflows.puml",
+      "title": "要求と応答を読む三つの長いシーケンス",
+      "format": "PlantUML",
+      "features": [
+        "sequence",
+        "sequence-alt-loop",
+        "sequence-notes",
+        "複数図を別ページ表示"
+      ],
+      "checkpoints": [
+        "各図が別ページ",
+        "日本語の注記",
+        "線と枠の欠け",
+        "外部includeなし"
+      ],
+      "lines": 101,
+      "size_bytes": 2792,
+      "diagram_count": 3,
+      "bytes": 2792,
+      "sha256": "7b8f71d25f1be40665d244d4193689c3ca0d4d73d3620031716936d1c4f686b6",
+      "case_id": "SM-158"
+    },
+    {
+      "path": "05_Diagrams/03_02_domain_models.puml",
+      "title": "クラスとインスタンスと資料関係",
+      "format": "PlantUML",
+      "features": [
+        "class",
+        "object",
+        "entity",
+        "複数図を別ページ表示"
+      ],
+      "checkpoints": [
+        "各図が別ページ",
+        "日本語の注記",
+        "線と枠の欠け",
+        "外部includeなし"
+      ],
+      "lines": 114,
+      "size_bytes": 2049,
+      "diagram_count": 3,
+      "bytes": 2049,
+      "sha256": "4d195840aa1b6eebccc33203364fc713388fda952b02975bf1fe9a8f3d64ea75",
+      "case_id": "SM-159"
+    },
+    {
+      "path": "05_Diagrams/03_03_activity_handoffs.puml",
+      "title": "担当と条件を含む三つの業務フロー",
+      "format": "PlantUML",
+      "features": [
+        "activity-partitions",
+        "activity-repeat",
+        "activity-fork",
+        "複数図を別ページ表示"
+      ],
+      "checkpoints": [
+        "各図が別ページ",
+        "日本語の注記",
+        "線と枠の欠け",
+        "外部includeなし"
+      ],
+      "lines": 104,
+      "size_bytes": 2067,
+      "diagram_count": 3,
+      "bytes": 2067,
+      "sha256": "226ab52852b3ac6f10447e14a8eb0a5f274f7698e9128ba2f07a6bdd92b891b7",
+      "case_id": "SM-160"
+    },
+    {
+      "path": "05_Diagrams/03_04_state_lifecycles.puml",
+      "title": "資料と処理と予約の状態遷移",
+      "format": "PlantUML",
+      "features": [
+        "state-composite",
+        "state-notes",
+        "state-lifecycle",
+        "複数図を別ページ表示"
+      ],
+      "checkpoints": [
+        "各図が別ページ",
+        "日本語の注記",
+        "線と枠の欠け",
+        "外部includeなし"
+      ],
+      "lines": 83,
+      "size_bytes": 1880,
+      "diagram_count": 3,
+      "bytes": 1880,
+      "sha256": "bc32a636934ff1c27a6c88cadbbf5762a8a112723a0db843beec4a732ddfd606",
+      "case_id": "SM-161"
+    },
+    {
+      "path": "05_Diagrams/03_05_architecture_views.puml",
+      "title": "構成と配置と利用者の三つの視点",
+      "format": "PlantUML",
+      "features": [
+        "component",
+        "deployment",
+        "usecase",
+        "複数図を別ページ表示"
+      ],
+      "checkpoints": [
+        "各図が別ページ",
+        "日本語の注記",
+        "線と枠の欠け",
+        "外部includeなし"
+      ],
+      "lines": 84,
+      "size_bytes": 1840,
+      "diagram_count": 3,
+      "bytes": 1840,
+      "sha256": "ef5bd3339fcd0d9b3d3027b4b8347fef3148730853c8563d8d6db66eeb4bc972",
+      "case_id": "SM-162"
+    },
+    {
+      "path": "05_Diagrams/03_06_planning_diagrams.puml",
+      "title": "マインドマップと作業分解と日程",
+      "format": "PlantUML",
+      "features": [
+        "mindmap",
+        "wbs",
+        "gantt",
+        "複数図を別ページ表示"
+      ],
+      "checkpoints": [
+        "各図が別ページ",
+        "日本語の注記",
+        "線と枠の欠け",
+        "外部includeなし"
+      ],
+      "lines": 63,
+      "size_bytes": 1381,
+      "diagram_count": 3,
+      "bytes": 1381,
+      "sha256": "256b1e56b363e2170efde9835b2e04f104d2f4eb486e974e496f5fbce87b3b62",
+      "case_id": "SM-163"
+    },
+    {
+      "path": "05_Diagrams/03_07_structured_inputs.puml",
+      "title": "JSONとYAMLと画面構造の図",
+      "format": "PlantUML",
+      "features": [
+        "json",
+        "yaml",
+        "salt",
+        "複数図を別ページ表示"
+      ],
+      "checkpoints": [
+        "各図が別ページ",
+        "日本語の注記",
+        "線と枠の欠け",
+        "外部includeなし"
+      ],
+      "lines": 62,
+      "size_bytes": 1306,
+      "diagram_count": 3,
+      "bytes": 1306,
+      "sha256": "0f52fa66e1c0e17c69e60199d17bb63bb4ce176f14505058e717784343d6c4af",
+      "case_id": "SM-164"
+    },
+    {
+      "path": "05_Diagrams/03_08_technical_notations.puml",
+      "title": "通信と文法とネットワークの表記",
+      "format": "PlantUML",
+      "features": [
+        "timing",
+        "ebnf",
+        "regex",
+        "nwdiag",
+        "複数図を別ページ表示"
+      ],
+      "checkpoints": [
+        "各図が別ページ",
+        "日本語の注記",
+        "線と枠の欠け",
+        "外部includeなし"
+      ],
+      "lines": 59,
+      "size_bytes": 1054,
+      "diagram_count": 4,
+      "bytes": 1054,
+      "sha256": "ec321b2baf0d28cc7fb5e82218c0d5d598bfc955954468b33cf4c1c4c598f18d",
+      "case_id": "SM-165"
+    },
+    {
+      "path": "06_Notebooks/01_coastal_study.ipynb",
+      "title": "海辺の観測ノートを再利用できる記録にする 分析ノート",
+      "format": "Jupyter Notebook",
+      "features": [
+        "nbformat4.5",
+        "長文Markdownセル",
+        "数式",
+        "コード",
+        "保存済み標準出力",
+        "保存済みHTML表",
+        "保存済みSVG図",
+        "hide-input",
+        "Mermaid"
+      ],
+      "checkpoints": [
+        "コードを実行しない",
+        "表24行と図24点が対応",
+        "確認待ち2行が残る",
+        "外部画像なし"
+      ],
+      "size_bytes": 28689,
+      "cells": 19,
+      "synthetic": true,
+      "bytes": 28689,
+      "sha256": "8a9262f1d3662c03ab2878e9e0ca2c463260ddad78b6dc7451d6f8f38ccc5cc5",
+      "case_id": "SM-166"
+    },
+    {
+      "path": "06_Notebooks/02_archive_study.ipynb",
+      "title": "地域アーカイブの保存と公開を設計する 分析ノート",
+      "format": "Jupyter Notebook",
+      "features": [
+        "nbformat4.5",
+        "長文Markdownセル",
+        "数式",
+        "コード",
+        "保存済み標準出力",
+        "保存済みHTML表",
+        "保存済みSVG図",
+        "hide-input",
+        "Mermaid"
+      ],
+      "checkpoints": [
+        "コードを実行しない",
+        "表24行と図24点が対応",
+        "確認待ち2行が残る",
+        "外部画像なし"
+      ],
+      "size_bytes": 29279,
+      "cells": 19,
+      "synthetic": true,
+      "bytes": 29279,
+      "sha256": "3cfff2fd7dd0d22696ac2fcd09a8be093b51ee103ff28ea6e6b578402467c637",
+      "case_id": "SM-167"
+    },
+    {
+      "path": "06_Notebooks/03_release_study.ipynb",
+      "title": "小さな開発チームのリリース運用設計 分析ノート",
+      "format": "Jupyter Notebook",
+      "features": [
+        "nbformat4.5",
+        "長文Markdownセル",
+        "数式",
+        "コード",
+        "保存済み標準出力",
+        "保存済みHTML表",
+        "保存済みSVG図",
+        "hide-input",
+        "Mermaid"
+      ],
+      "checkpoints": [
+        "コードを実行しない",
+        "表24行と図24点が対応",
+        "確認待ち2行が残る",
+        "外部画像なし"
+      ],
+      "size_bytes": 28374,
+      "cells": 19,
+      "synthetic": true,
+      "bytes": 28374,
+      "sha256": "d45fe0eb5417998fcf13eb64e2803b93c42aac47f974dcb8f0d536d63ed92faf",
+      "case_id": "SM-168"
+    },
+    {
+      "path": "06_Notebooks/04_booklet_study.ipynb",
+      "title": "読み物を小さな冊子へ仕上げる編集計画 分析ノート",
+      "format": "Jupyter Notebook",
+      "features": [
+        "nbformat4.5",
+        "長文Markdownセル",
+        "数式",
+        "コード",
+        "保存済み標準出力",
+        "保存済みHTML表",
+        "保存済みSVG図",
+        "hide-input",
+        "Mermaid"
+      ],
+      "checkpoints": [
+        "コードを実行しない",
+        "表24行と図24点が対応",
+        "確認待ち2行が残る",
+        "外部画像なし"
+      ],
+      "size_bytes": 28034,
+      "cells": 19,
+      "synthetic": true,
+      "bytes": 28034,
+      "sha256": "66672d261ce3524d241a3c6e2a230e59851066d2bcfc57a64f4f0a1471b982a3",
+      "case_id": "SM-169"
+    },
+    {
+      "path": "07_Word_PDF/01_community_archive.docx",
+      "title": "地域資料室の収集と公開の運用設計",
+      "format": "Word",
+      "features": [
+        "見出し階層",
+        "日本語",
+        "強調",
+        "箇条書き",
+        "番号付きリスト",
+        "48行の表",
+        "繰返し表見出し",
+        "明示的改頁"
+      ],
+      "checkpoints": [
+        "本文末尾まで読める",
+        "表の列とセル",
+        "見出し目次",
+        "Surimonoではテーマに合わせて再組版される"
+      ],
+      "bytes": 47022,
+      "characters": 5545,
+      "sha256": "61c6b773a1fd6ccf621a234d0877757527a5b2c6e9457cf1c0bc767175d527fd",
+      "case_id": "SM-170"
+    },
+    {
+      "path": "07_Word_PDF/01_community_archive_A5_16pages.pdf",
+      "title": "地域資料室の収集と公開の運用設計 A5冊子版",
+      "format": "PDF",
+      "features": [
+        "16ページ",
+        "日本語フォント埋込",
+        "ベクター図",
+        "PDF目次",
+        "内部リンク",
+        "A5読書用"
+      ],
+      "checkpoints": [
+        "先頭・中央・末尾の頁",
+        "索引のクリック",
+        "PDF検索",
+        "中綴じ時の頁順"
+      ],
+      "bytes": 1079106,
+      "pages": 16,
+      "sha256": "2b10df6e776164d6bc34d9dc263d38ace324e2ff2139365e0e84cb7a569dcebc",
+      "case_id": "SM-171"
+    },
+    {
+      "path": "07_Word_PDF/02_booklet_workshop.docx",
+      "title": "小さな冊子を継続して発行するための編集手引き",
+      "format": "Word",
+      "features": [
+        "見出し階層",
+        "日本語",
+        "強調",
+        "箇条書き",
+        "番号付きリスト",
+        "48行の表",
+        "繰返し表見出し",
+        "明示的改頁"
+      ],
+      "checkpoints": [
+        "本文末尾まで読める",
+        "表の列とセル",
+        "見出し目次",
+        "Surimonoではテーマに合わせて再組版される"
+      ],
+      "bytes": 46364,
+      "characters": 4905,
+      "sha256": "87a1c8cba52dd78969343030cae4b6f80ab9ad0da4e51f5b97cea3417a615623",
+      "case_id": "SM-172"
+    },
+    {
+      "path": "07_Word_PDF/02_booklet_workshop_A5_16pages.pdf",
+      "title": "小さな冊子を継続して発行するための編集手引き A5冊子版",
+      "format": "PDF",
+      "features": [
+        "16ページ",
+        "日本語フォント埋込",
+        "ベクター図",
+        "PDF目次",
+        "内部リンク",
+        "A5読書用"
+      ],
+      "checkpoints": [
+        "先頭・中央・末尾の頁",
+        "索引のクリック",
+        "PDF検索",
+        "中綴じ時の頁順"
+      ],
+      "bytes": 1074528,
+      "pages": 16,
+      "sha256": "2596c2bbf917dd9ad535abce43ad233305b781703dd2ac55e830cea7049b5be7",
+      "case_id": "SM-173"
+    },
+    {
+      "path": "07_Word_PDF/03_remote_engineering.docx",
+      "title": "遠隔チームの設計判断と変更確認の手引き",
+      "format": "Word",
+      "features": [
+        "見出し階層",
+        "日本語",
+        "強調",
+        "箇条書き",
+        "番号付きリスト",
+        "48行の表",
+        "繰返し表見出し",
+        "明示的改頁"
+      ],
+      "checkpoints": [
+        "本文末尾まで読める",
+        "表の列とセル",
+        "見出し目次",
+        "Surimonoではテーマに合わせて再組版される"
+      ],
+      "bytes": 45984,
+      "characters": 5042,
+      "sha256": "7fe1325423c1e07cb0af839ad95090c2f7fb96464f9de2a9a37321ddb722650a",
+      "case_id": "SM-174"
+    },
+    {
+      "path": "07_Word_PDF/03_remote_engineering_A5_16pages.pdf",
+      "title": "遠隔チームの設計判断と変更確認の手引き A5冊子版",
+      "format": "PDF",
+      "features": [
+        "16ページ",
+        "日本語フォント埋込",
+        "ベクター図",
+        "PDF目次",
+        "内部リンク",
+        "A5読書用"
+      ],
+      "checkpoints": [
+        "先頭・中央・末尾の頁",
+        "索引のクリック",
+        "PDF検索",
+        "中綴じ時の頁順"
+      ],
+      "bytes": 1075722,
+      "pages": 16,
+      "sha256": "d46a4b7f4ba3d79806d834f91a9b09283a3a61bf37bf1bdd74f721fe38337122",
+      "case_id": "SM-175"
+    },
+    {
+      "path": "07_Word_PDF/03_remote_engineering_mixed_paper.pdf",
+      "title": "遠隔チームの設計判断と変更確認の手引き 用紙混在版",
+      "format": "PDF",
+      "features": [
+        "16ページ",
+        "日本語フォント埋込",
+        "ベクター図",
+        "PDF目次",
+        "内部リンク",
+        "用紙混在"
+      ],
+      "checkpoints": [
+        "先頭・中央・末尾の頁",
+        "索引のクリック",
+        "PDF検索",
+        "中綴じ時の頁順"
+      ],
+      "bytes": 1075129,
+      "pages": 16,
+      "sha256": "2505f42c5f91d9e6068494e10cdae9cc8395394757433205bb15907885b13212",
+      "case_id": "SM-176"
+    },
+    {
+      "path": "08_Data_Text_Code/01_archive_180rows.csv",
+      "title": "地域資料の目録 180件",
+      "format": "CSV",
+      "rows": 180,
+      "columns": 8,
+      "bytes": 25419,
+      "encoding": "utf-8",
+      "features": [
+        "長い表",
+        "日本語",
+        "CRLF",
+        "引用符",
+        "セル内改行",
+        "カンマ"
+      ],
+      "checkpoints": [
+        "行数",
+        "引用符がセル内容として残る",
+        "頁を跨ぐ表",
+        "先頭ゼロの識別子"
+      ],
+      "sha256": "ca31cddde8e43432960bc2325b40768f1cbf94de8515543132283e2e37f4f362",
+      "case_id": "SM-177"
+    },
+    {
+      "path": "08_Data_Text_Code/02_observations_150rows.tsv",
+      "title": "海辺の観測 150件",
+      "format": "TSV",
+      "rows": 150,
+      "columns": 7,
+      "bytes": 10275,
+      "encoding": "utf-8",
+      "features": [
+        "長い表",
+        "日本語",
+        "CRLF",
+        "タブ区切り"
+      ],
+      "checkpoints": [
+        "行数",
+        "引用符がセル内容として残る",
+        "頁を跨ぐ表",
+        "先頭ゼロの識別子"
+      ],
+      "sha256": "abcc0330795208c5c10d4ec4bb9af998dfe9085b6fa837a5b2a17458cf7eabdc",
+      "case_id": "SM-178"
+    },
+    {
+      "path": "08_Data_Text_Code/03_multilingual_120rows.csv",
+      "title": "多言語用語表 120件",
+      "format": "CSV",
+      "rows": 120,
+      "columns": 8,
+      "bytes": 11325,
+      "encoding": "utf-8",
+      "features": [
+        "長い表",
+        "日本語",
+        "CRLF",
+        "引用符",
+        "セル内改行",
+        "カンマ"
+      ],
+      "checkpoints": [
+        "行数",
+        "引用符がセル内容として残る",
+        "頁を跨ぐ表",
+        "先頭ゼロの識別子"
+      ],
+      "sha256": "1910d907cf7d2d7db5e78522589010c24c8fc52f91fc31612475740aec140bc6",
+      "case_id": "SM-179"
+    },
+    {
+      "path": "08_Data_Text_Code/04_catalog.json",
+      "title": "構造化された資料目録",
+      "format": "JSON",
+      "features": [
+        "入れ子",
+        "null",
+        "数値",
+        "配列",
+        "日本語",
+        "引用符"
+      ],
+      "checkpoints": [
+        "インデント",
+        "ハイライト",
+        "長い行の折返し"
+      ],
+      "bytes": 16513,
+      "characters": 13891,
+      "lines": 667,
+      "encoding": "utf-8",
+      "sha256": "c0d824fc4a17c2617c0f71323be5e2f213af8ad37cf092c1cdfef3e2cfd37cba",
+      "case_id": "SM-180"
+    },
+    {
+      "path": "08_Data_Text_Code/05_events.jsonl",
+      "title": "資料整理のイベント記録",
+      "format": "JSON Lines",
+      "features": [
+        "180レコード",
+        "JSON文字列",
+        "Unicode",
+        "改行エスケープ"
+      ],
+      "checkpoints": [
+        "行番号",
+        "検索",
+        "最終行"
+      ],
+      "bytes": 41415,
+      "characters": 33555,
+      "lines": 180,
+      "encoding": "utf-8",
+      "sha256": "a32ad55a72f6ced4b616fbe03ebf0593af8f35ece4e3888c5f5b7ab38756951f",
+      "case_id": "SM-181"
+    },
+    {
+      "path": "08_Data_Text_Code/06_catalog.xml",
+      "title": "名前空間付き資料目録",
+      "format": "XML",
+      "features": [
+        "XML宣言",
+        "名前空間",
+        "エスケープ",
+        "属性",
+        "30レコード"
+      ],
+      "checkpoints": [
+        "タグの色分け",
+        "日本語",
+        "開始と終了の対応"
+      ],
+      "bytes": 10564,
+      "characters": 8384,
+      "lines": 279,
+      "encoding": "utf-8",
+      "sha256": "853ee669e94b4ac45499b3c91fd9007fa44aa6d5c9d33a57d293cdea0cbb7939",
+      "case_id": "SM-182"
+    },
+    {
+      "path": "08_Data_Text_Code/07_collections.yaml",
+      "title": "資料室の公開設定 YAML",
+      "format": "YAML",
+      "features": [
+        "折畳み文字列",
+        "真偽値",
+        "配列",
+        "入れ子",
+        "コメント"
+      ],
+      "checkpoints": [
+        "字下げ",
+        "ハイライト",
+        "長文の折返し"
+      ],
+      "bytes": 9337,
+      "characters": 7409,
+      "lines": 350,
+      "encoding": "utf-8",
+      "sha256": "e0956d40b6a6042274aa0f7bf3ef8de6c96014afc0bf7755b7f4aa0dea43098e",
+      "case_id": "SM-183"
+    },
+    {
+      "path": "08_Data_Text_Code/08_print_profiles.toml",
+      "title": "印刷プロファイル TOML",
+      "format": "TOML",
+      "features": [
+        "テーブル配列",
+        "小数",
+        "真偽値",
+        "コメント",
+        "文字列"
+      ],
+      "checkpoints": [
+        "配色",
+        "項目名の検索",
+        "最終ブロック"
+      ],
+      "bytes": 5455,
+      "characters": 4939,
+      "lines": 293,
+      "encoding": "utf-8",
+      "sha256": "d4f54b71947285658391b93149ba3ff5db4dd7eb2685ef636189222c7000c443",
+      "case_id": "SM-184"
+    },
+    {
+      "path": "08_Data_Text_Code/09_processing.log",
+      "title": "文書変換の架空ログ",
+      "format": "ログ",
+      "features": [
+        "220行",
+        "ISO時刻",
+        "日本語と英語",
+        "長い行"
+      ],
+      "checkpoints": [
+        "横幅",
+        "検索",
+        "行番号",
+        "最終行"
+      ],
+      "bytes": 36546,
+      "characters": 31102,
+      "lines": 220,
+      "encoding": "utf-8",
+      "sha256": "350f37a3c750446b616e5f2ad045e78397c12fff8c231bd806fd60ca52b1d2cf",
+      "case_id": "SM-185"
+    },
+    {
+      "path": "08_Data_Text_Code/10_archive_utf8.txt",
+      "title": "地域資料室の収集と公開の運用設計",
+      "format": "テキスト",
+      "features": [
+        "utf-8",
+        "日本語長文",
+        "段落",
+        "全角と半角"
+      ],
+      "checkpoints": [
+        "冒頭と末尾の文字化け",
+        "検索",
+        "行の折返し"
+      ],
+      "bytes": 15544,
+      "characters": 5336,
+      "lines": 170,
+      "encoding": "utf-8",
+      "sha256": "20ba5703e83fea1a7bbf902c117b5042fda720bac242b3eb10440a4152214b4e",
+      "case_id": "SM-186"
+    },
+    {
+      "path": "08_Data_Text_Code/11_booklet_shiftjis.txt",
+      "title": "小さな冊子を継続して発行するための編集手引き",
+      "format": "テキスト",
+      "features": [
+        "cp932",
+        "日本語長文",
+        "段落",
+        "全角と半角"
+      ],
+      "checkpoints": [
+        "冒頭と末尾の文字化け",
+        "検索",
+        "行の折返し"
+      ],
+      "bytes": 9123,
+      "characters": 4669,
+      "lines": 152,
+      "encoding": "cp932",
+      "sha256": "513dd4be120026447d792f804e521b74cfdd14697868af7b0ae58ae7dc64bb1f",
+      "case_id": "SM-187"
+    },
+    {
+      "path": "08_Data_Text_Code/12_engineering_utf16le.txt",
+      "title": "遠隔チームの設計判断と変更確認の手引き",
+      "format": "テキスト",
+      "features": [
+        "utf-16",
+        "日本語長文",
+        "段落",
+        "全角と半角"
+      ],
+      "checkpoints": [
+        "冒頭と末尾の文字化け",
+        "検索",
+        "行の折返し"
+      ],
+      "bytes": 9604,
+      "characters": 4801,
+      "lines": 158,
+      "encoding": "utf-16",
+      "sha256": "b16caf557997d3c64b32bee68ee79687cabd37a2d9dad6845d172ee66eda6bdf",
+      "case_id": "SM-188"
+    },
+    {
+      "path": "08_Data_Text_Code/Source/booklet_order.py",
+      "title": "中綴じの論理ページ順を計算する",
+      "format": "Python",
+      "bytes": 6923,
+      "lines": 226,
+      "features": [
+        "dataclass",
+        "Enum",
+        "type hints",
+        "generator",
+        "左とじと右とじ",
+        "白紙の扱い",
+        "複数折丁"
+      ],
+      "checkpoints": [
+        "構文色分けでコメントと識別子を区別",
+        "行番号と本文の対応",
+        "長い行の折返し",
+        "先頭から末尾まで欠落しない"
+      ],
+      "verification": "Pythonで実行し8・11・12・22頁の計算を確認",
+      "sha256": "cbf250a6ca2d90fecb87ef5fc205bdbfb67316f21a737e2cc08d2ce07a87c329",
+      "case_id": "SM-189"
+    },
+    {
+      "path": "08_Data_Text_Code/Source/catalogue_search.ts",
+      "title": "資料目録の検索とページ分割",
+      "format": "TypeScript",
+      "bytes": 7481,
+      "lines": 205,
+      "features": [
+        "readonly型",
+        "ユニオン型",
+        "検索句の字句解析",
+        "スコア",
+        "安定ソート",
+        "ジェネリクス"
+      ],
+      "checkpoints": [
+        "構文色分けでコメントと識別子を区別",
+        "行番号と本文の対応",
+        "長い行の折返し",
+        "先頭から末尾まで欠落しない"
+      ],
+      "verification": "Node24のTypeScript型除去で実行し検索・引用句・年条件・空ページを確認",
+      "sha256": "abe40487e33882d1ebf00a27d4f4d511ec1df41723b8a37005979606a41cc57b",
+      "case_id": "SM-190"
+    },
+    {
+      "path": "08_Data_Text_Code/Source/publication_workflow.rb",
+      "title": "公開予約の状態遷移",
+      "format": "Ruby",
+      "bytes": 7688,
+      "lines": 222,
+      "features": [
+        "module",
+        "不変オブジェクト",
+        "状態遷移",
+        "権限",
+        "例外",
+        "履歴"
+      ],
+      "checkpoints": [
+        "構文色分けでコメントと識別子を区別",
+        "行番号と本文の対応",
+        "長い行の折返し",
+        "先頭から末尾まで欠落しない"
+      ],
+      "verification": "Ruby実行環境なし。コードの目視確認のみ",
+      "sha256": "901082a9793a2dcb4e32a9d61a79f426e11d64dac4dc509241993ba40e71c059",
+      "case_id": "SM-191"
+    },
+    {
+      "path": "08_Data_Text_Code/Source/reading_history.swift",
+      "title": "文書の閲覧履歴と戻る進む",
+      "format": "Swift",
+      "bytes": 7782,
+      "lines": 225,
+      "features": [
+        "struct",
+        "Codable",
+        "Sendable",
+        "enum Error",
+        "配列",
+        "戻る進む",
+        "復元"
+      ],
+      "checkpoints": [
+        "構文色分けでコメントと識別子を区別",
+        "行番号と本文の対応",
+        "長い行の折返し",
+        "先頭から末尾まで欠落しない"
+      ],
+      "verification": "Swift実行環境なし。コードの目視確認のみ",
+      "sha256": "68c3ca782ce37ec8a3d83b2e5855c8e66d7158d7359b2635e168d1f796b781e2",
+      "case_id": "SM-192"
+    },
+    {
+      "path": "09_HTML_Images/01_community_archive.htm",
+      "title": "地域資料室の収集と公開の運用設計",
+      "format": "HTML",
+      "features": [
+        "意味的なHTML",
+        "内部リンク",
+        "SVG",
+        "長い本文",
+        "表",
+        "印刷CSS",
+        "周辺情報を含む"
+      ],
+      "checkpoints": [
+        "見出しと本文",
+        "画像のベクター表示",
+        "HTMLノイズ除去",
+        "印刷時の幅"
+      ],
+      "bytes": 21262,
+      "characters": 9810,
+      "lines": 1,
+      "encoding": "utf-8",
+      "sha256": "d9874b8c51e714d9df9425aab6786b7a1a227d7e41a63070962e9ea058ded22e",
+      "case_id": "SM-193"
+    },
+    {
+      "path": "09_HTML_Images/02_booklet_workshop.html",
+      "title": "小さな冊子を継続して発行するための編集手引き",
+      "format": "HTML",
+      "features": [
+        "意味的なHTML",
+        "内部リンク",
+        "SVG",
+        "長い本文",
+        "表",
+        "印刷CSS"
+      ],
+      "checkpoints": [
+        "見出しと本文",
+        "画像のベクター表示",
+        "HTMLノイズ除去",
+        "印刷時の幅"
+      ],
+      "bytes": 18952,
+      "characters": 8976,
+      "lines": 1,
+      "encoding": "utf-8",
+      "sha256": "c50ab5af869a9477c60169f3570c2d2b0fc1e6854d8ca930871485be1653529d",
+      "case_id": "SM-194"
+    },
+    {
+      "path": "09_HTML_Images/03_remote_engineering.html",
+      "title": "遠隔チームの設計判断と変更確認の手引き",
+      "format": "HTML",
+      "features": [
+        "意味的なHTML",
+        "内部リンク",
+        "SVG",
+        "長い本文",
+        "表",
+        "印刷CSS"
+      ],
+      "checkpoints": [
+        "見出しと本文",
+        "画像のベクター表示",
+        "HTMLノイズ除去",
+        "印刷時の幅"
+      ],
+      "bytes": 19481,
+      "characters": 9135,
+      "lines": 1,
+      "encoding": "utf-8",
+      "sha256": "444431d6b667c803cd31e9f633cf84067671711e7446b571eb63e46902881025",
+      "case_id": "SM-195"
+    },
+    {
+      "path": "09_HTML_Images/10_long_document_4pages.jpg",
+      "title": "縦長画像 4ページ分の編集手引き",
+      "format": "画像",
+      "features": [
+        "縦長画像",
+        "日本語",
+        "4ページ分",
+        "形式比較"
+      ],
+      "checkpoints": [
+        "全体が欠けずに表示される",
+        "拡大",
+        "複数頁への印刷"
+      ],
+      "bytes": 359160,
+      "width": 672,
+      "height": 3920,
+      "sha256": "0f127f78aca63993ed6b084a2f8f8492079bf9932ec06d536ce899b95e8f2125",
+      "case_id": "SM-196"
+    },
+    {
+      "path": "09_HTML_Images/10_long_document_4pages.png",
+      "title": "縦長画像 4ページ分の編集手引き",
+      "format": "画像",
+      "features": [
+        "縦長画像",
+        "日本語",
+        "4ページ分",
+        "形式比較"
+      ],
+      "checkpoints": [
+        "全体が欠けずに表示される",
+        "拡大",
+        "複数頁への印刷"
+      ],
+      "bytes": 603380,
+      "width": 672,
+      "height": 3920,
+      "sha256": "527e96011401d7e44f778cabfe278bc4c48952e87bebb7416435b7c8e6baa658",
+      "case_id": "SM-197"
+    },
+    {
+      "path": "09_HTML_Images/10_long_document_4pages.webp",
+      "title": "縦長画像 4ページ分の編集手引き",
+      "format": "画像",
+      "features": [
+        "縦長画像",
+        "日本語",
+        "4ページ分",
+        "形式比較"
+      ],
+      "checkpoints": [
+        "全体が欠けずに表示される",
+        "拡大",
+        "複数頁への印刷"
+      ],
+      "bytes": 208002,
+      "width": 672,
+      "height": 3920,
+      "sha256": "0f01430059de5b89ad5296f765feb728d1452cad4e4e0eb22a6bbe1826ed2da1",
+      "case_id": "SM-198"
+    },
+    {
+      "path": "09_HTML_Images/11_image_bundle_12pages.zip",
+      "title": "章順に並ぶ12枚の画像の束",
+      "format": "画像のZIP",
+      "features": [
+        "12枚",
+        "自然な番号順",
+        "同じ紙面寸法",
+        "日本語"
+      ],
+      "checkpoints": [
+        "ZIPから画像の束として開く",
+        "頁順",
+        "並べ替え",
+        "PDF書出し"
+      ],
+      "bytes": 750255,
+      "pages": 12,
+      "sha256": "69c679f78488cb34b0aee420a05b223be25df196b856e935e435646a0bd9fbb9",
+      "case_id": "SM-199"
+    }
+  ]
+}

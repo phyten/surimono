@@ -1,0 +1,92 @@
+{
+  "documents": 24,
+  "diagrams": 43,
+  "engines": {
+    "mermaid": 23,
+    "graphviz": 8,
+    "plantuml": 12
+  },
+  "intentional_parse_failure": [
+    "D10-3"
+  ],
+  "unexpected_issues": [],
+  "graphviz_svg_counts": [
+    {
+      "id": "D13",
+      "svg_nodes": 12,
+      "svg_edges": 14,
+      "svg_clusters": 0,
+      "expected_labels_present": true
+    },
+    {
+      "id": "D14",
+      "svg_nodes": 12,
+      "svg_edges": 14,
+      "svg_clusters": 0,
+      "expected_labels_present": true
+    },
+    {
+      "id": "D15",
+      "svg_nodes": 12,
+      "svg_edges": 14,
+      "svg_clusters": 0,
+      "expected_labels_present": true
+    },
+    {
+      "id": "D16",
+      "svg_nodes": 12,
+      "svg_edges": 14,
+      "svg_clusters": 0,
+      "expected_labels_present": true
+    },
+    {
+      "id": "D17",
+      "svg_nodes": 12,
+      "svg_edges": 14,
+      "svg_clusters": 0,
+      "expected_labels_present": true
+    },
+    {
+      "id": "D18",
+      "svg_nodes": 12,
+      "svg_edges": 14,
+      "svg_clusters": 0,
+      "expected_labels_present": true
+    },
+    {
+      "id": "D19",
+      "svg_nodes": 9,
+      "svg_edges": 0,
+      "svg_clusters": 3,
+      "expected_labels_present": true
+    },
+    {
+      "id": "D20",
+      "svg_nodes": 9,
+      "svg_edges": 0,
+      "svg_clusters": 3,
+      "expected_labels_present": true,
+      "shelf_rect_area_ratio": [
+        2.0,
+        1.0,
+        1.5
+      ]
+    }
+  ],
+  "plantuml_label_sets_checked": 12,
+  "mermaid_review": "23原図を目視で読み、カタログの節点・関連・値・ラベルを照合。構文の結果は既存の検査記録を参照し、SVGの描画は検証していない。",
+  "corrections": [
+    "Mermaidの検証範囲を構文のみと明確化",
+    "D08第2図の説明を、存在しないタグから枝名とコミット名へ修正",
+    "D04の多重度を1箱に1件以上の資料、1資料に0件以上の点検と明確化",
+    "D09第2図の関係3本を確認項目へ追記",
+    "D19 osageとD20 patchworkの確認値を分離し、patchworkの非表示クラスター名と8:4:6の面積比を明記"
+  ],
+  "expected_engine_differences": [
+    {
+      "id": "D20",
+      "detail": "patchworkではcluster_a/b/cの矩形領域は出るが受入/保存/返却の文字ラベルは生成されない。D19のosageでは表示される。",
+      "evidence": "qa/diagrams/D20.svg と D19.svg のtext要素を照合"
+    }
+  ]
+}

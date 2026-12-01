@@ -1,0 +1,97 @@
+# 架空の展示準備。外部サービスへの接続はしない。
+title: "月灯展示の準備"
+fictional: true
+defaults: &defaults
+  review: required
+  copies: 2
+  room: 仮閲覧室
+overview: >-
+  解説札と資料箱の番号を対応させる。
+  印刷物を配る前に担当役割を確認する。
+instructions: |-
+  1. 受付札を置く。
+  2. 箱の向きをそろえる。
+  3. 最後の札を照合する。
+sections:
+  - <<: *defaults
+    id: S-01
+    title: "架空区画1の引継ぎ"
+    copies: 2
+    tags: [紙, "番号 01"]
+  - <<: *defaults
+    id: S-02
+    title: "架空区画2の引継ぎ"
+    copies: 3
+    tags: [紙, "番号 02"]
+  - <<: *defaults
+    id: S-03
+    title: "架空区画3の引継ぎ"
+    copies: 4
+    tags: [紙, "番号 03"]
+  - <<: *defaults
+    id: S-04
+    title: "架空区画4の引継ぎ"
+    copies: 1
+    tags: [紙, "番号 04"]
+  - <<: *defaults
+    id: S-05
+    title: "架空区画5の引継ぎ"
+    copies: 2
+    tags: [紙, "番号 05"]
+  - <<: *defaults
+    id: S-06
+    title: "架空区画6の引継ぎ"
+    copies: 3
+    tags: [紙, "番号 06"]
+  - <<: *defaults
+    id: S-07
+    title: "架空区画7の引継ぎ"
+    copies: 4
+    tags: [紙, "番号 07"]
+  - <<: *defaults
+    id: S-08
+    title: "架空区画8の引継ぎ"
+    copies: 1
+    tags: [紙, "番号 08"]
+  - <<: *defaults
+    id: S-09
+    title: "架空区画9の引継ぎ"
+    copies: 2
+    tags: [紙, "番号 09"]
+  - <<: *defaults
+    id: S-10
+    title: "架空区画10の引継ぎ"
+    copies: 3
+    tags: [紙, "番号 10"]
+  - <<: *defaults
+    id: S-11
+    title: "架空区画11の引継ぎ"
+    copies: 4
+    tags: [紙, "番号 11"]
+  - <<: *defaults
+    id: S-12
+    title: "架空区画12の引継ぎ"
+    copies: 1
+    tags: [紙, "番号 12"]
+  - <<: *defaults
+    id: S-13
+    title: "架空区画13の引継ぎ"
+    copies: 2
+    tags: [紙, "番号 13"]
+  - <<: *defaults
+    id: S-14
+    title: "架空区画14の引継ぎ"
+    copies: 3
+    tags: [紙, "番号 14"]
+  - <<: *defaults
+    id: S-15
+    title: "架空区画15の引継ぎ"
+    copies: 4
+    tags: [紙, "番号 15"]
+  - <<: *defaults
+    id: S-16
+    title: "架空区画16の引継ぎ"
+    copies: 1
+    tags: [紙, "番号 16"]
+optional: null
+last: YAML-END

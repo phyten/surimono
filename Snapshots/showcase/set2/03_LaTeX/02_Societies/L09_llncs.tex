@@ -1,0 +1,114 @@
+% Showcase 2 / L09 / All people, institutions and data in this manuscript are fictional.
+\documentclass[runningheads]{llncs}
+\usepackage{amsthm,hyperref}
+\usepackage{tikz,minted}
+\usetikzlibrary{matrix,arrows.meta}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\title{Auditable transitions for a fictional parcel automaton}
+\author{架空編集班 09}
+\date{架空暦 2043 年 第 10 期}
+\institute{Fictional Path Ledger Laboratory}
+\usepackage[style=authoryear]{biblatex}
+\addbibresource{assets/refs-09.bib}
+\begin{document}
+\maketitle
+\tableofcontents
+A fictional parcel depot needs to reconstruct how an item reached a disputed state. We present a finite transition system whose guards use only the current receipt and a local state record. The model deliberately excludes payment and identity verification so that its assumptions remain visible.
+
+\section{Definitions and scope}\label{sec:9-1}
+The depot writes a receipt before changing the public state. If the display update fails, the receipt still identifies the attempted transition. Recovery can inspect that receipt and either finish the transition or mark it aborted without guessing from the screen.
+
+
+\section{Recording convention}\label{sec:9-2}
+An aborted scan preserves the previous state and records why the guard failed. It must not leave the parcel halfway between accepted and dispatched. The matrix drawing includes a holding state for cases where the operator needs additional evidence.
+
+\begin{theorem}[Unique confirmed location]\label{thm:conservation9}
+If each completed move removes the old active location and installs exactly one new active location in the same transition, a parcel with one initial active location always has one active location.
+\end{theorem}
+\begin{proof}The initial state has one active location. An aborted transition changes none. A completed transition replaces one location with one location. Induction on the transition trace proves the claim.\end{proof}
+\begin{lemma}\label{lem:duplicate9}Replaying an already committed receipt must leave the active location unchanged.\end{lemma}
+\begin{proof}Applying the replay as a second move would not be the transition identified by the original receipt. The receipt guard rejects that duplicate transition.\end{proof}
+定理~\ref{thm:conservation9}と補題~\ref{lem:duplicate9}の内容を区別して参照する。
+
+\section{Controlled comparison}\label{sec:9-3}
+A retry carries the same receipt identifier. If a new identifier were created on every retry, a network interruption could look like several independent handovers. The sample code rejects duplicate identifiers before adding any transition to the ledger.
+
+
+\section{Reconstruction}\label{sec:9-4}
+A return requires a completed handover receipt. A parcel that never left the depot is instead withdrawn from preparation. Using different transition names preserves the distinction between reversing a completed operation and cancelling an unfinished one.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[>=Latex]
+\matrix (m) [matrix of nodes,nodes={draw,minimum width=1.2cm,minimum height=.6cm},row sep=.8cm,column sep=.8cm] {
+受付 & 確認 & 保留 \\
+準備 & 実施 & 検査 \\
+保存 & 照会 & 完了 \\
+};
+\draw[->,blue] (m-1-1)--(m-1-2);\draw[->,blue] (m-1-2)--(m-2-2);
+\draw[->,blue] (m-2-2)--(m-2-3);\draw[->,blue] (m-2-3)--(m-3-3);
+\end{tikzpicture}
+\caption{九つの状態と四本の主経路}\label{fig:matrix9}
+\end{figure}
+
+\begin{minted}[linenos,firstnumber=42,breaklines]{python}
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Record:
+    identifier: str
+    before: int
+    after: int
+
+def differences(records):
+    seen = set()
+    result = []
+    for record in records:
+        if record.identifier in seen:
+            raise ValueError("duplicate identifier")
+        seen.add(record.identifier)
+        delta = record.after - record.before
+        result.append((record.identifier, delta))
+    return result
+
+# fictional series 9: parcel
+records = [
+    Record("F09-01", 10, 10),
+    Record("F09-02", 11, 12),
+    Record("F09-03", 12, 14),
+    Record("F09-04", 13, 12),
+    Record("F09-05", 14, 14),
+    Record("F09-06", 15, 16),
+    Record("F09-07", 16, 18),
+    Record("F09-08", 17, 16),
+    Record("F09-09", 18, 18),
+    Record("F09-10", 19, 20),
+    Record("F09-11", 20, 22),
+    Record("F09-12", 21, 20),
+    Record("F09-13", 22, 22),
+    Record("F09-14", 23, 24),
+    Record("F09-15", 24, 26),
+    Record("F09-16", 25, 24),
+]
+
+for key, delta in differences(records):
+    print(key, delta)
+
+# END-CODE
+\end{minted}
+
+\section{Unresolved cases}\label{sec:9-5}
+The safety argument states that a parcel cannot occupy two completed locations. It says nothing about how soon a held parcel will move. Eventual processing needs a separate assumption that an operator will resolve the outstanding guard.
+
+
+\section{Decision boundary}\label{sec:9-6}
+The worked trace contains acceptance, preparation, an aborted handover, a retry, completed handover, and return. The aborted attempt stays visible between successful states. Removing it would make the recovery path impossible to reconstruct from the final record.
+
+
+\section*{判断と残る条件}
+Treat the receipt as the evidence for a transition and keep recovery as a named transition in the model.
+先行する架空資料\textcite{basis9}と、対照記録\parencite{trial9,audit9}を区別する。
+\printbibliography
+
+\par\noindent END-L09：本文末の到達確認。
+\end{document}

@@ -1,0 +1,128 @@
+% Showcase 2 / L12 / All people, institutions and data in this manuscript are fictional.
+\documentclass[submit]{ipsj}
+\usepackage{hyperref}
+\usepackage{listings}
+\title{架空文庫における版別の所在記録}
+\date{架空暦 2043 年 第 1 期}
+\begin{document}
+\etitle{Version-specific location records in a fictional archive}
+\affiliate{unit}{架空の潮文研究室\\Fictional Tide Script Unit}
+\author{記録 架空}{Fictional Recorder}{unit}
+\begin{abstract}架空文庫では冊子の改訂時に所在番号まで変わり、旧版の参照先が分からなくなっていた。本稿では版の識別と保管位置を分離する記録方式を示す。公開後の版は編集せず、訂正は次の版に新しい記録として残す。\end{abstract}
+\begin{eabstract}We separate version identifiers from physical locations using invented records.\end{eabstract}
+\begin{jkeyword}版、所在、記録\end{jkeyword}
+\begin{ekeyword}version, location, record\end{ekeyword}
+\maketitle
+架空文庫では冊子の改訂時に所在番号まで変わり、旧版の参照先が分からなくなっていた。本稿では版の識別と保管位置を分離する記録方式を示す。公開後の版は編集せず、訂正は次の版に新しい記録として残す。
+
+\section{版番号の識別}\label{sec:12-1}
+資料識別子は内容の改訂や箱の移動から独立させる。公開した第三版を読む人は、第五版の所在へ自動的に飛ばされるのではなく、第三版そのものを見つけたい。資料と版を別の番号で指せることが必要になる。
+
+
+\section{原稿の記録方法}\label{sec:12-2}
+厚い版を二箱に分けた場合、版番号を二つ作らない。版は一つのまま、保管片を二つ登録する。照会では両方の箱を表示し、片方の移動が完了しても版全体が移動済みにならないようにする。
+
+\begin{table}[htbp]
+\centering
+\caption{版番号と原稿の比較}\label{tab:ledger12}
+\begin{tabular}{r r r p{0.50\textwidth}}
+番号 & 初回 & 再検 & 記録内容 \\ \hline
+01 & 55 & 9 & 版番号の状態を確認し、前後の記録を対応させる。 \\
+02 & 15 & 5 & 原稿の状態を確認し、前後の記録を対応させる。 \\
+03 & 22 & 1 & 所在の状態を確認し、前後の記録を対応させる。 \\
+04 & 29 & 6 & 移管の状態を確認し、前後の記録を対応させる。 \\
+05 & 36 & 2 & 公開の状態を確認し、前後の記録を対応させる。 \\
+06 & 43 & 7 & 記録の状態を確認し、前後の記録を対応させる。 \\
+07 & 50 & 3 & 版番号の状態を確認し、前後の記録を対応させる。 \\
+08 & 57 & 8 & 原稿の状態を確認し、前後の記録を対応させる。 \\
+09 & 17 & 4 & 所在の状態を確認し、前後の記録を対応させる。 \\
+10 & 24 & 9 & 移管の状態を確認し、前後の記録を対応させる。 \\
+11 & 31 & 5 & 公開の状態を確認し、前後の記録を対応させる。 \\
+12 & 38 & 1 & 記録の状態を確認し、前後の記録を対応させる。 \\
+\hline\end{tabular}
+\end{table}
+表~\ref{tab:ledger12}は12件の架空記録を含む。
+\section{所在を比べる条件}\label{sec:12-3}
+移管中は出発した場所だけを消すと所在が空欄になる。反対に到着予定だけへ置き換えると、まだ届いていない箱を探しに行くことになる。出発済み、到着待ちという状態と両方の場所を表示する。
+
+
+\section{移管の照合}\label{sec:12-4}
+公開は内容の確定、移管は物理的な位置の変化であり、時刻の早い方を優先する関係ではない。同じ日に起きても別の履歴として保存する。版の公開時点の位置を尋ねる照会では、双方の履歴を時点で結び付ける。
+
+\begin{lstlisting}[language=Ruby,numbers=left,firstnumber=1,breaklines=true,caption={版番号の差分集計},label={lst:ledger12}]
+# A local, deterministic inspection ledger.
+# No network or file modifications are performed.
+Record = Struct.new(:id, :before, :after, keyword_init: true)
+
+def compare(records)
+  ids = {}
+  records.map do |record|
+    raise "duplicate" if ids[record.id]
+    ids[record.id] = true
+    [record.id, record.after - record.before]
+  end
+end
+
+records = [
+  Record.new(id: "F12-01", before: 23, after: 24), 
+  Record.new(id: "F12-02", before: 24, after: 26), 
+  Record.new(id: "F12-03", before: 25, after: 28), 
+  Record.new(id: "F12-04", before: 26, after: 30), 
+  Record.new(id: "F12-05", before: 27, after: 27), 
+  Record.new(id: "F12-06", before: 28, after: 29), 
+  Record.new(id: "F12-07", before: 29, after: 31), 
+  Record.new(id: "F12-08", before: 30, after: 33), 
+  Record.new(id: "F12-09", before: 31, after: 35), 
+  Record.new(id: "F12-10", before: 32, after: 32), 
+  Record.new(id: "F12-11", before: 33, after: 34), 
+  Record.new(id: "F12-12", before: 34, after: 36), 
+  Record.new(id: "F12-13", before: 35, after: 38), 
+  Record.new(id: "F12-14", before: 36, after: 40), 
+  Record.new(id: "F12-15", before: 37, after: 37), 
+  Record.new(id: "F12-16", before: 38, after: 39), 
+  Record.new(id: "F12-17", before: 39, after: 41), 
+  Record.new(id: "F12-18", before: 40, after: 43), 
+  Record.new(id: "F12-19", before: 41, after: 45), 
+  Record.new(id: "F12-20", before: 42, after: 42), 
+  Record.new(id: "F12-21", before: 43, after: 44), 
+  Record.new(id: "F12-22", before: 44, after: 46), 
+  Record.new(id: "F12-23", before: 45, after: 48), 
+  Record.new(id: "F12-24", before: 46, after: 50), 
+  Record.new(id: "F12-25", before: 47, after: 47), 
+  Record.new(id: "F12-26", before: 48, after: 49), 
+  Record.new(id: "F12-27", before: 49, after: 51), 
+  Record.new(id: "F12-28", before: 50, after: 53), 
+  Record.new(id: "F12-29", before: 51, after: 55), 
+  Record.new(id: "F12-30", before: 52, after: 52), 
+  Record.new(id: "F12-31", before: 53, after: 54), 
+  Record.new(id: "F12-32", before: 54, after: 56), 
+  Record.new(id: "F12-33", before: 55, after: 58), 
+  Record.new(id: "F12-34", before: 56, after: 60), 
+  Record.new(id: "F12-35", before: 57, after: 57), 
+  Record.new(id: "F12-36", before: 58, after: 59), 
+  Record.new(id: "F12-37", before: 59, after: 61), 
+  Record.new(id: "F12-38", before: 60, after: 63), 
+]
+
+compare(records).each do |id, delta|
+  puts "#{id}: #{delta}"
+end
+# END-CODE
+\end{lstlisting}
+
+\section{公開の未確定記録}\label{sec:12-5}
+使用をやめた箱を一覧から隠しても、旧版が参照する箱番号は残す。廃止理由と最終の移管先を示せれば、過去の貸出票を読み直せる。番号を再利用すると旧記録が別の箱を指すため、再利用を禁止する。
+
+
+\section{記録に関する判断}\label{sec:12-6}
+対応表には資料識別子、版番号、保管片番号、移管時点を含める。表示名だけの表では同名資料を区別できない。CSVを別の担当へ渡しても、その行がどの時点の何を示すか説明できる列を選んだ。
+
+
+\section*{判断と残る条件}
+版ごとの本文と所在の履歴を分け、旧版を参照したときにも当時の所在を説明できるようにする。
+架空の原理帳\cite{basis12}、比較記録\cite{trial12}、照合手順\cite{audit12}を参照した。
+\bibliographystyle{unsrt}
+\bibliography{assets/refs-12.bib}
+
+\par\noindent END-L12：本文末の到達確認。
+\end{document}

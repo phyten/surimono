@@ -1,0 +1,68 @@
+% Showcase 2 / L54 / All people, institutions and data in this manuscript are fictional.
+\documentclass[a4paper,11pt,twoside,openany]{ltjtbook}
+\usepackage{graphicx,hyperref}
+
+\usepackage{pxrubrica}
+\title{縦組みの青砂図録の編集帳}
+\author{架空編集班 54}
+\date{架空暦 2043 年 第 7 期}
+\usepackage[style=authoryear]{biblatex}
+\addbibresource{assets/refs-54.bib}
+\begin{document}
+\maketitle
+\frontmatter
+\chapter*{この本の使い方}
+架空の青砂図録を編集するための帳面である。図版の説明と本文の章を分離し、目次、柱、参考文献から行き来できるようにする。実在の美術品や著者は登場しない。
+\tableofcontents
+\listoffigures
+\listoftables
+\mainmatter
+架空の青砂図録を編集するための帳面である。図版の説明と本文の章を分離し、目次、柱、参考文献から行き来できるようにする。実在の美術品や著者は登場しない。
+
+標記例：\ruby{霧}{きり}、\jruby[g]{青空}{あお|ぞら}、\kenten{重要}、\bou{確認}、\kasen{下線}。番号は\rensuji{12}、英字は\tatechuyoko{AB}、全角は１２、半角は12、括弧は（甲）と「乙」。
+\chapter{図版と来歴}
+\section{図版の識別}\label{sec:54-1}
+図版の説明には本文の章番号とは別の識別子を付ける。章の順序を変えても図版の説明を辿れるためである。図録では図版A、B、Cと本文中の参照を照合し、単に隣に印刷されたことを対応の根拠にしない。
+
+
+\section{原稿の記録方法}\label{sec:54-2}
+原稿にない来歴を、見た目から推測して補わない。古そうに見える紙面でも制作時期を断定できない。説明の空欄は未記載として残し、編集者の推測を作品情報のように印刷しない。
+
+
+\chapter{表記と柱}
+\section{注を比べる条件}\label{sec:54-3}
+注に現れる語と本文の語が違う場合、表記ゆれなのか別の概念なのかを確認する。機械的に短い方へ揃えると意味を失うことがある。採用した語の理由を校正帳に残してから本文を整えた。
+
+\begin{figure}[p]\centering\includegraphics[height=.72\textheight]{assets/plate-54.svg}\caption{縦長の図版 A B C}\label{fig:plate54}\end{figure}
+
+\section{柱の照合}\label{sec:54-4}
+柱には短い章名を使い、図版名を毎頁繰り返さない。図のないページでも現在の章が分かることを優先した。縦組みではノンブルと柱の向きも確かめ、本文の最後の行と重ならない位置へ置く。
+
+
+\chapter{校正と付録}
+\section{目次の未確定記録}\label{sec:54-5}
+校正で図版を入れ替えた場合は、キャプション、本文参照、図目次を一組として確認する。図だけを動かすと番号が合っていても説明対象が違うことがある。図中のA・B・Cを目印に実物を照合する。
+
+
+\section{校正に関する判断}\label{sec:54-6}
+未採用の説明案は本文へ混ぜず付録へ置く。採用案と似た語句が出ても、現在の説明を二重にしているわけではないと分かる見出しを付ける。後の改訂では、以前退けた理由を確認してから案を再利用する。
+
+
+\section*{判断と残る条件}
+図版と本文の接続を明示し、校正で対応を崩さない。
+\appendix
+\chapter{照合に使う付録}\label{app:54}
+付録は本文の節番号から独立し、A から始まる。本文中の対象 図版 と 原稿 を同じ記録番号で照合する。
+\begin{enumerate}
+\item 図版の説明は独立した識別子を持つ。
+\item 本文にない来歴を補わない。
+\item 注の語句と本文の表記を揃える。
+\item 柱には短い章名を使う。
+\end{enumerate}
+付録~\ref{app:54}への参照を確認する。
+\backmatter
+先行する架空資料\textcite{basis54}と、対照記録\parencite{trial54,audit54}を区別する。
+\printbibliography
+
+\par\noindent END-L54：本文末の到達確認。
+\end{document}

@@ -1,0 +1,45 @@
+graph G {
+  graph [layout="osage", label="Archive resource allocation - osage\nFictional design fixture", labelloc="t", fontsize=19, pad=0.35, nodesep=0.3, ranksep=0.6];
+  node [shape=box, style="rounded,filled", fillcolor="#f2f5f7", color="#426276", fontname="Helvetica", fontsize=11];
+  edge [color="#607d8b", fontname="Helvetica", fontsize=9];
+  subgraph cluster_intake {
+    label="Intake";
+    n0_0 [label="Intake\nSources", area=4];
+    n0_1 [label="Intake\nDescriptions", area=5];
+    n0_2 [label="Intake\nFigures", area=6];
+    n0_3 [label="Intake\nProofs", area=7];
+    n0_4 [label="Intake\nRecords", area=8];
+  }
+  subgraph cluster_editorial {
+    label="Editorial";
+    n1_0 [label="Editorial\nSources", area=5];
+    n1_1 [label="Editorial\nDescriptions", area=6];
+    n1_2 [label="Editorial\nFigures", area=7];
+    n1_3 [label="Editorial\nProofs", area=8];
+    n1_4 [label="Editorial\nRecords", area=9];
+  }
+  subgraph cluster_assets {
+    label="Assets";
+    n2_0 [label="Assets\nSources", area=6];
+    n2_1 [label="Assets\nDescriptions", area=7];
+    n2_2 [label="Assets\nFigures", area=8];
+    n2_3 [label="Assets\nProofs", area=9];
+    n2_4 [label="Assets\nRecords", area=10];
+  }
+  subgraph cluster_quality {
+    label="Quality";
+    n3_0 [label="Quality\nSources", area=7];
+    n3_1 [label="Quality\nDescriptions", area=8];
+    n3_2 [label="Quality\nFigures", area=9];
+    n3_3 [label="Quality\nProofs", area=10];
+    n3_4 [label="Quality\nRecords", area=11];
+  }
+  subgraph cluster_publish {
+    label="Publish";
+    n4_0 [label="Publish\nSources", area=8];
+    n4_1 [label="Publish\nDescriptions", area=9];
+    n4_2 [label="Publish\nFigures", area=10];
+    n4_3 [label="Publish\nProofs", area=11];
+    n4_4 [label="Publish\nRecords", area=12];
+  }
+}

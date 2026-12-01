@@ -1,0 +1,35 @@
+{
+  "checked_at_jst": "2026-11-28T22:02:42.262048+09:00",
+  "main_documents": 198,
+  "unique_document_hashes": 198,
+  "format_categories": 20,
+  "registered_classes": 54,
+  "conference_families": 6,
+  "folder_counts": {
+    "01_Markdown": 18,
+    "02_Org": 14,
+    "03_LaTeX": 61,
+    "04_Other_Markup": 14,
+    "05_Diagrams": 24,
+    "06_Notebooks": 4,
+    "07_Word_PDF": 8,
+    "08_Data_Text_Code": 43,
+    "09_HTML_Images": 12
+  },
+  "local_catalog_links_checked": 405,
+  "image_archives": [
+    {
+      "path": "09_HTML_Images/H11_image_bundle.zip",
+      "files": 6,
+      "images": 5
+    },
+    {
+      "path": "09_HTML_Images/H12_image_bundle.zip",
+      "files": 7,
+      "images": 6
+    }
+  ],
+  "reference_existence": "all declared existing references exist; all declared missing references remain absent",
+  "surimono_native_runtime": "not run",
+  "source_commit": "995f1bbd971dc411aa8a3d2a87294ae5afecb078"
+}

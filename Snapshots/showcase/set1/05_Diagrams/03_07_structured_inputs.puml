@@ -1,0 +1,62 @@
+@startjson
+{
+  "collection": "Synthetic archive",
+  "edition": 2,
+  "records": [
+    {"id": "SM-0042", "title": "Harbour notebook", "state": "approved"},
+    {"id": "SM-0043", "title": "Workshop diary", "state": "review"},
+    {"id": "SM-0044", "title": "Community map", "state": "approved"}
+  ],
+  "outputs": {"reading": "PDF", "sheets": "booklet", "offline": true},
+  "checks": ["sources", "labels", "page order", "edition"]
+}
+@endjson
+
+@startyaml
+collection: Synthetic archive
+edition: 2
+workflow:
+  intake:
+    owner: Archivist
+    checks:
+      - identifier
+      - source
+      - permissions
+  editorial:
+    owner: Editor
+    checks:
+      - text
+      - captions
+      - table units
+  publication:
+    owner: Publisher
+    outputs:
+      - reading PDF
+      - booklet sheets
+      - change log
+@endyaml
+
+@startsalt
+{
+  {T
+    + Archive reading room | |
+    ++ Collection | Pilot records |
+    ++ Edition | 2 |
+    ++ Access | Public |
+  }
+  {+
+    Record | "Harbour notebook                 "
+    Identifier | "SM-2026-0042             "
+    Edition | ^2^
+    [X] Show source references
+    [X] Include figure captions
+    [ ] Add a notes page
+    [ Read ] | [ Print preview ] | [ Export PDF ]
+  }
+  {
+    Source status | Complete
+    Image status | Local
+    Publication | Approved
+  }
+}
+@endsalt

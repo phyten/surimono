@@ -1,0 +1,52 @@
+#+TITLE: 薄灯工房の手順と注意
+#+OPTIONS: num:t toc:2 ^:{}
+
+* 手順の概要
+
+架空の薄灯工房では、折り紙の仕切りを使って小さな灯りの影を比べます。仕切りの形を変えたときは、一度に照明の向きまで変えないようにします。何を変えた結果なのか分からなくなるためです。
+
+#+BEGIN_NOTE
+この作例の工房、灯り、材料は架空です。実際の製品や安全規格を説明する文書ではありません。
+#+END_NOTE
+
+#+BEGIN_WARNING
+薄い仕切りを強く押すと、次の比較まで折り跡が残ります。曲がった仕切りは元へ戻ったように見えても、別の番号で扱います。
+#+END_WARNING
+
+* 観察するときの言葉
+
+#+BEGIN_QUOTE
+明るいという一語で終えない。影の縁が細いのか、影全体が薄いのかを分けて書く。
+#+END_QUOTE
+
+#+BEGIN_CENTER
+架空の灯り A　／　仕切り B　／　観察面 C
+#+END_CENTER
+
+#+BEGIN_VERSE
+ひとつの線を置く
+影がふたつに分かれる
+手を離してから読む
+#+END_VERSE
+
+* 原文をそのまま残す
+
+#+BEGIN_EXAMPLE
+,* これは本物の見出しではない
+,#+OPTIONS: toc:nil
+NOTE: これは通常の文字列
+#+END_EXAMPLE
+
+上の3行は説明用の原文です。先頭の引用用カンマだけを外して表示し、見出しや設定として実行しません。
+
+#+BEGIN_COMMENT
+HIDDEN-COMMENT-MARKER この説明は本文に表示しない。
+#+END_COMMENT
+
+#+BEGIN_EXPORT html
+<p>HIDDEN-EXPORT-MARKER</p>
+#+END_EXPORT
+
+* 最終確認
+
+NOTEとWARNINGはそれぞれの囲みで、引用と中央揃えと詩は違う形で表示されます。コメントとEXPORTブロックはこの実装では本文へ出ません。末尾の印は SPECIAL-END です。

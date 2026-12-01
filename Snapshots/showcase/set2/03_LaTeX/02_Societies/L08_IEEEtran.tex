@@ -1,0 +1,127 @@
+% Showcase 2 / L08 / All people, institutions and data in this manuscript are fictional.
+\documentclass[conference]{IEEEtran}
+\usepackage{hyperref}
+\usepackage{tikz,pgfplots,listings}
+\usetikzlibrary{arrows.meta}
+\pgfplotsset{compat=1.18}
+\title{Clockless alarms across a fictional reed-sensor mesh}
+\author{架空編集班 08}
+\date{架空暦 2043 年 第 9 期}
+\begin{document}
+\maketitle
+A fictional reed-sensor mesh forwards alarms without a shared clock. Each relay observes a local quiet interval before sending. We compare a fixed interval with a state-dependent interval using a completely synthetic message trace. The study concerns missed alarms and duplicate forwarding, not radio performance.
+
+\section{Definitions and scope}\label{sec:8-1}
+Every alarm receives an identifier at its origin. A relay forwards that identifier unchanged, so a duplicate can be recognized after traversing a different path. Counting each reception as a new alarm would reward a noisy mesh with an apparently higher delivery count.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[width=7.5cm,height=6cm,xlabel={区間},ylabel={合成量},grid=both,legend pos=north west]
+\addplot[blue,mark=*] coordinates {(1,15) (2,3) (3,8) (4,13) (5,18) (6,6) (7,11) (8,16)};\addlegendentry{観測系列}
+\addplot[red,dashed,mark=square*] coordinates {(1,18) (2,6) (3,11) (4,16) (5,21) (6,9) (7,14) (8,19)};\addlegendentry{比較系列}
+\end{axis}
+\end{tikzpicture}
+\caption{plotline の独立した架空系列}\label{fig:plotline8}
+\end{figure}
+
+The intentionally long words are electrocommunication, counterreconstruction, interoperability, and microarchitectural. Manual discretionary breaks are recorded as electro\-communication and counter\-reconstruction. A broken line must not duplicate or omit the letters on either side of the discretionary hyphen.
+
+\section{Recording convention}\label{sec:8-2}
+A reset clears a relay's quiet timer but does not erase the identifier attached to an alarm already stored. The trace records the reset between receptions. This permits a later reader to distinguish deliberate retry from a second independent alarm.
+
+\begin{figure*}[t]\centering
+\begin{tikzpicture}
+\draw[blue,thick,->] (0,0)--(11,0);
+\node[draw] at (1,0){受付};\node[draw] at (5,0){比較};\node[draw] at (9,0){確定};
+\end{tikzpicture}
+\caption{二段をまたぐ全体の経路}\label{fig:wide8}
+\end{figure*}
+\begin{table*}[t]\centering\caption{二段幅の条件表}\label{tab:wide8}
+\begin{tabular}{lrrrrrr}条件&A&B&C&D&E&F\\\hline
+初回&3&5&7&9&11&13\\再検&4&6&8&10&12&14\\\end{tabular}
+\end{table*}
+
+\section{Controlled comparison}\label{sec:8-3}
+The corridor topology forces every path through one relay. A large local delay at that relay affects all destinations, even if the other relays are fast. We retain the topology as a named condition instead of averaging it with the branching mesh.
+
+
+\section{Reconstruction}\label{sec:8-4}
+An acknowledgment refers to the original alarm and closes a pending forwarding decision. It never creates a payload record of its own. Otherwise an acknowledgment loop could inflate both the delivery count and the apparent number of alarms.
+
+\begin{lstlisting}[language=Ruby,numbers=left,firstnumber=1,breaklines=true,caption={sensorの差分集計},label={lst:ledger8}]
+# A local, deterministic inspection ledger.
+# No network or file modifications are performed.
+Record = Struct.new(:id, :before, :after, keyword_init: true)
+
+def compare(records)
+  ids = {}
+  records.map do |record|
+    raise "duplicate" if ids[record.id]
+    ids[record.id] = true
+    [record.id, record.after - record.before]
+  end
+end
+
+records = [
+  Record.new(id: "F08-01", before: 19, after: 20), 
+  Record.new(id: "F08-02", before: 20, after: 22), 
+  Record.new(id: "F08-03", before: 21, after: 24), 
+  Record.new(id: "F08-04", before: 22, after: 26), 
+  Record.new(id: "F08-05", before: 23, after: 23), 
+  Record.new(id: "F08-06", before: 24, after: 25), 
+  Record.new(id: "F08-07", before: 25, after: 27), 
+  Record.new(id: "F08-08", before: 26, after: 29), 
+  Record.new(id: "F08-09", before: 27, after: 31), 
+  Record.new(id: "F08-10", before: 28, after: 28), 
+  Record.new(id: "F08-11", before: 29, after: 30), 
+  Record.new(id: "F08-12", before: 30, after: 32), 
+  Record.new(id: "F08-13", before: 31, after: 34), 
+  Record.new(id: "F08-14", before: 32, after: 36), 
+  Record.new(id: "F08-15", before: 33, after: 33), 
+  Record.new(id: "F08-16", before: 34, after: 35), 
+  Record.new(id: "F08-17", before: 35, after: 37), 
+  Record.new(id: "F08-18", before: 36, after: 39), 
+  Record.new(id: "F08-19", before: 37, after: 41), 
+  Record.new(id: "F08-20", before: 38, after: 38), 
+  Record.new(id: "F08-21", before: 39, after: 40), 
+  Record.new(id: "F08-22", before: 40, after: 42), 
+  Record.new(id: "F08-23", before: 41, after: 44), 
+  Record.new(id: "F08-24", before: 42, after: 46), 
+  Record.new(id: "F08-25", before: 43, after: 43), 
+  Record.new(id: "F08-26", before: 44, after: 45), 
+  Record.new(id: "F08-27", before: 45, after: 47), 
+  Record.new(id: "F08-28", before: 46, after: 49), 
+  Record.new(id: "F08-29", before: 47, after: 51), 
+  Record.new(id: "F08-30", before: 48, after: 48), 
+  Record.new(id: "F08-31", before: 49, after: 50), 
+  Record.new(id: "F08-32", before: 50, after: 52), 
+  Record.new(id: "F08-33", before: 51, after: 54), 
+  Record.new(id: "F08-34", before: 52, after: 56), 
+  Record.new(id: "F08-35", before: 53, after: 53), 
+  Record.new(id: "F08-36", before: 54, after: 55), 
+  Record.new(id: "F08-37", before: 55, after: 57), 
+  Record.new(id: "F08-38", before: 56, after: 59), 
+]
+
+compare(records).each do |id, delta|
+  puts "#{id}: #{delta}"
+end
+# END-CODE
+\end{lstlisting}
+
+\section{Unresolved cases}\label{sec:8-5}
+In the sparse synthetic trace, the state-dependent interval avoids a retry when an acknowledgment arrives just before the fixed interval would expire. The improvement concerns this timing pattern. It does not demonstrate better radio sensitivity or a larger coverage area.
+
+
+\section{Decision boundary}\label{sec:8-6}
+In the dense trace, extending the interval after repeated activity can postpone an urgent alarm. We report this latency alongside duplicate counts. A deployment decision would need an explicit maximum acceptable delay, which the constructed trace does not supply.
+
+
+\section*{判断と残る条件}
+Use the state-dependent interval for the sparse profile and preserve the fixed profile as an operational fallback.
+架空の原理帳\cite{basis8}、比較記録\cite{trial8}、照合手順\cite{audit8}を参照した。
+\bibliographystyle{unsrt}
+\bibliography{assets/refs-08.bib}
+
+\par\noindent END-L08：本文末の到達確認。
+\end{document}
