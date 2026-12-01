@@ -145,6 +145,17 @@ struct FolderAccessTests {
         #expect(store.acquireOthers(for: reopened).map(\.url.path) == [far.path])
     }
 
+    @Test("ファームリンクでない /System/Volumes/Data/usr の文書は、/usr の文書の許可を使わない")
+    func otherFolderKeepsDistinctVolumes() throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let store = FolderAccess(defaults: suite.defaults, backend: Self.pathBackend)
+        try store.remember(
+            URL(fileURLWithPath: "/elsewhere/figures", isDirectory: true),
+            for: URL(fileURLWithPath: "/usr/paper/main.tex"))
+        #expect(store.acquireOthers(for: URL(fileURLWithPath: "/System/Volumes/Data/usr/paper/main.tex")).isEmpty)
+    }
+
     @Test("別のフォルダの許可の古いブックマークは、使うときに作り直す")
     func staleOtherFolderIsRenewed() throws {
         let suite = TestDefaultsSuite()

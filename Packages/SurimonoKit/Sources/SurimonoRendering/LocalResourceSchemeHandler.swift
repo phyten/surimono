@@ -99,9 +99,10 @@ public final class LocalResourceSchemeHandler: NSObject, WKURLSchemeHandler {
         guard (info.st_mode & S_IFMT) == S_IFREG, info.st_size >= 0, info.st_size <= maximumSize else {
             throw CocoaError(.fileReadNoPermission)
         }
+        // Compared in one spelling: the folder's real path and the opened file's can name the Data volume differently.
         guard
-            path == documentPath
-                || roots.contains(where: { path.hasPrefix($0.hasSuffix("/") ? $0 : $0 + "/") })
+            documentPath.map({ FirmlinkedPaths.comparable($0) == FirmlinkedPaths.comparable(path) }) == true
+                || roots.contains(where: { FirmlinkedPaths.path(path, isInside: $0) })
         else { throw OutsideAllowedFolders() }
         try afterValidation?()
         // The checked descriptor survives replacement of the file or any directory in its original path.

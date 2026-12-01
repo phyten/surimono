@@ -1032,11 +1032,10 @@ final class LaTeXDocument {
         // A name written from the top of the upload is found once the reader allows a folder above the main one.
         let upward = LaTeXFileLookup.upwardCandidates(
             upwardNames(file), mainFolder: directory, granted: grantedFolders)
-        // A link inside an allowed folder may lead out of it, so a place is asked for only when no part of it below
-        // the allowed folder is a link; nothing is followed to find that out.
+        // A link inside an allowed folder may lead out of it, so the place is opened from the folder's own descriptor
+        // and stays beneath it (`ConfinedFile.isRegularFile`); the check and the look are one resolution.
         for candidate in upward where Self.postScriptKind(of: candidate.url) == nil {
-            guard ConfinedFile.hasNoLinks(candidate.relative, below: candidate.root), imageExists(candidate.url)
-            else { continue }
+            guard ConfinedFile.isRegularFile(candidate.url, withinAny: [candidate.root]) else { continue }
             return (resourceSource(candidate.url, relativeTo: directory), candidate.url, nil)
         }
         // Without a suffix, pdfLaTeX with epstopdf finds name.eps and draws its converted PDF.
