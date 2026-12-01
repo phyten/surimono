@@ -42,8 +42,13 @@ func makeReport(
     let sorted = ordered(comparisons)
     var counts: [String: Int] = [:]
     for item in sorted { counts[item.verdict.rawValue, default: 0] += 1 }
-    let crashes = current.documents.filter { $0.window.worst == .crash || $0.reading.worst == .crash }.map(\.id)
-    let timeouts = current.documents.filter { $0.window.worst == .timeout || $0.reading.worst == .timeout }.map(\.id)
+    func any(_ status: Status) -> [String] {
+        current.documents.filter { doc in
+            (doc.window.attempts + doc.reading.attempts).contains { $0.status == status }
+        }.map(\.id)
+    }
+    let crashes = any(.crash)
+    let timeouts = any(.timeout)
     let code = against == nil ? 3 : exitCode(sorted)
     return Report(
         set: set, current: RunSummary(current), against: against.map(RunSummary.init), thresholds: thresholds,

@@ -218,7 +218,7 @@ func documentComparison() throws {
 func reportListsFailures() {
     var current = record("now", started: "2")
     current.documents = [
-        result("A", reading: step(.crash, .crash)), result("B", window: step(.timeout, .ok)), result("C"),
+        result("A", window: step(.timeout, .crash)), result("B", window: step(.timeout, .ok)), result("C"),
     ]
     let comparisons = current.documents.map { doc in
         DocumentComparison(
@@ -230,10 +230,10 @@ func reportListsFailures() {
         set: .set1, current: current, against: record("then", started: "1"), thresholds: Thresholds(),
         comparisons: comparisons)
     #expect(report.crashes == ["A"])
-    #expect(report.timeouts == ["B"])
+    #expect(report.timeouts == ["A", "B"])
     #expect(report.exitCode == 1)
     #expect(report.documents.map(\.id) == ["A", "B", "C"])
     let html = reportHTML(report, sourceRoot: "/src")
     #expect(html.contains("クラッシュ 1 件"))
-    #expect(html.contains("タイムアウト 1 件"))
+    #expect(html.contains("タイムアウト 2 件"))
 }
