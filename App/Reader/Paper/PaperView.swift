@@ -7,7 +7,9 @@ import SwiftUI
 /// Lets menus and the overlay drive the paper view of one window.
 final class PaperController {
     fileprivate(set) weak var view: PaperPDFView?
-    fileprivate private(set) var isClosed = false
+    private(set) var isClosed = false
+
+    func attach(_ paper: PaperPDFView) { view = paper }
 
     func disconnect() {
         isClosed = true
@@ -34,7 +36,7 @@ final class PaperController {
         revealPendingChange()
     }
 
-    fileprivate func revealPendingChange() {
+    func revealPendingChange() {
         guard let request = pendingChange, let view, view.isMade(of: request.source),
             view.bounds.width > 1, view.bounds.height > 1, view.documentView?.enclosingScrollView != nil
         else { return }
@@ -74,110 +76,6 @@ final class PaperController {
     }
     /// Marks which of the search's hits is the current one and, with `reveals`, turns and scrolls the paper to it.
     func markFindHit(_ index: Int?, reveals: Bool) { view?.markFindHit(index, reveals: reveals) }
-}
-
-/// The logical pages of the view mode: no margins, no page shadows, laid out by `ViewOptions`.
-struct PaperView: NSViewRepresentable {
-    let document: PDFDocument
-    /// The reading position, which the model keeps in step with the page shown (`onPageChange`). A new paper view
-    /// opens there, as on returning from the print mode, and so does a new document, such as a theme being tried;
-    /// a document too short for it shows its last page, and the reading position stays for the next one.
-    let initialPageIndex: Int
-    let options: ViewOptions
-    let zoom: Double
-    var wheelSensitivity: WheelPageTurner.Sensitivity = .normal
-    var selectsText = false
-    var logicalMargin: CGFloat? = nil
-    var textScale: Double = 1
-    var showsPageNumbers = false
-    var changeMarks: [ChangeMark] = []
-    var displayOptions = DisplayAccessibility.shared.options
-    var formulaIndex: PaperFormulaIndex?
-    var diagrams: [RenderedDiagram] = []
-    var onDiagram: (RenderedDiagram, PaperDiagramAction) -> Void = { _, _ in }
-    /// The header and footer the sheets draw on a logical page, by its index.
-    var furniture: [Int: FurniturePlacement] = [:]
-    /// A spread that shows its cover alone shows it one page wide (`LoneCoverWidth.onePage`).
-    var narrowsLoneCover = false
-    var keepsSpotInPage = false
-    var isReadingPreview = false
-    /// The words to mark on the paper; nothing takes the marks away.
-    var proseSpans: [ProsePaperSpan] = []
-    var onPaperPress: () -> Void = {}
-    var findQuery = ""
-    /// The logical page of every hit, with the words they were found for.
-    var onFindHits: ([Int], String) -> Void = { _, _ in }
-    let controller: PaperController
-    var onZoomChange: (Double) -> Void
-    var onPageChange: (Int) -> Void
-    var onReadingSpot: (ReadingSpot?) -> Void = { _ in }
-    var onTurn: () -> Void
-    /// Returns true when the overlay handled a fixed key (Tab or Esc).
-    var onKey: (NSEvent) -> Bool
-    var onShortcut: (ShortcutOperationID) -> Void = { _ in }
-    var allowsShortcutHandling: () -> Bool = { true }
-
-    func makeNSView(context: Context) -> PaperPDFView {
-        let view = PaperPDFView()
-        guard !controller.isClosed else {
-            view.retire()
-            return view
-        }
-        controller.view = view
-        view.onToast = controller.onToast
-        view.onReadingJump = controller.onReadingJump
-        return view
-    }
-
-    static func dismantleNSView(_ view: PaperPDFView, coordinator: ()) {
-        #if DEBUG
-            ShownDocumentsProbe.lifetimes[view.probeID]?.dismantled = ProcessInfo.processInfo.systemUptime
-        #endif
-        view.retire()
-    }
-
-    func updateNSView(_ view: PaperPDFView, context: Context) {
-        guard !controller.isClosed, !view.isRetired else { return }
-        controller.view = view
-        view.changeController = nil
-        defer {
-            // Fit and restored zoom must be applied before measuring a newly attached page.
-            view.changeController = controller
-            controller.revealPendingChange()
-        }
-        view.onToast = controller.onToast
-        view.onReadingJump = controller.onReadingJump
-        view.displayOptions = displayOptions
-        let spotRadius = AppPreferences.shared.corners.radius(for: .badge, shortestSide: .infinity)
-        view.subviews.first { $0 is PaperSpotFrameView }?.layer?.cornerRadius = spotRadius
-        view.onZoomChange = onZoomChange
-        view.onPageChange = onPageChange
-        view.onReadingSpot = onReadingSpot
-        view.onFindHits = onFindHits
-        view.onTurn = onTurn
-        view.onKey = onKey
-        view.onShortcut = onShortcut
-        view.allowsShortcutHandling = allowsShortcutHandling
-        view.formulaIndex = formulaIndex
-        view.diagrams = diagrams
-        view.onDiagram = onDiagram
-        view.narrowsLoneCover = narrowsLoneCover
-        view.configure(
-            document, at: initialPageIndex, options: options, logicalMargin: logicalMargin,
-            textScale: textScale, showsPageNumbers: showsPageNumbers, changeMarks: changeMarks, furniture: furniture,
-            keepsSpotInPage: keepsSpotInPage || view.wasReadingPreview)
-        view.wasReadingPreview = isReadingPreview
-        view.wheelSensitivity = wheelSensitivity
-        view.selectsText = selectsText
-        view.find(findQuery)
-        view.onPaperPress = onPaperPress
-        view.drawProse(proseSpans)
-        if abs(view.zoom - zoom) > 0.001 {
-            // A zoom that comes from the model, as when a document's settings are brought back, has no pointer; it
-            // opens at the top of the page rather than in its middle.
-            view.setZoom(zoom, anchor: NSPoint(x: view.bounds.midX, y: view.bounds.maxY))
-        }
-    }
 }
 
 /// A scroller for a scroll view that must not show one, even when something else turns its scrollers on.
@@ -267,7 +165,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     }
     private var options: ViewOptions?
     private var sourceDocument: PDFDocument?
-    fileprivate var wasReadingPreview = false
+    var wasReadingPreview = false
     private var pagePlan: ViewPageLayout?
     private var documentKey: ViewPageLayout.DocumentKey?
     /// A displayed copy and its source stay together through PDFKit's document replacement.
@@ -319,7 +217,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     private var logicalMargin: CGFloat?
     private var textScale: Double = 1
     private var showsPageNumbers = false
-    fileprivate weak var changeController: PaperController?
+    weak var changeController: PaperController?
     private var changeMarks: [ChangeMark] = []
     private var drawnChangeMarks: [ChangeMark] = []
     private var furniture: [Int: FurniturePlacement] = [:]
@@ -329,7 +227,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     var onFindHits: (([Int], String) -> Void)?
     private var findQuery = ""
     private var findSearch: PaperFindSearch?
-    fileprivate var displayOptions = DisplayAccessibility.shared.options {
+    var displayOptions = DisplayAccessibility.shared.options {
         didSet {
             guard oldValue != displayOptions else { return }
             subviews.compactMap { $0 as? PaperSpotFrameView }.first?.apply(displayOptions)
@@ -338,7 +236,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     }
     private let proseUnderlines = ProseUnderlines()
     fileprivate private(set) var drawnProseSpans: [ProsePaperSpan] = []
-    fileprivate var onPaperPress: (() -> Void)?
+    var onPaperPress: (() -> Void)?
     private var currentFindIndex: Int?
     private(set) var findHits: [PDFSelection] = []
     var narrowsLoneCover = false {
