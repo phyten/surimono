@@ -683,6 +683,87 @@ public final class DocumentRenderer {
         public let furniture: [Int: FurniturePlacement]
     }
 
+    private struct PreparedSource {
+        let settings: RenderSettings
+        let landscape: Bool
+        let input: ThemedInput?
+        let key: LogicalRenderCacheKey
+    }
+
+    /// Resolve the source's geometry and conversion inputs before consulting the logical page cache.
+    private func prepareSource(
+        _ source: DocumentSource, settings: RenderSettings, suppliedInput: ThemedInput?,
+        generation currentGeneration: Int
+    ) async throws -> PreparedSource {
+        var settings = settings
+        settings.restrictReadingDefaults(to: source.documentFormats)
+        if source.children != nil || source.format != .latex || settings.theme.formats != [.latex] {
+            settings.latexComposition = .document
+        }
+        if source.children != nil { settings.notes = NotePages() }
+        var landscape: Bool
+        if source.children != nil {
+            landscape = settings.paperOrientation == .landscape && settings.layout.kind != .booklet
+        } else if settings.layout.kind == .booklet {
+            landscape = false
+        } else if settings.paperOrientation == .auto, source.format == .html, let slides = settings.slides {
+            // A slide prints best on paper of its own shape, whatever the deck's `@page` says.
+            landscape = slides.slideSize.width > slides.slideSize.height
+        } else if settings.paperOrientation == .auto, source.format == .latex, settings.theme.formats == [.latex] {
+            let box = latexClassInfo(for: source).pageBox
+            landscape = box.paperWidth > box.paperHeight
+        } else if settings.paperOrientation == .auto {
+            landscape = try await automaticLandscape(source)
+        } else {
+            landscape = settings.paperOrientation == .landscape
+        }
+        settings.layout = settings.layout.oriented(landscape)
+        var input = suppliedInput
+        if settings.latexComposition != .document {
+            // Resolve body column switches before fitting margins, and reuse that conversion for pagination.
+            var candidate = settings
+            candidate.applyLaTeXPage(latexClassInfo(for: source, composition: settings.latexComposition))
+            let width = candidate.textWidthPoints(in: candidate.layout)
+            if let cached = composedFragment, cached.source == source, cached.choice == settings.latexComposition,
+                cached.width == width
+            {
+                input = cached.input
+            } else {
+                let read = try await Self.readThemedInput(
+                    source, settings: candidate, access: resourceAccess(for: source))
+                try Task.checkCancellation()
+                if generation == currentGeneration {
+                    composedFragment = (source, settings.latexComposition, width, read)
+                }
+                input = read
+            }
+            settings.latexComposition = input?.fragment.latexClass?.composition ?? .document
+            if settings.latexComposition == .document { input = nil }
+        }
+        if source.format == .latex, source.children == nil,
+            settings.latexComposition != .document
+                || settings.options.latexMargins?.applies(to: settings.theme) == true
+                || settings.options.latexFurniture?.appliesFurniture(to: settings.theme) == true
+        {
+            settings.applyLaTeXPage(latexClassInfo(for: source, composition: settings.latexComposition))
+        }
+        let slideSize =
+            source.format == .latex && source.children == nil ? latexClassInfo(for: source).beamerPageSize : nil
+        if let slideSize { settings.readingTrim = slideSize }
+        let pageSize = settings.logicalPageSize
+        let margins =
+            slideSize == nil ? settings.layout.logicalMargins(options: settings.options) : PageMargins.zero
+        guard settings.options.margins.isValid,
+            PDFDrawing.validGeometry(pageSize: pageSize, margins: WebPaginator.Margins(margins))
+        else {
+            throw RenderingError.invalidMargins
+        }
+        let key = LogicalRenderCacheKey.resolved(
+            for: source, settings: settings, pageSize: pageSize, margins: margins,
+            imagePageSizes: sourcePageSizes?.sizes, documentFormats: source.documentFormats)
+        return PreparedSource(settings: settings, landscape: landscape, input: input, key: key)
+    }
+
     private func prepareOnce(
         _ source: DocumentSource, settings: RenderSettings, suppliedInput: ThemedInput? = nil,
         onReadingPreview: (@MainActor (ReadingPreview) -> Void)? = nil
@@ -692,72 +773,12 @@ public final class DocumentRenderer {
         let currentGeneration = generation
         do {
             let requestedSettings = settings
-            var settings = settings
-            settings.restrictReadingDefaults(to: source.documentFormats)
-            if source.children != nil || source.format != .latex || settings.theme.formats != [.latex] {
-                settings.latexComposition = .document
-            }
-            if source.children != nil { settings.notes = NotePages() }
-            var landscape: Bool
-            if source.children != nil {
-                landscape = settings.paperOrientation == .landscape && settings.layout.kind != .booklet
-            } else if settings.layout.kind == .booklet {
-                landscape = false
-            } else if settings.paperOrientation == .auto, source.format == .html, let slides = settings.slides {
-                // A slide prints best on paper of its own shape, whatever the deck's `@page` says.
-                landscape = slides.slideSize.width > slides.slideSize.height
-            } else if settings.paperOrientation == .auto, source.format == .latex, settings.theme.formats == [.latex] {
-                let box = latexClassInfo(for: source).pageBox
-                landscape = box.paperWidth > box.paperHeight
-            } else if settings.paperOrientation == .auto {
-                landscape = try await automaticLandscape(source)
-            } else {
-                landscape = settings.paperOrientation == .landscape
-            }
-            settings.layout = settings.layout.oriented(landscape)
-            var input = suppliedInput
-            if settings.latexComposition != .document {
-                // Resolve body column switches before fitting margins, and reuse that conversion for pagination.
-                var candidate = settings
-                candidate.applyLaTeXPage(latexClassInfo(for: source, composition: settings.latexComposition))
-                let width = candidate.textWidthPoints(in: candidate.layout)
-                if let cached = composedFragment, cached.source == source, cached.choice == settings.latexComposition,
-                    cached.width == width
-                {
-                    input = cached.input
-                } else {
-                    let read = try await Self.readThemedInput(
-                        source, settings: candidate, access: resourceAccess(for: source))
-                    try Task.checkCancellation()
-                    if generation == currentGeneration {
-                        composedFragment = (source, settings.latexComposition, width, read)
-                    }
-                    input = read
-                }
-                settings.latexComposition = input?.fragment.latexClass?.composition ?? .document
-                if settings.latexComposition == .document { input = nil }
-            }
-            if source.format == .latex, source.children == nil,
-                settings.latexComposition != .document
-                    || settings.options.latexMargins?.applies(to: settings.theme) == true
-                    || settings.options.latexFurniture?.appliesFurniture(to: settings.theme) == true
-            {
-                settings.applyLaTeXPage(latexClassInfo(for: source, composition: settings.latexComposition))
-            }
-            let slideSize =
-                source.format == .latex && source.children == nil ? latexClassInfo(for: source).beamerPageSize : nil
-            if let slideSize { settings.readingTrim = slideSize }
-            let pageSize = settings.logicalPageSize
-            let margins =
-                slideSize == nil ? settings.layout.logicalMargins(options: settings.options) : PageMargins.zero
-            guard settings.options.margins.isValid,
-                PDFDrawing.validGeometry(pageSize: pageSize, margins: WebPaginator.Margins(margins))
-            else {
-                throw RenderingError.invalidMargins
-            }
-            let key = LogicalRenderCacheKey.resolved(
-                for: source, settings: settings, pageSize: pageSize, margins: margins,
-                imagePageSizes: sourcePageSizes?.sizes, documentFormats: source.documentFormats)
+            let preparedSource = try await prepareSource(
+                source, settings: settings, suppliedInput: suppliedInput, generation: currentGeneration)
+            var settings = preparedSource.settings
+            var landscape = preparedSource.landscape
+            var input = preparedSource.input
+            let key = preparedSource.key
             let logical: Logical
             if let cache, cache.key == key {
                 logical = cache.logical
