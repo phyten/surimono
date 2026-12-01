@@ -10,123 +10,123 @@
   "pageCount" : 1,
   "pages" : [
     {
-      "firstY" : -0.1,
+      "firstY" : -0.9,
       "height" : 841.9,
-      "lastY" : 459.1,
+      "lastY" : 463,
       "lineCount" : 15,
       "lines" : [
         {
           "height" : 28.7,
           "text" : "!",
           "width" : 21.9,
-          "x" : 166.7,
-          "y" : -0.1
-        },
-        {
-          "height" : 35.2,
-          "text" : "紙見本 紙見本 · Field notes",
-          "width" : 201.8,
-          "x" : 196.7,
-          "y" : 37.8
-        },
-        {
-          "height" : 35.2,
-          "text" : "紙見本 紙見本",
-          "width" : 67.4,
-          "x" : 197.8,
-          "y" : 38.9
-        },
-        {
-          "height" : 35.2,
-          "text" : "紙見本 紙見本",
-          "width" : 67.4,
-          "x" : 198.4,
-          "y" : 38.9
-        },
-        {
-          "height" : 29.9,
-          "text" : "· Field notes",
-          "width" : 128.9,
-          "x" : 270.7,
-          "y" : 44.2
-        },
-        {
-          "height" : 18.1,
-          "text" : "薄い紙に 太字 太字 太字 太字、italic、code を並べる。",
-          "width" : 199.8,
-          "x" : 42.5,
-          "y" : 83.5
+          "x" : 166.6,
+          "y" : -0.9
         },
         {
           "height" : 28.7,
           "text" : "!",
           "width" : 21.9,
-          "x" : 406.2,
-          "y" : -0.1
+          "x" : 406,
+          "y" : -0.9
+        },
+        {
+          "height" : 35.2,
+          "text" : "紙見本紙見本 · Field notes",
+          "width" : 201.7,
+          "x" : 196.7,
+          "y" : 38.6
+        },
+        {
+          "height" : 35.2,
+          "text" : "紙見本紙見本",
+          "width" : 67.4,
+          "x" : 197.7,
+          "y" : 39.7
+        },
+        {
+          "height" : 35.2,
+          "text" : "紙見本紙見本",
+          "width" : 67.4,
+          "x" : 198.4,
+          "y" : 39.7
+        },
+        {
+          "height" : 29.9,
+          "text" : "· Field notes",
+          "width" : 128.8,
+          "x" : 270.6,
+          "y" : 45
+        },
+        {
+          "height" : 18.1,
+          "text" : "薄い紙に 太字太字太字太字、italic、code を並べる。",
+          "width" : 199.7,
+          "x" : 42.5,
+          "y" : 83.5
         },
         {
           "height" : 15.3,
           "text" : "Fold the sheet along the dotted line.",
-          "width" : 185.6,
+          "width" : 185.5,
           "x" : 67,
-          "y" : 128.7
+          "y" : 128.6
         },
         {
           "height" : 18.1,
-          "text" : "紙 紙 紙 紙",
+          "text" : "紙紙紙紙",
           "width" : 11.8,
           "x" : 48.5,
-          "y" : 171.6
+          "y" : 172
         },
         {
           "height" : 18.1,
           "text" : "mm",
           "width" : 20.7,
           "x" : 74.5,
-          "y" : 171.6
+          "y" : 172
         },
         {
           "height" : 15.3,
           "text" : "A5",
-          "width" : 14.4,
+          "width" : 14.3,
           "x" : 48.5,
-          "y" : 200.4
+          "y" : 200.7
         },
         {
           "height" : 15.3,
           "text" : "148",
           "width" : 19.5,
           "x" : 75.7,
-          "y" : 200.4
+          "y" : 200.7
         },
         {
           "height" : 35.2,
-          "text" : "紙見本 紙見本",
+          "text" : "紙見本紙見本",
           "width" : 67.4,
           "x" : 196.7,
-          "y" : 453.8
+          "y" : 457.7
         },
         {
           "height" : 35.2,
-          "text" : "紙見本 紙見本",
+          "text" : "紙見本紙見本",
           "width" : 67.4,
-          "x" : 197.4,
-          "y" : 453.8
+          "x" : 197.3,
+          "y" : 457.7
         },
         {
           "height" : 29.9,
           "text" : "· Field notes",
-          "width" : 128.9,
-          "x" : 269.6,
-          "y" : 459.1
+          "width" : 128.8,
+          "x" : 269.5,
+          "y" : 463
         }
       ],
-      "textHeight" : 489.2,
+      "textHeight" : 493.8,
       "textLeft" : 42.5,
-      "textTop" : -0.1,
-      "textWidth" : 385.5,
+      "textTop" : -0.9,
+      "textWidth" : 385.3,
       "width" : 595.3
     }
   ],
-  "textSHA256" : "6feb521020cdf98cdb6c22b23bd141c09debda704e426bfbfe919f3ed8eab210"
+  "textSHA256" : "26343716b06df67c76e2756334f61f999cca8102c02627f4ed2a8854441112a4"
 }

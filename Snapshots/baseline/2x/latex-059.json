@@ -1,16 +1,16 @@
 {
   "fidelity" : {
     "anyPixelDifference" : true,
-    "changedAreaRatio" : 0.018634489693313223,
+    "changedAreaRatio" : 0.018623428858722976,
     "dimensionsChanged" : true,
     "layoutChanged" : true,
-    "lineCountChangedPages" : 1,
-    "maxBoxDeltaPt" : 25,
-    "maxLuminance" : 176.28125,
-    "maxShiftPt" : 26.5,
+    "lineCountChangedPages" : 0,
+    "maxBoxDeltaPt" : 24.8,
+    "maxLuminance" : 175.890625,
+    "maxShiftPt" : 26.2,
     "pageDelta" : 0,
     "repaginatedLines" : 0,
-    "textEdits" : 19
+    "textEdits" : 14
   },
   "fonts" : [
     "AppleMyungjo"
@@ -18,51 +18,30 @@
   "pageCount" : 1,
   "pages" : [
     {
-      "firstY" : 127.3,
+      "firstY" : 126.9,
       "height" : 841.9,
       "lastY" : 773,
-      "lineCount" : 29,
+      "lineCount" : 18,
       "lines" : [
         {
           "height" : 20.4,
           "text" : "측정판의 위치",
           "width" : 110.1,
           "x" : 242.6,
-          "y" : 127.3
+          "y" : 126.9
         },
         {
           "height" : 14.2,
           "text" : "2026년 5월 14일",
           "width" : 98.9,
           "x" : 248.2,
-          "y" : 182.7
+          "y" : 182.3
         },
         {
           "height" : 10.6,
-          "text" : "초록",
-          "width" : 18.2,
+          "text" : "초록초록초록초록",
+          "width" : 18.7,
           "x" : 288.4,
-          "y" : 212.1
-        },
-        {
-          "height" : 10.6,
-          "text" : "초록",
-          "width" : 9.2,
-          "x" : 297.6,
-          "y" : 212.1
-        },
-        {
-          "height" : 10.6,
-          "text" : "초록",
-          "width" : 9.1,
-          "x" : 297.7,
-          "y" : 212.1
-        },
-        {
-          "height" : 10.6,
-          "text" : "초록",
-          "width" : 9.2,
-          "x" : 297.9,
           "y" : 212.1
         },
         {
@@ -74,150 +53,94 @@
         },
         {
           "height" : 17,
-          "text" : "차례",
-          "width" : 29.1,
+          "text" : "차례차례차례차례",
+          "width" : 29.9,
           "x" : 56.8,
-          "y" : 256.2
-        },
-        {
-          "height" : 17,
-          "text" : "차례",
-          "width" : 14.7,
-          "x" : 71.6,
-          "y" : 256.2
-        },
-        {
-          "height" : 17,
-          "text" : "차례",
-          "width" : 14.6,
-          "x" : 71.7,
-          "y" : 256.2
-        },
-        {
-          "height" : 17,
-          "text" : "차례",
-          "width" : 14.7,
-          "x" : 72,
-          "y" : 256.2
+          "y" : 256.6
         },
         {
           "height" : 11.8,
-          "text" : "1 1 1 1 눈금 눈금 눈금 눈금",
-          "width" : 35.7,
+          "text" : "1111 눈금눈금눈금눈금 1111",
+          "width" : 481.9,
           "x" : 56.8,
-          "y" : 283.6
+          "y" : 284
         },
         {
           "height" : 11.8,
-          "text" : "2 2 2 2 높이 높이 높이 높이",
-          "width" : 35.7,
+          "text" : "2222 높이높이높이높이 1111",
+          "width" : 481.9,
           "x" : 56.8,
-          "y" : 305.6
+          "y" : 306
         },
         {
           "height" : 17,
-          "text" : "1 1 1 1 눈금 눈금 눈금 눈금",
+          "text" : "1111 눈금눈금눈금눈금",
           "width" : 53.8,
           "x" : 56.8,
-          "y" : 332.6
+          "y" : 333.8
         },
         {
           "height" : 11.8,
           "text" : "“아래 눈금을 먼저 읽는다.”",
           "width" : 135.4,
           "x" : 81.7,
-          "y" : 358.8
-        },
-        {
-          "height" : 11.8,
-          "text" : "1 1 1 1",
-          "width" : 6.9,
-          "x" : 531.8,
-          "y" : 283.6
-        },
-        {
-          "height" : 11.8,
-          "text" : "1 1 1 1",
-          "width" : 6.9,
-          "x" : 531.8,
-          "y" : 305.6
+          "y" : 360
         },
         {
           "height" : 11.8,
           "text" : "그림 1: 판의 위치",
           "width" : 81.4,
           "x" : 256.9,
-          "y" : 427.1
+          "y" : 428.3
         },
         {
           "height" : 17,
-          "text" : "2 2 2 2 높이 높이 높이 높이",
+          "text" : "2222 높이높이높이높이",
           "width" : 53.8,
           "x" : 56.8,
-          "y" : 466.1
+          "y" : 468.1
         },
         {
           "height" : 11.8,
           "text" : "눈금 높이 (mm)",
           "width" : 81.3,
           "x" : 257,
-          "y" : 502.6
+          "y" : 504.2
         },
         {
           "height" : 11.8,
           "text" : "1 12",
           "width" : 74.5,
           "x" : 263.7,
-          "y" : 515
+          "y" : 516.6
         },
         {
           "height" : 11.8,
           "text" : "2 18",
           "width" : 74.5,
           "x" : 263.7,
-          "y" : 527
+          "y" : 528.6
         },
         {
           "height" : 11.8,
           "text" : "표 1: 눈금의 높이",
           "width" : 81.4,
           "x" : 256.9,
-          "y" : 549
+          "y" : 550.6
         },
         {
           "height" : 17,
-          "text" : "참고문헌",
-          "width" : 58.5,
+          "text" : "참고문헌참고문헌참고문헌참고문헌",
+          "width" : 59.3,
           "x" : 56.8,
-          "y" : 588
-        },
-        {
-          "height" : 17,
-          "text" : "참고문헌",
-          "width" : 51.4,
-          "x" : 64.4,
-          "y" : 588
-        },
-        {
-          "height" : 17,
-          "text" : "참고문헌",
-          "width" : 51.5,
-          "x" : 64.3,
-          "y" : 588
-        },
-        {
-          "height" : 17,
-          "text" : "참고문헌",
-          "width" : 51.4,
-          "x" : 64.8,
-          "y" : 588
+          "y" : 590.4
         },
         {
           "height" : 11.8,
-          "text" : "[1] 측정 기록장 , 2025, 제2장.",
+          "text" : "[1] 측정 기록장, 2025, 제2장.",
           "width" : 145.7,
           "x" : 56.8,
-          "y" : 615
+          "y" : 617
         },
         {
           "height" : 11.8,
@@ -227,12 +150,12 @@
           "y" : 773
         }
       ],
-      "textHeight" : 657.5,
+      "textHeight" : 657.9,
       "textLeft" : 56.8,
-      "textTop" : 127.3,
+      "textTop" : 126.9,
       "textWidth" : 481.9,
       "width" : 595.3
     }
   ],
-  "textSHA256" : "15c16be0423bdd385df7304aba9b3e45c50a8d311dc1294948c566e3005f9f54"
+  "textSHA256" : "6026bf77b29f570702839820fffc0544e68efa242bf857836600dbd7f0fc4a2c"
 }

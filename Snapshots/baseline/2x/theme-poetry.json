@@ -7,53 +7,53 @@
   "pageCount" : 1,
   "pages" : [
     {
-      "firstY" : 40.7,
+      "firstY" : 41.1,
       "height" : 841.9,
-      "lastY" : 225.6,
+      "lastY" : 227.5,
       "lineCount" : 5,
       "lines" : [
         {
           "height" : 31.2,
-          "text" : "紙 ⾒ 本 \u0000 · \u0000 F i e l d \u0000 n o t e s",
-          "width" : 269.8,
+          "text" : "紙⾒本\u0000·\u0000Field\u0000notes",
+          "width" : 269.7,
           "x" : 159.4,
-          "y" : 40.7
+          "y" : 41.1
         },
         {
           "height" : 20.1,
           "text" : "薄い紙に\u0000太字、italic、code\u0000を並べる。",
-          "width" : 227.8,
-          "x" : 77.8,
-          "y" : 111.5
+          "width" : 227.7,
+          "x" : 77.7,
+          "y" : 111.8
         },
         {
           "height" : 18,
           "text" : "Fold\u0000the\u0000sheet\u0000along\u0000the\u0000dotted\u0000line.",
           "width" : 205.6,
-          "x" : 194.4,
-          "y" : 153.1
+          "x" : 194.3,
+          "y" : 154.3
         },
         {
           "height" : 18.3,
           "text" : "紙 mm",
           "width" : 61.4,
-          "x" : 266.5,
-          "y" : 197
+          "x" : 266.4,
+          "y" : 198.5
         },
         {
           "height" : 19.5,
           "text" : "A5 148",
           "width" : 61.4,
-          "x" : 266.5,
-          "y" : 225.6
+          "x" : 266.4,
+          "y" : 227.5
         }
       ],
-      "textHeight" : 204.5,
-      "textLeft" : 77.8,
-      "textTop" : 40.7,
-      "textWidth" : 351.5,
+      "textHeight" : 206,
+      "textLeft" : 77.7,
+      "textTop" : 41.1,
+      "textWidth" : 351.4,
       "width" : 595.3
     }
   ],
-  "textSHA256" : "3fc53d6f450d55f39f7bdc15fdb66ccfc936f239dd6cccc28c55c3e052774b78"
+  "textSHA256" : "57e36661c3478079f0f3e3f234907e1e3f9fe7bb100ecfe3d830c108c296f3fc"
 }

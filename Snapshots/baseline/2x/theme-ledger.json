@@ -7,74 +7,60 @@
   "pageCount" : 1,
   "pages" : [
     {
-      "firstY" : 52.3,
+      "firstY" : 52.7,
       "height" : 841.9,
-      "lastY" : 164.2,
-      "lineCount" : 8,
+      "lastY" : 166.1,
+      "lineCount" : 6,
       "lines" : [
         {
           "height" : 16.2,
-          "text" : "紙 見 本",
-          "width" : 58.4,
-          "x" : 175.1,
-          "y" : 52.3
-        },
-        {
-          "height" : 16.2,
-          "text" : "· F i e l d",
-          "width" : 86,
-          "x" : 251.4,
-          "y" : 52.3
-        },
-        {
-          "height" : 16.2,
-          "text" : "n o t e s",
-          "width" : 60.1,
-          "x" : 355.3,
-          "y" : 52.3
+          "text" : "紙見本 · Field notes",
+          "width" : 240.2,
+          "x" : 175,
+          "y" : 52.7
         },
         {
           "height" : 11.8,
-          "text" : "薄い紙に 太字、italic 、code を並べる。",
-          "width" : 196.9,
+          "text" : "薄い紙に 太字、italic、code を並べる。",
+          "width" : 196.8,
           "x" : 42.5,
-          "y" : 86.4
+          "y" : 87.2
         },
         {
           "height" : 10.1,
           "text" : "Fold the sheet along the dotted line.",
-          "width" : 187.7,
+          "width" : 187.6,
           "x" : 61.6,
-          "y" : 112.9
+          "y" : 114.5
         },
         {
           "height" : 10.1,
           "text" : "紙 mm",
-          "width" : 398.6,
+          "width" : 398.4,
           "x" : 147.9,
-          "y" : 142.6
+          "y" : 144.5
         },
         {
           "height" : 11.2,
           "text" : "A5",
           "width" : 10.1,
           "x" : 48.8,
-          "y" : 164.2
+          "y" : 166.1
         },
         {
           "height" : 11.2,
           "text" : "148",
           "width" : 17.4,
-          "x" : 529.3,
-          "y" : 164.2
+          "x" : 529.1,
+          "y" : 166.1
         }
       ],
-      "textHeight" : 123.1,
+      "textHeight" : 124.6,
       "textLeft" : 42.5,
-      "textTop" : 52.3,
-      "textWidth" : 504.2,
+      "textTop" : 52.7,
+      "textWidth" : 504,
       "width" : 595.3
     }
   ],
-  "textSHA256" : "73ce543986b9f60b320ad8d2cac075b004a923fcbb1d70ccdaefe08c1f8ba022"
+  "textSHA256" : "1273a3d298a39f0c29aeccead3e75b802d692bd31d7e0edfcf3ca6952f33f28c"
 }

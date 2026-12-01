@@ -1,13 +1,13 @@
 {
   "fidelity" : {
     "anyPixelDifference" : true,
-    "changedAreaRatio" : 0.015258528922374146,
+    "changedAreaRatio" : 0.014010066247067457,
     "dimensionsChanged" : false,
     "layoutChanged" : true,
     "lineCountChangedPages" : 1,
-    "maxBoxDeltaPt" : 25.4,
-    "maxLuminance" : 138.828125,
-    "maxShiftPt" : 40.6,
+    "maxBoxDeltaPt" : 23,
+    "maxLuminance" : 114.078125,
+    "maxShiftPt" : 26.3,
     "pageDelta" : 0,
     "repaginatedLines" : 0,
     "textEdits" : 9
@@ -18,86 +18,86 @@
   "pageCount" : 1,
   "pages" : [
     {
-      "firstY" : 150.2,
+      "firstY" : 147.8,
       "height" : 841.9,
-      "lastY" : 719.2,
+      "lastY" : 717.2,
       "lineCount" : 10,
       "lines" : [
         {
-          "height" : 17.5,
+          "height" : 21.7,
           "text" : "Indexing a sample rack",
-          "width" : 164.5,
+          "width" : 167.2,
           "x" : 125.4,
-          "y" : 150.2
+          "y" : 147.8
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "Listing 1: Number a rectangular rack",
-          "width" : 162.5,
-          "x" : 216,
-          "y" : 186.1
+          "width" : 162,
+          "x" : 216.3,
+          "y" : 183.7
         },
         {
-          "height" : 6.6,
+          "height" : 10.3,
           "text" : "1",
           "width" : 3.8,
           "x" : 111.7,
-          "y" : 219.3
+          "y" : 201.8
         },
         {
-          "height" : 6.6,
+          "height" : 10.3,
           "text" : "2",
           "width" : 3.8,
           "x" : 111.7,
-          "y" : 230.1
+          "y" : 213
         },
         {
-          "height" : 6.6,
+          "height" : 10.3,
           "text" : "3",
           "width" : 3.8,
           "x" : 111.7,
-          "y" : 241.3
+          "y" : 223.8
         },
         {
-          "height" : 8.3,
+          "height" : 12.9,
           "text" : "def slot(row, column, width=4):",
           "width" : 145.9,
           "x" : 125.4,
-          "y" : 219.2
+          "y" : 200.3
         },
         {
-          "height" : 8.3,
+          "height" : 13.1,
           "text" : "# Counting begins at the upper left.",
           "width" : 169.5,
           "x" : 144.3,
-          "y" : 230.4
+          "y" : 211
         },
         {
-          "height" : 8.3,
+          "height" : 12.9,
           "text" : "return row * width + column",
           "width" : 127.1,
           "x" : 144.3,
-          "y" : 241.2
+          "y" : 221.9
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "The first slot on row two is slot(1, 0).",
-          "width" : 172.6,
+          "width" : 171.7,
           "x" : 125.4,
-          "y" : 256.5
+          "y" : 241.7
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "1",
           "width" : 5,
           "x" : 294.8,
-          "y" : 719.2
+          "y" : 717.2
         }
       ],
-      "textHeight" : 580.6,
+      "textHeight" : 584.2,
       "textLeft" : 111.7,
-      "textTop" : 150.2,
-      "textWidth" : 266.8,
+      "textTop" : 147.8,
+      "textWidth" : 266.6,
       "width" : 595.3
     }
   ],

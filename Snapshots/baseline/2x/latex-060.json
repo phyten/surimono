@@ -3,172 +3,149 @@
     "AppleMyungjo",
     "AppleSDGothicNeo-Bold",
     "AppleSDGothicNeo-Regular",
-    "Helvetica",
-    "HelveticaNeue",
-    "HelveticaNeue-Bold"
+    "Helvetica"
   ],
   "pageCount" : 1,
   "pages" : [
     {
       "firstY" : 148.8,
       "height" : 841.9,
-      "lastY" : 719.2,
-      "lineCount" : 21,
+      "lastY" : 717.2,
+      "lineCount" : 18,
       "lines" : [
         {
           "height" : 21,
           "text" : "측정판의 위치",
-          "width" : 94.1,
-          "x" : 250.2,
+          "width" : 95.1,
+          "x" : 249.7,
           "y" : 148.8
         },
         {
-          "height" : 14.6,
+          "height" : 17.7,
           "text" : "2026년 5월 14일",
-          "width" : 83.7,
-          "x" : 255.5,
-          "y" : 210.8
+          "width" : 85.6,
+          "x" : 254.5,
+          "y" : 209.7
         },
         {
           "height" : 10.6,
-          "text" : "요약",
-          "width" : 18.2,
+          "text" : "요약요약요약요약",
+          "width" : 18.7,
           "x" : 288.1,
-          "y" : 240.6
+          "y" : 241.8
         },
         {
-          "height" : 10.6,
-          "text" : "요약",
-          "width" : 9.2,
-          "x" : 297.3,
-          "y" : 240.6
-        },
-        {
-          "height" : 10.6,
-          "text" : "요약",
-          "width" : 9.1,
-          "x" : 297.3,
-          "y" : 240.6
-        },
-        {
-          "height" : 10.6,
-          "text" : "요약",
-          "width" : 9.2,
-          "x" : 297.5,
-          "y" : 240.6
-        },
-        {
-          "height" : 10.9,
+          "height" : 13.3,
           "text" : "두 눈금은 판의 처음 위치를 나타낸다.",
-          "width" : 148.1,
+          "width" : 151.8,
           "x" : 165.8,
-          "y" : 255.1
+          "y" : 255.4
         },
         {
           "height" : 18.7,
           "text" : "차례",
           "width" : 24.8,
           "x" : 125.4,
-          "y" : 275.1
+          "y" : 275.9
         },
         {
-          "height" : 12.6,
-          "text" : "1 눈금 눈금 눈금 눈금 1",
+          "height" : 15.1,
+          "text" : "1 눈금눈금눈금눈금 1",
           "width" : 343.7,
           "x" : 125.4,
-          "y" : 301.4
+          "y" : 300.9
         },
         {
-          "height" : 12.6,
-          "text" : "2 높이 높이 높이 높이 1",
+          "height" : 15.1,
+          "text" : "2 높이높이높이높이 1",
           "width" : 343.7,
           "x" : 125.4,
-          "y" : 323.4
+          "y" : 322.9
         },
         {
-          "height" : 18.7,
+          "height" : 23.1,
           "text" : "1 눈금",
-          "width" : 47.1,
+          "width" : 47,
           "x" : 125.4,
-          "y" : 349.1
+          "y" : 348.4
         },
         {
-          "height" : 12.2,
+          "height" : 14.8,
           "text" : "“아래 눈금을 먼저 읽는다.”",
-          "width" : 119.7,
+          "width" : 118.9,
           "x" : 150.3,
-          "y" : 376.6
+          "y" : 377.5
         },
         {
-          "height" : 12.2,
+          "height" : 14.8,
           "text" : "그림 1: 판의 위치",
-          "width" : 74.9,
-          "x" : 259.8,
-          "y" : 445
+          "width" : 77.4,
+          "x" : 258.6,
+          "y" : 445.1
         },
         {
-          "height" : 18.7,
+          "height" : 23.1,
           "text" : "2 높이",
-          "width" : 47.1,
+          "width" : 47,
           "x" : 125.4,
-          "y" : 483
+          "y" : 482.3
         },
         {
-          "height" : 12.2,
+          "height" : 14.8,
           "text" : "눈금 높이 (mm)",
-          "width" : 77.6,
-          "x" : 258.5,
-          "y" : 522.5
+          "width" : 78.4,
+          "x" : 258.1,
+          "y" : 523.4
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "1 12",
-          "width" : 70.1,
-          "x" : 265.9,
-          "y" : 534.9
+          "width" : 71,
+          "x" : 265.5,
+          "y" : 535.8
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "2 18",
-          "width" : 70.1,
-          "x" : 265.9,
-          "y" : 546.9
+          "width" : 71,
+          "x" : 265.5,
+          "y" : 547.8
         },
         {
-          "height" : 12.2,
+          "height" : 14.8,
           "text" : "표 1: 눈금의 높이",
-          "width" : 74.9,
-          "x" : 259.8,
-          "y" : 568.9
+          "width" : 77.4,
+          "x" : 258.6,
+          "y" : 569.4
         },
         {
           "height" : 18.7,
           "text" : "참고문헌",
           "width" : 49.6,
           "x" : 125.4,
-          "y" : 607.3
+          "y" : 608.5
         },
         {
-          "height" : 12.2,
-          "text" : "[1] 측정 기록장 , 2025, 제2장.",
-          "width" : 130.3,
+          "height" : 14.8,
+          "text" : "[1] 측정 기록장, 2025, 제2장.",
+          "width" : 133,
           "x" : 125.4,
-          "y" : 634.8
+          "y" : 635.7
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "1",
           "width" : 5,
           "x" : 294.8,
-          "y" : 719.2
+          "y" : 717.2
         }
       ],
-      "textHeight" : 582,
+      "textHeight" : 583.2,
       "textLeft" : 125.4,
       "textTop" : 148.8,
       "textWidth" : 343.7,
       "width" : 595.3
     }
   ],
-  "textSHA256" : "ffd4902071c61098d283e178756140aaba546009ba400397a620ad9775444cf8"
+  "textSHA256" : "a13bb4f6e780e7c415e81b2b214a99470e2689f82aec685c46a572fb786efb0b"
 }

@@ -1,7 +1,7 @@
 {
   "fidelity" : {
     "anyPixelDifference" : true,
-    "changedAreaRatio" : 0.02217898441427853,
+    "changedAreaRatio" : 0.022334841628959275,
     "dimensionsChanged" : true,
     "layoutChanged" : true,
     "lineCountChangedPages" : 1,
@@ -44,112 +44,112 @@
           "text" : "Abstrakt",
           "width" : 34.4,
           "x" : 280.4,
-          "y" : 211.5
+          "y" : 211.9
         },
         {
           "height" : 9.9,
           "text" : "Dvě značky ukazují počáteční polohu desky.",
           "width" : 163.9,
           "x" : 97.2,
-          "y" : 226.3
+          "y" : 227.1
         },
         {
           "height" : 15.9,
           "text" : "Obsah",
           "width" : 39.9,
           "x" : 56.8,
-          "y" : 255.1
+          "y" : 255.9
         },
         {
           "height" : 11,
           "text" : "1 Značky 1",
           "width" : 481.6,
           "x" : 56.8,
-          "y" : 281.8
+          "y" : 283
         },
         {
           "height" : 11,
           "text" : "2 Výška 1",
           "width" : 481.6,
           "x" : 56.8,
-          "y" : 303.8
+          "y" : 305
         },
         {
           "height" : 15.9,
           "text" : "1 Značky",
           "width" : 67.8,
           "x" : 56.8,
-          "y" : 331.9
+          "y" : 333.1
         },
         {
           "height" : 11,
           "text" : "„Nejprve odečtěte dolní značku.“",
           "width" : 135.2,
           "x" : 81.7,
-          "y" : 357.8
+          "y" : 359
         },
         {
           "height" : 11,
           "text" : "Obrázek 1: Poloha desky",
           "width" : 102.4,
           "x" : 246.4,
-          "y" : 425.7
+          "y" : 426.5
         },
         {
           "height" : 15.9,
           "text" : "2 Výška",
           "width" : 59.8,
           "x" : 56.8,
-          "y" : 465.8
+          "y" : 466.6
         },
         {
           "height" : 11,
           "text" : "Značka Výška (mm)",
           "width" : 91.2,
           "x" : 252,
-          "y" : 501.2
+          "y" : 502.8
         },
         {
           "height" : 11,
           "text" : "1 12",
           "width" : 79,
           "x" : 264.2,
-          "y" : 513.6
+          "y" : 515.2
         },
         {
           "height" : 11,
           "text" : "2 18",
           "width" : 79,
           "x" : 264.2,
-          "y" : 525.6
+          "y" : 527.2
         },
         {
           "height" : 11,
           "text" : "Tabulka 1: Výška značek",
           "width" : 102.8,
           "x" : 246.2,
-          "y" : 547.6
+          "y" : 548.8
         },
         {
           "height" : 15.9,
           "text" : "Reference",
           "width" : 61.1,
           "x" : 56.8,
-          "y" : 587.7
+          "y" : 588.9
         },
         {
           "height" : 11,
           "text" : "[1]",
           "width" : 11.6,
           "x" : 56.8,
-          "y" : 613.6
+          "y" : 615.2
         },
         {
           "height" : 11,
           "text" : "Zápisník měření, 2025, Kapitola 2.",
           "width" : 141.9,
           "x" : 76.7,
-          "y" : 613.6
+          "y" : 615.2
         },
         {
           "height" : 11,

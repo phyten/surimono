@@ -5,79 +5,79 @@
   "pageCount" : 1,
   "pages" : [
     {
-      "firstY" : 71,
+      "firstY" : 68.7,
       "height" : 841.9,
-      "lastY" : 294.6,
+      "lastY" : 293.5,
       "lineCount" : 9,
       "lines" : [
         {
-          "height" : 16.9,
+          "height" : 21.2,
           "text" : "Model rail practical",
-          "width" : 122.5,
-          "x" : 252.2,
-          "y" : 71
+          "width" : 123.5,
+          "x" : 251.7,
+          "y" : 68.7
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "1. (2 points) The strip is one millimetre thick. What height does a single fold produce?",
-          "width" : 381.6,
+          "width" : 381.2,
           "x" : 77.2,
-          "y" : 95
+          "y" : 93.5
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "2. (3 points) Explain how to check for a tilted rail.",
-          "width" : 223.5,
+          "width" : 222.4,
           "x" : 77.2,
-          "y" : 163.8
+          "y" : 162.7
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "Question:",
-          "width" : 41.6,
+          "width" : 41.5,
           "x" : 78.4,
-          "y" : 258.2
+          "y" : 256.7
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "1 2",
           "width" : 37.3,
-          "x" : 139.8,
-          "y" : 258.2
+          "x" : 139.7,
+          "y" : 256.7
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "Total",
-          "width" : 23.8,
-          "x" : 196.9,
-          "y" : 258.2
+          "width" : 23,
+          "x" : 196.8,
+          "y" : 256.7
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "Points:",
-          "width" : 30.6,
+          "width" : 30,
           "x" : 78.4,
-          "y" : 276.6
+          "y" : 275.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "2 3 5",
-          "width" : 71.5,
-          "x" : 139.8,
-          "y" : 276.6
+          "width" : 71.1,
+          "x" : 139.7,
+          "y" : 275.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "Score:",
           "width" : 26,
           "x" : 78.4,
-          "y" : 294.6
+          "y" : 293.5
         }
       ],
-      "textHeight" : 235.3,
+      "textHeight" : 239.6,
       "textLeft" : 77.2,
-      "textTop" : 71,
-      "textWidth" : 381.6,
+      "textTop" : 68.7,
+      "textWidth" : 381.2,
       "width" : 595.3
     }
   ],

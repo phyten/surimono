@@ -1,13 +1,13 @@
 {
   "fidelity" : {
     "anyPixelDifference" : true,
-    "changedAreaRatio" : 0.009329448329448329,
+    "changedAreaRatio" : 0.009132867132867133,
     "dimensionsChanged" : true,
     "layoutChanged" : true,
     "lineCountChangedPages" : 0,
-    "maxBoxDeltaPt" : 364,
-    "maxLuminance" : 152.875,
-    "maxShiftPt" : 364.1,
+    "maxBoxDeltaPt" : 366.8,
+    "maxLuminance" : 158.953125,
+    "maxShiftPt" : 366.9,
     "pageDelta" : 0,
     "repaginatedLines" : 0,
     "textEdits" : 0
@@ -18,37 +18,37 @@
   "pageCount" : 1,
   "pages" : [
     {
-      "firstY" : 125.5,
+      "firstY" : 122.7,
       "height" : 595.3,
-      "lastY" : 490,
+      "lastY" : 488.1,
       "lineCount" : 3,
       "lines" : [
         {
-          "height" : 17.5,
+          "height" : 21.7,
           "text" : "Panoramic clearance strip",
-          "width" : 185.8,
+          "width" : 187.4,
           "x" : 143.6,
-          "y" : 125.5
+          "y" : 122.7
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "Align the following edge with the shelf lip. The end marks identify the usable span.",
-          "width" : 365,
+          "width" : 365.1,
           "x" : 143.6,
-          "y" : 150.2
+          "y" : 148.2
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "1",
           "width" : 5,
           "x" : 415.1,
-          "y" : 490
+          "y" : 488.1
         }
       ],
-      "textHeight" : 376.2,
+      "textHeight" : 380.2,
       "textLeft" : 143.6,
-      "textTop" : 125.5,
-      "textWidth" : 365,
+      "textTop" : 122.7,
+      "textWidth" : 365.1,
       "width" : 841.9
     }
   ],

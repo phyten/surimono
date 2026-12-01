@@ -7,9 +7,9 @@
   "pageCount" : 1,
   "pages" : [
     {
-      "firstY" : 49.1,
+      "firstY" : 49.5,
       "height" : 841.9,
-      "lastY" : 158.2,
+      "lastY" : 160.1,
       "lineCount" : 6,
       "lines" : [
         {
@@ -17,50 +17,50 @@
           "text" : "紙見本 · Field notes",
           "width" : 162.3,
           "x" : 42.5,
-          "y" : 49.1
+          "y" : 49.5
         },
         {
           "height" : 11.8,
-          "text" : "薄い紙に 太字、italic 、code を並べる。",
-          "width" : 196.9,
+          "text" : "薄い紙に 太字、italic、code を並べる。",
+          "width" : 196.8,
           "x" : 42.5,
-          "y" : 82.4
+          "y" : 83.6
         },
         {
           "height" : 10.1,
           "text" : "Fold the sheet along the dotted line.",
-          "width" : 187.7,
+          "width" : 187.6,
           "x" : 57.7,
-          "y" : 109.3
+          "y" : 110.9
         },
         {
           "height" : 10.1,
           "text" : "紙 mm",
-          "width" : 500.3,
+          "width" : 500.1,
           "x" : 47.5,
-          "y" : 137.8
+          "y" : 139.3
         },
         {
           "height" : 10.1,
           "text" : "A5",
           "width" : 10.1,
           "x" : 47.5,
-          "y" : 158.2
+          "y" : 160.1
         },
         {
           "height" : 10.1,
           "text" : "148",
           "width" : 15.2,
-          "x" : 532.6,
-          "y" : 158.2
+          "x" : 532.4,
+          "y" : 160.1
         }
       ],
-      "textHeight" : 119.2,
+      "textHeight" : 120.8,
       "textLeft" : 42.5,
-      "textTop" : 49.1,
-      "textWidth" : 505.3,
+      "textTop" : 49.5,
+      "textWidth" : 505.1,
       "width" : 595.3
     }
   ],
-  "textSHA256" : "a4ba0a80c2c2802e70db24cb4ec11fa990a742a17404b0176bc4c849ebd327a1"
+  "textSHA256" : "1273a3d298a39f0c29aeccead3e75b802d692bd31d7e0edfcf3ca6952f33f28c"
 }

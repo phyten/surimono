@@ -5,58 +5,58 @@
   "pageCount" : 1,
   "pages" : [
     {
-      "firstY" : 42,
+      "firstY" : 42.8,
       "height" : 841.9,
-      "lastY" : 176.6,
+      "lastY" : 180.1,
       "lineCount" : 6,
       "lines" : [
         {
           "height" : 18.4,
           "text" : "摺物のテキストサンプル",
-          "width" : 121.6,
+          "width" : 121.5,
           "x" : 42.5,
-          "y" : 42
+          "y" : 42.8
         },
         {
           "height" : 18.4,
           "text" : "これは UTF-8 で保存された日本語のダミー文書です。",
-          "width" : 275.9,
+          "width" : 275.8,
           "x" : 42.5,
-          "y" : 80.4
+          "y" : 82
         },
         {
           "height" : 18.4,
           "text" : "開いたファイルは変更せず、内容をそのまま表示します。",
-          "width" : 288.3,
+          "width" : 288.2,
           "x" : 42.5,
-          "y" : 99.7
+          "y" : 101.6
         },
         {
           "height" : 18.4,
           "text" : "一行目：朝の準備",
           "width" : 89.7,
           "x" : 42.5,
-          "y" : 138.1
+          "y" : 140.9
         },
         {
           "height" : 18.4,
           "text" : "二行目：散歩の予定",
           "width" : 100.9,
           "x" : 42.5,
-          "y" : 157.3
+          "y" : 160.5
         },
         {
           "height" : 18.4,
           "text" : "三行目：読書の時間",
           "width" : 100.9,
           "x" : 42.5,
-          "y" : 176.6
+          "y" : 180.1
         }
       ],
-      "textHeight" : 152.9,
+      "textHeight" : 155.7,
       "textLeft" : 42.5,
-      "textTop" : 42,
-      "textWidth" : 288.3,
+      "textTop" : 42.8,
+      "textWidth" : 288.2,
       "width" : 595.3
     }
   ],

@@ -1,16 +1,16 @@
 {
   "fidelity" : {
     "anyPixelDifference" : true,
-    "changedAreaRatio" : 0.04287559813557395,
+    "changedAreaRatio" : 0.043054392873014394,
     "dimensionsChanged" : false,
     "layoutChanged" : true,
-    "lineCountChangedPages" : 2,
-    "maxBoxDeltaPt" : 26.6,
-    "maxLuminance" : 165.109375,
-    "maxShiftPt" : 21.8,
+    "lineCountChangedPages" : 0,
+    "maxBoxDeltaPt" : 17.6,
+    "maxLuminance" : 140,
+    "maxShiftPt" : 20.6,
     "pageDelta" : 0,
     "repaginatedLines" : 0,
-    "textEdits" : 3
+    "textEdits" : 0
   },
   "fonts" : [
     "Helvetica"
@@ -18,353 +18,374 @@
   "pageCount" : 2,
   "pages" : [
     {
-      "firstY" : 144.9,
+      "firstY" : 142.4,
       "height" : 841.9,
-      "lastY" : 647.7,
-      "lineCount" : 38,
+      "lastY" : 645.8,
+      "lineCount" : 39,
       "lines" : [
         {
-          "height" : 17.5,
+          "height" : 21.7,
           "text" : "Shift log for the settling tank",
-          "width" : 206.5,
+          "width" : 211.8,
           "x" : 125.4,
-          "y" : 144.9
+          "y" : 142.4
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "Table 1: Readings at ten-minute intervals",
-          "width" : 182.7,
-          "x" : 206,
-          "y" : 173.2
+          "width" : 180.8,
+          "x" : 206.9,
+          "y" : 177.7
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "Interval Gate Surface Depth (mm)",
-          "width" : 179.8,
-          "x" : 207.4,
-          "y" : 195.2
+          "width" : 179.1,
+          "x" : 207.7,
+          "y" : 199.7
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "1 open rippled 25",
-          "width" : 150.4,
-          "x" : 236.8,
-          "y" : 207.6
+          "width" : 150.3,
+          "x" : 236.5,
+          "y" : 212.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "2 open rippled 26",
-          "width" : 150.4,
-          "x" : 236.8,
-          "y" : 219.6
+          "width" : 150.3,
+          "x" : 236.5,
+          "y" : 224.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "3 open rippled 27",
-          "width" : 150.4,
-          "x" : 236.8,
-          "y" : 231.6
+          "width" : 150.3,
+          "x" : 236.5,
+          "y" : 236.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "4 open rippled 28",
-          "width" : 150.4,
-          "x" : 236.8,
-          "y" : 243.6
+          "width" : 150.3,
+          "x" : 236.5,
+          "y" : 248.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "5 open rippled 29",
-          "width" : 150.4,
-          "x" : 236.8,
-          "y" : 255.6
+          "width" : 150.3,
+          "x" : 236.5,
+          "y" : 260.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "6 open rippled 30",
-          "width" : 150.4,
-          "x" : 236.8,
-          "y" : 267.6
+          "width" : 150.3,
+          "x" : 236.5,
+          "y" : 272.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "7 open rippled 31",
-          "width" : 150.4,
-          "x" : 236.8,
-          "y" : 279.6
+          "width" : 150.3,
+          "x" : 236.5,
+          "y" : 284.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "8 open rippled 32",
-          "width" : 150.4,
-          "x" : 236.8,
-          "y" : 291.6
+          "width" : 150.3,
+          "x" : 236.5,
+          "y" : 296.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "9 open rippled 33",
-          "width" : 150.4,
-          "x" : 236.8,
-          "y" : 303.6
+          "width" : 150.3,
+          "x" : 236.5,
+          "y" : 308.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "10 open rippled 34",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 315.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 320.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "11 open rippled 35",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 327.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 332.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "12 closed rippled 36",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 339.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 344.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "13 closed rippled 37",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 351.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 356.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "14 closed rippled 38",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 363.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 368.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "15 closed rippled 39",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 375.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 380.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "16 closed rippled 40",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 387.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 392.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "17 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 399.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 404.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "18 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 411.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 416.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "19 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 423.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 428.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "20 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 435.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 440.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "21 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 447.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 452.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "22 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 459.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 464.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "23 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 471.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 476.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "24 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 483.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 488.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "25 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 495.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 500.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "26 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 507.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 512.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "27 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 519.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 524.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "28 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 531.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 536.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "29 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 543.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 548.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "30 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 555.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 560.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "31 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 567.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 572.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "32 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 579.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 584.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "33 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 591.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 596.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "34 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 603.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 608.1
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
+          "text" : "Continued on next sheet",
+          "width" : 106.5,
+          "x" : 280.3,
+          "y" : 620.5
+        },
+        {
+          "height" : 14.8,
           "text" : "1",
           "width" : 5,
           "x" : 294.8,
-          "y" : 647.7
+          "y" : 645.8
         }
       ],
-      "textHeight" : 514.4,
+      "textHeight" : 518.2,
       "textLeft" : 125.4,
-      "textTop" : 144.9,
-      "textWidth" : 263.2,
+      "textTop" : 142.4,
+      "textWidth" : 262.2,
       "width" : 595.3
     },
     {
-      "firstY" : 145.6,
+      "firstY" : 143.4,
       "height" : 841.9,
-      "lastY" : 647.7,
-      "lineCount" : 8,
+      "lastY" : 645.8,
+      "lineCount" : 10,
       "lines" : [
         {
-          "height" : 11.7,
+          "height" : 14.8,
+          "text" : "Settling tank, continued",
+          "width" : 104.7,
+          "x" : 207.7,
+          "y" : 143.4
+        },
+        {
+          "height" : 14.8,
+          "text" : "Interval Gate Surface Depth (mm)",
+          "width" : 179.1,
+          "x" : 207.7,
+          "y" : 155.4
+        },
+        {
+          "height" : 14.8,
           "text" : "35 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 145.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 167.6
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "36 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 157.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 179.6
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "37 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 169.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 191.6
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "38 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 181.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 203.6
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "39 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 193.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 215.6
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "40 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 205.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 227.6
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "41 closed still 41",
-          "width" : 155.4,
-          "x" : 231.8,
-          "y" : 217.6
+          "width" : 155.3,
+          "x" : 231.5,
+          "y" : 239.6
         },
         {
-          "height" : 11.7,
+          "height" : 14.8,
           "text" : "2",
           "width" : 5,
           "x" : 294.8,
-          "y" : 647.7
+          "y" : 645.8
         }
       ],
-      "textHeight" : 513.8,
-      "textLeft" : 231.8,
-      "textTop" : 145.6,
-      "textWidth" : 155.4,
+      "textHeight" : 517.1,
+      "textLeft" : 207.7,
+      "textTop" : 143.4,
+      "textWidth" : 179.1,
       "width" : 595.3
     }
   ],
-  "textSHA256" : "24020102d45de51543341e82791292d8d01df137e8d3091511a5ae24ac19c1cd"
+  "textSHA256" : "1bb9668dca80fd4cfdc4a6984b5de9cdf29aea76c374cf4b68d0bc9361cb87cf"
 }

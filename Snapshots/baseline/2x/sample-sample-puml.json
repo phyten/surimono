@@ -1,118 +1,119 @@
 {
   "fonts" : [
-    "HiraginoSans-W4",
-    "Menlo-Regular"
+    "Courier",
+    "Helvetica",
+    "HiraginoSans-W4"
   ],
   "pageCount" : 2,
   "pages" : [
     {
       "firstY" : 56.4,
       "height" : 841.9,
-      "lastY" : 159,
+      "lastY" : 158.9,
       "lineCount" : 5,
       "lines" : [
         {
           "height" : 18.5,
           "text" : "利用者 摺物 / Surimono",
-          "width" : 159.1,
-          "x" : 223.5,
+          "width" : 148.8,
+          "x" : 223.1,
           "y" : 56.4
         },
         {
           "height" : 17.2,
           "text" : "文書を開く",
-          "width" : 52.1,
-          "x" : 246,
+          "width" : 52,
+          "x" : 245.5,
           "y" : 83.8
         },
         {
           "height" : 17.2,
           "text" : "印刷プレビュー",
-          "width" : 72.6,
-          "x" : 254,
+          "width" : 72.5,
+          "x" : 253.5,
           "y" : 105.5
         },
         {
           "height" : 17.2,
           "text" : "印刷する",
-          "width" : 41.7,
-          "x" : 246,
+          "width" : 41.6,
+          "x" : 245.5,
           "y" : 127.1
         },
         {
           "height" : 18.5,
           "text" : "利用者 摺物 / Surimono",
-          "width" : 159.1,
-          "x" : 223.5,
-          "y" : 159
+          "width" : 148.8,
+          "x" : 223.1,
+          "y" : 158.9
         }
       ],
       "textHeight" : 121.1,
-      "textLeft" : 223.5,
+      "textLeft" : 223.1,
       "textTop" : 56.4,
-      "textWidth" : 159.1,
+      "textWidth" : 148.8,
       "width" : 595.3
     },
     {
       "firstY" : 50.8,
       "height" : 841.9,
-      "lastY" : 211,
+      "lastY" : 216.5,
       "lineCount" : 7,
       "lines" : [
         {
           "height" : 19,
           "text" : "C 文書 / Document",
-          "width" : 109.3,
-          "x" : 250.7,
+          "width" : 98.1,
+          "x" : 250.2,
           "y" : 50.8
         },
         {
-          "height" : 18.5,
+          "height" : 11.2,
           "text" : "title : String",
-          "width" : 66,
-          "x" : 247.6,
-          "y" : 72.4
+          "width" : 56.1,
+          "x" : 247.1,
+          "y" : 78
         },
         {
-          "height" : 18.5,
+          "height" : 11.2,
           "text" : "open()",
-          "width" : 36.8,
-          "x" : 247.6,
-          "y" : 90
+          "width" : 32.4,
+          "x" : 247.1,
+          "y" : 95.6
         },
         {
           "height" : 17.2,
           "text" : "組版",
           "width" : 20.8,
-          "x" : 297.8,
+          "x" : 297.3,
           "y" : 129.5
         },
         {
           "height" : 19,
           "text" : "C 用紙 / Paper",
-          "width" : 84.1,
-          "x" : 261.3,
+          "width" : 77,
+          "x" : 260.8,
           "y" : 171.7
         },
         {
-          "height" : 18.5,
+          "height" : 11.2,
           "text" : "size : A4",
-          "width" : 47.9,
-          "x" : 258.2,
-          "y" : 193.4
+          "width" : 43,
+          "x" : 257.7,
+          "y" : 198.9
         },
         {
-          "height" : 18.5,
+          "height" : 11.2,
           "text" : "print()",
-          "width" : 35.2,
-          "x" : 258.2,
-          "y" : 211
+          "width" : 29.3,
+          "x" : 257.7,
+          "y" : 216.5
         }
       ],
-      "textHeight" : 178.8,
-      "textLeft" : 247.6,
+      "textHeight" : 177,
+      "textLeft" : 247.1,
       "textTop" : 50.8,
-      "textWidth" : 112.4,
+      "textWidth" : 101.3,
       "width" : 595.3
     }
   ],

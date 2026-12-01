@@ -3,7 +3,6 @@
     "Helvetica",
     "HiraKakuProN-W3",
     "HiraKakuProN-W6",
-    "HiraginoSans-W4",
     "Menlo-Bold",
     "Menlo-Regular"
   ],
@@ -124,29 +123,29 @@
           "height" : 14.9,
           "text" : "paper",
           "width" : 38.2,
-          "x" : 278.5,
+          "x" : 278.8,
           "y" : 483.4
         },
         {
           "height" : 14.9,
           "text" : "print",
           "width" : 29.1,
-          "x" : 283.1,
+          "x" : 283.4,
           "y" : 560.2
         },
         {
-          "height" : 18.5,
+          "height" : 11.2,
           "text" : "Paper Printer",
-          "width" : 87.9,
+          "width" : 82.1,
           "x" : 256.3,
-          "y" : 604
+          "y" : 609.6
         },
         {
-          "height" : 18.5,
+          "height" : 11.2,
           "text" : "Paper Printer",
-          "width" : 87.9,
+          "width" : 82.1,
           "x" : 256.3,
-          "y" : 652.9
+          "y" : 658.5
         },
         {
           "height" : 18.4,

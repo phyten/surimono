@@ -7,67 +7,67 @@
   "pageCount" : 1,
   "pages" : [
     {
-      "firstY" : 47.4,
+      "firstY" : 47.8,
       "height" : 841.9,
-      "lastY" : 236.9,
+      "lastY" : 238.4,
       "lineCount" : 7,
       "lines" : [
         {
           "height" : 20,
           "text" : "紙見本 · Field notes",
-          "width" : 199.7,
-          "x" : 197.8,
-          "y" : 47.4
+          "width" : 199.6,
+          "x" : 197.7,
+          "y" : 47.8
         },
         {
           "height" : 10,
           "text" : "年 組 番 なまえ（ ）",
-          "width" : 240.7,
-          "x" : 311.6,
+          "width" : 240.6,
+          "x" : 311.5,
           "y" : 79.4
         },
         {
           "height" : 12.8,
-          "text" : "薄い紙に 太字、italic 、code を並べる。",
-          "width" : 225.2,
+          "text" : "薄い紙に 太字、italic、code を並べる。",
+          "width" : 225.1,
           "x" : 42.5,
-          "y" : 112.7
+          "y" : 113.5
         },
         {
           "height" : 11.7,
           "text" : "Fold the sheet along the dotted line.",
-          "width" : 217.3,
+          "width" : 217.2,
           "x" : 52.7,
-          "y" : 158
+          "y" : 159.1
         },
         {
           "height" : 11.7,
           "text" : "紙 mm",
           "width" : 46.2,
           "x" : 51.1,
-          "y" : 207.6
+          "y" : 208.8
         },
         {
           "height" : 11.7,
           "text" : "A5",
           "width" : 11.7,
           "x" : 51.1,
-          "y" : 236.9
+          "y" : 238.4
         },
         {
           "height" : 11.7,
           "text" : "148",
           "width" : 17.6,
           "x" : 79.7,
-          "y" : 236.9
+          "y" : 238.4
         }
       ],
-      "textHeight" : 201.2,
+      "textHeight" : 202.3,
       "textLeft" : 42.5,
-      "textTop" : 47.4,
-      "textWidth" : 509.7,
+      "textTop" : 47.8,
+      "textWidth" : 509.5,
       "width" : 595.3
     }
   ],
-  "textSHA256" : "a78a3273f85ed6b46993cfcc406f1e327ba11829e07bb05de274fd66d34689bc"
+  "textSHA256" : "091fc30415ce908afb05acc59b57c74d6a916fd38106c1433f27593f844f6fc9"
 }

@@ -22,13 +22,7 @@ Widebody 裏の印。
 Gridstart
 折紙窓札折紙窓札折紙窓札折紙窓札折紙窓札折紙窓札折紙窓札折紙窓札折紙窓札折紙窓札折紙窓札折
 紙窓札折紙窓札折紙窓札折紙窓札。
-東の「紙窓」
-、西の「細板」
-、青の「角札」
-、赤の「端板」
-、白の「折板」
-、奥の「紙窓」
-、手前の「角札」 、
+東の「紙窓」、西の「細板」、青の「角札」、赤の「端板」、白の「折板」、奥の「紙窓」、手前の「角札」、
 南の「折板」。
 紙A 紙B 紙C 紙D 紙E 紙F 紙G 紙H 紙I 紙J 紙K 紙L 紙M 紙N 紙O 紙P 紙Q 紙R 紙S 紙
 T 紙U 紙V 紙W 紙X 紙Y 紙Z 紙。
@@ -86,7 +80,7 @@ Lend 紙。
 LTend 紙。
 Ruleend 紙。
 Listing 1 Listcap
-表 1 Longcap
+表 1: Longcap
 RowA 北
 RowB 南
 RowC 西
@@ -111,7 +105,7 @@ Afterlong 紙。
 7 Figures
 Afterfig 紙。
 Listing 2 Plaincap
-表 3 Plainlong
+表 3: Plainlong
 PlainA 北
 PlainB 南
 図 3 Herefig

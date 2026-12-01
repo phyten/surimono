@@ -1,0 +1,407 @@
+{
+  "fidelity" : {
+    "anyPixelDifference" : true,
+    "changedAreaRatio" : 0.009363470064800174,
+    "dimensionsChanged" : false,
+    "layoutChanged" : true,
+    "lineCountChangedPages" : 6,
+    "maxBoxDeltaPt" : 8.4,
+    "maxLuminance" : 116.109375,
+    "maxShiftPt" : 143.4,
+    "pageDelta" : 0,
+    "repaginatedLines" : 3,
+    "textEdits" : 30
+  },
+  "fonts" : [
+    "Helvetica",
+    "HiraMinProN-W3",
+    "HiraginoSans-W5",
+    "TimesNewRomanPSMT"
+  ],
+  "pageCount" : 11,
+  "pages" : [
+    {
+      "firstY" : 340.8,
+      "height" : 841.9,
+      "lastY" : 395,
+      "lineCount" : 2,
+      "lines" : [
+        {
+          "height" : 25.3,
+          "text" : "紙塔の組立帳",
+          "width" : 99.4,
+          "x" : 220.1,
+          "y" : 340.8
+        },
+        {
+          "height" : 21.1,
+          "text" : "段丘模型工房",
+          "width" : 82.8,
+          "x" : 228.3,
+          "y" : 395
+        }
+      ],
+      "textHeight" : 75.3,
+      "textLeft" : 220.1,
+      "textTop" : 340.8,
+      "textWidth" : 99.4,
+      "width" : 595.3
+    },
+    {
+      "height" : 841.9,
+      "lineCount" : 0,
+      "lines" : [
+
+      ],
+      "width" : 595.3
+    },
+    {
+      "firstY" : 99,
+      "height" : 841.9,
+      "lastY" : 327.8,
+      "lineCount" : 8,
+      "lines" : [
+        {
+          "height" : 14.8,
+          "text" : "iii",
+          "width" : 8.3,
+          "x" : 424.4,
+          "y" : 99
+        },
+        {
+          "height" : 33.4,
+          "text" : "目 次",
+          "width" : 47.7,
+          "x" : 106.9,
+          "y" : 158.6
+        },
+        {
+          "height" : 16.2,
+          "text" : "第 1 章 基壇 1",
+          "width" : 325.8,
+          "x" : 106.8,
+          "y" : 233.1
+        },
+        {
+          "height" : 15.6,
+          "text" : "1.1 台の角 1",
+          "width" : 310.8,
+          "x" : 121.7,
+          "y" : 248.8
+        },
+        {
+          "height" : 15.6,
+          "text" : "1.2 台紙の裏 2",
+          "width" : 310.8,
+          "x" : 121.7,
+          "y" : 263.7
+        },
+        {
+          "height" : 16.2,
+          "text" : "第 2 章 上層 3",
+          "width" : 325.8,
+          "x" : 106.8,
+          "y" : 287.9
+        },
+        {
+          "height" : 15.6,
+          "text" : "2.1 高さの比較 3",
+          "width" : 310.8,
+          "x" : 121.7,
+          "y" : 303.6
+        },
+        {
+          "height" : 16.2,
+          "text" : "付 録A 保管箱 5",
+          "width" : 325.8,
+          "x" : 106.8,
+          "y" : 327.8
+        }
+      ],
+      "textHeight" : 245,
+      "textLeft" : 106.8,
+      "textTop" : 99,
+      "textWidth" : 325.9,
+      "width" : 595.3
+    },
+    {
+      "height" : 841.9,
+      "lineCount" : 0,
+      "lines" : [
+
+      ],
+      "width" : 595.3
+    },
+    {
+      "firstY" : 99,
+      "height" : 841.9,
+      "lastY" : 312,
+      "lineCount" : 6,
+      "lines" : [
+        {
+          "height" : 14.8,
+          "text" : "1",
+          "width" : 5,
+          "x" : 427.7,
+          "y" : 99
+        },
+        {
+          "height" : 33.6,
+          "text" : "第 1 章 基壇",
+          "width" : 116.9,
+          "x" : 106.9,
+          "y" : 160.3
+        },
+        {
+          "height" : 21.7,
+          "text" : "1.1",
+          "width" : 21.1,
+          "x" : 107.2,
+          "y" : 236
+        },
+        {
+          "height" : 23.2,
+          "text" : "台の角",
+          "width" : 41.4,
+          "x" : 142.6,
+          "y" : 234.4
+        },
+        {
+          "height" : 15.6,
+          "text" : "図 1.1 の型に沿って灰色の台紙を折る。",
+          "width" : 170.4,
+          "x" : 116.8,
+          "y" : 263
+        },
+        {
+          "height" : 15.6,
+          "text" : "図 1.1: 基壇の型",
+          "width" : 71.7,
+          "x" : 233.9,
+          "y" : 312
+        }
+      ],
+      "textHeight" : 228.7,
+      "textLeft" : 106.9,
+      "textTop" : 99,
+      "textWidth" : 325.8,
+      "width" : 595.3
+    },
+    {
+      "firstY" : 98.1,
+      "height" : 841.9,
+      "lastY" : 152.1,
+      "lineCount" : 4,
+      "lines" : [
+        {
+          "height" : 15.6,
+          "text" : "2 第 1 章 基壇",
+          "width" : 325.8,
+          "x" : 161.7,
+          "y" : 98.1
+        },
+        {
+          "height" : 21.7,
+          "text" : "1.2",
+          "width" : 21.1,
+          "x" : 162,
+          "y" : 125.5
+        },
+        {
+          "height" : 23.2,
+          "text" : "台紙の裏",
+          "width" : 55.2,
+          "x" : 197.4,
+          "y" : 123.9
+        },
+        {
+          "height" : 14.6,
+          "text" : "返した紙の端に塔の向きを書き、折り筋を表まで通す。",
+          "width" : 238.4,
+          "x" : 171.6,
+          "y" : 152.1
+        }
+      ],
+      "textHeight" : 68.6,
+      "textLeft" : 161.7,
+      "textTop" : 98.1,
+      "textWidth" : 325.8,
+      "width" : 595.3
+    },
+    {
+      "firstY" : 99,
+      "height" : 841.9,
+      "lastY" : 337,
+      "lineCount" : 9,
+      "lines" : [
+        {
+          "height" : 14.8,
+          "text" : "3",
+          "width" : 5,
+          "x" : 427.7,
+          "y" : 99
+        },
+        {
+          "height" : 33.6,
+          "text" : "第 2 章 上層",
+          "width" : 116.9,
+          "x" : 106.9,
+          "y" : 160.5
+        },
+        {
+          "height" : 21.7,
+          "text" : "2.1",
+          "width" : 21.1,
+          "x" : 107.2,
+          "y" : 236.3
+        },
+        {
+          "height" : 23.2,
+          "text" : "高さの比較",
+          "width" : 69,
+          "x" : 142.6,
+          "y" : 234.7
+        },
+        {
+          "height" : 15.6,
+          "text" : "表 2.1 の二つの層を順に積み、塔の影が台の中央にくるか調べる。",
+          "width" : 286.1,
+          "x" : 116.8,
+          "y" : 262.9
+        },
+        {
+          "height" : 15.6,
+          "text" : "表 2.1: 各層の高さ",
+          "width" : 81.3,
+          "x" : 229.1,
+          "y" : 294.2
+        },
+        {
+          "height" : 14.6,
+          "text" : "層 高さ（ミリ）",
+          "width" : 87.6,
+          "x" : 228.3,
+          "y" : 307
+        },
+        {
+          "height" : 15.6,
+          "text" : "下段 12",
+          "width" : 82.9,
+          "x" : 228.3,
+          "y" : 321.8
+        },
+        {
+          "height" : 15.6,
+          "text" : "上段 8",
+          "width" : 82.9,
+          "x" : 228.3,
+          "y" : 337
+        }
+      ],
+      "textHeight" : 253.7,
+      "textLeft" : 106.9,
+      "textTop" : 99,
+      "textWidth" : 325.8,
+      "width" : 595.3
+    },
+    {
+      "height" : 841.9,
+      "lineCount" : 0,
+      "lines" : [
+
+      ],
+      "width" : 595.3
+    },
+    {
+      "firstY" : 160.5,
+      "height" : 841.9,
+      "lastY" : 99,
+      "lineCount" : 4,
+      "lines" : [
+        {
+          "height" : 33.6,
+          "text" : "付 録A",
+          "width" : 70.8,
+          "x" : 107.2,
+          "y" : 160.5
+        },
+        {
+          "height" : 33.4,
+          "text" : "保管箱",
+          "width" : 59.6,
+          "x" : 205,
+          "y" : 160.5
+        },
+        {
+          "height" : 15.6,
+          "text" : "外した部材は台札 [1] の順に箱へ戻す。",
+          "width" : 167.6,
+          "x" : 116.8,
+          "y" : 235.7
+        },
+        {
+          "height" : 14.8,
+          "text" : "5",
+          "width" : 5,
+          "x" : 427.7,
+          "y" : 99
+        }
+      ],
+      "textHeight" : 152.4,
+      "textLeft" : 107.2,
+      "textTop" : 99,
+      "textWidth" : 325.5,
+      "width" : 595.3
+    },
+    {
+      "height" : 841.9,
+      "lineCount" : 0,
+      "lines" : [
+
+      ],
+      "width" : 595.3
+    },
+    {
+      "firstY" : 99,
+      "height" : 841.9,
+      "lastY" : 234.8,
+      "lineCount" : 4,
+      "lines" : [
+        {
+          "height" : 14.8,
+          "text" : "7",
+          "width" : 5,
+          "x" : 427.7,
+          "y" : 99
+        },
+        {
+          "height" : 33.4,
+          "text" : "関連図書",
+          "width" : 79.5,
+          "x" : 106.9,
+          "y" : 159.6
+        },
+        {
+          "height" : 14.8,
+          "text" : "[1]",
+          "width" : 10.5,
+          "x" : 106.9,
+          "y" : 235.7
+        },
+        {
+          "height" : 14.6,
+          "text" : "段丘模型工房『紙塔の台札』。",
+          "width" : 129.4,
+          "x" : 122.4,
+          "y" : 234.8
+        }
+      ],
+      "textHeight" : 151.5,
+      "textLeft" : 106.9,
+      "textTop" : 99,
+      "textWidth" : 325.8,
+      "width" : 595.3
+    }
+  ],
+  "textSHA256" : "2b81a801e416a45779f59d32abcf41c68f4a3162d2ef3ab723424e3b7e0b96e1"
+}
