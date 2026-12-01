@@ -105,7 +105,6 @@ struct LaTeXTable {
 
     func html(
         japanesePunctuation: Bool = false,
-        koreanJapaneseBreaks: Bool = false,
         color: (String, String?) -> String? = { LaTeXSymbols.cssColor($0, model: $1, defined: [:]) },
         reserve: (Int) -> Bool = { _ in true },
         inline: (String) -> String,
@@ -255,9 +254,6 @@ struct LaTeXTable {
                 let closing = material?.after ?? lastFormat.after
                 if !opening.isEmpty { contents = materialHTML(opening) + contents }
                 if !closing.isEmpty { contents += materialHTML(closing) }
-                if koreanJapaneseBreaks, format.paragraph != nil {
-                    contents = LaTeXJapaneseRuns.allowBreaks(in: contents)
-                }
                 if japanesePunctuation, let last = contents.last, "）」』】〉》".contains(last) {
                     // A closing bracket at the end of a TeX cell has no trailing half-em glue.
                     contents = String(contents.dropLast()) + "<span class=\"latex-jfm-close\">\(last)</span>"

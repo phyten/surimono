@@ -3336,7 +3336,6 @@ final class LaTeXReader {
         ).html(
             japanesePunctuation: document.language == "ja"
                 && document.classInfo.profile.body.usesJapanesePunctuationMetrics,
-            koreanJapaneseBreaks: document.language == "ko",
             color: { LaTeXSymbols.cssColor($0, model: $1, defined: document.colors) },
             reserve: { document.reserveExpansion(characters: $0) },
             inline: reader.inline, restrictedCell: reader.tableCell)

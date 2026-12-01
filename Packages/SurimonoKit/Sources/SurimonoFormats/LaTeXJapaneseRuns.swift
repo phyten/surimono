@@ -1,6 +1,6 @@
 import Foundation
 
-/// Allows Japanese runs in Korean paragraph columns and footnotes to find Japanese line breaks.
+/// Lets the Japanese runs of a Korean LaTeX document break between characters, as Japanese does.
 enum LaTeXJapaneseRuns {
     private static let protectsText: Set<String> = ["svg", "math", "code", "pre", "template", "ruby"]
 
