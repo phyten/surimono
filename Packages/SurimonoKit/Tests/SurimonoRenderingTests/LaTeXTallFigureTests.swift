@@ -59,6 +59,91 @@ struct LaTeXTallFigureTests {
         #expect(image.height > image.width * 5)
     }
 
+    private func captionGap(_ documentClass: String, figure: String, caption: String = "Geometry marker")
+        async throws -> CGFloat
+    {
+        _ = NSApplication.shared
+        let folder = FileManager.default.temporaryDirectory.appending(
+            path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let image =
+            #"<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100" viewBox="0 0 160 100"><rect width="160" height="100" fill="red"/></svg>"#
+        try Data(image.utf8).write(to: folder.appending(path: "chart.svg"))
+        // A beamer figure stands in a frame.
+        let frame = documentClass.contains("beamer") ? (#"\begin{frame}"#, #"\end{frame}"#) : ("", "")
+        let text = #"""
+            \documentclass\#(documentClass)
+            \usepackage{subcaption}
+            \begin{document}
+            \#(frame.0)
+            \begin{figure}[h]\centering
+            \#(figure)
+            \end{figure}
+            \#(frame.1)
+            \end{document}
+            """#
+        let file = folder.appending(path: "main.tex")
+        try Data(text.utf8).write(to: file)
+        let themeID = PrintThemeLibrary.defaultLaTeXStyle(for: LaTeXConverter.documentClassInfo(text))
+        let theme = try #require(PrintThemeLibrary.load().first { $0.id == themeID })
+        let prepared = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(text.utf8), fileURL: file, format: .latex),
+            settings: .init(
+                layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""),
+                options: PrintOptions().defaults(for: .latex)))
+        let pdf = prepared.logicalDocument
+        let found = try #require(pdf.findString(caption).first)
+        let page = try #require(found.pages.first)
+        let red = try #require(try PagePixels(page).bounds { r, g, b in r > 200 && g < 80 && b < 80 })
+        return page.bounds(for: .mediaBox).height - red.maxY - found.bounds(for: page).maxY
+    }
+
+    private static let graphic = #"\includegraphics[width=160pt]{chart.svg}"#
+
+    private static func minipage(_ spacing: String = "0pt", caption: String = #"\caption{Geometry marker}"#) -> String {
+        #"\begin{minipage}[t]{0.8\linewidth}\centering "# + graphic + #"\vspace{\#(spacing)}"# + caption
+            + #"\end{minipage}"#
+    }
+
+    private static func direct(_ spacing: String = "0pt", caption: String = #"\caption{Geometry marker}"#) -> String {
+        graphic + #"\vspace{\#(spacing)}"# + caption
+    }
+
+    @Test(
+        "minipage の中の図題は、どのクラスでも図の直下の図題と同じだけ図から離れる",
+        .timeLimit(.minutes(1)), arguments: ["{article}", "[sigconf,nonacm]{acmart}", "{beamer}"])
+    func minipageCaptionMatchesFloatCaption(documentClass: String) async throws {
+        // TeX's \@makecaption puts \abovecaptionskip above a caption whether or not it stands in a minipage.
+        let float = try await captionGap(documentClass, figure: Self.direct())
+        let inside = try await captionGap(documentClass, figure: Self.minipage())
+        #expect(abs(inside - float) < 1.5, "\(inside) vs \(float)")
+    }
+
+    @Test(
+        "番号なしの図題と、原稿の負の vspace のある図題も、minipage の中と図の直下で同じだけ離れる",
+        .timeLimit(.minutes(1)))
+    func unnumberedAndShiftedCaptionsMatch() async throws {
+        let starred = #"\caption*{Geometry marker}"#
+        let float = try await captionGap("{article}", figure: Self.direct(caption: starred))
+        let inside = try await captionGap("{article}", figure: Self.minipage(caption: starred))
+        #expect(abs(inside - float) < 1.5, "caption*: \(inside) vs \(float)")
+        let shiftedFloat = try await captionGap("[sigconf,nonacm]{acmart}", figure: Self.direct("-2.5em"))
+        let shiftedInside = try await captionGap("[sigconf,nonacm]{acmart}", figure: Self.minipage("-2.5em"))
+        #expect(abs(shiftedInside - shiftedFloat) < 1.5, "vspace: \(shiftedInside) vs \(shiftedFloat)")
+    }
+
+    @Test("子図題には図の主な図題の空きを付けない", .timeLimit(.minutes(1)))
+    func minipageCaptionSkipLeavesSubcaptions() async throws {
+        let normal = try await captionGap("[sigconf,nonacm]{acmart}", figure: Self.minipage())
+        let sub = try await captionGap(
+            "[sigconf,nonacm]{acmart}",
+            figure: #"\begin{subfigure}{0.8\linewidth}\centering "# + Self.graphic
+                + #"\caption{Part marker}\end{subfigure}"#,
+            caption: "Part marker")
+        #expect(sub < normal - 1.5, "\(sub) vs \(normal)")
+    }
+
     @Test("縮める必要のない図は、幅と高さを指定した画像を指定した枠いっぱいに描く", .timeLimit(.minutes(1)))
     func statedBox() async throws {
         _ = NSApplication.shared

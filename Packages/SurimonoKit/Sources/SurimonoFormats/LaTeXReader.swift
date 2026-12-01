@@ -3310,7 +3310,10 @@ final class LaTeXReader {
         }
         if unnumbered {
             document.pictureCaptions?.assign(nil, in: document)
-            appendBlock("<figcaption\(font)\(document.contextLineParameterAttribute)>\(inline(source))</figcaption>\n")
+            // A figure's own caption without a number has no fig- id; mark it for the float caption skips.
+            let mark = kind == "figure" && !sub && !document.insideSubfigure ? " data-latex-figure-caption" : ""
+            appendBlock(
+                "<figcaption\(mark)\(font)\(document.contextLineParameterAttribute)>\(inline(source))</figcaption>\n")
             return
         }
         if sub || document.insideSubfigure {

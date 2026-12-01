@@ -939,12 +939,13 @@ for (const [index, block] of blocks.entries()) {
     }
     function intersectionSegments(parts) {
       const out = [];
-      let previous, first;
+      let previous, first, skip = 0, segment = 0, curve = false;
       const cross = (a, b) => a.x * b.y - a.y * b.x;
+      // Each flattened piece remembers the path segment it came from: PGF searches segment against segment.
       function edge(a, b) {
         if (!a || !b || (a.x === b.x && a.y === b.y)) return;
         if (out.length >= 512) fail('intersection path length');
-        out.push([a, b]);
+        out.push(Object.assign([a, b], { segment, curve }));
       }
       function flatten(a, b, c, d, depth) {
         check();
@@ -963,13 +964,32 @@ for (const [index, block] of blocks.entries()) {
         flatten(a,ab,abc,center,depth+1);
         flatten(center,bcd,cd,d,depth+1);
       }
-      for (const part of parts) {
+      for (const [index, part] of parts.entries()) {
         check();
+        if (part.rectangle) {
+          // TikZ traces a rectangle up its first side: (x0,y0) (x0,y1) (x1,y1) (x1,y0). The drawing
+          // goes the other way round, which only matters for the order of named intersections.
+          const corners = parts.slice(index + 1, index + 4).map(q => q.p);
+          if (corners.length !== 3 || parts[index + 4]?.op !== 'Z') fail('intersection rectangle');
+          curve = false;
+          for (const [a, b] of [[part.p, corners[2]], [corners[2], corners[1]], [corners[1], corners[0]],
+                                [corners[0], part.p]]) {
+            segment++;
+            edge(a, b);
+          }
+          previous = first = part.p;
+          skip = 4;
+          continue;
+        }
+        if (skip) {
+          skip--;
+          continue;
+        }
         switch (part.op) {
           case 'M': previous = first = part.p; break;
-          case 'L': edge(previous, part.p); previous = part.p; break;
-          case 'C': flatten(previous, part.a, part.b, part.p, 0); previous = part.p; break;
-          case 'Z': edge(previous, first); previous = first; break;
+          case 'L': segment++; curve = false; edge(previous, part.p); previous = part.p; break;
+          case 'C': segment++; curve = true; flatten(previous, part.a, part.b, part.p, 0); previous = part.p; break;
+          case 'Z': segment++; curve = false; edge(previous, first); previous = first; break;
           default: fail('intersection path geometry');
         }
       }
@@ -981,26 +1001,58 @@ for (const [index, block] of blocks.entries()) {
       if (!left?.length || !right?.length || left.length * right.length > 65_536) fail('intersection work');
       const hits = [];
       const cross = (a, b) => a.x * b.y - a.y * b.x;
-      for (const [a, b] of left) {
-        const segment = sub(b, a);
-        const row = [];
-        for (const [c, d] of right) {
-          check();
-          const against = sub(d, c), start = sub(c, a);
-          const denominator = cross(segment, against);
-          if (Math.abs(denominator) < 1e-9) continue;
-          const t = cross(start, against) / denominator, u = cross(start, segment) / denominator;
-          if (t < -1e-9 || t > 1+1e-9 || u < -1e-9 || u > 1+1e-9) continue;
-          const p = lerp(a, b, Math.max(0, Math.min(1, t)));
-          if (!row.some(v => Math.hypot(v.p.x-p.x,v.p.y-p.y) <= .025)) row.push({t,p});
+      const near = (list, p) => list.some(q => Math.hypot(q.x-p.x, q.y-p.y) <= .025);
+      function meet([a, b], [c, d]) {
+        check();
+        const segment = sub(b, a), against = sub(d, c), start = sub(c, a);
+        const denominator = cross(segment, against);
+        if (Math.abs(denominator) < 1e-9) return null;
+        const t = cross(start, against) / denominator, u = cross(start, segment) / denominator;
+        if (t < -1e-9 || t > 1+1e-9 || u < -1e-9 || u > 1+1e-9) return null;
+        return { t, p: lerp(a, b, Math.max(0, Math.min(1, t))) };
+      }
+      function record(p) {
+        if (near(hits, p)) return;
+        hits.push(p);
+        if (hits.length > 64) fail('intersection limit');
+      }
+      if (item.sorted) {
+        // `sort by` orders by the time along the first path, piece by piece.
+        for (const piece of left) {
+          const row = [];
+          for (const other of right) {
+            const hit = meet(piece, other);
+            if (hit && !near(row.map(v => v.p), hit.p)) row.push(hit);
+          }
+          for (const { p } of row.sort((i, j) => i.t-j.t)) record(p);
         }
-        for (const { p } of row.sort((i, j) => i.t-j.t)) {
-          if (hits.some(q => Math.hypot(q.x-p.x,q.y-p.y) <= .025)) continue;
-          hits.push(p);
-          if (hits.length > 64) fail('intersection limit');
+      } else {
+        // Without `sort by`, PGF keeps its search order: each segment of the first path against each
+        // segment of the second in turn. Inside one pair with a curve its order follows the subdivision
+        // (it even depends on the line's direction), so more than one point there is refused.
+        const groups = (pieces) => pieces.reduce((all, piece) => {
+          if (all.at(-1)?.segment !== piece.segment)
+            all.push({ segment: piece.segment, curve: piece.curve, pieces: [] });
+          all.at(-1).pieces.push(piece);
+          return all;
+        }, []);
+        const rightGroups = groups(right);
+        for (const first of groups(left)) {
+          for (const second of rightGroups) {
+            const pair = [];
+            for (const piece of first.pieces) {
+              for (const other of second.pieces) {
+                const hit = meet(piece, other);
+                if (hit && !near(pair, hit.p)) pair.push(hit.p);
+              }
+            }
+            if (pair.length > 1 && (first.curve || second.curve)) fail('intersection order');
+            pair.forEach(record);
+          }
         }
       }
       if (hits.length < item.aliases.length) fail('intersection alias count');
+      hits.forEach((p, i) => names.set(item.prefix + '-' + (i + 1), { p, w: 0, h: 0, rot: 0, sep: 0 }));
       item.aliases.forEach((name,i) => names.set(name,{ p:hits[i], w:0, h:0, rot:0, sep:0 }));
     }
 
@@ -1153,6 +1205,7 @@ for (const [index, block] of blocks.entries()) {
           if (op.op === 'rectangle') {
             // The rectangle closes at its own starting corner, even after a line on the same path.
             move(start);
+            parts[parts.length - 1].rectangle = true;
             line(at(d.x, 0));
             line(p);
             line(at(0, d.y));
