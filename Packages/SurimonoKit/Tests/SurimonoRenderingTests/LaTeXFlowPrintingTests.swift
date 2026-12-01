@@ -66,6 +66,32 @@ struct LaTeXFlowPrintingTests {
         #expect(pdf.pageCount == (pages.last ?? 0) + 1)
     }
 
+    @Test(
+        "本文の途中で \\setcounter{page} を変えると、次の章の右起こしはそのノンブルの奇偶で決まる",
+        .timeLimit(.minutes(1)),
+        arguments: [
+            // Page 1 shows 2, so the next chapter opens on folio 3 right after it, with no blank.
+            (#"\chapter{First}AlphaFirst\par\setcounter{page}{2}\chapter{Second}BravoSecond"#, [0, 1]),
+            // Page 1 shows 2 and the chapter runs on to folio 3, so the next one waits for folio 5 behind a blank.
+            (#"\chapter{First}AlphaFirst\par\setcounter{page}{2}\newpage CarryOn\chapter{Second}BravoSecond"#, [0, 3]),
+        ])
+    func pageCounterBeforeChapterOpening(_ body: String, _ pages: [Int]) async throws {
+        let tex = "\\documentclass{ctexbook}\n\\begin{document}\n" + body + "\n\\end{document}\n"
+        let info = LaTeXConverter.documentClassInfo(tex)
+        let theme = try #require(
+            PrintThemeLibrary.load().first { $0.id == PrintThemeLibrary.defaultLaTeXStyle(for: info) })
+        var settings = RenderSettings(
+            layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""),
+            options: PrintOptions().defaults(for: .latex))
+        settings.applyLaTeXPage(info)
+        let pdf = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings
+        ).logicalDocument
+        let texts = (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" }
+        let found = ["AlphaFirst", "BravoSecond"].map { marker in texts.firstIndex { $0.contains(marker) } }
+        #expect(found == pages.map(Optional.some), "\(texts)")
+    }
+
     @Test("2 段組の目次の項目は、右の段の節も組んだページで見つかる", .timeLimit(.minutes(1)))
     func twoColumnOutlineFindsEveryHeading() async throws {
         let paragraph = String(

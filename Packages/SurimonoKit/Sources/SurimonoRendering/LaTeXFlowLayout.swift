@@ -315,6 +315,8 @@ struct LaTeXFlowLayout {
         // The page whose number is 1. \cleardoublepage reads the page counter, which \pagenumbering sets back to 1,
         // so a right-hand opening is an odd number from there, not an odd sheet.
         var firstFolio = 0
+        let folioMarks = input.pageFolios ?? []
+        var appliedFolios = 0
         for (index, source) in input.segments.enumerated() where !source.items.isEmpty {
             var segment = source
             try layout.checkBudget()
@@ -364,6 +366,16 @@ struct LaTeXFlowLayout {
                 part.items = Array(segment.items[start..<i])
                 try layout.place(part, canFinishRagged: true)
                 if !layout.page.pieces.isEmpty || !layout.page.footers.isEmpty { layout.endPage() }
+                // A \setcounter{page} in the text before this break numbers the page its text landed on.
+                while appliedFolios < folioMarks.count {
+                    let mark = folioMarks[appliedFolios]
+                    let holds = { (page: Page) in
+                        page.pieces.contains { $0.slice.strip == mark.strip && $0.slice.start <= mark.position + 0.5 }
+                    }
+                    guard let landed = layout.pages.lastIndex(where: holds) else { break }
+                    if abs(mark.value) < 1_000_000 { firstFolio = landed - (mark.value - 1) }
+                    appliedFolios += 1
+                }
                 let beforeNext = layout.pages.count - firstFolio
                 if boundary == "right" && !beforeNext.isMultiple(of: 2)
                     || boundary == "left" && beforeNext.isMultiple(of: 2)

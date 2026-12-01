@@ -27,7 +27,7 @@ struct LaTeXBookMatterTests {
 
     @Test(
         "章を好きなページから始めるクラスでも、前付と本文の境目で改ページし、前付をローマ数字で番号付けする",
-        arguments: ["[openany]{book}", "{memoir}", "{amsbook}", "{ctexbook}"])
+        arguments: ["[openany]{book}", "{memoir}", "{amsbook}", "[openany]{ctexbook}"])
     func matterBreaksWithoutChapterOpening(_ declaration: String) {
         let tex = #"""
             \documentclass\#(declaration)
