@@ -19,4 +19,13 @@ struct TikZIntersectionParserTests {
             try TikZParser.scene(source, styles: "", colors: [:]) { $0 }
         }
     }
+
+    @Test("使われない name path・name intersections の定義だけでは、ふつうの線を退けない")
+    func unusedDefinitions() throws {
+        let scene = try TikZParser.scene(
+            #"\tikzset{name path/.style={red},name intersections/.style={blue}}\draw (0,0)--(1,0);"#,
+            styles: "", colors: [:]
+        ) { $0 }
+        #expect((scene["items"] as? [[String: Any]])?.count == 1)
+    }
 }

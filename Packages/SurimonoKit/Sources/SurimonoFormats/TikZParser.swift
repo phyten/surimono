@@ -131,11 +131,11 @@ final class TikZParser {
                     $0.split(separator: "=", maxSplits: 1).first?.trimmingCharacters(in: .whitespaces)
                         == "name intersections"
                 }
-                // A user definition of these names would replace PGF's own keys.
-                guard scope.definitions["name path"] == nil, scope.definitions["name intersections"] == nil
-                else { throw TikZError("intersection key definition") }
                 if let declaration = intersectionKey.first {
-                    guard command == "path", depth == 0, keys.count == 1, input.take(";") else {
+                    // A user definition of the name would replace PGF's own key.
+                    guard command == "path", depth == 0, keys.count == 1,
+                        scope.definitions["name intersections"] == nil, input.take(";")
+                    else {
                         throw TikZError("name intersections")
                     }
                     // PGF applies `every path` to the declaration as well; validate it like any other path.
@@ -148,6 +148,7 @@ final class TikZParser {
                     let pair = try TikZScanner.split($0, at: "=")
                     guard pair.first == "name path" else { return true }
                     guard command != "clip", depth == 0, name == nil, pair.count == 2,
+                        scope.definitions["name path"] == nil,
                         Self.isName(pair[1]), intersectionPaths.count < 64,
                         intersectionPaths.insert(pair[1]).inserted
                     else { throw TikZError("name path") }
