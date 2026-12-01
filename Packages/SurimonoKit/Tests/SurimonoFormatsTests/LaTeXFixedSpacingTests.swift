@@ -54,6 +54,18 @@ struct LaTeXFixedSpacingTests {
     }
 
     @Test(
+        "組み込みのマクロが固定の空きに展開される命令とは混ぜず、式全体を原文で示す",
+        arguments: [
+            #"\thickmuskip=0mu a\iff b"#, #"\thickmuskip=0mu a\implies b"#,
+            #"\thickmuskip=0mu a\impliedby b"#, #"\medmuskip=0mu a\bmod b"#,
+        ])
+    func refusesMacrosThatExpandToExplicitSpacing(_ formula: String) {
+        #expect(
+            MathRenderer.html(formula, display: false, macros: "", rowNumberHTML: [], allowFixedLaTeXSpacing: true)
+                == nil)
+    }
+
+    @Test(
         "伸縮成分は大文字小文字やマクロで書いても数式の文字にせず、式全体を原文で示す",
         arguments: [
             (#"\medmuskip=2mu PLUS 1mu a+b"#, ""),

@@ -63,6 +63,8 @@ struct LaTeXFixedMathSpacing {
             #"\medmuskip"#, #"\thickmuskip"#, #"\thinmuskip"#, #"\mskip"#,
             #"\:"#, #"\;"#, #"\>"#, #"\medspace"#, #"\thickspace"#,
             #"\negmedspace"#, #"\negthickspace"#,
+            // SwaTex's built-in macros expand these into explicit skips, so they never show up in the source text.
+            #"\iff"#, #"\implies"#, #"\impliedby"#, #"\bmod"#,
         ].contains { body.contains($0) }
     }
 
