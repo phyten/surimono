@@ -8,6 +8,7 @@ final class TikZParser {
     var work = 4_000_000
     private var items: [Object] = []
     private var names: Set<String> = []
+    private var intersectionPaths: Set<String> = []
     var anglePoints: [String: (x: Double, y: Double)] = [:]
     private var operationCount = 0
     private var shapeCount = 0
@@ -128,20 +129,89 @@ final class TikZParser {
                 }
             case "path", "draw", "filldraw", "fill", "clip":
                 let options = try input.options()
-                var paint = try style(options, scope: scope, kind: command)
+                let usesIntersections = options.contains("name path") || options.contains("name intersections")
+                let keys = usesIntersections ? try TikZScanner.split(options, at: ",") : []
+                let intersectionKey = keys.filter {
+                    $0.split(separator: "=", maxSplits: 1).first?.trimmingCharacters(in: .whitespaces)
+                        == "name intersections"
+                }
+                if let declaration = intersectionKey.first {
+                    guard command == "path", depth == 0, keys.count == 1, input.take(";") else {
+                        throw TikZError("name intersections")
+                    }
+                    try intersections(declaration)
+                    break
+                }
+                var name: String?
+                let paintKeys = try keys.filter {
+                    let pair = try TikZScanner.split($0, at: "=")
+                    guard pair.first == "name path" else { return true }
+                    guard command != "clip", depth == 0, name == nil, pair.count == 2,
+                        Self.isName(pair[1]), intersectionPaths.count < 64,
+                        intersectionPaths.insert(pair[1]).inserted
+                    else { throw TikZError("name path") }
+                    name = pair[1]
+                    return false
+                }
+                var paint = try style(
+                    name == nil ? options : paintKeys.joined(separator: ","), scope: scope, kind: command)
                 // The same rule as `\useasboundingbox`: a declared box inside a scope would still size the whole
                 // picture, which this reader does not follow.
                 guard paint["use as bounding box"] == nil || depth == 0 else { throw TikZError("bounding box scope") }
                 let toOptions = paint.removeValue(forKey: Self.toOptionsKey) as? [String: Any] ?? [:]
-                try append([
+                var item: Object = [
                     "kind": command == "clip" ? "clip" : "path", "style": paint,
                     "ops": try path(&input, style: paint, toOptions: toOptions, scope: scope, label: label),
-                ])
+                ]
+                item["intersectionPath"] = name
+                try append(item)
             default: throw TikZError("\\" + command)
             }
             input.space()
         }
         if depth != 0 { throw TikZError("scope") }
+    }
+
+    /// Explicit aliases for a pair of root-level named paths.
+    private func intersections(_ declaration: String) throws {
+        let pair = try TikZScanner.split(declaration, at: "=")
+        guard pair.count == 2 else { throw TikZError("name intersections") }
+        var scanner = TikZScanner(pair[1])
+        let options = try scanner.group("{", "}")
+        scanner.space()
+        guard scanner.tail.isEmpty else { throw TikZError("name intersections") }
+        var paths: [String]?
+        var aliases: [String]?
+        for option in try TikZScanner.split(options, at: ",") {
+            let pair = try TikZScanner.split(option, at: "=")
+            guard pair.count == 2 else { throw TikZError("name intersections") }
+            switch pair[0] {
+            case "of" where paths == nil:
+                let names = pair[1].components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }
+                guard names.count == 3, names[1] == "and", names[0] != names[2],
+                    intersectionPaths.contains(names[0]), intersectionPaths.contains(names[2])
+                else { throw TikZError("intersection paths") }
+                paths = [names[0], names[2]]
+            case "by" where aliases == nil:
+                var value = TikZScanner(pair[1])
+                let names: [String]
+                if value.tail.first == "{" {
+                    names = try TikZScanner.split(value.group("{", "}"), at: ",")
+                    value.space()
+                    guard value.tail.isEmpty else { throw TikZError("intersection aliases") }
+                } else {
+                    names = [pair[1]]
+                }
+                guard !names.isEmpty, names.count <= 32, names.allSatisfy(Self.isName),
+                    Set(names).count == names.count, names.allSatisfy({ !self.names.contains($0) })
+                else { throw TikZError("intersection aliases") }
+                aliases = names
+            default: throw TikZError("name intersections")
+            }
+        }
+        guard let paths, let aliases else { throw TikZError("name intersections") }
+        names.formUnion(aliases)
+        try append(["kind": "intersections", "paths": paths, "aliases": aliases])
     }
 
     private func matrix(_ input: inout TikZScanner, scope: TikZScope, label: (String) -> String) throws {

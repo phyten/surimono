@@ -422,6 +422,7 @@ for (const [index, block] of blocks.entries()) {
     block.append(root);
     let layer = content,
       serial = 0;
+    const intersectionPaths = new Map();
     const names = new Map(),
       layers = [],
       clips = new Map(),
@@ -914,6 +915,73 @@ for (const [index, block] of blocks.entries()) {
       }
       return group;
     }
+    function intersectionSegments(parts) {
+      const out = [];
+      let previous, first;
+      const cross = (a, b) => a.x * b.y - a.y * b.x;
+      function edge(a, b) {
+        if (!a || !b || (a.x === b.x && a.y === b.y)) return;
+        if (out.length >= 512) fail('intersection path length');
+        out.push([a, b]);
+      }
+      function flatten(a, b, c, d, depth) {
+        check();
+        const axis = sub(d, a);
+        const length = Math.hypot(axis.x, axis.y);
+        const excess = Math.hypot(b.x-a.x, b.y-a.y) + Math.hypot(c.x-b.x, c.y-b.y)
+          + Math.hypot(d.x-c.x, d.y-c.y) - length;
+        const deviation = Math.max(Math.abs(cross(sub(b, a), axis)), Math.abs(cross(sub(c, a), axis)));
+        if (excess <= .02 && deviation <= .02 * length) {
+          edge(a, d);
+          return;
+        }
+        if (depth >= 12) fail('intersection path accuracy');
+        const ab = lerp(a,b,.5), bc = lerp(b,c,.5), cd = lerp(c,d,.5);
+        const abc = lerp(ab,bc,.5), bcd = lerp(bc,cd,.5), center = lerp(abc,bcd,.5);
+        flatten(a,ab,abc,center,depth+1);
+        flatten(center,bcd,cd,d,depth+1);
+      }
+      for (const part of parts) {
+        check();
+        switch (part.op) {
+          case 'M': previous = first = part.p; break;
+          case 'L': edge(previous, part.p); previous = part.p; break;
+          case 'C': flatten(previous, part.a, part.b, part.p, 0); previous = part.p; break;
+          case 'Z': edge(previous, first); previous = first; break;
+          default: fail('intersection path geometry');
+        }
+      }
+      return out;
+    }
+
+    function nameIntersections(item) {
+      const [left, right] = item.paths.map(name => intersectionPaths.get(name));
+      if (!left?.length || !right?.length || left.length * right.length > 65_536) fail('intersection work');
+      const hits = [];
+      const cross = (a, b) => a.x * b.y - a.y * b.x;
+      for (const [a, b] of left) {
+        const segment = sub(b, a);
+        const row = [];
+        for (const [c, d] of right) {
+          check();
+          const against = sub(d, c), start = sub(c, a);
+          const denominator = cross(segment, against);
+          if (Math.abs(denominator) < 1e-9) continue;
+          const t = cross(start, against) / denominator, u = cross(start, segment) / denominator;
+          if (t < -1e-9 || t > 1+1e-9 || u < -1e-9 || u > 1+1e-9) continue;
+          const p = lerp(a, b, Math.max(0, Math.min(1, t)));
+          if (!row.some(v => Math.hypot(v.p.x-p.x,v.p.y-p.y) <= .025)) row.push({t,p});
+        }
+        for (const { p } of row.sort((i, j) => i.t-j.t)) {
+          if (hits.some(q => Math.hypot(q.x-p.x,q.y-p.y) <= .025)) continue;
+          hits.push(p);
+          if (hits.length > 64) fail('intersection limit');
+        }
+      }
+      if (hits.length < item.aliases.length) fail('intersection alias count');
+      item.aliases.forEach((name,i) => names.set(name,{ p:hits[i], w:0, h:0, rot:0, sep:0 }));
+    }
+
     function path(item) {
       const s = item.style,
         parts = [],
@@ -1150,6 +1218,10 @@ for (const [index, block] of blocks.entries()) {
       }
       const xy = (p) => number(p.x) + ' ' + number(-p.y);
       const radius = size(s['rounded corners'] || 0);
+      if (item.intersectionPath) {
+        if (radius) fail('rounded named path');
+        intersectionPaths.set(item.intersectionPath, intersectionSegments(parts));
+      }
       function eased(a, b, distance) {
         const delta = sub(b, a),
           len = Math.hypot(delta.x, delta.y);
@@ -1430,6 +1502,7 @@ for (const [index, block] of blocks.entries()) {
         if (!layers.length) fail('scope');
         layer = layers.pop();
       } else if (item.kind === 'path' || item.kind === 'clip') path(item);
+      else if (item.kind === 'intersections') nameIntersections(item);
       else if (item.kind === 'matrix') drawMatrix(item);
       else if (item.kind === 'legend') legend(item);
       else if (item.kind === 'coordinate') {
