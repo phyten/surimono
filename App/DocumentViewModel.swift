@@ -82,6 +82,8 @@ struct Toast: Equatable, Identifiable {
 @Observable
 final class DocumentViewModel {
     private var folderLease: FolderAccess.Lease?
+    /// Folders allowed for this document that do not hold it, as a far folder its images were expected in.
+    private var otherFolderLeases: [FolderAccess.Lease] = []
     /// Access to files handed in from outside the app, which this window reads for as long as it is open.
     private var fileAccess: [FolderAccess.Lease] = []
     /// Whether the window of this model has registered and so had its turn to take the access that waited for its
@@ -503,6 +505,10 @@ final class DocumentViewModel {
     }
     var isFiguresPresented = false {
         didSet { if isFiguresPresented && !oldValue { cancelReservedPrint() } }
+    }
+    /// The list of folders to allow, from the band's folder notice.
+    var isMissingFoldersPresented = false {
+        didSet { if isMissingFoldersPresented && !oldValue { cancelReservedPrint() } }
     }
     var isPrintFinishPresented = false {
         didSet { if isPrintFinishPresented && !oldValue { cancelReservedPrint() } }
@@ -1468,6 +1474,13 @@ final class DocumentViewModel {
             useDocumentFolder(lease)
             web.reload()
         }
+        if otherFolderLeases.isEmpty, let fileURL {
+            otherFolderLeases = FolderAccess.shared.acquireOthers(for: fileURL)
+            if !otherFolderLeases.isEmpty {
+                web.allowedResourceFolders = readableFolders
+                web.reload()
+            }
+        }
         web.onZoomChange = windowAction { $0.webZoom = $1 }
         web.onPrintRequest = { [weak self] in
             guard let self, !isWindowClosed else { return }
@@ -1602,6 +1615,8 @@ final class DocumentViewModel {
         specimenSamples.invalidate()
         folderLease?.close()
         folderLease = nil
+        for lease in otherFolderLeases { lease.close() }
+        otherFolderLeases = []
         for lease in fileAccess { lease.close() }
         fileAccess = []
         // A window that goes away before it took the access waiting for its file would leave it waiting for ever.
@@ -2145,6 +2160,7 @@ final class DocumentViewModel {
                 retriedChangedImages = false
                 if currentPages == nil, prepared.requiredFolderAccess != nil { requestFolderAccess() }
                 followFolderAccessNotice()
+                followMissingFolders()
                 showVerticalWritingNoteIfNeeded()
                 // A render that a later change made stale leaves the output to the render that follows it.
                 if pendingPrint != nil, settings == renderSettings { resumePendingPrint() }
@@ -2399,7 +2415,7 @@ final class DocumentViewModel {
     var hasDocumentPopover: Bool {
         isViewOptionsPresented || isThemePalettePresented || isPrintFinishPresented
             || isOutlinePresented || isFiguresPresented || isLaTeXRecognitionPresented || isGoToPagePresented
-            || isPrintIssuesPresented
+            || isPrintIssuesPresented || isMissingFoldersPresented
     }
 
     // MARK: - View mode
@@ -2455,6 +2471,7 @@ final class DocumentViewModel {
         isOutlinePresented = false
         isLaTeXRecognitionPresented = false
         isFiguresPresented = false
+        isMissingFoldersPresented = false
     }
 
     /// The tray keeps the window's frame for the way back, so a new window goes there only after it has taken the
@@ -4095,14 +4112,17 @@ final class DocumentViewModel {
 
     func withFolderAccess(_ source: DocumentSource) -> DocumentSource {
         var source = source
-        source.allowedResourceFolders = folderLease.map { [$0.url] } ?? []
+        source.allowedResourceFolders = readableFolders
         return source
     }
+
+    /// Every folder the reader allowed for this document: the one that holds it first.
+    var readableFolders: [URL] { (folderLease.map { [$0.url] } ?? []) + otherFolderLeases.map(\.url) }
 
     func useDocumentFolder(_ lease: FolderAccess.Lease) {
         folderLease?.close()
         folderLease = lease
-        web.allowedResourceFolders = [lease.url]
+        web.allowedResourceFolders = readableFolders
         guard themeFormat == .latex else { return }
         // A newly readable preamble can set the document class. Change only an untouched default and
         // its baseline, so granting permission alone creates no settings record.
@@ -4180,7 +4200,7 @@ final class DocumentViewModel {
     /// folder, and an image bundle (a ZIP too) has no document folder to choose.
     var needsFolderAccess: Bool {
         guard imageBundle == nil, fileNeedingFolderAccess != nil else { return false }
-        return result?.requiredFolderAccess != nil || liveFolderAccessRefused
+        return result?.requiredFolderAccess != nil || liveFolderAccessRefused || !missingFolders.isEmpty
     }
 
     /// The one file the window could not read, when that is certain, for the notice and the band's explanation.
@@ -4208,7 +4228,100 @@ final class DocumentViewModel {
 
     func allowFolderAccessFromBand() {
         guard showsFolderAccessOnBand, window?.attachedSheet == nil else { return }
-        allowFolderAccess()
+        if missingFolders.isEmpty {
+            allowFolderAccess()
+        } else {
+            isMissingFoldersPresented.toggle()
+        }
+    }
+
+    // MARK: - Folders to allow
+
+    /// The folders that could let this document read what the last layout could not, one row each. A binder and
+    /// an image bundle list none: their notice asks for a folder as before.
+    var missingFolders: [MissingResourceFolder] {
+        guard imageBundle == nil, binder == nil, let fileURL, let issues = result?.issues else { return [] }
+        return MissingResourceFolders.rows(
+            in: issues, documentURL: fileURL, permitted: readableFolders, searchesUpward: themeFormat == .latex)
+    }
+
+    /// The folder last allowed from the list and the files it was for, so that a row still listing one of them
+    /// can say the folder did not hold it.
+    private(set) var lastFolderGrant: (folder: URL, files: Set<URL>)?
+    /// Whether the list goes on showing after the layout that follows a grant from it.
+    private var reopensMissingFolders = false
+
+    /// The folder last allowed, when it did not hold a file of this row.
+    func unfoundFolder(for row: MissingResourceFolder) -> String? {
+        guard let grant = lastFolderGrant, row.files.contains(where: grant.files.contains) else { return nil }
+        return grant.folder.lastPathComponent
+    }
+
+    private func followMissingFolders() {
+        let rows = missingFolders
+        if rows.isEmpty {
+            isMissingFoldersPresented = false
+            lastFolderGrant = nil
+        } else if reopensMissingFolders, showsFolderAccessOnBand, window?.attachedSheet == nil {
+            isMissingFoldersPresented = true
+        }
+        reopensMissingFolders = false
+    }
+
+    /// Asks for one row's folder, starting where the files are expected. The folder chosen is allowed with its
+    /// subfolders; what it does not hold stays listed.
+    func allowFolder(for row: MissingResourceFolder) {
+        guard let window, window.attachedSheet == nil else { return }
+        isMissingFoldersPresented = false
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = row.folder
+        panel.prompt = String(localized: "Allow Access")
+        panel.beginSheetModal(for: window) { [weak self] response in
+            guard let self, response == .OK, let selected = panel.url else { return }
+            do {
+                try FolderAccess.shared.remember(selected, for: fileURL)
+                try grantFolder(selected, covering: row.files, lease: nil)
+            } catch {
+                showToast(
+                    Toast(
+                        systemImage: "exclamationmark.triangle",
+                        title: String(localized: "Folder access could not be saved")))
+            }
+        }
+    }
+
+    /// Reads with `folder` allowed from now on and lays the document out again. `lease` stands in for the saved
+    /// permission (the debug grant); without it the saved one is taken.
+    func grantFolder(_ folder: URL, covering files: [URL], lease: FolderAccess.Lease?) throws {
+        guard let fileURL else { return }
+        if LocalResourceAccess.contains(fileURL.deletingLastPathComponent(), in: folder) {
+            guard let lease = lease ?? FolderAccess.shared.acquire(for: fileURL) else {
+                throw CocoaError(.fileReadNoPermission)
+            }
+            useDocumentFolder(lease)
+        } else {
+            let saved = FolderAccess.shared.acquireOthers(for: fileURL)
+            for old in otherFolderLeases { old.close() }
+            otherFolderLeases = saved + (lease.map { [$0] } ?? [])
+            web.allowedResourceFolders = readableFolders
+        }
+        lastFolderGrant = (folder, Set(files))
+        reopensMissingFolders = true
+        folderAccessNotice = nil
+        closedFolderAccessNotice = false
+        liveFolderAccessRefused = false
+        dismissToast()
+        renderer.clearCache()
+        themeSamples.invalidate()
+        themeTrial.end()
+        cancelCapture()
+        liveSnapshot = nil
+        web.reload()
+        render()
     }
 
     /// A notice on show follows the layout: it names the file once that is certain, and stops naming it when not.

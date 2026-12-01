@@ -604,6 +604,10 @@ struct OverlayBand: View {
                     .bandHint("folderAccess", hint)
                     .accessibilityValue(Text(verbatim: hint.accessibilityValue ?? ""))
                     .accessibilityHint(Text(verbatim: String(localized: "Click to choose the folder")))
+                    .popover(isPresented: model.controlBinding(\.isMissingFoldersPresented), arrowEdge: .bottom) {
+                        [weak model] in
+                        if let model { MissingFoldersPopover(model: model) }
+                    }
                     .padding(.leading, Self.toolSpacing - spacing)
             }
             BandMoreMenu(model: model)
