@@ -1196,7 +1196,7 @@ for (const [index, block] of blocks.entries()) {
       const drawing = svg('path', { d: commands.join(' ') });
       if (s['fill rule']) drawing.setAttribute(item.kind === 'clip' ? 'clip-rule' : 'fill-rule', s['fill rule']);
       if (s['use as bounding box']) {
-        if (forcedBounds || layer !== content || content.childElementCount) fail('bounding rectangle order');
+        if (forcedBounds || layers.length || layer !== content || content.childElementCount) fail('bounding rectangle order');
         if (labels.length || item.ops.length !== 2 || item.ops[0].op !== 'M' || item.ops[1].op !== 'rectangle'
             || s.draw !== 'none' || s.fill !== 'none' || s['rounded corners'] || s.arrows) fail('bounding rectangle');
         layer.append(drawing);

@@ -129,6 +129,9 @@ final class TikZParser {
             case "path", "draw", "filldraw", "fill", "clip":
                 let options = try input.options()
                 var paint = try style(options, scope: scope, kind: command)
+                // The same rule as `\useasboundingbox`: a declared box inside a scope would still size the whole
+                // picture, which this reader does not follow.
+                guard paint["use as bounding box"] == nil || depth == 0 else { throw TikZError("bounding box scope") }
                 let toOptions = paint.removeValue(forKey: Self.toOptionsKey) as? [String: Any] ?? [:]
                 try append([
                     "kind": command == "clip" ? "clip" : "path", "style": paint,
