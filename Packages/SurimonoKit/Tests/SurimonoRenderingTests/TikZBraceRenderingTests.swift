@@ -47,11 +47,53 @@ struct TikZBraceRenderingTests {
         try #require(brace.count == 30)
         let text = try #require(
             xml.nodes(forXPath: "//*[local-name()='text' and contains(.,'BraceTag')]").first as? XMLElement)
-        #expect(text.stringValue?.contains("BraceTag") == true)
         let marker = try path("#ff0000", in: xml)
         try #require(marker.count == 4)
+        // The node keeps the midpoint of the straight segment and sits above it, not on the brace tip.
+        var origin: [Double] = []
+        var parent = text.parent as? XMLElement
+        while let group = parent, origin.isEmpty {
+            if let transform = group.attribute(forName: "transform")?.stringValue, transform.contains("rotate(") {
+                origin = transform.split(whereSeparator: { "(), ".contains($0) }).compactMap { Double($0) }
+            }
+            parent = group.parent as? XMLElement
+        }
+        try #require(origin.count >= 2)
+        #expect(abs(origin[0] - marker[0]) < 0.01)
+        #expect(origin[1] < marker[1] - 6)
         // The brace tip, the vertical marker and the label all share the original segment's midpoint.
         #expect(abs(brace[14] - marker[0]) < 0.01)
+    }
+
+    @Test("decoration を重ねると、先の振幅と鏡映を残して後のキーだけを上書きする", .timeLimit(.minutes(1)))
+    func layeredDecoration() async throws {
+        let xml = try await render(
+            #"""
+            \draw[blue,decorate,decoration={brace,amplitude=8pt,mirror},decoration={brace,aspect=.25}] (0,0)--(4,0);
+            \draw[green,decorate,decoration={brace,amplitude=8pt,mirror,aspect=.25}] (0,0)--(4,0);
+            """#)
+        let layered = try path("#0000ff", in: xml)
+        let direct = try path("#00ff00", in: xml)
+        try #require(layered.count == 30)
+        #expect(layered == direct)
+    }
+
+    @Test("模様で塗る brace は、ほかの線があっても図全体を代替にする", .timeLimit(.minutes(1)))
+    func patternRefused() async throws {
+        _ = NSApplication.shared
+        let tex = #"""
+            \documentclass{article}\usepackage{tikz}\usetikzlibrary{decorations.pathreplacing,patterns}
+            \begin{document}\begin{tikzpicture}
+            \draw (0,1)--(4,1);
+            \draw[decorate,decoration={brace},pattern=north east lines] (0,0)--(4,0);
+            \end{tikzpicture}\end{document}
+            """#
+        let result = try await DocumentRenderer().prepare(
+            .init(data: Data(tex.utf8), format: .latex),
+            settings: .init(
+                layout: .a4Single, theme: .init(id: "test", name: "Test", css: "body { font: 12pt serif; }"),
+                preset: .init(id: "none", name: "None")))
+        #expect(result.diagrams.isEmpty)
     }
 
     private func render(_ paths: String) async throws -> XMLDocument {

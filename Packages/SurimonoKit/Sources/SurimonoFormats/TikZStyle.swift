@@ -198,8 +198,10 @@ extension TikZParser {
                     state.values["decorates brace"] = true
                 case "decoration":
                     guard ["draw", "path"].contains(kind), assigned else { throw TikZError(key) }
-                    var style: [String: Any] = [:]
-                    var brace = false
+                    // PGF keeps decoration keys set earlier (a scope, a style, a previous `decoration`) and
+                    // only overrides the ones given here.
+                    var style = state.values["brace"] as? [String: Any] ?? [:]
+                    var brace = state.values["brace"] != nil
                     for option in try TikZScanner.split(value, at: ",") {
                         let pair = try TikZScanner.split(option, at: "=")
                         switch pair.first {

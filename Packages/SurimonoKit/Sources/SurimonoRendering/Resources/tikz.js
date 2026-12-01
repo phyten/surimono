@@ -1104,7 +1104,7 @@ for (const [index, block] of blocks.entries()) {
         // Nodes on the path were already placed on the original segment, as PGF places them
         // before the decoration replaces the path.
         if (parts.length !== 2 || parts[0].op !== 'M' || parts[1].op !== 'L'
-            || s['rounded corners'] || (s.arrows && s.arrows !== '-') || s.fill !== 'none') fail('brace path');
+            || s['rounded corners'] || (s.arrows && s.arrows !== '-') || s.fill !== 'none' || s.pattern) fail('brace path');
         const options = s.brace, start = parts[0].p, end = parts[1].p;
         const delta = sub(end, start), length = Math.hypot(delta.x, delta.y);
         const height = size(options.amplitude ?? '2.5pt');
