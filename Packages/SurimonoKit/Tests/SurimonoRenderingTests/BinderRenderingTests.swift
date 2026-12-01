@@ -25,6 +25,22 @@ struct BinderRenderingTests {
         ]
     }
 
+    @Test("合本の並べ替えでは子を再利用し、外してから戻した子だけを組み直す")
+    func binderChildCacheFollowsMembership() async throws {
+        let renderer = DocumentRenderer(paginate: { try RenderingFixtures.pdf(size: $0.pageSize) })
+        let a = DocumentSource(data: Data("Alpha".utf8), format: .plainText)
+        let b = DocumentSource(data: Data("Bravo".utf8), format: .plainText)
+        let c = DocumentSource(data: Data("Charlie".utf8), format: .plainText)
+        _ = try await renderer.prepare(.binder([a, b, c]), settings: settings)
+        #expect(renderer.binderChildRenderCount == 3)
+        _ = try await renderer.prepare(.binder([c, b, a]), settings: settings)
+        #expect(renderer.binderChildRenderCount == 3)
+        _ = try await renderer.prepare(.binder([a, c]), settings: settings)
+        #expect(renderer.binderChildRenderCount == 3)
+        _ = try await renderer.prepare(.binder([a, b, c]), settings: settings)
+        #expect(renderer.binderChildRenderCount == 4)
+    }
+
     @Test("縦長の画像を含む合本は、画像を分けるかを切り替えると組み直す", .timeLimit(.minutes(1)))
     func binderFollowsTallImageChoice() async throws {
         let context = try #require(
@@ -302,6 +318,148 @@ struct BinderRenderingTests {
         let changed = DocumentSource(data: Data("# Changed".utf8), fileURL: children[0].fileURL, format: .markdown)
         _ = try await renderer.prepare(.binder([changed, children[2]]), settings: front)
         #expect(calls == 2)
+    }
+
+    @Test("合本の初回組版を取り消して子を外しても、組版済みの子を組み直さない", .timeLimit(.minutes(1)))
+    func reuseFinishedChildDuringCancellation() async throws {
+        let (started, announce) = AsyncStream<Void>.makeStream()
+        let (waiting, release) = AsyncStream<Void>.makeStream()
+        var firstCalls = 0
+        let renderer = DocumentRenderer(paginate: { request in
+            if case .html(let html, _) = request.source, html.contains("FIRST-MANUSCRIPT") {
+                firstCalls += 1
+            } else {
+                announce.finish()
+                for await _ in waiting {}
+            }
+            return try RenderingFixtures.pdf()
+        })
+        let first = DocumentSource(data: Data("# FIRST-MANUSCRIPT".utf8), format: .markdown)
+        let slow = DocumentSource(data: Data("# SECOND-MANUSCRIPT".utf8), format: .markdown)
+        let initial = Task { try await renderer.prepare(.binder([first, slow]), settings: settings) }
+        defer {
+            initial.cancel()
+            release.finish()
+        }
+        for await _ in started {}
+        initial.cancel()
+        let next = try await renderer.prepare(.binder([first]), settings: settings)
+        #expect(firstCalls == 1)
+        #expect(next.logicalDocument.pageCount == 1)
+        release.finish()
+        await #expect(throws: CancellationError.self) { _ = try await initial.value }
+    }
+
+    @Test("確定済みの合本に戻ると、取り消した追加分の仮キャッシュを解放する", .timeLimit(.minutes(1)))
+    func cacheHitDropsSupersededChildren() async throws {
+        let (started, announce) = AsyncStream<Void>.makeStream()
+        let (waiting, release) = AsyncStream<Void>.makeStream()
+        var extraCalls = 0
+        let renderer = DocumentRenderer(paginate: { request in
+            if case .html(let html, _) = request.source {
+                if html.contains("EXTRA-MANUSCRIPT") { extraCalls += 1 }
+                if html.contains("SLOW-MANUSCRIPT") {
+                    announce.finish()
+                    for await _ in waiting {}
+                }
+            }
+            return try RenderingFixtures.pdf()
+        })
+        let first = DocumentSource(data: Data("# FIRST-MANUSCRIPT".utf8), format: .markdown)
+        let extra = DocumentSource(data: Data("# EXTRA-MANUSCRIPT".utf8), format: .markdown)
+        let slow = DocumentSource(data: Data("# SLOW-MANUSCRIPT".utf8), format: .markdown)
+        let original = DocumentSource.binder([first])
+        _ = try await renderer.prepare(original, settings: settings)
+        let initial = Task { try await renderer.prepare(.binder([first, extra, slow]), settings: settings) }
+        defer {
+            initial.cancel()
+            release.finish()
+        }
+        for await _ in started {}
+        initial.cancel()
+        _ = try await renderer.prepare(original, settings: settings)
+        let next = try await renderer.prepare(.binder([first, extra]), settings: settings)
+        #expect(extraCalls == 2)
+        #expect(next.logicalDocument.pageCount == 2)
+        release.finish()
+        await #expect(throws: CancellationError.self) { _ = try await initial.value }
+    }
+
+    @Test("残った原稿を読めず合本が失敗しても、外した子の組版は再追加時に作り直す")
+    func discardRemovedChildOnFailure() async throws {
+        var calls = 0
+        let renderer = DocumentRenderer(paginate: { _ in
+            calls += 1
+            return try RenderingFixtures.pdf()
+        })
+        let first = DocumentSource(data: Data("# FIRST-MANUSCRIPT".utf8), format: .markdown)
+        let broken = DocumentSource(data: Data(), fileURL: URL(fileURLWithPath: "/fixture/broken.pdf"), format: .pdf)
+        _ = try await renderer.prepare(.binder([first, broken]), settings: settings)
+        await #expect(throws: DocumentRenderer.RenderingError.self) {
+            _ = try await renderer.prepare(.binder([broken]), settings: settings)
+        }
+        let result = try await renderer.prepare(.binder([broken, first]), settings: settings)
+        #expect(result.logicalDocument.pageCount == 1)
+        #expect(calls == 2)
+    }
+
+    @Test("組版の入口で不正な余白が拒否された場合も、外した原稿の仮保持は復活しない")
+    func discardRemovedChildBeforeReading() async throws {
+        var calls = 0
+        let renderer = DocumentRenderer(paginate: { _ in
+            calls += 1
+            return try RenderingFixtures.pdf()
+        })
+        let first = DocumentSource(data: Data("# FIRST-MANUSCRIPT".utf8), format: .markdown)
+        let second = DocumentSource(data: Data("# SECOND-MANUSCRIPT".utf8), format: .markdown)
+        _ = try await renderer.prepare(.binder([first, second]), settings: settings)
+        var invalid = settings
+        invalid.options.margins = PageMargins(top: 2000, left: 2000, bottom: 2000, right: 2000)
+        await #expect(throws: DocumentRenderer.RenderingError.invalidMargins) {
+            _ = try await renderer.prepare(.binder([second]), settings: invalid)
+        }
+        let result = try await renderer.prepare(.binder([second, first]), settings: settings)
+        #expect(result.logicalDocument.pageCount == 2)
+        #expect(calls == 3)
+    }
+
+    @Test("確定済みの合本に戻っても、その合本に属する組版済みの子を使い回す", .timeLimit(.minutes(1)))
+    func cacheHitKeepsNewlyPreparedRequestedChild() async throws {
+        let (started, announce) = AsyncStream<Void>.makeStream()
+        let (waiting, release) = AsyncStream<Void>.makeStream()
+        var firstCalls = 0
+        let renderer = DocumentRenderer(paginate: { request in
+            if case .html(let html, _) = request.source {
+                if html.contains("FIRST-MANUSCRIPT") { firstCalls += 1 }
+                if html.contains("SLOW-MANUSCRIPT") {
+                    announce.finish()
+                    for await _ in waiting {}
+                }
+            }
+            return try RenderingFixtures.pdf()
+        })
+        let first = DocumentSource(data: Data("# FIRST-MANUSCRIPT".utf8), format: .markdown)
+        let second = DocumentSource(data: Data("# SECOND-MANUSCRIPT".utf8), format: .markdown)
+        let slow = DocumentSource(data: Data("# SLOW-MANUSCRIPT".utf8), format: .markdown)
+        let original = DocumentSource.binder([first, second])
+        _ = try await renderer.prepare(original, settings: settings)
+        var invalid = settings
+        invalid.options.margins = PageMargins(top: 2000, left: 2000, bottom: 2000, right: 2000)
+        await #expect(throws: DocumentRenderer.RenderingError.invalidMargins) {
+            _ = try await renderer.prepare(.binder([second]), settings: invalid)
+        }
+        let initial = Task { try await renderer.prepare(.binder([first, second, slow]), settings: settings) }
+        defer {
+            initial.cancel()
+            release.finish()
+        }
+        for await _ in started {}
+        initial.cancel()
+        _ = try await renderer.prepare(original, settings: settings)
+        _ = try await renderer.prepare(.binder([second, first]), settings: settings)
+        #expect(firstCalls == 2)
+        release.finish()
+        await #expect(throws: CancellationError.self) { _ = try await initial.value }
     }
 
     @Test("子の問題は白紙を含む通しページと文書ごとの位置の鍵になる")
