@@ -279,7 +279,8 @@ public struct PDFComposer: Sendable {
             page.getDrawingTransform(
                 .cropBox, rect: CGRect(origin: .zero, size: rotatedSize), rotate: 0, preserveAspectRatio: true))
         context.clip(to: box)
-        context.drawPDFPage(page)
+        // An edited page's snapshot is a local of one side; the context keeps it until the file closes.
+        context.drawPDFPageKeepingSource(page)
     }
 
     private func drawHandout(

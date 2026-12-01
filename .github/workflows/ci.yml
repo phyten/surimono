@@ -71,7 +71,8 @@ jobs:
   rendering:
     if: (github.event_name == 'workflow_dispatch' && inputs.os != 'macos-15') || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci:test'))
     runs-on: ${{ inputs.os || 'xcode-27' }}
-    timeout-minutes: 30
+    # The suite runs serially and took about 37 minutes on the runner in December 2026 (1,261 tests).
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: make test-rendering
