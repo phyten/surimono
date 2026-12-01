@@ -88,7 +88,7 @@ function angle(v) {
 }
 // PGF describes length and width at the outside of the ink. A stroked centreline
 // at those coordinates would overshoot the endpoint by its front miter.
-function arrowTip(kind, requested, lineWidth, pt, requestedWidth = null) {
+function arrowTip(kind, requested, lineWidth, pt, requestedWidth = null, scale = 1) {
   const w = number(lineWidth),
     base = number(pt);
   const legacy = 0.28 * base + 0.3 * w;
@@ -133,7 +133,8 @@ function arrowTip(kind, requested, lineWidth, pt, requestedWidth = null) {
       true
     );
   }
-  const length = number(requested ?? (kind === 'To' ? 1.6 * base + 2.2 * w : 3 * base + 4.5 * w));
+  // arrows.meta scales the tip's dimensions before constructing its shape; the shaft's pen stays unchanged.
+  const length = number((requested ?? (kind === 'To' ? 1.6 * base + 2.2 * w : 3 * base + 4.5 * w)) * scale);
   if (!(length > 0)) fail('arrow length');
   if (kind === 'To') {
     const width = 2.096774 * length,
@@ -151,7 +152,7 @@ function arrowTip(kind, requested, lineWidth, pt, requestedWidth = null) {
       true
     );
   }
-  const width = number(requestedWidth ?? 0.75 * length);
+  const width = number(requestedWidth === null ? 0.75 * length : requestedWidth * scale);
   if (!(width > 0)) fail('arrow width');
   if (kind === 'Stealth') {
     // PGF insets the centreline of this polygon so that its mitered outer edges
@@ -1117,7 +1118,8 @@ for (const [index, block] of blocks.entries()) {
           s['tip length'] === undefined ? null : size(s['tip length']),
           pen,
           pt,
-          s['tip width'] === undefined ? null : size(s['tip width'])
+          s['tip width'] === undefined ? null : size(s['tip width']),
+          number(s['tip scale'] ?? 1)
         );
         // Move the shaft endpoint behind the tip; leaving the end cap at the tip flattens its point.
         // Its marker refX later restores the original endpoint. Keep the endpoint tangent on a cubic.
