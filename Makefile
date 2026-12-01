@@ -47,6 +47,8 @@ help:
 	@echo "latex-coverage-compare  Compare two coverage runs: BEFORE=<run> AFTER=<run>"
 	@echo "test-rendering  Run the SurimonoRendering tests, one at a time"
 	@echo "test-app   Run hosted app tests"
+	@echo "verify-host  Run test-kit and test-app here and record the commit status local/macos-<major> (clean checkout, pushed commit)"
+	@echo "record-verification  Record tests run in a VM: OS=<major> SUMMARY=\"...\" [COMMIT=<sha>]; verification-status [COMMIT=] lists them"
 	@echo "snapshots-check   On demand, not CI: fetch the baseline ref, render every case and report (REF=<tag> or AGAINST=<run> compares with an older run instead)"
 	@echo "snapshots-update  Render and report for a new baseline; then snapshots-approve [ONLY=] [REBASELINE=1] and snapshots-publish [CONFIRM=1] (snapshots-rebase if the remote moved)"
 	@echo "           Report exit codes: 0 no difference, 1 differences, 2 tool error, 3 baseline missing or incomplete, 4 baseline from another macOS"
@@ -75,6 +77,22 @@ run: build
 # waits (FileWatcherTests, WebPageKeyTests, PrintThemePaletteTests), against 0 of 6 sequential runs, and it saved only
 # about 20% of the time.
 test: test-kit test-app test-tools snapshots-verify
+
+# CI does not run on pull requests or master, so a release is tied to locally run tests through commit statuses
+# (local/macos-<major>). Tools/CI/local-status.sh refuses a dirty checkout or a commit that is not HEAD or not pushed.
+.PHONY: verify-host record-verification verification-status
+verify-host:
+	@git diff --quiet HEAD -- || { echo "verify-host: commit your changes first" >&2; exit 2; }
+	$(MAKE) test-kit test-app
+	Tools/CI/local-status.sh record "$$(sw_vers -productVersion | cut -d. -f1)" \
+		"make test-kit + test-app passed on macOS $$(sw_vers -productVersion)"
+
+record-verification:
+	@test -n "$(OS)" -a -n "$(SUMMARY)" || { echo 'usage: make record-verification OS=<major> SUMMARY="..." [COMMIT=<sha>]' >&2; exit 2; }
+	Tools/CI/local-status.sh record "$(OS)" "$(SUMMARY)" $(COMMIT)
+
+verification-status:
+	Tools/CI/local-status.sh check $(COMMIT)
 
 # The Rendering tests drive WebKit against timeouts. Run alongside the CPU-heavy Core tests on a slow CI runner, they
 # timed out, so the targets run one after the other. Run in parallel on a fresh CI runner, several of them still

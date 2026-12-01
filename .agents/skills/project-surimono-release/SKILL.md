@@ -16,10 +16,11 @@ description: Cuts a Surimono release by choosing the version, pinning a commit v
    SHA=$(git rev-parse origin/master)
    ```
 
-2. **そのコミット**が手元で確かめてあることを確かめる。CI は master で走らないので、CI の結果は見ない。
-   - 公開前の検証は手元で行う: macOS 27（ホスト）・26・15（検証 VM）で App と Rendering の全テスト（[開発と検証](../../../docs/agent-guide/development.md#検証用の仮想マシン)）。走らせていない OS があれば、確認のときにユーザーへ伝える。
-   - GitHub 上でのテスト（`gh workflow run ci.yml --ref master`）は任意。ユーザーが頼んだときか、提案して承認されたときだけ起動する。
-   - Release ワークフロー自体はテストを走らせず、タグのコミットを組み立てて公開する。
+2. **そのコミット**が手元で確かめてあることを、コミットステータスで確かめる。CI は master で走らないので、CI の結果は見ない。
+   - 公開前の検証は手元で行う: その SHA の、変更のないチェックアウトで、macOS 27（ホスト）・26・15（検証 VM）の App と Rendering の全テスト（[開発と検証](../../../docs/agent-guide/development.md#検証用の仮想マシン)）。
+   - 通ったら SHA に記録する: ホストは `make verify-host`（テストを走らせ、`local/macos-27` を付ける）。VM は結果を確かめてから `make record-verification OS=26 SUMMARY="Rendering 1270・App 1785/1788 passed"`（15 も同じ）。どちらも、変更のあるチェックアウト、HEAD でない SHA、まだ push していない SHA では記録しない。
+   - `make verification-status COMMIT="$SHA"` で 15・26・27 のすべてが success であることを確かめる。欠けていればリリースしない。Release ワークフローも最初に同じことを確かめ、欠けていれば組み立てる前に止まる。
+   - GitHub 上でのテスト（`gh workflow run ci.yml --ref master`）は任意。ユーザーが頼んだときか、提案して承認されたときだけ起動する。Release ワークフロー自体はテストを走らせない。
 3. バージョンを決める（SemVer。1.0 までは機能追加でマイナー、修正でパッチ）。書式は `X.Y.Z` か、ベータの `X.Y.Z-beta.N` だけ（先頭に 0 を付けない。Y と Z は 0〜99、N は 1〜98）。ほかの書式（`-rc.1` など）は Release ワークフローの `Determine version` で止まる。
 4. ユーザーに「v<X.Y.Z> を <SHA> から公開してよいか」を確認する。アプリ内アップデートで、入れてある全員に届くことも伝える（プレリリースは届かない）。
    - `gh secret list` に `SPARKLE_PRIVATE_KEY` があることも確かめる（無いとワークフローは署名の前に止まる）。
