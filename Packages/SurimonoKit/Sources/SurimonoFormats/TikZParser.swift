@@ -131,10 +131,15 @@ final class TikZParser {
                     $0.split(separator: "=", maxSplits: 1).first?.trimmingCharacters(in: .whitespaces)
                         == "name intersections"
                 }
+                // A user definition of these names would replace PGF's own keys.
+                guard scope.definitions["name path"] == nil, scope.definitions["name intersections"] == nil
+                else { throw TikZError("intersection key definition") }
                 if let declaration = intersectionKey.first {
                     guard command == "path", depth == 0, keys.count == 1, input.take(";") else {
                         throw TikZError("name intersections")
                     }
+                    // PGF applies `every path` to the declaration as well; validate it like any other path.
+                    _ = try style("", scope: scope, kind: command)
                     try intersections(declaration)
                     break
                 }
@@ -221,7 +226,10 @@ final class TikZParser {
         }
         intersectionPrefixes.insert(name)
         names.formUnion(aliases ?? [])
-        try append(["kind": "intersections", "paths": paths, "aliases": aliases ?? [], "prefix": name])
+        try append([
+            "kind": "intersections", "paths": paths, "aliases": aliases ?? [], "prefix": name,
+            "sorted": sortPath != nil,
+        ])
     }
 
     private func matrix(_ input: inout TikZScanner, scope: TikZScope, label: (String) -> String) throws {
