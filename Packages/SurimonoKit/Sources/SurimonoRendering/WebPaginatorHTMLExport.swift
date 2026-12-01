@@ -17,6 +17,16 @@ extension WebPaginator {
     struct HTMLExportResult {
         let html: String
         let figures: [RichTextFigure]
+        let issues: [PrintIssue]
+
+        /// Preserve the public combined result for existing callers of paginateWithResult.
+        @MainActor var paginationResult: Result {
+            var result = Result(document: PDFDocument())
+            result.issues = issues
+            result.exportedHTML = html
+            result.richTextFigures = figures
+            return result
+        }
     }
 
     /// Keeps page generation and HTML callers separate, while reusing the same session lifetime for now.
@@ -27,7 +37,7 @@ extension WebPaginator {
             exportHTMLTitle: request.title, richText: request.richText, richTextTypeface: request.richTextTypeface,
             htmlComposition: request.composition, composesLaTeXParagraphs: request.composition != nil)
         guard let html = result.exportedHTML else { throw PaginationError.emptyDocument }
-        return HTMLExportResult(html: html, figures: result.richTextFigures)
+        return HTMLExportResult(html: html, figures: result.richTextFigures, issues: result.issues)
     }
 
     struct HTMLExportMode {
@@ -41,7 +51,7 @@ extension WebPaginator {
     func exportPreparedHTML(
         in session: PaginationSession, pageSize: CGSize, margins: Margins, timeout: Duration, printTimeout: Duration,
         mode: HTMLExportMode, composesLatin: Bool
-    ) async throws -> Result {
+    ) async throws -> HTMLExportResult {
         let adjusted = try await Self.useHorizontalRootForOutput(in: session.webView, timeout: timeout)
         if let htmlComposition = mode.composition {
             if composesLatin {
@@ -57,10 +67,7 @@ extension WebPaginator {
         let exported = try await HTMLExportSerialization.run(
             in: session, title: mode.title, richText: mode.richText, richTextTypeface: mode.typeface,
             composed: mode.composition != nil, printTimeout: printTimeout)
-        var result = Result(document: PDFDocument())
-        if adjusted { result.issues = [Self.verticalWritingIssue] }
-        result.exportedHTML = exported.html
-        result.richTextFigures = exported.figures
-        return result
+        return HTMLExportResult(
+            html: exported.html, figures: exported.figures, issues: adjusted ? [Self.verticalWritingIssue] : [])
     }
 }
