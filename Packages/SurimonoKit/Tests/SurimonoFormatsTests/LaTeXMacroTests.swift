@@ -77,6 +77,21 @@ struct LaTeXMacroTests {
         #expect(html.contains("Count: 1."))
     }
 
+    @Test("書式内でフォント用の命令を登録すると局所定義表の作業量に数える")
+    func formattingArgumentAccountsForFontSelector() {
+        let document = LaTeXDocument(fontIndex: .init(faces: [:]))
+        document.macros["markname"] = .init(parameters: 0, defaultArgument: nil, body: "outside")
+        let reader = LaTeXReader("", document: document, isBlock: false)
+        let start = document.budget.expansionWork
+        let output = reader.styledInline(#"\newfontface\titleface{Fixture}\titleface Current"#)
+        #expect(output.contains("Current"))
+        #expect(!output.contains("Fixture"))
+        #expect(!output.contains("titleface"))
+        #expect(document.budget.expansionWork > start)
+        #expect(document.macros["titleface"] == nil)
+        #expect(document.macros["markname"]?.body == "outside")
+    }
+
     @Test("前置きの環境は省略値と必須引数を開始コードに渡す")
     func environmentArguments() {
         let html = body(

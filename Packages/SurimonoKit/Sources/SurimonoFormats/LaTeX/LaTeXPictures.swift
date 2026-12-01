@@ -158,7 +158,12 @@ extension LaTeXReader {
         defer { document.depth -= 1 }
         let reader = LaTeXReader(text, document: document, isBlock: false)
         let saved = (document.macros, document.mathDefinitions, document.hasExtendedMathDefinitions)
-        defer { (document.macros, document.mathDefinitions, document.hasExtendedMathDefinitions) = saved }
+        let savedCopyCharge = document.needsStyledDefinitionCopyCharge
+        defer {
+            (document.macros, document.mathDefinitions, document.hasExtendedMathDefinitions) = saved
+            // The caller owns the restored tables; leave its first write pending, while keeping the work spent here.
+            document.needsStyledDefinitionCopyCharge = savedCopyCharge
+        }
         let expansion = PictureExpansion()
         reader.pictureExpansion = expansion
         reader.readSteps()
@@ -267,8 +272,12 @@ extension LaTeXReader {
                     }
                     do {
                         let value = try PGFMath.evaluate(expandedPicture(expr))
-                        document.macros[String(target.dropFirst())] = .init(
-                            parameters: 0, defaultArgument: nil, body: String(value))
+                        if document.chargeStyledDefinitionCopy() {
+                            document.macros[String(target.dropFirst())] = .init(
+                                parameters: 0, defaultArgument: nil, body: String(value))
+                        } else {
+                            expansion.failure = token
+                        }
                     } catch { expansion.failure = token }
                 } else {
                     expansion.source += token

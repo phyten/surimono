@@ -60,6 +60,25 @@ struct LaTeXPictureTests {
         #expect(fragment.body.contains("before</p>"))
     }
 
+    @Test("図の計算で局所定義を使い、図の後の定義表と計上状態を保つ")
+    func pictureRestoresPendingDefinitionCost() throws {
+        func expand(pending: Bool) throws -> (String, Int) {
+            let document = LaTeXDocument(fontIndex: .init(faces: [:]))
+            document.macros["radius"] = .init(parameters: 0, defaultArgument: nil, body: "1")
+            document.needsStyledDefinitionCopyCharge = pending
+            let reader = LaTeXReader("", document: document, isBlock: false)
+            let rendered = try reader.expandedPicture(#"\pgfmathsetmacro{\radius}{1+1}\draw (0,0)--(\radius,0);"#)
+            #expect(document.needsStyledDefinitionCopyCharge == pending)
+            #expect(document.macros["radius"]?.body == "1")
+            return (rendered, document.budget.expansionWork)
+        }
+        let (ordinaryPicture, ordinaryWork) = try expand(pending: false)
+        let (styledPicture, styledWork) = try expand(pending: true)
+        #expect(ordinaryPicture.contains("(2.0,0)"))
+        #expect(styledPicture == ordinaryPicture)
+        #expect(styledWork > ordinaryWork)
+    }
+
     @Test("図のラベルの数式は表示用テンプレートに解決し必要な書体を埋め込む")
     func mathFonts() {
         let fragment = LaTeXConverter.convert(#"\begin{tikzpicture}\node at (1,2){$x$};\end{tikzpicture}"#)
