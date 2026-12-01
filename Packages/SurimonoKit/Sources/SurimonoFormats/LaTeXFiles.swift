@@ -73,6 +73,13 @@ extension LaTeXReader {
         return nil
     }
 
+    /// `\IfFileExists`: whether TeX would open the file, looking where `\input` looks. Only whether it is there
+    /// counts, so an image or a PDF is found as a text file is, and nothing is read or charged as text.
+    func localFileExists(_ path: String) -> Bool {
+        guard let names = LaTeXFileLookup.names(path, kind: .input), document.reserveExpansion() else { return false }
+        return document.lookupCandidates(names).contains(where: document.imageExists)
+    }
+
     func readLocalText(_ path: String, kind: LaTeXFileLookup.Kind) -> String? {
         localText(path, kind: kind, asInput: false)?.1
     }
