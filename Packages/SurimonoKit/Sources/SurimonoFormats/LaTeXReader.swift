@@ -3402,7 +3402,13 @@ final class LaTeXReader {
         let clipped = star()
         let options = optional()
         let file = argument()?.trimmingCharacters(in: .whitespaces) ?? ""
-        let (source, url) = document.imageSource(file)
+        let (source, url, postScript) = document.imageSource(file)
+        if let postScript {
+            let message = document.readingNote(
+                postScript.text(japanese: false), japanese: postScript.text(japanese: true))
+            document.reportFileIssue(message)
+            return "<span class=\"latex-unsupported\">\(HTML.escape(message))</span>"
+        }
         if url == nil, document.directory != nil {
             // An image that is not there would draw nothing, and an empty alt leaves no trace on the paper: name it
             // in a frame, as a missing \input is, and list it among the reading issues.

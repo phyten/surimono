@@ -986,27 +986,47 @@ final class LaTeXDocument {
     }
 
     /// An image's path as written, or with the extension LaTeX would find: graphicx tries several when a file is
-    /// named without one, in the document's folder and in `\graphicspath`.
-    func imageSource(_ file: String) -> (source: String, url: URL?) {
-        guard let directory else { return (file, nil) }
+    /// named without one, in the document's folder and in `\graphicspath`. `postScript` is the note for a PostScript
+    /// file that was found with no drawable stand-in, which WebKit would draw as nothing.
+    func imageSource(_ file: String) -> (source: String, url: URL?, postScript: LaTeXPostScriptNote?) {
+        guard let directory else { return (file, nil, nil) }
         let names = LaTeXFileLookup.names(file, kind: .graphic) ?? [file]
         for url in lookupCandidates(([""] + graphicsPaths).flatMap { folder in names.map { folder + $0 } })
         where imageExists(url) {
-            if let standIn = postScriptAlternative(for: url) { return standIn }
-            return (resourceSource(url, relativeTo: directory), url)
+            guard let kind = Self.postScriptKind(of: url) else {
+                return (resourceSource(url, relativeTo: directory), url, nil)
+            }
+            switch postScriptAlternative(for: url) {
+            case .found(let source, let standIn): return (source, standIn, nil)
+            case .failed(let failure):
+                return (
+                    resourceSource(url, relativeTo: directory), url, .init(file: file, kind: kind, failure: failure)
+                )
+            }
         }
-        // Without a suffix, pdfLaTeX with epstopdf finds `name.eps` and draws its converted PDF.
+        // Without a suffix, pdfLaTeX with epstopdf finds name.eps and draws its converted PDF.
+        var postScriptFound: LaTeXPostScriptNote?
         if (file as NSString).pathExtension.isEmpty {
             let postScript = EPSAssetResolver.suffixes.sorted().map { file + "." + $0 }
             for url in lookupCandidates(([""] + graphicsPaths).flatMap { folder in postScript.map { folder + $0 } })
             where imageExists(url) {
-                if let standIn = postScriptAlternative(for: url) { return standIn }
+                guard let kind = Self.postScriptKind(of: url) else { continue }
+                switch postScriptAlternative(for: url) {
+                case .found(let source, let standIn): return (source, standIn, nil)
+                case .failed(let failure):
+                    postScriptFound = postScriptFound ?? .init(file: file, kind: kind, failure: failure)
+                }
             }
         }
         if let base = inputChain.last?.deletingLastPathComponent() {
-            return (resourceSource(base.appending(path: file), relativeTo: directory), nil)
+            return (resourceSource(base.appending(path: file), relativeTo: directory), nil, postScriptFound)
         }
-        return (file, nil)
+        return (file, nil, postScriptFound)
+    }
+
+    private static func postScriptKind(of url: URL) -> String? {
+        let suffix = url.pathExtension.lowercased()
+        return EPSAssetResolver.suffixes.contains(suffix) ? suffix.uppercased() : nil
     }
 
     /// Today's date, as `\today` prints it.

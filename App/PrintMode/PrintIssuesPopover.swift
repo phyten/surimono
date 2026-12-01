@@ -187,6 +187,10 @@ enum PrintIssueText {
             if let names = issue.unreadLaTeXCommands {
                 return PrintModeText.format("Unread LaTeX commands: %@", language: language, names)
             }
+            if let image = issue.unsupportedPostScript {
+                return PrintModeText.format(
+                    "%1$@ image cannot be shown: %2$@", language: language, image.kind, image.file)
+            }
             key = "Unsupported LaTeX: %@"
         case .overflow:
             switch issue.element {
@@ -243,7 +247,19 @@ enum PrintIssueText {
                 ? "Surimono cannot display this diagram. Replace it with an image in the source document."
                 : "Check the Mermaid syntax and simplify the diagram in the source document."
         case .latex:
-            if issue.unreadLaTeXCommands != nil {
+            if let image = issue.unsupportedPostScript {
+                switch image.failure {
+                case .missing: key = "Put a PDF with the same name in the same folder to show it instead."
+                case .unusable(let name):
+                    return PrintModeText.format(
+                        "The stand-in %@ could not be read, or its contents are not the kind its name says.",
+                        language: language, name)
+                case .overBudget(let name):
+                    return PrintModeText.format(
+                        "The stand-in %@ is larger than this document can read. Make it smaller.",
+                        language: language, name)
+                }
+            } else if issue.unreadLaTeXCommands != nil {
                 key = "Check the command spelling and its definition in the source document."
             } else if issue.element == .figure {
                 key = "Replace this part with an image or supported LaTeX in the source document."
