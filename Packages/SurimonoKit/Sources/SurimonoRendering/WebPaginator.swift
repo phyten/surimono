@@ -345,90 +345,17 @@ public final class WebPaginator: NSObject {
         } catch {
             return try await retrySingleColumn(after: error, usedFlow: latexFlow)
         }
-        didStartWaitingForResources?()
-        // The stopped resources never report back, so the full wait would only be spent a second time.
-        if session.requiresStableDestination, !stoppedResources {
-            let generation = session.localGeneration
-            try await Self.waitForResources(in: session.webView, timeout: timeout)
-            try await session.waitForLocalDestination(timeout: timeout)
-            if session.localGeneration != generation {
-                // A refresh committed while we were waiting on the old document's resources.
-                try await Self.waitForResources(in: session.webView, timeout: timeout)
-            }
-            session.webView.stopLoading()
-            try session.checkPrintNavigation()
-        } else {
-            try await Self.waitForResources(
-                in: session.webView, timeout: stoppedResources ? min(timeout, .seconds(1)) : timeout)
-        }
-        let pageRules: [PageRule]
-        let preparationResult: String?
+        try await waitForCommittedResources(in: session, stoppedResources: stoppedResources, timeout: timeout)
+        let preparedDOM: PreparedDOM
         do {
-            if collectsDiagrams {
-                // Keep the engine-created nodes in the isolated world without marking the printable DOM.
-                _ = try await runPreparationScript(
-                    "globalThis.surimonoRenderedDiagrams = new Set();", in: session.webView, timeout: timeout)
-            }
-            if rendersMermaid,
-                let countText = try await runPreparationScript(
-                    MermaidScript.probe, in: session.webView, timeout: timeout),
-                let count = Int(countText), count > 0
-            {
-                try await prepareMermaid(in: session.webView, count: count, timeout: timeout)
-            }
-            if rendersDiagrams {
-                try await DiagramScript.prepare(
-                    in: session.webView,
-                    height: (pageSize.height - margins.top - margins.bottom) * Self.printPixelsPerPoint
-                ) { script in
-                    try await self.runPreparationScript(script, in: session.webView, timeout: timeout)
-                }
-            }
-            if rendersMermaid || rendersDiagrams {
-                // Measured as the print lays the page out (see the anchors below). HTML export and rich text copy
-                // keep each diagram whole: they are not cut into pages.
-                let media = session.webView.mediaType
-                session.webView.mediaType = "print"
-                defer { session.webView.mediaType = media }
-                try await DiagramScript.fitPages(
-                    height: (pageSize.height - margins.top - margins.bottom) * Self.printPixelsPerPoint,
-                    width: (pageSize.width - margins.left - margins.right) * Self.printPixelsPerPoint,
-                    strips: flow == .horizontal && !latexFlow && htmlExport == nil && !richText,
-                    leads: keepsHeadingsWithText && flow == .horizontal && !latexFlow && htmlExport == nil
-                        && !richText
-                ) { script in
-                    try await self.runPreparationScript(script, in: session.webView, timeout: timeout)
-                }
-            }
-            if fitsTables {
-                // Measured as the print lays the page out: print media, and the column the print keeps, cut
-                // back to whole points (`Margins.wholeColumn(in:)`). Before the preparation, so that what it
-                // measures and places sees the fitted tables.
-                let printed = margins.wholeColumn(in: pageSize)
-                let column = (pageSize.width - printed.left - printed.right).rounded(.down)
-                let media = session.webView.mediaType
-                session.webView.mediaType = "print"
-                defer { session.webView.mediaType = media }
-                try await TableFit.fit(
-                    in: session.webView, width: column * Self.printPixelsPerPoint, until: .now + timeout)
-            }
-            // Before the preparation, whose presets may remove the document's style elements.
-            pageRules =
-                readsPageRules
-                ? PageRule.rules(
-                    fromJSON: try await runPreparationScript(PageRule.javaScript, in: session.webView, timeout: timeout)
-                        ?? "")
-                : []
-            if let preparationScript, !preparationScript.isEmpty {
-                if checksVerticalLaTeXInk || latexFlow {
-                    _ = try await runPreparationScript(
-                        "globalThis.surimonoDefersMarks = true", in: session.webView, timeout: timeout)
-                }
-                preparationResult = try await runPreparationScript(
-                    preparationScript, in: session.webView, timeout: timeout)
-            } else {
-                preparationResult = nil
-            }
+            preparedDOM = try await prepareDOM(
+                in: session, pageSize: pageSize, margins: margins, timeout: timeout,
+                options: DOMPreparation(
+                    script: preparationScript, readsPageRules: readsPageRules, fitsTables: fitsTables,
+                    rendersMermaid: rendersMermaid, rendersDiagrams: rendersDiagrams,
+                    collectsDiagrams: collectsDiagrams,
+                    splitsDiagrams: flow == .horizontal && !latexFlow && htmlExport == nil && !richText,
+                    keepsHeadingsWithText: keepsHeadingsWithText, defersMarks: checksVerticalLaTeXInk || latexFlow))
         } catch {
             return try await retrySingleColumn(after: error, usedFlow: latexFlow)
         }
@@ -450,6 +377,8 @@ public final class WebPaginator: NSObject {
                 mode: htmlExport, composesLatin: composesLatin)
             return exported.paginationResult
         }
+        let pageRules = preparedDOM.pageRules
+        let preparationResult = preparedDOM.scriptResult
         let indexToken = UUID().uuidString
         func installFormulaIndex() async throws {
             guard let url = Bundle.module.url(forResource: "formula-index", withExtension: "js") else {
@@ -1006,7 +935,7 @@ public final class WebPaginator: NSObject {
         }
     }
 
-    private func prepareMermaid(in webView: WKWebView, count: Int, timeout: Duration) async throws {
+    func prepareMermaid(in webView: WKWebView, count: Int, timeout: Duration) async throws {
         do {
             // The document's own resources have loaded. Diagram-generated resources must never use the network.
             try await MermaidScript.preventResourceLoads(in: webView)
@@ -1028,7 +957,7 @@ public final class WebPaginator: NSObject {
         }
     }
 
-    private func runPreparationScript(_ script: String, in webView: WKWebView, timeout: Duration) async throws
+    func runPreparationScript(_ script: String, in webView: WKWebView, timeout: Duration) async throws
         -> String?
     {
         do {
