@@ -294,6 +294,9 @@ public final class WebPaginator: NSObject {
         contentsHeadingIDs: [String] = [], footnotePass: FootnotePass? = nil,
         keepsHeadingsWithText: Bool = false, timeout: Duration? = nil
     ) async throws -> Result {
+        let htmlExport = exportHTMLTitle.map {
+            HTMLExportMode(title: $0, richText: richText, typeface: richTextTypeface, composition: htmlComposition)
+        }
         let bytes: Int
         let features: LaTeXHTMLFeatures
         latinLineRoute = nil
@@ -328,7 +331,7 @@ public final class WebPaginator: NSObject {
         // Closing is deferred to the print completion while the print thread still uses the session.
         defer { session.requestClose() }
 
-        if exportHTMLTitle != nil {
+        if htmlExport != nil {
             let rules = try await WKContentRuleListStore.default().compileContentRuleList(
                 forIdentifier: "SurimonoOfflineExport",
                 encodedContentRuleList: #"[{"trigger":{"url-filter":"^https?://"},"action":{"type":"block"}}]"#)
@@ -390,8 +393,8 @@ public final class WebPaginator: NSObject {
                 try await DiagramScript.fitPages(
                     height: (pageSize.height - margins.top - margins.bottom) * Self.printPixelsPerPoint,
                     width: (pageSize.width - margins.left - margins.right) * Self.printPixelsPerPoint,
-                    strips: flow == .horizontal && !latexFlow && exportHTMLTitle == nil && !richText,
-                    leads: keepsHeadingsWithText && flow == .horizontal && !latexFlow && exportHTMLTitle == nil
+                    strips: flow == .horizontal && !latexFlow && htmlExport == nil && !richText,
+                    leads: keepsHeadingsWithText && flow == .horizontal && !latexFlow && htmlExport == nil
                         && !richText
                 ) { script in
                     try await self.runPreparationScript(script, in: session.webView, timeout: timeout)
@@ -430,7 +433,7 @@ public final class WebPaginator: NSObject {
             return try await retrySingleColumn(after: error, usedFlow: latexFlow)
         }
         try Task.checkCancellation()
-        if exportHTMLTitle == nil {
+        if htmlExport == nil {
             // After the preparation, which reads the images' own pixel sizes (graphicx trims). HTML export and rich
             // text keep the original bytes.
             do {
@@ -441,13 +444,11 @@ public final class WebPaginator: NSObject {
                 try Task.checkCancellation()
             }
         }
-        if let exportHTMLTitle {
-            return try await exportPreparedHTML(
+        if let htmlExport {
+            let exported = try await exportPreparedHTML(
                 in: session, pageSize: pageSize, margins: margins, timeout: timeout, printTimeout: printTimeout,
-                mode: HTMLExportMode(
-                    title: exportHTMLTitle, richText: richText, typeface: richTextTypeface,
-                    composition: htmlComposition),
-                composesLatin: composesLatin)
+                mode: htmlExport, composesLatin: composesLatin)
+            return exported.paginationResult
         }
         let indexToken = UUID().uuidString
         func installFormulaIndex() async throws {
