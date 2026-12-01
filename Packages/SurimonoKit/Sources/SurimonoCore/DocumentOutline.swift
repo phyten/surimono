@@ -22,12 +22,16 @@ public struct ReadingRegion: Equatable, Sendable {
     public var bottom: Double
     public var left: Double
     public var right: Double
+    /// The run the block belongs to: the columns of one multicolumn stretch share it, the full width below has
+    /// another.
+    public var section: Int
 
-    public init(top: Double, bottom: Double, left: Double, right: Double) {
+    public init(top: Double, bottom: Double, left: Double, right: Double, section: Int = 0) {
         self.top = top
         self.bottom = bottom
         self.left = left
         self.right = right
+        self.section = section
     }
 
     /// Where on a page laid out in blocks something starts: its block, and how far down the page.
@@ -42,15 +46,28 @@ public struct ReadingRegion: Equatable, Sendable {
     }
 
     /// The block a spot reads in: the one under it, or of those at its height the nearest across (the first one
-    /// when the spot does not say how far across). Between blocks, the spot reads before the first one below it.
+    /// when the spot does not say how far across). Below the end of short columns, the spot stays in the run started
+    /// above it, in the column it is across from (the first one without an `x`), after that column's text. Above
+    /// every block, it reads before the first one.
     static func index(of spot: ReadingSpot, in regions: [Self]) -> Int {
+        func distance(_ region: Self, _ x: Double) -> Double { max(region.left - x, x - region.right, 0) }
         let level = regions.indices.filter { regions[$0].top <= spot.fraction && spot.fraction <= regions[$0].bottom }
-        if let x = spot.x, !level.isEmpty {
-            func distance(_ region: Self) -> Double { max(region.left - x, x - region.right, 0) }
-            return level.min { distance(regions[$0]) < distance(regions[$1]) } ?? level[0]
+        if let x = spot.x, let nearest = level.min(by: { distance(regions[$0], x) < distance(regions[$1], x) }),
+            distance(regions[nearest], x) == 0
+        {
+            return nearest
         }
-        if let first = level.first { return first }
-        return regions.firstIndex { $0.top > spot.fraction } ?? regions.count
+        // Across from no block at this height (a shorter column ends above): the run's column below.
+        if spot.x == nil, let first = level.first { return first }
+        guard let above = regions.indices.last(where: { regions[$0].top <= spot.fraction }) else {
+            return level.first ?? 0
+        }
+        let run = regions.indices.filter { regions[$0].section == regions[above].section }
+        let chosen =
+            spot.x.flatMap { x in run.min { distance(regions[$0], x) < distance(regions[$1], x) } } ?? run[0]
+        // The last block of that column: the same lane, in reading order.
+        let lane = regions[chosen]
+        return run.last { abs(regions[$0].left - lane.left) < 0.001 && regions[$0].top <= spot.fraction } ?? chosen
     }
 }
 

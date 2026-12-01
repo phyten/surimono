@@ -241,16 +241,25 @@ enum LaTeXFlowPaginator {
         let grouped = origins.map { Dictionary(grouping: $0.linkMarks ?? [], by: \.start) }
         for (index, layout) in pages.enumerated() {
             let hasColumns = layout.pieces.contains { $0.x > 0 } && pageSize.width > 0 && pageSize.height > 0
+            // One multicolumn stretch is one section, whatever strips its columns were measured in; the full width
+            // between stretches makes another.
+            let widest = layout.pieces.map { $0.slice.width * $0.scale }.max() ?? 0
+            var section = 0
+            var previousIsColumn: Bool?
             for (order, piece) in layout.pieces.enumerated() {
                 let ratio = WebPaginator.printPixelsPerPoint
                 let scale = piece.scale / ratio
                 if hasColumns {
+                    let isColumn = piece.slice.width * piece.scale < widest * 0.9
+                    if let previousIsColumn, previousIsColumn != isColumn { section += 1 }
+                    previousIsColumn = isColumn
                     let left = (textOrigin.x + piece.x / ratio) / pageSize.width
                     let top = (pageSize.height - textOrigin.y + piece.y / ratio) / pageSize.height
                     regions[index, default: []].append(
                         ReadingRegion(
                             top: Double(top), bottom: Double(top + piece.slice.height * scale / pageSize.height),
-                            left: Double(left), right: Double(left + piece.slice.width * scale / pageSize.width)))
+                            left: Double(left), right: Double(left + piece.slice.width * scale / pageSize.width),
+                            section: section))
                 }
                 for mark in grouped[piece.slice.strip][piece.slice.start] ?? [] {
                     let top = textOrigin.y - piece.y / ratio - (mark.y - piece.slice.start) * scale

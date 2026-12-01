@@ -63,13 +63,16 @@ struct LaTeXFlowPrintingTests {
         }
     }
 
-    private func composedOutline(_ tex: String) async throws -> (entries: [OutlineEntry], facts: DocumentFacts) {
+    private func composedOutline(_ tex: String, adjust: (inout RenderSettings) -> Void = { _ in }) async throws -> (
+        entries: [OutlineEntry], facts: DocumentFacts
+    ) {
         let info = LaTeXConverter.documentClassInfo(tex)
         let theme = try #require(
             PrintThemeLibrary.load().first { $0.id == PrintThemeLibrary.defaultLaTeXStyle(for: info) })
         var settings = RenderSettings(
             layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""),
             options: PrintOptions().defaults(for: .latex))
+        adjust(&settings)
         settings.applyLaTeXPage(info)
         let prepared = try await DocumentRenderer().prepare(
             DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings)
@@ -102,6 +105,34 @@ struct LaTeXFlowPrintingTests {
         #expect(regions[rightBlock].left > regions[leftBlock].right)
         let fraction = try #require(right.topFraction)
         #expect((0..<0.33).contains(fraction))
+        // Both columns end high on the page: opening it, the reader is in the left one.
+        let pageFit = ReadingSpot(page: 0, fraction: 1.0 / 3)
+        let chosen = DocumentOutline.currentChapter(in: entries, at: pageFit, tops: [:], regions: regions)
+        #expect(
+            chosen.map { entries[$0].title.contains("Left chapter") } == true,
+            "\(regions) \(entries.map { ($0.title, $0.region, $0.topFraction) })")
+    }
+
+    @Test("右ページ起こしで白紙が入っても、段の枠は見出しと同じ仕上げ後のページに付く", .timeLimit(.minutes(1)))
+    func columnRegionsFollowFinishedPages() async throws {
+        let filler = String(repeating: "A line of text that fills the columns of the page. ", count: 60)
+        let body = ["One", "Two", "Three"].map { "\\section{\($0)}\n" + filler }.joined(separator: "\n")
+        let tex = "\\documentclass[twocolumn]{article}\n\\begin{document}\n" + body + "\n\\end{document}\n"
+        let (entries, facts) = try await composedOutline(tex) { settings in
+            settings.layout = .a4Duplex
+            settings.finish.breaks.h1 = .rightPage
+            settings.finish.breaks.h2 = .rightPage
+        }
+        let pages = try ["One", "Two", "Three"].map { title in
+            try #require(entries.first { $0.title.contains(title) }?.pageIndex)
+        }
+        #expect(pages == [0, 2, 4], "\(pages)")
+        #expect(Set(facts.pageRegions.keys).isSuperset(of: pages))
+        #expect(facts.pageRegions[1] == nil && facts.pageRegions[3] == nil)
+        for entry in entries where entry.region != nil {
+            let page = try #require(entry.pageIndex)
+            #expect(facts.pageRegions[page]?.indices.contains(entry.region ?? -1) == true, "\(entry.title)")
+        }
     }
 
     @Test("全幅・2 段・全幅が 1 ページに並ぶと、右段を読んでいる間は段の後の全幅の見出しを選ばない", .timeLimit(.minutes(1)))

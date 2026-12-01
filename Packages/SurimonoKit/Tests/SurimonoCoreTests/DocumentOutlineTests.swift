@@ -798,10 +798,10 @@ struct DocumentOutlineTests {
 
     /// A page with a run across the width, two columns, then the full width again, in reading order.
     private static let mixedPage = [
-        ReadingRegion(top: 0.05, bottom: 0.15, left: 0.1, right: 0.9),
-        ReadingRegion(top: 0.15, bottom: 0.6, left: 0.1, right: 0.48),
-        ReadingRegion(top: 0.15, bottom: 0.6, left: 0.52, right: 0.9),
-        ReadingRegion(top: 0.62, bottom: 0.9, left: 0.1, right: 0.9),
+        ReadingRegion(top: 0.05, bottom: 0.15, left: 0.1, right: 0.9, section: 0),
+        ReadingRegion(top: 0.15, bottom: 0.6, left: 0.1, right: 0.48, section: 1),
+        ReadingRegion(top: 0.15, bottom: 0.6, left: 0.52, right: 0.9, section: 1),
+        ReadingRegion(top: 0.62, bottom: 0.9, left: 0.1, right: 0.9, section: 2),
     ]
 
     private static func mixedEntries() -> [OutlineEntry] {
@@ -832,6 +832,30 @@ struct DocumentOutlineTests {
         #expect(DocumentOutline.currentChapter(in: entries, at: rightBelow, tops: [:], regions: Self.mixedPage) == 2)
         let past = ReadingSpot(page: 0, fraction: 0.7, x: 0.5)
         #expect(DocumentOutline.currentChapter(in: entries, at: past, tops: [:], regions: Self.mixedPage) == 3)
+    }
+
+    @Test("左右とも短い 2 段組みでは、段の下の余白でも左段（横位置があればその段）を読んでいるとみなす")
+    func shortColumnsKeepTheirColumn() {
+        let regions = [
+            ReadingRegion(top: 0.1, bottom: 0.2, left: 0.1, right: 0.48, section: 3),
+            ReadingRegion(top: 0.1, bottom: 0.18, left: 0.52, right: 0.9, section: 3),
+        ]
+        var entries = [
+            OutlineEntry(level: 1, title: "Left", pageIndex: 0, topFraction: 0.1),
+            OutlineEntry(level: 1, title: "Right", pageIndex: 0, topFraction: 0.1),
+        ]
+        entries[0].region = 0
+        entries[1].region = 1
+        let pageFit = ReadingSpot(page: 0, fraction: 1.0 / 3)
+        #expect(DocumentOutline.currentChapter(in: entries, at: pageFit, tops: [:], regions: regions) == 0)
+        let leftBelow = ReadingSpot(page: 0, fraction: 0.5, x: 0.3)
+        #expect(DocumentOutline.currentChapter(in: entries, at: leftBelow, tops: [:], regions: regions) == 0)
+        let rightBelow = ReadingSpot(page: 0, fraction: 0.5, x: 0.7)
+        #expect(DocumentOutline.currentChapter(in: entries, at: rightBelow, tops: [:], regions: regions) == 1)
+        // Only the left column is short: below it, panned to the left, the reader is still in it.
+        let longRight = [regions[0], ReadingRegion(top: 0.1, bottom: 0.8, left: 0.52, right: 0.9, section: 3)]
+        let pannedLeft = ReadingSpot(page: 0, fraction: 0.5, x: 0.3)
+        #expect(DocumentOutline.currentChapter(in: entries, at: pannedLeft, tops: [:], regions: longRight) == 0)
     }
 
     @Test("左右の余白が違っても、紙の中央を越えただけの左段の位置は右段と数えない")
