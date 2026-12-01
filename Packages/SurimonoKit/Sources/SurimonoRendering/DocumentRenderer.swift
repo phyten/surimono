@@ -1225,54 +1225,9 @@ public final class DocumentRenderer {
                 // Capture names and exact Fit operands before PDFKit copies or inserts the pages.
                 let dictionaries = (try? await ReadingPDFNavigation.dictionaryLinks(in: document)) ?? [:]
                 try Task.checkCancellation()
-                // A page copy can synthesize Popup annotations and mutate the backing annotation array.
-                // Take linked PDF pages from a private occurrence so the cached child stays intact.
-                let hasInternalLinks = dictionaries.values.contains { $0.values.contains(where: \.action.isInternal) }
-                let occurrencePDF =
-                    child.format == .pdf && hasInternalLinks
-                    ? prepared.sourceBytes.flatMap(PDFDocument.init(data:)) : nil
-                let pages = try (0..<document.pageCount).map { index in
-                    if let page = occurrencePDF?.page(at: index) {
-                        StandalonePage.retainSources(of: page, on: page)
-                        return page
-                    }
-                    guard let page = document.page(at: index), let copy = StandalonePage.copy(of: page) else {
-                        throw RenderingError.invalidPDF
-                    }
-                    return copy
-                }
-                if offset > output.document.pageCount {
-                    let blank = PDFPage()
-                    blank.setBounds(
-                        CGRect(origin: .zero, size: settings.logicalPageSize),
-                        for: .mediaBox)
-                    output.blankPages.insert(output.document.pageCount)
-                    output.document.insert(blank, at: output.document.pageCount)
-                }
-                if prepared.formulaIndex != nil { output.hasFormulas = true }
-                output.pageSizes += Self.pageSizes(of: document)
-                for page in pages { output.document.insert(page, at: output.document.pageCount) }
-                Self.bindLinks(
-                    from: document, to: pages, in: output.document, dictionaries: dictionaries, offset: offset,
-                    bound: &output.boundLinks)
-                output.document.inheritDisplayFallback(from: document)
-                SourcePaperText.include(document, in: output.document, startingAt: offset)
-                if let url = child.fileURL {
-                    output.documents[url] = document
-                    if document.pageCount > 0 { output.pageStarts[url] = offset }
-                }
-                let firstNumber = output.diagrams.last?.number ?? 0
-                output.diagrams += prepared.diagrams.map {
-                    var diagram = $0
-                    diagram.pageIndex += offset
-                    diagram.number += firstNumber
-                    return diagram
-                }
-                let prefix = "\(key):\(occurrence):"
-                output.issues += prepared.issues.map {
-                    $0.inBinder(prefix: prefix, pageOffset: offset, documentURL: child.fileURL)
-                }
-                output.requiredFolderAccess = output.requiredFolderAccess ?? prepared.requiredFolderAccess
+                try Self.appendBinderChild(
+                    prepared, child: child, settings: settings, offset: offset, dictionaries: dictionaries,
+                    issuePrefix: "\(key):\(occurrence):", to: &output)
             } catch {
                 if error is CancellationError { throw error }
                 try Task.checkCancellation()
@@ -1281,6 +1236,61 @@ public final class DocumentRenderer {
         }
         guard output.document.pageCount > 0 else { throw RenderingError.noReadableDocuments(output.unreadable) }
         return output
+    }
+
+    /// Insert one prepared occurrence and keep its navigation and metadata in binder coordinates.
+    private static func appendBinderChild(
+        _ prepared: PreparedRender, child: DocumentSource, settings: RenderSettings, offset: Int,
+        dictionaries: ReadingPDFNavigation.PageLinks, issuePrefix: String, to output: inout BinderOutput
+    ) throws {
+        let document = prepared.logicalDocument
+        // A page copy can synthesize Popup annotations and mutate the backing annotation array.
+        // Take linked PDF pages from a private occurrence so the cached child stays intact.
+        let hasInternalLinks = dictionaries.values.contains { $0.values.contains(where: \.action.isInternal) }
+        let occurrencePDF =
+            child.format == .pdf && hasInternalLinks
+            ? prepared.sourceBytes.flatMap(PDFDocument.init(data:)) : nil
+        let pages = try (0..<document.pageCount).map { index in
+            if let page = occurrencePDF?.page(at: index) {
+                StandalonePage.retainSources(of: page, on: page)
+                return page
+            }
+            guard let page = document.page(at: index), let copy = StandalonePage.copy(of: page) else {
+                throw RenderingError.invalidPDF
+            }
+            return copy
+        }
+        if offset > output.document.pageCount {
+            let blank = PDFPage()
+            blank.setBounds(
+                CGRect(origin: .zero, size: settings.logicalPageSize),
+                for: .mediaBox)
+            output.blankPages.insert(output.document.pageCount)
+            output.document.insert(blank, at: output.document.pageCount)
+        }
+        if prepared.formulaIndex != nil { output.hasFormulas = true }
+        output.pageSizes += Self.pageSizes(of: document)
+        for page in pages { output.document.insert(page, at: output.document.pageCount) }
+        Self.bindLinks(
+            from: document, to: pages, in: output.document, dictionaries: dictionaries, offset: offset,
+            bound: &output.boundLinks)
+        output.document.inheritDisplayFallback(from: document)
+        SourcePaperText.include(document, in: output.document, startingAt: offset)
+        if let url = child.fileURL {
+            output.documents[url] = document
+            if document.pageCount > 0 { output.pageStarts[url] = offset }
+        }
+        let firstNumber = output.diagrams.last?.number ?? 0
+        output.diagrams += prepared.diagrams.map {
+            var diagram = $0
+            diagram.pageIndex += offset
+            diagram.number += firstNumber
+            return diagram
+        }
+        output.issues += prepared.issues.map {
+            $0.inBinder(prefix: issuePrefix, pageOffset: offset, documentURL: child.fileURL)
+        }
+        output.requiredFolderAccess = output.requiredFolderAccess ?? prepared.requiredFolderAccess
     }
 
     private static func pageSizes(of document: PDFDocument) -> [CGSize] {
