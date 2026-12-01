@@ -683,11 +683,27 @@ public final class DocumentRenderer {
         public let furniture: [Int: FurniturePlacement]
     }
 
+    /// Frozen inputs for logical layout, including the key derived from those exact inputs.
     private struct PreparedSource {
+        let document: DocumentSource
         let settings: RenderSettings
         let landscape: Bool
         let input: ThemedInput?
         let key: LogicalRenderCacheKey
+
+        @MainActor
+        init(
+            document: DocumentSource, settings: RenderSettings, landscape: Bool, input: ThemedInput?,
+            pageSize: CGSize, margins: PageMargins, imagePageSizes: [CGSize]?
+        ) {
+            self.document = document
+            self.settings = settings
+            self.landscape = landscape
+            self.input = input
+            key = LogicalRenderCacheKey.resolved(
+                for: document, settings: settings, pageSize: pageSize, margins: margins,
+                imagePageSizes: imagePageSizes, documentFormats: document.documentFormats)
+        }
     }
 
     /// Resolve the source's geometry and conversion inputs before consulting the logical page cache.
@@ -758,14 +774,13 @@ public final class DocumentRenderer {
         else {
             throw RenderingError.invalidMargins
         }
-        let key = LogicalRenderCacheKey.resolved(
-            for: source, settings: settings, pageSize: pageSize, margins: margins,
-            imagePageSizes: sourcePageSizes?.sizes, documentFormats: source.documentFormats)
-        return PreparedSource(settings: settings, landscape: landscape, input: input, key: key)
+        return PreparedSource(
+            document: source, settings: settings, landscape: landscape, input: input, pageSize: pageSize,
+            margins: margins, imagePageSizes: sourcePageSizes?.sizes)
     }
 
     private func prepareOnce(
-        _ source: DocumentSource, settings: RenderSettings, suppliedInput: ThemedInput? = nil,
+        _ requestedSource: DocumentSource, settings: RenderSettings, suppliedInput: ThemedInput? = nil,
         onReadingPreview: (@MainActor (ReadingPreview) -> Void)? = nil
     ) async throws -> PreparedRender {
         try Task.checkCancellation()
@@ -774,7 +789,8 @@ public final class DocumentRenderer {
         do {
             let requestedSettings = settings
             let preparedSource = try await prepareSource(
-                source, settings: settings, suppliedInput: suppliedInput, generation: currentGeneration)
+                requestedSource, settings: settings, suppliedInput: suppliedInput, generation: currentGeneration)
+            let source = preparedSource.document
             var settings = preparedSource.settings
             var landscape = preparedSource.landscape
             var input = preparedSource.input
