@@ -1,0 +1,112 @@
+{
+  "fidelity" : {
+    "anyPixelDifference" : true,
+    "changedAreaRatio" : 0.05028054298642534,
+    "dimensionsChanged" : true,
+    "layoutChanged" : true,
+    "lineCountChangedPages" : 0,
+    "maxBoxDeltaPt" : 23,
+    "maxLuminance" : 128.21875,
+    "maxShiftPt" : 26.4,
+    "pageDelta" : 0,
+    "repaginatedLines" : 0,
+    "textEdits" : 0
+  },
+  "fonts" : [
+    "Helvetica"
+  ],
+  "pageCount" : 1,
+  "pages" : [
+    {
+      "firstY" : 147.8,
+      "height" : 841.9,
+      "lastY" : 717.2,
+      "lineCount" : 11,
+      "lines" : [
+        {
+          "height" : 21.7,
+          "text" : "Templates for the foam cutter",
+          "width" : 217.5,
+          "x" : 125.4,
+          "y" : 147.8
+        },
+        {
+          "height" : 14.8,
+          "text" : "The hot-wire cutter follows four card templates. The blue edge is smooth, the",
+          "width" : 343.7,
+          "x" : 125.4,
+          "y" : 173.3
+        },
+        {
+          "height" : 14.8,
+          "text" : "red one is drawn with a tight tension, and the green one keeps its corners even",
+          "width" : 343.7,
+          "x" : 125.4,
+          "y" : 185.3
+        },
+        {
+          "height" : 14.8,
+          "text" : "though the path asks for a smooth line.",
+          "width" : 172.4,
+          "x" : 125.4,
+          "y" : 197.3
+        },
+        {
+          "height" : 15.1,
+          "text" : "feed return",
+          "width" : 168.9,
+          "x" : 236.9,
+          "y" : 232.5
+        },
+        {
+          "height" : 14.8,
+          "text" : "Figure 1: Smooth, tight and sharp edges, and a ramp that starts from the base",
+          "width" : 343.7,
+          "x" : 125.4,
+          "y" : 362
+        },
+        {
+          "height" : 14.8,
+          "text" : "line.",
+          "width" : 18.2,
+          "x" : 125.4,
+          "y" : 374
+        },
+        {
+          "height" : 14.8,
+          "text" : "The second sheet is a ring gasket. The orange frame is cut with the even–odd",
+          "width" : 328.8,
+          "x" : 140.4,
+          "y" : 398
+        },
+        {
+          "height" : 14.8,
+          "text" : "rule, so its window stays open, and the blue ring is clipped to the same rule.",
+          "width" : 333.5,
+          "x" : 125.4,
+          "y" : 410
+        },
+        {
+          "height" : 14.8,
+          "text" : "Figure 2: A frame with an open window and a ring.",
+          "width" : 225.6,
+          "x" : 184.5,
+          "y" : 501.9
+        },
+        {
+          "height" : 14.8,
+          "text" : "1",
+          "width" : 5,
+          "x" : 294.8,
+          "y" : 717.2
+        }
+      ],
+      "textHeight" : 584.2,
+      "textLeft" : 125.4,
+      "textTop" : 147.8,
+      "textWidth" : 343.7,
+      "width" : 595.3
+    }
+  ],
+  "textSHA256" : "971d3f06e8291a7fd911471c0686a37df2ed7b35e84ae17d71e0e111383115c5"
+}

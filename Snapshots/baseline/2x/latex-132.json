@@ -1,0 +1,155 @@
+{
+  "fonts" : [
+    "Helvetica"
+  ],
+  "pageCount" : 1,
+  "pages" : [
+    {
+      "firstY" : 81.3,
+      "height" : 792,
+      "lastY" : 708.4,
+      "lineCount" : 19,
+      "lines" : [
+        {
+          "height" : 25.5,
+          "text" : "Side-by-side bench photos",
+          "width" : 195.1,
+          "x" : 208.5,
+          "y" : 81.3
+        },
+        {
+          "height" : 17.7,
+          "text" : "Model Rail Desk",
+          "width" : 87.3,
+          "x" : 262.3,
+          "y" : 117.4
+        },
+        {
+          "height" : 13.3,
+          "text" : "Paper Model Workshop, Model Quay, Fictional Isles",
+          "width" : 205.5,
+          "x" : 203.3,
+          "y" : 139.9
+        },
+        {
+          "height" : 13.6,
+          "text" : "Abstract",
+          "width" : 39.4,
+          "x" : 154.2,
+          "y" : 166.1
+        },
+        {
+          "height" : 13.3,
+          "text" : "Two bench views are set in minipages, each",
+          "width" : 173,
+          "x" : 94.1,
+          "y" : 181.8
+        },
+        {
+          "height" : 13.3,
+          "text" : "with its own caption under the image.",
+          "width" : 149.6,
+          "x" : 80.7,
+          "y" : 192.2
+        },
+        {
+          "height" : 21.7,
+          "text" : "1 Bench views",
+          "width" : 111.8,
+          "x" : 53.8,
+          "y" : 217.3
+        },
+        {
+          "height" : 14.8,
+          "text" : "The left view shows the two spacer blocks under the",
+          "width" : 240.2,
+          "x" : 53.8,
+          "y" : 245.2
+        },
+        {
+          "height" : 14.8,
+          "text" : "rail. The right view shows the height gauge at its rest",
+          "width" : 240.2,
+          "x" : 53.8,
+          "y" : 257.2
+        },
+        {
+          "height" : 14.8,
+          "text" : "mark.",
+          "width" : 25.2,
+          "x" : 53.8,
+          "y" : 269.2
+        },
+        {
+          "height" : 15.6,
+          "text" : "under the rail",
+          "width" : 59.8,
+          "x" : 53.8,
+          "y" : 399.5
+        },
+        {
+          "height" : 14.8,
+          "text" : "Figure 1: Spacer blocks",
+          "width" : 115.3,
+          "x" : 53.8,
+          "y" : 387.5
+        },
+        {
+          "height" : 15.6,
+          "text" : "Figure 2: Height gauge at",
+          "width" : 115.3,
+          "x" : 178.7,
+          "y" : 399.5
+        },
+        {
+          "height" : 14.8,
+          "text" : "the rest mark, before the",
+          "width" : 115.3,
+          "x" : 178.7,
+          "y" : 412.3
+        },
+        {
+          "height" : 14.8,
+          "text" : "card is inserted",
+          "width" : 66.5,
+          "x" : 178.7,
+          "y" : 424.3
+        },
+        {
+          "height" : 14.8,
+          "text" : "The captions keep the same gap below their images",
+          "width" : 225.3,
+          "x" : 68.7,
+          "y" : 448.3
+        },
+        {
+          "height" : 14.8,
+          "text" : "as a caption set directly in a figure.",
+          "width" : 155,
+          "x" : 53.8,
+          "y" : 460.3
+        },
+        {
+          "height" : 14.8,
+          "text" : "Figure 3: The same bench, set directly in the figure",
+          "width" : 224.5,
+          "x" : 61.7,
+          "y" : 598.2
+        },
+        {
+          "height" : 14.8,
+          "text" : "1",
+          "width" : 5,
+          "x" : 303.5,
+          "y" : 708.4
+        }
+      ],
+      "textHeight" : 641.9,
+      "textLeft" : 53.8,
+      "textTop" : 81.3,
+      "textWidth" : 354.9,
+      "width" : 612
+    }
+  ],
+  "textSHA256" : "272bcdb294d0e1b7d7a81ef9fa3b7ebd56e32ea81f5ea19e9986b61f3fd4e852"
+}

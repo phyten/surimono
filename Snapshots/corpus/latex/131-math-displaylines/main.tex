@@ -1,0 +1,29 @@
+% !TEX program = pdflatex
+\documentclass{article}
+\usepackage{amsmath}
+
+\begin{document}
+\section{Mixing the glue}
+The water mass comes from Equation~\eqref{eq:mass}, which is stated at the end. The working steps are
+\begin{align}
+ m_{\mathrm{glue}} &= 0.4\,m_{\mathrm{water}} \tag{by \eqref{eq:mass}}\\
+ m_{\mathrm{total}} &= m_{\mathrm{glue}} + m_{\mathrm{water}} = \eqref{eq:mass}\text{ scaled by }1.4.
+\end{align}
+
+The three facts of the recipe are set one per line:
+\[
+\displaylines{
+ m_{\mathrm{glue}} + m_{\mathrm{water}} = m_{\mathrm{total}} \cr
+ [m] = \mathrm{g} \cr
+ 0 < m_{\mathrm{glue}} < m_{\mathrm{water}}
+}
+\]
+
+The same sum with tight and with ordinary spacing: $\medmuskip=0mu \thickmuskip=0mu a+b=c$ and $a+b=c$. With wide spacing it reads $\medmuskip=8mu a+b-c$.
+
+\section{Water}
+For a cup of volume $v$ and the density $\rho$ of water,
+\begin{equation}
+ m_{\mathrm{water}} = \rho\, v. \label{eq:mass}
+\end{equation}
+\end{document}

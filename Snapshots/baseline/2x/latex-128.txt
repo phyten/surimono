@@ -1,0 +1,11 @@
+Templates for the foam cutter
+The hot-wire cutter follows four card templates. The blue edge is smooth, the
+red one is drawn with a tight tension, and the green one keeps its corners even
+though the path asks for a smooth line.
+feed return
+Figure 1: Smooth, tight and sharp edges, and a ramp that starts from the base
+line.
+The second sheet is a ring gasket. The orange frame is cut with the even–odd
+rule, so its window stays open, and the blue ring is clipped to the same rule.
+Figure 2: A frame with an open window and a ring.
+1

@@ -1,0 +1,28 @@
+% !TEX program = pdflatex
+\documentclass[sigconf,nonacm]{acmart}
+
+\begin{document}
+\title{Side-by-side bench photos}\author{Model Rail Desk}\affiliation{\institution{Paper Model Workshop}\city{Model Quay}\country{Fictional Isles}}
+\begin{abstract}Two bench views are set in minipages, each with its own caption under the image.\end{abstract}
+\maketitle
+\section{Bench views}
+The left view shows the two spacer blocks under the rail. The right view shows the height gauge at its rest mark.
+
+\begin{figure}[ht]\centering
+\begin{minipage}[t]{0.48\linewidth}\centering
+\includegraphics[width=\linewidth]{bench.png}
+\caption{Spacer blocks under the rail}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}\centering
+\includegraphics[width=0.8\linewidth]{gauge.png}
+\caption{Height gauge at the rest mark, before the card is inserted}
+\end{minipage}
+\end{figure}
+
+The captions keep the same gap below their images as a caption set directly in a figure.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.6\linewidth]{bench.png}
+\caption{The same bench, set directly in the figure}
+\end{figure}
+\end{document}

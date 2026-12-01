@@ -1,0 +1,154 @@
+{
+  "fidelity" : {
+    "anyPixelDifference" : true,
+    "changedAreaRatio" : 0.037858220211161385,
+    "dimensionsChanged" : true,
+    "layoutChanged" : true,
+    "lineCountChangedPages" : 0,
+    "maxBoxDeltaPt" : 23,
+    "maxLuminance" : 126.890625,
+    "maxShiftPt" : 30.7,
+    "pageDelta" : 0,
+    "repaginatedLines" : 0,
+    "textEdits" : 6
+  },
+  "fonts" : [
+    "Helvetica"
+  ],
+  "pageCount" : 1,
+  "pages" : [
+    {
+      "firstY" : 147.8,
+      "height" : 841.9,
+      "lastY" : 717.2,
+      "lineCount" : 17,
+      "lines" : [
+        {
+          "height" : 21.7,
+          "text" : "Marking the bridge arch",
+          "width" : 177,
+          "x" : 125.4,
+          "y" : 147.8
+        },
+        {
+          "height" : 14.8,
+          "text" : "The water line crosses the arch at L and R, sorted along the water line. The",
+          "width" : 343.7,
+          "x" : 125.4,
+          "y" : 173.3
+        },
+        {
+          "height" : 14.8,
+          "text" : "zigzag fence crosses the same line three times, and those points keep their au-",
+          "width" : 343.7,
+          "x" : 125.4,
+          "y" : 185.3
+        },
+        {
+          "height" : 14.8,
+          "text" : "tomatic names.",
+          "width" : 66.4,
+          "x" : 125.4,
+          "y" : 197.3
+        },
+        {
+          "height" : 14.8,
+          "text" : "crown",
+          "width" : 25.5,
+          "x" : 248.9,
+          "y" : 222.6
+        },
+        {
+          "height" : 14.8,
+          "text" : "L R",
+          "width" : 120,
+          "x" : 202.3,
+          "y" : 268.2
+        },
+        {
+          "height" : 14.8,
+          "text" : "span 5 cm",
+          "width" : 44.3,
+          "x" : 239.6,
+          "y" : 329.3
+        },
+        {
+          "height" : 14.8,
+          "text" : "Figure 1: Named and automatic intersections, and two braces.",
+          "width" : 271.1,
+          "x" : 161.7,
+          "y" : 354.8
+        },
+        {
+          "height" : 14.8,
+          "text" : "Each ray below is set by an inverse function: atan of 0.75 (about 37 de-",
+          "width" : 328.8,
+          "x" : 140.4,
+          "y" : 378.4
+        },
+        {
+          "height" : 14.8,
+          "text" : "grees), atan2 of (−3,−4) (about −143 degrees, lower left), asin of 0.5 (30 de-",
+          "width" : 343.7,
+          "x" : 125.4,
+          "y" : 390.4
+        },
+        {
+          "height" : 14.8,
+          "text" : "grees) and acos of −0.5 (120 degrees).",
+          "width" : 165.3,
+          "x" : 125.4,
+          "y" : 402.8
+        },
+        {
+          "height" : 14.8,
+          "text" : "acos",
+          "width" : 18.3,
+          "x" : 243.9,
+          "y" : 444.2
+        },
+        {
+          "height" : 14.8,
+          "text" : "atan",
+          "width" : 19.4,
+          "x" : 320.7,
+          "y" : 460.5
+        },
+        {
+          "height" : 14.8,
+          "text" : "asin",
+          "width" : 17.2,
+          "x" : 356.5,
+          "y" : 460.5
+        },
+        {
+          "height" : 14.8,
+          "text" : "atan2",
+          "width" : 24.3,
+          "x" : 220.9,
+          "y" : 528.4
+        },
+        {
+          "height" : 14.8,
+          "text" : "Figure 2: Rays at the angles of the inverse functions.",
+          "width" : 230,
+          "x" : 182.3,
+          "y" : 569.5
+        },
+        {
+          "height" : 14.8,
+          "text" : "1",
+          "width" : 5,
+          "x" : 294.8,
+          "y" : 717.2
+        }
+      ],
+      "textHeight" : 584.2,
+      "textLeft" : 125.4,
+      "textTop" : 147.8,
+      "textWidth" : 343.7,
+      "width" : 595.3
+    }
+  ],
+  "textSHA256" : "5c4ed8e918d1194b07c7b9580ba59f12144900c6aa12f59a4db2237eb105daad"
+}

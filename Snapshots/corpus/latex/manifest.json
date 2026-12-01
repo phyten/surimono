@@ -1912,5 +1912,114 @@
    "affiliations",
    "title"
   ]
+ },
+ {
+  "id": "128",
+  "dir": "128-tikz-plot-paths",
+  "title": "Templates for the foam cutter",
+  "category": "TikZ",
+  "engine": "pdflatex",
+  "compiles": true,
+  "reason_if_not": null,
+  "pages": 1,
+  "features": [
+   "tikz:plot-smooth",
+   "tension",
+   "sharp-plot",
+   "samples-at",
+   "plot-continuation",
+   "even-odd-rule",
+   "use-as-bounding-box",
+   "arrows.meta:scale"
+  ],
+  "grade": "advanced"
+ },
+ {
+  "id": "129",
+  "dir": "129-tikz-node-labels",
+  "title": "Labels for the paint station",
+  "category": "TikZ",
+  "engine": "pdflatex",
+  "compiles": true,
+  "reason_if_not": null,
+  "pages": 1,
+  "features": [
+   "tikz:label",
+   "tikz:fit",
+   "node-font-size",
+   "tikz:matrix-empty-cells",
+   "nodes-in-empty-cells",
+   "tikz-shorthand"
+  ],
+  "grade": "advanced"
+ },
+ {
+  "id": "130",
+  "dir": "130-tikz-intersections",
+  "title": "Marking the bridge arch",
+  "category": "TikZ",
+  "engine": "pdflatex",
+  "compiles": true,
+  "reason_if_not": null,
+  "pages": 1,
+  "features": [
+   "tikz:intersections",
+   "sort-by",
+   "decorations.pathreplacing:brace",
+   "pgfmath:atan",
+   "pgfmath:atan2",
+   "pgfmath:asin",
+   "pgfmath:acos"
+  ],
+  "grade": "advanced"
+ },
+ {
+  "id": "131",
+  "dir": "131-math-displaylines",
+  "title": "Mixing the glue",
+  "category": "Mathematics",
+  "engine": "pdflatex",
+  "compiles": true,
+  "reason_if_not": null,
+  "pages": 1,
+  "features": [
+   "displaylines",
+   "fixed-muskip",
+   "eqref:forward",
+   "tag"
+  ]
+ },
+ {
+  "id": "132",
+  "dir": "132-class-acmart-minipage",
+  "title": "Side-by-side bench photos",
+  "category": "Organisation classes",
+  "engine": "pdflatex",
+  "compiles": false,
+  "reason_if_not": "Missing totpages.sty for acmart",
+  "pages": null,
+  "features": [
+   "class:acmart",
+   "figure:minipages",
+   "includegraphics",
+   "caption"
+  ],
+  "expected": "no reference"
+ },
+ {
+  "id": "133",
+  "dir": "133-eps-notice",
+  "title": "Humidity cycle record",
+  "category": "Figures",
+  "engine": "pdflatex",
+  "compiles": false,
+  "reason_if_not": "epstopdf needs Ghostscript, which is not installed",
+  "pages": null,
+  "features": [
+   "includegraphics:eps",
+   "eps-notice",
+   "figure:minipages"
+  ],
+  "expected": "no reference"
  }
 ]

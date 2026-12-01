@@ -1,0 +1,18 @@
+Humidity cycle record
+Both panels are PostScript drawings from the old plotter. No PDF copies are
+kept beside them, so a viewer that cannot draw PostScript has to say so in place
+of each panel.
+Image rail-height-gauge-reading-b
+efore-the-first-humidity-cycle.eps:
+EPS cannot be shown. Put a
+PDF with the same name in the
+same folder to show it
+Image spacer-cross-section-after-t
+he-second-humidity-cycle.eps:
+EPS cannot be shown. Put a
+PDF with the same name in the
+same folder to show it
+Figure 1: Gauge reading before the first cycle and spacer section after the
+second.
+The text after the figure continues on the same page.
+1

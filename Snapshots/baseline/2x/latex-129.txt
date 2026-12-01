@@ -1,0 +1,20 @@
+Labels for the paint station
+A red dot
+marks a valve, and a blue bar
+frame groups the pump and the tank.
+marks a pipe. The dashed
+Inlet
+Pump
+Tank
+Outlet
+2 bar
+footnote, script, normal
+Figure 1: Labels outside the nodes, a fitted frame and three text sizes.
+The rack plan leaves empty bays. On the left they stay holes; on the right
+every bay gets a box, and the arrow points into an empty one.
+A1 A3
+C1 C3
+B2
+D2
+Figure 2: Empty bays as holes and as empty boxes.
+1

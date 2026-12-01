@@ -1,0 +1,19 @@
+Side-by-side bench photos
+Model Rail Desk
+Paper Model Workshop, Model Quay, Fictional Isles
+Abstract
+Two bench views are set in minipages, each
+with its own caption under the image.
+1 Bench views
+The left view shows the two spacer blocks under the
+rail. The right view shows the height gauge at its rest
+mark.
+under the rail
+Figure 1: Spacer blocks
+Figure 2: Height gauge at
+the rest mark, before the
+card is inserted
+The captions keep the same gap below their images
+as a caption set directly in a figure.
+Figure 3: The same bench, set directly in the figure
+1

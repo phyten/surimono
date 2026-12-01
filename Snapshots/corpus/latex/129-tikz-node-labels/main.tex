@@ -1,0 +1,38 @@
+% !TEX program = pdflatex
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{fit,matrix,arrows.meta}
+
+\begin{document}
+\section*{Labels for the paint station}
+A red dot \tikz[scale=0.3]{\fill[red] (0,0) circle (0.3);} marks a valve, and a blue bar \tikz[x=4mm] \draw[blue,very thick] (0,0) -- (1,0); marks a pipe. The dashed frame groups the pump and the tank.
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}
+\node[draw,label={above:Inlet}] (a) at (0,0) {\small Pump};
+\node[draw,label={below:Outlet},label={right:\tiny 2 bar}] (b) at (3.5,0) {\Large Tank};
+\draw[-{Stealth}] (a) -- (b);
+\node[draw,dashed,inner sep=6pt,fit=(a) (b)] {};
+\node at (1.75,-1.8) {\footnotesize footnote, \scriptsize script, \normalsize normal};
+\end{tikzpicture}
+\caption{Labels outside the nodes, a fitted frame and three text sizes.}
+\end{figure}
+
+The rack plan leaves empty bays. On the left they stay holes; on the right every bay gets a box, and the arrow points into an empty one.
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}
+\matrix (m) [matrix of nodes,nodes={draw,minimum width=9mm,minimum height=6mm},row sep=3mm,column sep=3mm]{
+ A1 & & A3 \\
+ & B2 & \\
+};
+\draw[-{Stealth},red] (m-1-1) -- (m-2-2);
+\matrix (n) [matrix of nodes,nodes in empty cells,nodes={draw,minimum width=9mm,minimum height=6mm},row sep=3mm,column sep=3mm] at (5,0) {
+ C1 & & C3 \\
+ & D2 & \\
+};
+\draw[-{Stealth},blue] (n-2-2) -- (n-1-2);
+\end{tikzpicture}
+\caption{Empty bays as holes and as empty boxes.}
+\end{figure}
+\end{document}
