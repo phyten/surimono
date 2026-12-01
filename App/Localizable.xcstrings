@@ -53131,7 +53131,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "같은 이름의 PDF를 같은 폴더에 두면 대신 그것을 표시합니다."
+            "value": "같은 이름의 PDF를 같은 폴더에 두면 대신 표시합니다."
           }
         },
         "zh-Hans": {
@@ -53166,19 +53166,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Ersatz %@ konnte nicht gelesen werden, oder sein Inhalt passt nicht zur Dateiendung."
+            "value": "Die Ersatzdatei %@ konnte nicht gelesen werden, oder ihr Inhalt passt nicht zur Dateiendung."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo leer el sustituto %@, o su contenido no coincide con su extensión."
+            "value": "No se pudo leer el archivo sustituto %@, o su contenido no coincide con su extensión."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le remplaçant %@ n’a pas pu être lu, ou son contenu ne correspond pas à son extension."
+            "value": "Le fichier de remplacement %@ n’a pas pu être lu, ou son contenu ne correspond pas à son extension."
           }
         },
         "ko": {
@@ -53213,25 +53213,25 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "代わりの %@ は、この文書で読み込める図の大きさを超えます。小さくしてください。"
+            "value": "代わりの %@ は、この文書で読み込める大きさを超えています。小さくしてください。"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Ersatz %@ ist größer, als dieses Dokument lesen kann. Verkleinere ihn."
+            "value": "Die Ersatzdatei %@ ist größer, als dieses Dokument lesen kann. Verkleinere sie."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El sustituto %@ es más grande de lo que este documento puede leer. Redúcelo."
+            "value": "El archivo sustituto %@ es más grande de lo que este documento puede leer. Reduce su tamaño."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le remplaçant %@ est plus grand que ce que ce document peut lire. Réduisez sa taille."
+            "value": "Le fichier de remplacement %@ dépasse la taille que ce document peut lire. Réduisez sa taille."
           }
         },
         "ko": {
@@ -53243,13 +53243,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "替代文件 %@ 超出了此文档可读取的大小。请将其缩小。"
+            "value": "替代文件 %@ 超出了此文档可读取的大小。请减小其大小。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "替代檔案 %@ 超出了此文件可讀取的大小。請將其縮小。"
+            "value": "替代檔案 %@ 超出了此文件可讀取的大小。請減小其大小。"
           }
         }
       }
