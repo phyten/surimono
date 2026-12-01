@@ -47,7 +47,7 @@ struct WebGraphicSnapshot: GraphicSnapshotting {
         let config = WKPDFConfiguration()
         config.rect = document
         let bytes = try await view.pdfForPrinting(configuration: config, until: deadline)
-        guard let page = PDFDocument(data: bytes)?.page(at: 0) else { throw WebPaginator.PaginationError.emptyDocument }
+        guard let page = StandalonePage.first(of: bytes) else { throw WebPaginator.PaginationError.emptyDocument }
         let pdfSize = page.bounds(for: .cropBox).size
         guard pdfSize.width > 0, pdfSize.height > 0 else { throw WebPaginator.PaginationError.emptyDocument }
         if let requestedScale {

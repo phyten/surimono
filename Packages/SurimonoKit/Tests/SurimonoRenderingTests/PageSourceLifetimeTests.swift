@@ -164,4 +164,78 @@ struct PageSourceLifetimeTests {
         try #require(backing != nil)
         #expect(page.string?.contains("PAGE-1") == true)
     }
+
+    // A tiling pattern whose cell paints through a luminosity soft mask. A PDF context writes the pattern when the
+    // page ends and then replays the mask group from this document (`pdf_softmask_draw_softmask`), so the document
+    // has to outlive `endPDFPage`. A freed one was read at that point and crashed the reading PDF export.
+    static func softMaskPatternPDF() -> Data {
+        let cell = "q /GS0 gs 1 0 0 rg 0 0 20 20 re f Q"
+        let mask = "0.5 g 0 0 10 20 re f"
+        let page = "/Pattern cs /P0 scn 0 0 100 100 re f"
+        let objects = [
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /Pattern << /P0 4 0 R >> >> /Contents 8 0 R >>",
+            "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 20 20] /XStep 20 /YStep 20 /Resources << /ExtGState << /GS0 5 0 R >> >> /Length \(cell.utf8.count) >>\nstream\n\(cell)\nendstream",
+            "<< /Type /ExtGState /SMask << /Type /Mask /S /Luminosity /G 6 0 R >> >>",
+            "<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Group << /S /Transparency /CS /DeviceGray >> /Resources 7 0 R /Length \(mask.utf8.count) >>\nstream\n\(mask)\nendstream",
+            "<< /ColorSpace << /CS0 /DeviceGray >> >>",
+            "<< /Length \(page.utf8.count) >>\nstream\n\(page)\nendstream",
+        ]
+        var pdf = "%PDF-1.4\n"
+        var offsets: [Int] = []
+        for (index, object) in objects.enumerated() {
+            offsets.append(pdf.utf8.count)
+            pdf += "\(index + 1) 0 obj\n\(object)\nendobj\n"
+        }
+        let xref = pdf.utf8.count
+        pdf += "xref\n0 9\n0000000000 65535 f \n"
+        for offset in offsets { pdf += String(format: "%010d 00000 n \n", offset) }
+        pdf += "trailer\n<< /Size 9 /Root 1 0 R >>\nstartxref\n\(xref)\n%%EOF\n"
+        return Data(pdf.utf8)
+    }
+
+    @Test("取り込んだ切り出しの元の文書は、ページを閉じた後も PDF とともに残り、柄の中のソフトマスクを書き出せる")
+    func captureKeepsSoftMaskSourceUntilClose() async throws {
+        weak var backing: CGPDFDocument?
+        let output = try await PDFDrawing.data(pageSize: CGSize(width: 200, height: 200)) { context in
+            context.beginPDFPage(nil)
+            try autoreleasepool {
+                // The paginator drops each slice before the page ends; only the context may still own its source.
+                let printed = try FlowPageCapture.draw(
+                    Self.softMaskPatternPDF(), into: CGRect(x: 50, y: 50, width: 100, height: 100), in: context)
+                backing = printed.page.pageRef?.document
+            }
+            // Stop before ending the page if the owner vanished; a regression must fail without crashing the process.
+            try #require(backing != nil)
+            context.endPDFPage()
+            try #require(backing != nil)
+        }
+        #expect(backing == nil)
+        #expect(output.range(of: Data("/Luminosity".utf8)) != nil)
+        let page = try #require(PDFDocument(data: output)?.page(at: 0))
+        let pixels = try PagePixels(page)
+        // Half-grey luminosity lets the red cell through at about half strength.
+        #expect(pixels.bounds { r, g, b in r > 200 && g < 200 && b < 200 && abs(g - b) < 20 } != nil)
+    }
+
+    @Test("PDF に描いたページは、元の文書を手放しても PDF を閉じるまで描画元を残す")
+    func drawnPageKeepsSourceUntilClose() async throws {
+        weak var backing: CGPDFDocument?
+        weak var sourceDocument: PDFDocument?
+        _ = try await PDFDrawing.data(pageSize: CGSize(width: 100, height: 100)) { context in
+            context.beginPDFPage(nil)
+            try autoreleasepool {
+                let source = try #require(PDFDocument(data: Self.softMaskPatternPDF()))
+                sourceDocument = source
+                let page = try #require(source.page(at: 0))
+                backing = page.pageRef?.document
+                context.draw(page, with: .mediaBox)
+            }
+            #expect(sourceDocument == nil)
+            try #require(backing != nil)
+            context.endPDFPage()
+        }
+        #expect(backing == nil)
+    }
 }

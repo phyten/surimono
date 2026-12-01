@@ -654,7 +654,7 @@ public enum ViewPageDocument {
         context.concatenate(scaling)
         // Draw the raw content stream, not PDFPage.draw, which would also paint annotations and apply rotation.
         // Keeping the original coordinate system preserves selection, annotation bounds and link destinations.
-        context.drawPDFPage(source)
+        context.drawPDFPageKeepingSource(source)
         let size = original.rotation % 180 == 0 ? crop.size : CGSize(width: crop.height, height: crop.width)
         let displayed = CGRect(origin: .zero, size: size)
         // Use PDFPage's current boxes and rotation, which may differ from its underlying CGPDFPage.

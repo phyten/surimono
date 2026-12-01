@@ -9,7 +9,9 @@ import PDFKit
 /// The page holds the CGPDFDocument rather than the PDFDocument, which holds its pages and would never be freed.
 @MainActor
 public enum StandalonePage {
-    private static let documentKey = UnsafeRawPointer(UnsafeMutableRawPointer.allocate(byteCount: 1, alignment: 1))
+    // Safe: an immutable address used only as an association key, never dereferenced.
+    nonisolated(unsafe) fileprivate static let documentKey = UnsafeRawPointer(
+        UnsafeMutableRawPointer.allocate(byteCount: 1, alignment: 1))
 
     /// Sequoia can return a PDFSelection with no pages for a range on a page inserted into an
     /// in-memory document. Reopen the finished page tree once, after all links and boxes are installed.
@@ -109,11 +111,16 @@ public enum StandalonePage {
     // pageRef.document loses that owner on the next copy, so carry the full set through every composition.
     static func retainSources(of source: PDFPage, on target: PDFPage) {
         var documents = objc_getAssociatedObject(target, documentKey) as? [CGPDFDocument] ?? []
-        let inherited = objc_getAssociatedObject(source, documentKey) as? [CGPDFDocument] ?? []
-        for document in inherited + [source.pageRef?.document, target.pageRef?.document].compactMap({ $0 }) {
+        for document in sources(of: source) + [target.pageRef?.document].compactMap({ $0 }) {
             if !documents.contains(where: { $0 === document }) { documents.append(document) }
         }
         objc_setAssociatedObject(target, documentKey, documents, .OBJC_ASSOCIATION_RETAIN)
+    }
+
+    /// Every CoreGraphics document drawing `page` can read: its own and the ones it inherited from earlier copies.
+    nonisolated fileprivate static func sources(of page: PDFPage) -> [CGPDFDocument] {
+        let inherited = objc_getAssociatedObject(page, documentKey) as? [CGPDFDocument] ?? []
+        return inherited + [page.pageRef?.document].compactMap { $0 }
     }
 
     public static func first(of data: Data) -> PDFPage? {
@@ -126,4 +133,43 @@ public enum StandalonePage {
         retainSources(of: page, on: page)
         return withExtendedLifetime(document) { page }
     }
+}
+
+/// Drawing a PDF page into a context that keeps the page's CoreGraphics documents for as long as the context lives.
+///
+/// A PDF context does not copy a drawn page at once. Some of the page's resources, such as a soft mask inside a
+/// tiling pattern, are replayed from the source document when the page ends (`endPDFPage`) or the file closes
+/// (`closePDF`), and the context does not retain that document. A source document freed before then is read after
+/// it was freed: exporting a paper whose figure had such a pattern crashed in `pdf_softmask_draw_softmask`. Every
+/// page drawn into a PDF context goes through these methods, so its documents leave with the context, not with the
+/// caller's local variables. A bitmap context draws at once and keeps nothing it does not need.
+extension CGContext {
+    /// `drawPDFPage(_:)`, keeping the page's document until this context is freed.
+    func drawPDFPageKeepingSource(_ page: CGPDFPage) {
+        keepSources(page.document.map { [$0] } ?? [])
+        drawPDFPage(page)
+    }
+
+    /// `PDFPage.draw(with:to:)`, keeping the page's documents, inherited ones included, until this context is freed.
+    func draw(_ page: PDFPage, with box: PDFDisplayBox) {
+        keepSources(StandalonePage.sources(of: page))
+        page.draw(with: box, to: self)
+    }
+
+    private func keepSources(_ documents: [CGPDFDocument]) {
+        guard !documents.isEmpty else { return }
+        let kept: KeptSources
+        if let existing = objc_getAssociatedObject(self, StandalonePage.documentKey) as? KeptSources {
+            kept = existing
+        } else {
+            kept = KeptSources()
+            objc_setAssociatedObject(self, StandalonePage.documentKey, kept, .OBJC_ASSOCIATION_RETAIN)
+        }
+        for document in documents { kept.documents[ObjectIdentifier(document)] = document }
+    }
+}
+
+/// One context's documents. A context is drawn into by one caller at a time, which is the only one mutating this.
+private final class KeptSources {
+    var documents: [ObjectIdentifier: CGPDFDocument] = [:]
 }

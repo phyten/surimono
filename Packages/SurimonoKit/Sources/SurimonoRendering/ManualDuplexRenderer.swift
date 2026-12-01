@@ -35,7 +35,7 @@ public struct ManualDuplexRenderer {
                     context.rotate(by: .pi)
                 }
                 context.translateBy(x: -box.minX, y: -box.minY)
-                context.drawPDFPage(ref)
+                context.drawPDFPageKeepingSource(ref)
                 context.restoreGState()
                 context.endPDFPage()
             }
