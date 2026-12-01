@@ -36,6 +36,24 @@ struct TikZBraceRenderingTests {
         for (index, value) in expected { #expect(abs(p[index] / p[6] - value / 85.04042) < 0.002) }
     }
 
+    @Test("かっこの経路に置いたノードは、PGFと同じく元の直線の上の位置に置く", .timeLimit(.minutes(1)))
+    func nodeOnBracePath() async throws {
+        let xml = try await render(
+            #"""
+            \draw[blue,decorate,decoration={brace,amplitude=4pt}] (0,0)--(4,0) node[midway,above=6pt] {BraceTag};
+            \draw[red] (2,0)--(2,1);
+            """#)
+        let brace = try path("#0000ff", in: xml)
+        try #require(brace.count == 30)
+        let text = try #require(
+            xml.nodes(forXPath: "//*[local-name()='text' and contains(.,'BraceTag')]").first as? XMLElement)
+        #expect(text.stringValue?.contains("BraceTag") == true)
+        let marker = try path("#ff0000", in: xml)
+        try #require(marker.count == 4)
+        // The brace tip, the vertical marker and the label all share the original segment's midpoint.
+        #expect(abs(brace[14] - marker[0]) < 0.01)
+    }
+
     private func render(_ paths: String) async throws -> XMLDocument {
         _ = NSApplication.shared
         let tex = #"""
