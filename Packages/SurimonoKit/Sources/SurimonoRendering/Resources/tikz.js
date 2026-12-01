@@ -88,7 +88,7 @@ function angle(v) {
 }
 // PGF describes length and width at the outside of the ink. A stroked centreline
 // at those coordinates would overshoot the endpoint by its front miter.
-function arrowTip(kind, requested, lineWidth, pt, requestedWidth = null) {
+function arrowTip(kind, requested, lineWidth, pt, requestedWidth = null, scale = 1) {
   const w = number(lineWidth),
     base = number(pt);
   const legacy = 0.28 * base + 0.3 * w;
@@ -133,7 +133,8 @@ function arrowTip(kind, requested, lineWidth, pt, requestedWidth = null) {
       true
     );
   }
-  const length = number(requested ?? (kind === 'To' ? 1.6 * base + 2.2 * w : 3 * base + 4.5 * w));
+  // arrows.meta scales the tip's dimensions before constructing its shape; the shaft's pen stays unchanged.
+  const length = number((requested ?? (kind === 'To' ? 1.6 * base + 2.2 * w : 3 * base + 4.5 * w)) * scale);
   if (!(length > 0)) fail('arrow length');
   if (kind === 'To') {
     const width = 2.096774 * length,
@@ -151,7 +152,7 @@ function arrowTip(kind, requested, lineWidth, pt, requestedWidth = null) {
       true
     );
   }
-  const width = number(requestedWidth ?? 0.75 * length);
+  const width = number(requestedWidth === null ? 0.75 * length : requestedWidth * scale);
   if (!(width > 0)) fail('arrow width');
   if (kind === 'Stealth') {
     // PGF insets the centreline of this polygon so that its mitered outer edges
@@ -514,10 +515,18 @@ for (const [index, block] of blocks.entries()) {
             if (!/^(?:math|math-inline|latex-(?:nowrap|sf|sc|size-[A-Za-z]+))$/.test(cls)) fail('label ' + cls);
             out.classList.add(cls);
           }
+          const texSize = el.getAttribute('data-latex-text-size');
+          const sizeRule = /^var\(--latex-size-([A-Za-z]+),\s*(\d*\.?\d+)em\)$/.exec(el.style.fontSize);
+          const classSize = el.localName === 'span' && sizeRule && texSize === sizeRule[1]
+            && Object.hasOwn(fontScales, texSize) && Number(sizeRule[2]) === fontScales[texSize];
           for (const property of Array.from(el.style)) {
             if (property === 'color') out.style.color = paint(el.style.color);
+            else if (property === 'font-size' && classSize)
+              out.style.fontSize = 'var(--latex-size-' + texSize + ', ' + fontScales[texSize] + 'em)';
             else if (property === 'font-size' && /^\d*\.?\d+em$/.test(el.style.fontSize))
               out.style.fontSize = el.style.fontSize;
+            // Paragraph pitch is not used by TikZ's label layout; don't copy it into the scratch DOM.
+            else if (property === '--latex-selected-pitch' && classSize) continue;
             else fail('label ' + property);
           }
           parent.append(out);
@@ -756,6 +765,7 @@ for (const [index, block] of blocks.entries()) {
       const contour = svg(out.localName);
       for (const key of ['d', 'x', 'y', 'width', 'height', 'rx', 'ry', 'cx', 'cy'])
         if (out.hasAttribute(key)) contour.setAttribute(key, out.getAttribute(key));
+      if (style['fill rule']) contour.setAttribute('clip-rule', style['fill rule']);
       clip.append(contour);
       definitions.append(clip);
       const hatch = svg('path', {
@@ -1117,7 +1127,8 @@ for (const [index, block] of blocks.entries()) {
           s['tip length'] === undefined ? null : size(s['tip length']),
           pen,
           pt,
-          s['tip width'] === undefined ? null : size(s['tip width'])
+          s['tip width'] === undefined ? null : size(s['tip width']),
+          number(s['tip scale'] ?? 1)
         );
         // Move the shaft endpoint behind the tip; leaving the end cap at the tip flattens its point.
         // Its marker refX later restores the original endpoint. Keep the endpoint tangent on a cubic.
@@ -1183,6 +1194,7 @@ for (const [index, block] of blocks.entries()) {
         }
       }
       const drawing = svg('path', { d: commands.join(' ') });
+      if (s['fill rule']) drawing.setAttribute(item.kind === 'clip' ? 'clip-rule' : 'fill-rule', s['fill rule']);
       if (s['use as bounding box']) {
         if (forcedBounds || layer !== content || content.childElementCount) fail('bounding rectangle order');
         if (labels.length || item.ops.length !== 2 || item.ops[0].op !== 'M' || item.ops[1].op !== 'rectangle'
@@ -1267,6 +1279,7 @@ for (const [index, block] of blocks.entries()) {
         if (row.length !== columns) fail('matrix columns');
         for (const [c, html] of row.entries()) {
           check();
+          if (html === null) continue;
           const name = item.name + '-' + (r + 1) + '-' + (c + 1);
           const group = place({ name, html }, style, point(0, 0)),
             n = named(name);
@@ -1302,7 +1315,7 @@ for (const [index, block] of blocks.entries()) {
         h: vertical.width,
         baseY: vertical.width / 2
       });
-      layer.insertBefore(frame, frames[0].group);
+      if (frames.length) layer.insertBefore(frame, frames[0].group);
       const center = named(item.name).p;
       for (const { group, n, r, c } of frames) {
         const offset = point(horizontal.centers[c] - horizontal.width / 2, vertical.width / 2 - vertical.centers[r]);

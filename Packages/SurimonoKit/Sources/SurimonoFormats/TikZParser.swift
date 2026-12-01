@@ -164,7 +164,12 @@ final class TikZParser {
         var cellOptions = ["anchor=base"]
         var rowSep = "0pt"
         var columnSep = "0pt"
+        var nodesInEmptyCells = false
         for option in options where !option.isEmpty && option != "matrix of nodes" {
+            if option == "nodes in empty cells" {
+                nodesInEmptyCells = true
+                continue
+            }
             let pair = try TikZScanner.split(option, at: "=")
             guard pair.count == 2 else { throw TikZError(option) }
             switch pair[0] {
@@ -201,10 +206,14 @@ final class TikZParser {
         guard input.take(";") else { throw TikZError(#"\matrix"#) }
         names.insert(name)
         anglePoints.removeValue(forKey: name)
-        var labels: [[String]] = []
+        var labels: [[Any]] = []
         for (row, entries) in rows.enumerated() {
-            var ids: [String] = []
+            var ids: [Any] = []
             for (column, entry) in entries.enumerated() {
+                if entry.isEmpty, !nodesInEmptyCells {
+                    ids.append(NSNull())
+                    continue
+                }
                 try countShape()
                 let cellName = "\(name)-\(row + 1)-\(column + 1)"
                 names.insert(cellName)
@@ -493,6 +502,11 @@ final class TikZParser {
                     ops.append(["op": "Z"])
                     continue
                 }
+                if token == "--", input.take("plot") {
+                    // Unlike a standalone plot, its first sample continues the current subpath.
+                    ops.append(contentsOf: try plot(&input, continuesPath: true))
+                    continue
+                }
                 var op: Object = [:]
                 switch token {
                 case "circle", "ellipse":
@@ -603,7 +617,7 @@ final class TikZParser {
         ]
     }
 
-    private func plot(_ input: inout TikZScanner) throws -> [Object] {
+    private func plot(_ input: inout TikZScanner, continuesPath: Bool = false) throws -> [Object] {
         var options = try shapeOptions(input.options())
         var points: [Object] = []
         if input.take("coordinates") {
@@ -636,6 +650,6 @@ final class TikZParser {
         }
         guard !points.isEmpty else { throw TikZError("empty plot") }
         try countOperations(points.count)
-        return points.enumerated().map { ["op": $0.offset == 0 ? "M" : "L", "p": $0.element] }
+        return points.enumerated().map { ["op": $0.offset == 0 && !continuesPath ? "M" : "L", "p": $0.element] }
     }
 }

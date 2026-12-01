@@ -55,6 +55,27 @@ struct TikZFigureCoverageRenderingTests {
         #expect(loose[2] > tight[2] + 6)
     }
 
+    @Test("atanを使った図は明示座標と同じSVG経路になる", .timeLimit(.minutes(1)))
+    func arcTangentPath() async throws {
+        let source = #"""
+            \documentclass{article}\usepackage{tikz}
+            \begin{document}
+            \begin{tikzpicture}\draw plot[domain=-1:1,samples=3] (\x,{atan(\x)/45});\end{tikzpicture}
+
+            \begin{tikzpicture}\draw (-1,-1)--(0,0)--(1,1);\end{tikzpicture}
+            \end{document}
+            """#
+        let result = try await render(source)
+        try #require(result.diagrams.count == 2)
+        func path(_ svg: String) throws -> String {
+            let xml = try XMLDocument(xmlString: svg, options: [])
+            let node = try #require(
+                try xml.nodes(forXPath: "//*[local-name()='path' and @d]").first as? XMLElement)
+            return try #require(node.attribute(forName: "d")?.stringValue)
+        }
+        #expect(try path(result.diagrams[0].svg) == path(result.diagrams[1].svg))
+    }
+
     @Test("矢尻の幅の指定はその幅の矢尻になる", .timeLimit(.minutes(1)))
     func tipWidth() async throws {
         let source = #"""
