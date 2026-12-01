@@ -514,10 +514,18 @@ for (const [index, block] of blocks.entries()) {
             if (!/^(?:math|math-inline|latex-(?:nowrap|sf|sc|size-[A-Za-z]+))$/.test(cls)) fail('label ' + cls);
             out.classList.add(cls);
           }
+          const texSize = el.getAttribute('data-latex-text-size');
+          const sizeRule = /^var\(--latex-size-([A-Za-z]+),\s*(\d*\.?\d+)em\)$/.exec(el.style.fontSize);
+          const classSize = el.localName === 'span' && sizeRule && texSize === sizeRule[1]
+            && Object.hasOwn(fontScales, texSize) && Number(sizeRule[2]) === fontScales[texSize];
           for (const property of Array.from(el.style)) {
             if (property === 'color') out.style.color = paint(el.style.color);
+            else if (property === 'font-size' && classSize)
+              out.style.fontSize = 'var(--latex-size-' + texSize + ', ' + fontScales[texSize] + 'em)';
             else if (property === 'font-size' && /^\d*\.?\d+em$/.test(el.style.fontSize))
               out.style.fontSize = el.style.fontSize;
+            // Paragraph pitch is not used by TikZ's label layout; don't copy it into the scratch DOM.
+            else if (property === '--latex-selected-pitch' && classSize) continue;
             else fail('label ' + property);
           }
           parent.append(out);
