@@ -656,6 +656,8 @@ mark.critic { background: #fff2a8; color: inherit; }
    keeps its word boundaries. The run is marked lang="ja" only for the breaks: it keeps the face of its parent
    (\textsf, a heading) rather than take the Japanese serif that [lang] selects. */
 :root:lang(ko) .format-latex .latex-japanese-run { word-break: normal; font-family: inherit; }
+/* The last characters of a long run go to the next line together, so a line never holds 「る。」 alone. */
+:root:lang(ko) .format-latex .latex-japanese-tail { white-space: nowrap; }
 /* Letter spacing pulls apart the joined letters of Arabic and Hebrew script, the headline of Devanagari and the
    clusters of Thai. Themes space their headings with selectors of their own that come later, so this one is important. */
 [dir="rtl"], [dir="rtl"] *, :is(:lang(hi), :lang(mr), :lang(ne), :lang(th)) {
