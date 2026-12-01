@@ -1,6 +1,4 @@
-import SurimonoRendering
 import SwiftUI
-import WebKit
 
 @main
 enum SurimonoMain {
@@ -23,11 +21,7 @@ struct ViewerEnvironment {
     }
 
     init() {
-        #if !APP_STORE
-            if WKWebView.instancesRespond(to: NSSelectorFromString("_setDrawsBackground:")) {
-                WebPaginator.clearBackground = { $0.setValue(false, forKey: "drawsBackground") }
-            }
-        #endif
+        DistributionStartup.configureRendering()
         preferences = AppPreferences.shared
         library = UserLibrary()
         settingsStore = DocumentSettingsStore(directory: library.root.appendingPathComponent("DocumentSettings"))

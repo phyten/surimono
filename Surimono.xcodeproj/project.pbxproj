@@ -52,8 +52,21 @@
 		B00000000000000000000006 /* QuickLook.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "QuickLook.entitlements"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		A00000000000000000000100 /* Exclude App Store sources from Surimono */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = ("Distribution/AppStore/StoreDistribution.swift");
+			target = A00000000000000000000030 /* Surimono */;
+		};
+		A00000000000000000000101 /* Exclude direct sources from App Store */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = ("Distribution/Direct/DirectDistribution.swift");
+			target = A00000000000000000000038 /* Surimono App Store */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		A00000000000000000000020 /* App */ = {isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>"; };
+		A00000000000000000000020 /* App */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A00000000000000000000100, A00000000000000000000101); path = App; sourceTree = "<group>"; };
 		A00000000000000000000021 /* AppTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = AppTests; sourceTree = "<group>"; };
 		B00000000000000000000007 /* QuickLook */ = {isa = PBXFileSystemSynchronizedRootGroup; path = QuickLook; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
