@@ -153,18 +153,26 @@ extension ComputationalBody {
             block("<figcaption>\(target.text) \(HTML.escape(String(match.2)))</figcaption></figure>")
         } else if line.hasPrefix(":"), let match = line.wholeMatch(of: /^:\s+(.+?)\s+\{#(tbl-[\w:.-]+)\}\s*$/) {
             let target = register(String(match.2), kind: "tbl")
-            block(
-                "<div\(target.attribute) class=\"table-caption\">\(target.text) \(HTML.escape(String(match.1)))</div>")
+            let caption = ["<div class=\"table-caption\">\(target.text) \(HTML.escape(String(match.1)))</div>"]
+            if !wrapPrecedingTable(target.attribute, caption: caption) {
+                block(
+                    "<div\(target.attribute) class=\"table-caption\">\(target.text) \(HTML.escape(String(match.1)))</div>"
+                )
+            }
         } else if line.hasPrefix(":") || line.hasPrefix("Table:"),
             let match = line.wholeMatch(of: /^(?:Table)?:\s+\(\\#(tab:[\w:.-]+)\)\s*(.*?)\s*$/)
         {
             // bookdown labels a Markdown table in its caption: `Table: (\#tab:id) Caption`. The caption is a paragraph
             // the Markdown reader typesets as any other; `unwrappingCaptions` then takes its `p` away.
             let target = register(String(match.1), kind: "tab")
-            block("<div\(target.attribute) class=\"table-caption\" \(captionMark)>")
-            let caption = spansOfPart(from: match.2.startIndex, to: match.2.endIndex)
-            output.append(target.text + " " + inline(String(match.2), literalSpans: caption))
-            block("</div>")
+            let spans = spansOfPart(from: match.2.startIndex, to: match.2.endIndex)
+            let text = target.text + " " + inline(String(match.2), literalSpans: spans)
+            let caption = ["<div class=\"table-caption\" \(captionMark)>", "", text, "", "</div>"]
+            if !wrapPrecedingTable(target.attribute, caption: caption) {
+                block("<div\(target.attribute) class=\"table-caption\" \(captionMark)>")
+                output.append(text)
+                block("</div>")
+            }
         } else if line.contains("{#eq-"), let match = line.wholeMatch(of: /^(.*\$\$)\s*\{#(eq-[\w:.-]+)\}\s*$/) {
             let target = register(String(match.2), kind: "eq")
             output.append(String(match.1))
@@ -178,6 +186,28 @@ extension ComputationalBody {
         } else {
             output.append(inline(line, literalSpans: spans))
         }
+    }
+
+    /// A caption written after its pipe table goes above it, as Quarto and knitr set table captions, and the
+    /// table's id goes on an element that holds both: a link to the table lands where the table starts, not
+    /// after its rows, and the paginator keeps a short table with its caption. False when no table comes just
+    /// before, so the caption stays where it is written.
+    mutating func wrapPrecedingTable(_ attribute: String, caption: [String]) -> Bool {
+        var end = output.endIndex
+        while end > output.startIndex, output[end - 1].trimmingCharacters(in: .whitespaces).isEmpty { end -= 1 }
+        var start = end
+        while start > output.startIndex, !output[start - 1].trimmingCharacters(in: .whitespaces).isEmpty {
+            start -= 1
+        }
+        let rows = output[start..<end]
+        guard rows.count >= 2, rows.allSatisfy({ $0.contains("|") }),
+            rows[start + 1].wholeMatch(of: /\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*/) != nil
+        else { return false }
+        output.replaceSubrange(
+            start..<end,
+            with: ["", "<div\(attribute) class=\"table-figure\">", ""] + caption + [""] + rows + ["", "</div>", ""])
+        previousHiddenResult = false
+        return true
     }
 
     /// Marks a caption written as a paragraph in its own element.

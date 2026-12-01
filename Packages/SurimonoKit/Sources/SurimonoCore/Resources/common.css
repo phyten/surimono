@@ -734,6 +734,10 @@ pre:not(.surimono-plain), code, .long-token, .paper-link-url, h1, h2, h3, h4, h5
 :is(.format-quarto, .format-rmarkdown) .underline { text-decoration: underline; }
 :is(.format-quarto, .format-rmarkdown) .mark { background-color: #fff2ae; }
 :is(.format-quarto, .format-rmarkdown) :is(.table-caption, figcaption) { font-size: .9em; }
+/* A table's caption sits above it and stays with it; a table short enough to fit is not split from its caption
+   or across pages. */
+:is(.format-quarto, .format-rmarkdown) .table-caption { margin-block-end: .4em; break-after: avoid; page-break-after: avoid; }
+:is(.format-quarto, .format-rmarkdown) .table-figure { break-inside: avoid; page-break-inside: avoid; }
 /* A listing's caption or file name stays with the code below it. */
 .code-filename { font-size: .9em; margin-block-end: .3em; break-after: avoid; page-break-after: avoid; }
 .code-filename + pre { margin-block-start: 0; }
