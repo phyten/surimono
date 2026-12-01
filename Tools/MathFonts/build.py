@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild offline from the pinned SwaTex checkout and TeX Live AMSFonts.
+"""Rebuild offline from the vendored SwaTex package and TeX Live AMSFonts.
 
 python build.py --output DIR --audit DIR [--format ttf] [--face Math-Italic]
 Requires fontTools, numpy, scipy and Pillow. The audit records every cmap slot and the
@@ -29,8 +29,7 @@ from fontTools.ttLib import TTFont
 from scipy.ndimage import distance_transform_edt
 
 ROOT = Path(__file__).resolve().parents[2]
-PACKAGE = ROOT / 'Packages/SurimonoKit'
-CHECKOUT = PACKAGE / '.build/checkouts/SwaTex/Sources'
+SWATEX_SOURCES = ROOT / 'Packages/Vendor/SwaTex/Sources'
 FAMILIES = {
     'Main-Regular': 'cmr10 cmsy10 cmmi10 msam10 msbm10',
     'Main-Bold': 'cmbx10 cmbsy10 cmmib10',
@@ -474,8 +473,8 @@ def main():
     cli.add_argument('--audit', required=True, type=Path)
     cli.add_argument('--format', choices=['ttf', 'cff'], default='cff')
     cli.add_argument('--face', choices=FAMILIES)
-    cli.add_argument('--inputs', type=Path, default=CHECKOUT / 'SwaTexRender/Resources/Fonts')
-    cli.add_argument('--engine', type=Path, default=CHECKOUT / 'SwaTex/Font/MetricsData.swift')
+    cli.add_argument('--inputs', type=Path, default=SWATEX_SOURCES / 'SwaTexRender/Resources/Fonts')
+    cli.add_argument('--engine', type=Path, default=SWATEX_SOURCES / 'SwaTex/Font/MetricsData.swift')
     args = cli.parse_args()
     for path in [args.output,args.audit]:
         path.mkdir(exist_ok=True, parents=True)

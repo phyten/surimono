@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Regenerate SwaTexCatalog.generated.swift from the pinned SwaTex checkout.
+"""Regenerate SwaTexCatalog.generated.swift from the vendored SwaTex package.
 
-python3 Tools/MathCatalog/generate.py [--checkout DIR] [--output FILE]
+python3 Tools/MathCatalog/generate.py [--output FILE]
 
 SwaTex keeps its function registry, builtin macros, symbol table and environments
 internal. This script copies the pinned sources into a temporary package, adds one
@@ -9,9 +9,8 @@ file to that copy that prints those tables as JSON from inside the module, and w
 the result as Swift literals. The app never reads SwaTex's sources at run time, and
 the shipped SwaTex is not changed.
 
-Run it after `swift package resolve` in Packages/SurimonoKit (the checkout lives in
-.build/checkouts/SwaTex). It refuses a checkout whose revision differs from
-Package.resolved. After raising SwaTex, run it, then `make test-formats`:
+The catalog describes the exact patched sources that the app builds.
+After refreshing the vendored package, run this generator, then `make test-formats`:
 SwaTexCatalogTests fails until every function macro has an audited behaviour in
 SwaTexCatalog.swift and every catalogued command still renders.
 """
@@ -19,6 +18,7 @@ import argparse
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -26,9 +26,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / 'Packages/SurimonoKit'
-DEFAULT_CHECKOUT = PACKAGE / '.build/checkouts/SwaTex'
+VENDOR = ROOT / 'Packages/Vendor/SwaTex'
 DEFAULT_OUTPUT = PACKAGE / 'Sources/SurimonoFormats/SwaTexCatalog.generated.swift'
-GENERATOR_VERSION = 1
+GENERATOR_VERSION = 2
 
 DUMP = r'''
 import Foundation
@@ -90,21 +90,13 @@ let package = Package(
 
 
 def pinned_revision():
-    resolved = json.loads((PACKAGE / 'Package.resolved').read_text())
-    for pin in resolved['pins']:
-        if pin['identity'] == 'swatex':
-            return pin['state']['version'], pin['state']['revision']
-    sys.exit('SwaTex is not pinned in Package.resolved')
-
-
-def git(checkout, *args):
-    return subprocess.run(['git', '-C', str(checkout), *args], check=True, capture_output=True,
-                          text=True).stdout.strip()
+    upstream = json.loads((VENDOR / 'UPSTREAM.json').read_text())
+    return upstream['version'], upstream['revision']
 
 
 def source_hash(sources):
     digest = hashlib.sha256()
-    for path in sorted(sources.rglob('*.swift')):
+    for path in sorted(sources.rglob('*.swift'), key=lambda path: str(path.relative_to(sources))):
         digest.update(str(path.relative_to(sources)).encode())
         digest.update(path.read_bytes())
     return digest.hexdigest()
@@ -170,24 +162,14 @@ def swift_string(value):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--checkout', type=Path, default=DEFAULT_CHECKOUT)
     parser.add_argument('--output', type=Path, default=DEFAULT_OUTPUT)
     options = parser.parse_args()
 
     version, revision = pinned_revision()
-    actual = git(options.checkout, 'rev-parse', 'HEAD')
-    if actual != revision:
-        sys.exit(f'{options.checkout} is at {actual}, Package.resolved pins {revision}')
-    if git(options.checkout, 'status', '--porcelain', '--untracked-files=no'):
-        sys.exit(f'{options.checkout} has local changes; the catalog describes the pinned commit only')
-
     with tempfile.TemporaryDirectory() as work:
         work = Path(work)
-        # The pinned commit's tree, not the working copy, so a local edit cannot enter the catalog.
-        archive = subprocess.run(['git', '-C', str(options.checkout), 'archive', revision, 'Sources/SwaTex'],
-                                 check=True, capture_output=True).stdout
-        subprocess.run(['tar', '-x', '-C', str(work)], input=archive, check=True)
         sources = work / 'Sources/SwaTex'
+        shutil.copytree(VENDOR / 'Sources/SwaTex', sources)
         fingerprint = source_hash(sources)
         reading = argument_reading_fingerprint(sources)
         closures = function_macro_sources(sources / 'Parser/MacroExpander.swift')

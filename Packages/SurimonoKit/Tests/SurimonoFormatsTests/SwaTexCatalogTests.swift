@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import SwaTex
 import Testing
@@ -7,16 +8,26 @@ import Testing
 /// The catalog is generated from the pinned SwaTex's sources. These tests keep it honest against the SwaTex the
 /// package actually links, and fail when a raised SwaTex needs the catalog regenerated or a behaviour audited.
 struct SwaTexCatalogTests {
-    @Test("カタログは Package.resolved が固定した SwaTex から作られている")
+    @Test("カタログは同梱するSwaTexのソースから作られている")
     func pinnedVersion() throws {
-        let resolved = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("Package.resolved")
-        let object = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: resolved)) as? [String: Any])
-        let pins = try #require(object["pins"] as? [[String: Any]])
-        let pin = try #require(pins.first { $0["identity"] as? String == "swatex" })
-        let state = try #require(pin["state"] as? [String: Any])
-        #expect(state["revision"] as? String == SwaTexCatalog.revision)
-        #expect(state["version"] as? String == SwaTexCatalog.version)
+        let vendor = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Vendor/SwaTex")
+        let metadata = vendor.appendingPathComponent("UPSTREAM.json")
+        let upstream = try #require(
+            try JSONSerialization.jsonObject(with: Data(contentsOf: metadata)) as? [String: String])
+        #expect(upstream["revision"] == SwaTexCatalog.revision)
+        #expect(upstream["version"] == SwaTexCatalog.version)
+
+        let sources = vendor.appendingPathComponent("Sources/SwaTex")
+        let manager = FileManager.default
+        let paths = try #require(manager.subpaths(atPath: sources.path)).filter { $0.hasSuffix(".swift") }.sorted()
+        #expect(!paths.isEmpty)
+        var digest = SHA256()
+        for path in paths {
+            digest.update(data: Data(path.utf8))
+            digest.update(data: try Data(contentsOf: sources.appendingPathComponent(path)))
+        }
+        #expect(digest.finalize().map { String(format: "%02x", $0) }.joined() == SwaTexCatalog.sourceHash)
     }
 
     @Test("コードで書かれた組み込みマクロは、どれも読み方を確かめた表にあり、コードも変わっていない")
