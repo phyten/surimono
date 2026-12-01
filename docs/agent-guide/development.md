@@ -72,7 +72,7 @@ make clean
 | `make snapshots-approve ONLY="id id"` | 確認したケースを数値（master）と画像（基準の ref）の両方へ同時に反映し、ref に1コミットを作る。基準と同じ macOS メジャーで、数値と画像が同じ承認 ID のときだけ。参照 run、撮影後に `cases.json` の定義が変わったケース、レポートの後に基準が変わった場合は拒む |
 | `make snapshots-approve REBASELINE=1` | 全ケースを一度に置き換える。macOS を上げたとき、新しい倍率、基準の画像がないとき。`ONLY` と併用できない |
 | `make snapshots-publish` | 基準の ref を GitHub へ置き換える push の内容とコマンドを表示する。`CONFIRM=1` のときだけ push する。リースは承認の土台にしたリモートの版で、その後にリモートが進んでいれば拒む |
-| `make snapshots-rebase` | 未公開の承認のうち手元で承認したフォルダーだけを、取得したリモートの最新のツリーに載せ直す（他の機械が公開したフォルダーは残る）。リモートが同じフォルダーを変えていれば上書きせず拒むので、表示された `make snapshots-discard APPROVAL=<基準の OID>:<記録の OID>` で手元の承認を捨て（その後に作られた承認は消さない）、取得してレポートから承認し直す。そのあと `snapshots-publish` |
+| `make snapshots-rebase` | 未公開の承認のうち手元で承認したフォルダーだけを、取得したリモートの最新のツリーに載せ直す（他の機械が公開したフォルダーは残る）。リモートが同じフォルダーを変えていれば上書きせず拒むので、表示された `make snapshots-discard APPROVAL=<基準の OID>:<記録の OID>` で手元の承認を捨て（その後に作られた承認は消さない）、その承認で書き換えた数値を `git restore Snapshots/baseline/<倍率>x/` で戻してから（戻さないと承認 ID の照合で部分承認が拒まれる）、取得してレポートから承認し直す。そのあと `snapshots-publish` |
 | `make snapshots-ref-run REF=v0.69.0` | build/ の一時 worktree で指定 ref の Debug アプリを、その ref の `Package.resolved` で依存を解決して組み立て、全ケースを参照 run `ref-<tag>-<macOS>-<倍率>x` に撮る。基準は変えない。旧名 `snapshots-baseline` も同じ |
 | `make snapshots-report` | 最新 run のレポートを作り直す。`AGAINST=` / `REF=` も使える。`RUN=<id>` で run を選べる |
 | `make snapshots-verify` | GUI なしで数値の基準を検査する（json/txt の対、全ケースの環境の記録、meta.json との macOS の一致、ref があれば画像側の meta.json との一致）。ref は全ブランチで共有するので、ref との食い違いは既定では警告。承認の直後は `STRICT=1` で誤りにする。照合を省くのは git の外（上位にも `.git` がなく git もそう答える）のときだけで、git の失敗は既定で警告、`STRICT=1` で誤り。`make test` に含まれる |
@@ -88,7 +88,8 @@ make clean
 - 保管場所 `$(git rev-parse --git-common-dir)/surimono-snapshots/`（`SNAPSHOT_STORE` で変更可）: 取り出した画像の基準 `baseline/`、run `runs/<run>/`、参照 run `runs/ref-<tag>-<macOS>-<倍率>x/`、自己検査 `runs/selfcheck-<run>/`。全 worktree で共有し、worktree の削除や `git clean` で消えない。最新 run は worktree ごとに記録する。古い `Snapshots/.runs` と `Snapshots/.baseline-visual` は最初の実行で保管場所へ移す（後者は macOS の版が分からないので基準には使わない）。
 - 数値の基準は倍率ごと、画像の基準は macOS メジャー × 倍率ごとにある。1つの倍率の数値は一度に1つの macOS メジャーしか持てないので、macOS を上げたら全件を撮り直す。
 - 未公開の承認の記録（持ち主のリモート、土台にしたリモートの版、手元で承認したフォルダーと土台でのそのツリー）は、ローカルの基準の ref ごとに `refs/snapshots-state/...` の ref として置き、基準の ref と1つの ref トランザクションで動かす。未公開の間は持ち主と違う `SNAPSHOT_REMOTE` からの承認・載せ直し・公開を拒む。ロックはリポジトリ全体で1つ（`$(git rev-parse --git-common-dir)/surimono-snapshots-state/lock`）。どちらも `SNAPSHOT_STORE` を替えても共有される。
-- 承認と載せ直しは、切り替えの前に同じ場所へ `approval-journal.json`（基準の ref と記録の ref の前後の OID）を書く。途中で止まったときは次にツールを動かしたときに、両方が動いていれば片付け、片方だけなら残りを進めてから片付け、どちらも動いていなければ元の数値と画像に戻す。取り出した画像の基準の印（`<倍率>x.tree`）はキャッシュで、なくても ref から取り出し直す。
+- 承認と載せ直しは、切り替えの前に同じ場所へ `approval-journal.json`（基準の ref と記録の ref の前後の OID）を書く。途中で止まったときは次にツールを動かしたときに、両方が動いていれば片付け、片方だけなら残りを進めてから片付け、どちらも動いていなければ元の数値と画像に戻す。
+- 復旧が「neither before nor after」で止まったら、ジャーナルに書かれていない値へ ref が動いている（別の操作が割り込んだ）。ジャーナル（`$(git rev-parse --git-common-dir)/surimono-snapshots-state/approval-journal.json`）の `moves` の `old`・`new` と、`git rev-parse <ref>` の今の値を見比べる。`pairs` の `stage` には切り替え前後の数値と画像が残っている。今の ref の値を正しいと判断したら、`stage` のフォルダーとジャーナルを消して続ける。ジャーナルの値に戻すなら `git update-ref <ref> <old> <今の値>`（記録の ref は `refs/snapshots-state/...`）で戻す。次にツールを動かすとジャーナルどおりに続く（両方の ref が `old` なら元の数値と画像に戻し、片方が `new` なら残りを進めて新しい基準で片付ける）。判断がつかなければ、ジャーナルを残したまま依頼者に確認する。取り出した画像の基準の印（`<倍率>x.tree`）はキャッシュで、なくても ref から取り出し直す。
 - 承認では master の `Snapshots/baseline/<倍率>x/meta.json` と ref の `meta.json` に同じ承認 ID・macOS・倍率・撮影元のコミットを書く。`snapshots-verify` がこの2つを照合する。部分承認では `meta.json` は最後に承認した run を指し、ファイルごとの撮影元は `sources.json` にある。
 
 ### 規則

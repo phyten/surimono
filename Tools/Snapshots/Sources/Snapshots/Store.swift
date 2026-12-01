@@ -623,7 +623,7 @@ struct BaselineRepository {
             for (move, now) in zip(journal.moves, current) where now != move.new {
                 guard now == move.old else {
                     throw SnapshotError(
-                        "\(move.ref) is at \(now ?? "nothing"), neither before nor after the interrupted switch; the journal \(file.path) was kept"
+                        "\(move.ref) is at \(now ?? "nothing"), neither before nor after the interrupted switch; the journal \(file.path) was kept. See the snapshot section of docs/agent-guide/development.md to recover by hand."
                     )
                 }
                 try apply([move])

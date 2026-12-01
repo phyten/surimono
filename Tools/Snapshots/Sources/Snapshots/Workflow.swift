@@ -88,7 +88,7 @@ func promote(
         guard let id = numeric.meta?.approvalID, id == visualMeta?.approvalID else {
             throw ExitError(
                 3,
-                "The numeric baseline and the visual baseline come from different approvals. Re-baseline every case at once with REBASELINE=1."
+                "The numeric baseline and the visual baseline come from different approvals. Usually the branch with the other approval's Snapshots/baseline/ is not merged here yet: merge it and report again. Only if that approval should be dropped, re-baseline every case with REBASELINE=1; that replaces the other worktree's unpublished images for this macOS and scale."
             )
         }
     }
@@ -608,7 +608,7 @@ enum CLI {
             print("Published \(plan.commit.prefix(10)) to \(plan.remote) \(plan.ref)")
         default:
             throw SnapshotError(
-                "Use make snapshots-check, snapshots-update, snapshots-report, snapshots-approve, snapshots-publish, snapshots-rebase, snapshots-ref-run, snapshots-verify, or snapshots-reference"
+                "Use make snapshots-check, snapshots-update, snapshots-report, snapshots-approve, snapshots-publish, snapshots-rebase, snapshots-discard, snapshots-fetch, snapshots-ref-run, snapshots-verify, or snapshots-reference"
             )
         }
         return 0
