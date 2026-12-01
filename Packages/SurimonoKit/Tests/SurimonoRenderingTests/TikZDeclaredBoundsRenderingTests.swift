@@ -37,3 +37,23 @@ struct TikZDeclaredBoundsRenderingTests {
         #expect(red.width > 70)
     }
 }
+
+extension TikZDeclaredBoundsRenderingTests {
+    @Test("scope の中の境界矩形は、外の線があっても図全体を代替にする", .timeLimit(.minutes(1)))
+    func scopedBoundsFallBack() async throws {
+        _ = NSApplication.shared
+        let tex = #"""
+            \documentclass{article}\usepackage{tikz}
+            \begin{document}\begin{tikzpicture}
+              \begin{scope}\path[use as bounding box] (0,0) rectangle (2,1);\end{scope}
+              \draw[red] (-.5,.5)--(2.5,.5);
+            \end{tikzpicture}\end{document}
+            """#
+        let result = try await DocumentRenderer().prepare(
+            .init(data: Data(tex.utf8), format: .latex),
+            settings: .init(
+                layout: .a4Single, theme: .init(id: "test", name: "Test", css: "body { font: 12pt serif; }"),
+                preset: .init(id: "none", name: "None")))
+        #expect(result.diagrams.isEmpty)
+    }
+}

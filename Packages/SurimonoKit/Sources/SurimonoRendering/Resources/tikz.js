@@ -903,6 +903,20 @@ for (const [index, block] of blocks.entries()) {
       group.append(frame, label.group);
       if (item.name) names.set(item.name, n);
       layer.append(group);
+      for (const label of item.nodeLabels || []) {
+        check();
+        let pos = n.p, alignment = 'center';
+        if (label.angle !== undefined) {
+          // PGF uses the parent's angle anchor, which turns with the parent; the label itself stays upright.
+          const angle = number(label.angle + n.rot);
+          const dir = unit(angle);
+          const [x, y] = [dir.x, dir.y].map(v => Math.abs(v) <= Math.sin(2 * radians) ? 0 : -Math.sign(v));
+          alignment = Object.keys(origins).find(k => origins[k][0] === x && origins[k][1] === y) || 'center';
+          pos = add(perimeter(n, dir), mul(dir, size(item.labelDistance)));
+        }
+        // Render a fresh label node; fill, outline and rotation belong to its parent only.
+        place(label, { ...item.labelStyle, anchor: alignment, 'outer sep': '0pt' }, pos);
+      }
       return group;
     }
     function path(item) {
@@ -1201,7 +1215,7 @@ for (const [index, block] of blocks.entries()) {
       const drawing = svg('path', { d: commands.join(' ') });
       if (s['fill rule']) drawing.setAttribute(item.kind === 'clip' ? 'clip-rule' : 'fill-rule', s['fill rule']);
       if (s['use as bounding box']) {
-        if (forcedBounds || layer !== content || content.childElementCount) fail('bounding rectangle order');
+        if (forcedBounds || layers.length || layer !== content || content.childElementCount) fail('bounding rectangle order');
         if (labels.length || item.ops.length !== 2 || item.ops[0].op !== 'M' || item.ops[1].op !== 'rectangle'
             || s.draw !== 'none' || s.fill !== 'none' || s['rounded corners'] || s.arrows) fail('bounding rectangle');
         layer.append(drawing);
