@@ -21,7 +21,7 @@ FIXED ?=
 
 XCODEBUILD = xcodebuild -quiet -project Surimono.xcodeproj -scheme Surimono -derivedDataPath "$(DERIVED_DATA)" -destination 'platform=macOS'
 SWIFT_TEST = swift test --package-path Packages/SurimonoKit
-SWIFT_PATHS = Tools/PageAX/Package.swift Tools/PageAX/Sources Tools/PageAX/Tests Tools/Snapshots/Package.swift Tools/Snapshots/Sources Tools/Snapshots/Tests Tools/LaTeXCoverage/Package.swift Tools/LaTeXCoverage/Sources Tools/LaTeXCoverage/Tests App QuickLook AppTests Packages/SurimonoKit/Sources Packages/SurimonoKit/Tests
+SWIFT_PATHS = Tools/Showcase/Package.swift Tools/Showcase/Sources Tools/Showcase/Tests Tools/PageAX/Package.swift Tools/PageAX/Sources Tools/PageAX/Tests Tools/Snapshots/Package.swift Tools/Snapshots/Sources Tools/Snapshots/Tests Tools/LaTeXCoverage/Package.swift Tools/LaTeXCoverage/Sources Tools/LaTeXCoverage/Tests App QuickLook AppTests Packages/SurimonoKit/Sources Packages/SurimonoKit/Tests
 APP = $(DERIVED_DATA)/Build/Products/$(CONFIGURATION)/Surimono.app
 RELEASE_APP = $(DERIVED_DATA)/Build/Products/Release/Surimono.app
 # Both app targets make Surimono.app (the menu bar shows PRODUCT_NAME), so the App Store app gets derived data of its own.
@@ -53,6 +53,8 @@ help:
 	@echo "snapshots-update  Render and report for a new baseline; then snapshots-approve [ONLY=] [REBASELINE=1] and snapshots-publish [CONFIRM=1] (snapshots-rebase if the remote moved)"
 	@echo "           Report exit codes: 0 no difference, 1 differences, 2 tool error, 3 baseline missing or incomplete, 4 baseline from another macOS"
 	@echo "snapshots  Render only; snapshots-report compares, snapshots-ref-run REF=<tag> captures a release, snapshots-verify checks the baselines without the GUI"
+	@echo "showcase-run      On demand, not CI: capture SET=1|2|arxiv [DIR=<papers>] [ONLY=] [REF=<tag>] (window + reading PDF per document)"
+	@echo "showcase-compare  Compare the latest showcase run of SET with the previous one [AGAINST=<run>|REF=<tag>] [RUN=]; same exit codes"
 	@echo "bench      Record rendering benchmarks (SURIMONO_BENCH_RUNS / SURIMONO_BENCH_OUT)"
 	@echo "bench-source  Measure source conversion, first/all pages and memory (bench-source-conversion skips WebKit)"
 	@echo "bench-latex-class  Measure main-thread LaTeX class detection in Release"
@@ -307,6 +309,7 @@ test-tools:
 	swift test --package-path Tools/PageAX
 	swift test --package-path Tools/Snapshots
 	swift test --package-path Tools/LaTeXCoverage
+	swift test --package-path Tools/Showcase
 
 snapshots:
 	$(MAKE) build CONFIGURATION=Debug
@@ -390,3 +393,23 @@ math-corpus:
 		LC_ALL=C grep -Ei '\.(tex|latex|ltx|md|markdown|mdown|mkdn|mkd|qmd|rmd|rmarkdown|rst|rest|org|ipynb|asciidoc|adoc|dj|djot|textile|wiki|mediawiki|wikitext|docx)$$' | \
 		grep -vE '/README\.md$$' | LC_ALL=C sort > "$$files"; \
 	SURIMONO_MATH_CORPUS="$$files" $(SWIFT_TEST) --filter AppMathCorpusTests
+
+# Showcase: the long documents in Snapshots/showcase (SET=1, SET=2) or arXiv sources outside the repository
+# (SET=arxiv DIR=<one folder per paper>). On demand only. Runs live in the snapshot store under showcase-runs/.
+.PHONY: showcase-run showcase-compare showcase-import
+SHOWCASE = swift run -c release --package-path Tools/Showcase surimono-showcase
+showcase-run:
+ifneq ($(strip $(REF)),)
+	@Tools/Showcase/ref-run.sh "$(abspath $(DERIVED_DATA))" "$(SET)" "$(if $(DIR),$(abspath $(DIR)))"
+else
+	$(MAKE) build CONFIGURATION=Debug
+	$(SHOWCASE) run --set "$(SET)" --dir "$(if $(DIR),$(abspath $(DIR)))" --only "$(ONLY)" --run "$(RUN)" \
+		--app "$(abspath $(DERIVED_DATA))/Build/Products/Debug/Surimono.app"
+endif
+
+showcase-compare:
+	$(SHOWCASE) compare --set "$(SET)" --dir "$(if $(DIR),$(abspath $(DIR)))" --run "$(RUN)" --against "$(AGAINST)" --ref "$(REF)"
+
+# Converts a capture folder of the 2026-11 QA scripts (log.csv, pdf/, shots/) into a run: FROM=<folder> NAME=<run>.
+showcase-import:
+	$(SHOWCASE) import --set "$(SET)" --dir "$(if $(DIR),$(abspath $(DIR)))" --from "$(abspath $(FROM))" --name "$(NAME)"
