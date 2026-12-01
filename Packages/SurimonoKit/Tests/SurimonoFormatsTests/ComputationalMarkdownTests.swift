@@ -145,7 +145,52 @@ struct ComputationalMarkdownTests {
             format: .rMarkdown
         ).body
         #expect(html.contains("Table <a href=\"#tab:sizes\">1</a> lists them."))
-        #expect(html.contains("<div id=\"tab:sizes\" class=\"table-caption\">Table 1 Sizes</div>"))
+        #expect(
+            html.contains(
+                "<div id=\"tab:sizes\" class=\"table-figure\">\n<div class=\"table-caption\">Table 1 Sizes</div>\n<table>"
+            ))
+    }
+
+    @Test("Quarto の表の後ろに書いた題は表の上に置き、参照先の ID は題と表を囲む要素の先頭に付ける")
+    func quartoTableCaptionLeadsTable() {
+        let html = ComputationalMarkdown.convert(
+            "See @tbl-checks.\n\n| A | B |\n|---|--:|\n| 1 | 2 |\n| 3 | 4 |\n\n: Checks {#tbl-checks}\n\nAfter.",
+            format: .quarto
+        ).body
+        #expect(html.contains(##"<a href="#tbl-checks">"##))
+        let figure = html.range(of: #"<div id="tbl-checks" class="table-figure">"#)
+        let caption = html.range(of: #"<div class="table-caption">Table 1 Checks</div>"#)
+        let table = html.range(of: "<table>")
+        let close = html.range(of: "</table>\n</div>")
+        #expect(figure != nil && caption != nil && table != nil && close != nil)
+        if let figure, let caption, let table {
+            #expect(figure.upperBound <= caption.lowerBound && caption.upperBound <= table.lowerBound)
+        }
+        // The id is given once, and the paragraph after the table stays outside the element.
+        #expect(html.components(separatedBy: #"id="tbl-checks""#).count == 2)
+        #expect(html.contains("</table>\n</div>\n<p>After.</p>"))
+    }
+
+    @Test("表の題の前の塊が深く入れ子になっていても、変換を続けて題を書いた場所に残す")
+    func deeplyNestedBlockBeforeACaption() {
+        let deep = String(repeating: "> ", count: 5_000) + "| a | b |"
+        let html = ComputationalMarkdown.convert(
+            "Intro.\n\n" + deep + "\n" + deep + "\n\n: Checks {#tbl-checks}\n\nAfter.", format: .quarto
+        ).body
+        #expect(html.contains(#"<div id="tbl-checks" class="table-caption">Table 1 Checks</div>"#))
+        #expect(html.contains("After."))
+    }
+
+    @Test(
+        "表が前にない Quarto の表の題は書いた場所に残り、表に見える字下げのコードには付かない",
+        arguments: [
+            "Intro.\n\n: Checks {#tbl-checks}\n\n| A | B |\n|---|---|\n| 1 | 2 |",
+            "Intro.\n\n    | A | B |\n    |---|---|\n    | 1 | 2 |\n\n: Checks {#tbl-checks}",
+        ])
+    func quartoCaptionWithoutTable(_ source: String) {
+        let html = ComputationalMarkdown.convert(source, format: .quarto).body
+        #expect(html.contains(#"<div id="tbl-checks" class="table-caption">Table 1 Checks</div>"#))
+        #expect(!html.contains("table-figure"))
     }
 
     @Test("bookdownで見出しのIDを指す参照は節番号になる")
@@ -243,7 +288,7 @@ struct ComputationalMarkdownTests {
             """, format: .rMarkdown)
         #expect(
             fragment.body.contains(
-                "<div id=\"tab:t\" class=\"table-caption\">Table 1 <strong>Sizes</strong>; see Figure "
+                "<div id=\"tab:t\" class=\"table-figure\">\n<div class=\"table-caption\">Table 1 <strong>Sizes</strong>; see Figure "
                     + "<a href=\"#fig:later\">1</a> and <strong>??</strong></div>"))
         #expect(fragment.readingIssues == ["Unresolved cross-references: fig:missing"])
     }

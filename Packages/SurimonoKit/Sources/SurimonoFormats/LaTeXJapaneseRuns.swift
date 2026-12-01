@@ -2,6 +2,9 @@ import Foundation
 
 /// Lets the Japanese runs of a Korean LaTeX document break between characters, as Japanese does.
 enum LaTeXJapaneseRuns {
+    /// The characters at the end of a run that stay on one line. Breaking anywhere could leave 「る。」 alone on
+    /// a note's last line; the Korean words around a run never break that short.
+    static let tailLength = 4
     private static let protectsText: Set<String> = ["svg", "math", "code", "pre", "template", "ruby"]
 
     static func allowBreaks(in html: String) -> String {
@@ -44,9 +47,19 @@ enum LaTeXJapaneseRuns {
                 hasKana = hasKana || kana(scalar)
                 index = text.index(after: index)
             }
-            if hasKana { result += #"<span class="latex-japanese-run" lang="ja">"# }
-            result += text[start..<index]
-            if hasKana { result += "</span>" }
+            guard hasKana else {
+                result += text[start..<index]
+                continue
+            }
+            result += #"<span class="latex-japanese-run" lang="ja">"#
+            let run = text[start..<index]
+            if run.count > 2 * tailLength {
+                let tail = run.index(run.endIndex, offsetBy: -tailLength)
+                result += run[..<tail] + #"<span class="latex-japanese-tail">"# + run[tail...] + "</span>"
+            } else {
+                result += run
+            }
+            result += "</span>"
         }
         return result
     }

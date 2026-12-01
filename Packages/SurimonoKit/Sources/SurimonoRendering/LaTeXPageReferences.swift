@@ -261,7 +261,7 @@ enum LaTeXPageReferences {
 
     static func map(
         _ initial: LaTeXPageNumbers, targets: [Target], locations: [Int: Int], pageCount: Int,
-        restartsAfterTitle: Bool, blankPages: Set<Int> = []
+        restartsAfterTitle: Bool, blankPages: Set<Int> = [], emptyBlankPages: Set<Int> = []
     ) -> Map {
         var state = initial
         let byPage = Dictionary(grouping: targets.indices.filter { locations[$0] != nil }) { locations[$0] }
@@ -292,7 +292,10 @@ enum LaTeXPageReferences {
             if hasAllCredits && score > 0 {
                 result.examScores.append(ExamScore(label: state.label, points: score))
             }
-            if blankPages.contains(page) { state.apply("thispagestyle", value: "empty") }
+            // LaTeX's \cleardoublepage leaves the current style on the page it inserts; \@endpart's is empty.
+            if blankPages.contains(page) && (!state.blankPagesKeepStyle || emptyBlankPages.contains(page)) {
+                state.apply("thispagestyle", value: "empty")
+            }
             if initial.usesJournalFurniture {
                 journalStates.append(state)
             } else {

@@ -38,6 +38,8 @@ struct LaTeXFlowLayout {
     struct Page {
         var columnBreaks: [ColumnBreak] = []
         var isBlankVersoOrRecto = false
+        /// The inserted page is empty whatever the page style (see `Item.emptyBlank`).
+        var isEmptyBlank = false
         var pieces: [Piece] = []
         var rules: [CGRect] = []
         fileprivate var stretches: [ColumnStretch] = []
@@ -382,6 +384,7 @@ struct LaTeXFlowLayout {
                     || boundary == "left" && beforeNext.isMultiple(of: 2)
                 {
                     layout.page.isBlankVersoOrRecto = true
+                    layout.page.isEmptyBlank = segment.items[i].emptyBlank == true
                     layout.endPage()
                 }
                 // The next page shows `folio`: as many pages count before it as the right-hand test reads.

@@ -210,12 +210,13 @@ extension LaTeXConverter {
         _ text: String, composition: LaTeXComposition = .document, fontIndex: InstalledFontIndex = .system,
         documentURL: URL? = nil,
         readFile: @escaping @Sendable (URL) -> Data? = { _ in nil },
+        fileExists: @escaping @Sendable (URL) -> Bool = { _ in false },
         fileIdentity: @escaping @Sendable (URL) -> URL = { $0.standardizedFileURL }
     ) -> LaTeXDocumentClassInfo {
         StackSpace.onLargeStack {
             readClassPreamble(
                 text, composition: composition, fontIndex: fontIndex, documentURL: documentURL, readFile: readFile,
-                fileIdentity: fileIdentity
+                fileExists: fileExists, fileIdentity: fileIdentity
             ).typesettingInfo
         }
     }
@@ -223,12 +224,13 @@ extension LaTeXConverter {
     /// Document and proof read the same preamble. Two-column can change class options while reading it.
     package static func classInfos(
         _ text: String, composition: LaTeXComposition, documentURL: URL?,
-        readFile: @escaping @Sendable (URL) -> Data?, fileIdentity: @escaping @Sendable (URL) -> URL
+        readFile: @escaping @Sendable (URL) -> Data?, fileExists: @escaping @Sendable (URL) -> Bool,
+        fileIdentity: @escaping @Sendable (URL) -> URL
     ) -> (requested: LaTeXDocumentClassInfo, related: [LaTeXComposition: LaTeXDocumentClassInfo]) {
         StackSpace.onLargeStack {
             let document = readClassPreamble(
                 text, composition: composition, fontIndex: .system, documentURL: documentURL, readFile: readFile,
-                fileIdentity: fileIdentity)
+                fileExists: fileExists, fileIdentity: fileIdentity)
             let info = document.typesettingInfo
             if composition == .twoColumn { return (info, [:]) }
             let other: LaTeXComposition = composition == .proof ? .document : .proof
@@ -239,7 +241,7 @@ extension LaTeXConverter {
 
     private static func readClassPreamble(
         _ text: String, composition: LaTeXComposition, fontIndex: InstalledFontIndex, documentURL: URL?,
-        readFile: @escaping (URL) -> Data?, fileIdentity: @escaping (URL) -> URL
+        readFile: @escaping (URL) -> Data?, fileExists: @escaping (URL) -> Bool, fileIdentity: @escaping (URL) -> URL
     ) -> LaTeXDocument {
         let document = LaTeXDocument(fontIndex: fontIndex)
         document.requestedComposition = composition
@@ -247,6 +249,8 @@ extension LaTeXConverter {
             document.mainURL = documentURL
             document.directory = documentURL?.deletingLastPathComponent()
             document.readFile = readFile
+            // The body's conversion answers \IfFileExists the same way, so both take the same branch.
+            document.fileExists = fileExists
             document.fileIdentity = fileIdentity
             let reader = LaTeXReader(classifying: text, document: document)
             reader.readPreamble()

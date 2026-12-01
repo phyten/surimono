@@ -51,6 +51,15 @@ struct LaTeXEPSAlternativeTests {
                 .body.contains(dataURL("image/png", Self.png)))
     }
 
+    @Test("EPS がなくても、同じ名前の PDF があればそれを使う")
+    func standInWithoutTheEPS() {
+        let result = body(
+            #"\graphicspath{{figs/}}\includegraphics{network.eps}"#, files: ["/fixture/figs/network.pdf": Self.pdf])
+        #expect(result.body.contains(dataURL("application/pdf", Self.pdf)))
+        #expect(!result.body.contains("could not be read"))
+        #expect(result.issues.isEmpty)
+    }
+
     @Test("EPSの代替がなければ案内を出し、名前の違う画像は使わない")
     func noAlternative() {
         let result = body(

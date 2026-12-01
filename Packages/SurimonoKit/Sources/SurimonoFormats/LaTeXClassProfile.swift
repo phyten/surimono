@@ -309,6 +309,10 @@ package struct LaTeXClassProfile: Equatable, Sendable {
         // Differs from twoSidedFields today; kept apart until each consumer is checked against real LaTeX.
         var twoSidedNumbers = false
         var hidesTitlePageNumber = false
+        /// A page inserted to open on a recto keeps the current page style, as LaTeX's own \cleardoublepage
+        /// leaves it (book.cls, report.cls and the CTeX classes that load them). Other book classes clear to an
+        /// empty page. The page after a part is empty in every class.
+        var blankPagesKeepStyle = false
     }
 
     enum FrontMatter: Equatable, Sendable {

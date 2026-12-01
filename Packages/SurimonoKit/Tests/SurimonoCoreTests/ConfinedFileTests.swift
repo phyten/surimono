@@ -105,4 +105,63 @@ struct ConfinedFileTests {
             try ConfinedFile.read(file, within: fixture.canonicalInside, maximumSize: 10)
         }
     }
+
+    @Test("開いたものがルートの下の通常ファイルのときだけ、読まずに真を返す")
+    func regularFileWithoutReading() throws {
+        let fixture = try Fixture()
+        defer { fixture.remove() }
+        let file = fixture.inside.appendingPathComponent("a.pdf")
+        try Data("%PDF".utf8).write(to: file)
+        try FileManager.default.createDirectory(
+            at: fixture.inside.appendingPathComponent("folder"), withIntermediateDirectories: true)
+        // A folder on the way that leads outside: what opens is judged, not the path as written.
+        try FileManager.default.createSymbolicLink(
+            at: fixture.inside.appendingPathComponent("way"), withDestinationURL: fixture.outside)
+        let roots = [fixture.inside]
+        #expect(ConfinedFile.isRegularFile(file, withinAny: roots))
+        #expect(!ConfinedFile.isRegularFile(fixture.inside.appendingPathComponent("folder"), withinAny: roots))
+        #expect(!ConfinedFile.isRegularFile(fixture.outside.appendingPathComponent("secret.md"), withinAny: roots))
+        #expect(!ConfinedFile.isRegularFile(fixture.inside.appendingPathComponent("way/secret.md"), withinAny: roots))
+        #expect(!ConfinedFile.isRegularFile(fixture.inside.appendingPathComponent("missing.pdf"), withinAny: roots))
+        #expect(
+            !ConfinedFile.isRegularFile(fixture.inside.appendingPathComponent("../outside/secret.md"), withinAny: roots)
+        )
+    }
+
+    /// Set once a writer's blocking open of a FIFO returns, which happens only when something opens it to read.
+    private final class Opened: @unchecked Sendable {
+        // Every access goes through `lock`.
+        private let lock = NSLock()
+        private var stored = false
+        var value: Bool { lock.withLock { stored } }
+        func set() { lock.withLock { stored = true } }
+    }
+
+    @Test("ルートの外の候補は開かずに偽を返し、ルートの中の FIFO も開かない")
+    func refusesOutsideWithoutOpening() throws {
+        let fixture = try Fixture()
+        defer { fixture.remove() }
+        for (folder, name) in [(fixture.outside, "pipe"), (fixture.inside, "pipe")] {
+            let pipe = folder.appendingPathComponent(name)
+            #expect(mkfifo(pipe.path, 0o600) == 0)
+            // A writer's open waits until a reader opens the FIFO; if the check opened it, the writer would go on.
+            let opened = Opened()
+            let writer = Thread {
+                let descriptor = Darwin.open(pipe.path, O_WRONLY)
+                opened.set()
+                if descriptor >= 0 { Darwin.close(descriptor) }
+            }
+            writer.start()
+            Thread.sleep(forTimeInterval: 0.1)
+            #expect(!ConfinedFile.isRegularFile(pipe, withinAny: [fixture.inside]))
+            Thread.sleep(forTimeInterval: 0.3)
+            #expect(!opened.value, "\(name) in \(folder.lastPathComponent) was opened")
+            // Release the writer by opening the read end, and stop waiting for it after a few seconds either way.
+            let reader = Darwin.open(pipe.path, O_RDONLY | O_NONBLOCK)
+            let deadline = Date().addingTimeInterval(5)
+            while !opened.value, Date() < deadline { Thread.sleep(forTimeInterval: 0.01) }
+            if reader >= 0 { Darwin.close(reader) }
+            #expect(opened.value, "the writer on \(name) did not finish")
+        }
+    }
 }
