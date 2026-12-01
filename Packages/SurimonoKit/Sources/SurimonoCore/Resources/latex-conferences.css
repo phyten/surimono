@@ -282,9 +282,12 @@ body.format-latex[data-latex-style="acl"][data-latex-style-mode] {
     /* A box in a byline takes its share of the text width, as \textwidth is in TeX, rather than of the byline's
        own widest line, and its paragraphs wrap there: the author's block shares the row instead of being a
        zero-width anchor. (Container units do not hold in WebKit's print layout.) */
-    & .latex-front-author:has(.latex-minipage) { flex: 1 1 0; }
-    & .latex-author-row:has(.latex-minipage)::before, & .latex-author-row:has(.latex-minipage)::after { flex: 0 0 0; }
-    & .latex-author-lines:has(.latex-minipage) { width: auto; transform: none; text-align: center; }
+    & .latex-author-row:has(.latex-minipage) {
+        &::before, &::after { flex: 0 0 0; }
+        /* Every author of such a row gets a column, the ones without a box too, centred in it. */
+        & .latex-front-author { flex: 1 1 0; }
+        & .latex-author-lines { width: auto; transform: none; text-align: center; }
+    }
     & .latex-author-lines .latex-minipage :is(p, code) { white-space: normal; }
     & h2.latex-bibliography-heading { --heading-before: calc(13.6 + 9); }
     & sup.footnote-ref { font-size: calc(8 * var(--tex-pt)); }

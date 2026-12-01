@@ -47,11 +47,36 @@ struct LaTeXConferenceTitlePrintingTests {
             let first = try #require(document.findString("ann.one@example.com", withOptions: []).first)
             #expect(paper.contains(last.bounds(for: page)))
             #expect(paper.contains(first.bounds(for: page)))
-            // \scriptsize holds in the box, so its lines are small and do not run into each other.
             // \scriptsize holds in the box rather than the style's 12pt for addresses (a 17pt glyph box).
             #expect(first.bounds(for: page).height < 14, "\(first.bounds(for: page))")
             #expect(first.bounds(for: page).midY > last.bounds(for: page).midY)
         }
+    }
+
+    @Test("ACL の同じ行で箱のない著者と箱のある著者を並べても、どちらも紙の中で重ならずに刷る", .timeLimit(.minutes(1)))
+    func plainAuthorBesideBoxedAuthor() async throws {
+        let tex = #"""
+            \documentclass[11pt]{article}
+            \usepackage[final]{acl}
+            \title{Short Bench Title}
+            \author{Zed Plain \\ Plain Lab \And Ann Boxed \\ \begin{minipage}{0.4\textwidth}\centering\ttfamily \#(addresses)\end{minipage}}
+            \begin{document}
+            \maketitle
+            Bench text.
+            \end{document}
+            """#
+        let document = try await printed(tex)
+        let page = try #require(document.page(at: 0))
+        let paper = page.bounds(for: .mediaBox)
+        var boxes: [CGRect] = []
+        for word in ["Zed Plain", "Plain Lab", "Ann Boxed"] {
+            let found = try #require(document.findString(word, withOptions: []).first, "\(word)")
+            boxes.append(found.bounds(for: page))
+        }
+        for box in boxes { #expect(paper.insetBy(dx: 50, dy: 0).contains(box), "\(box) \(paper)") }
+        // The plain author sits in a column of its own, left of the boxed one, not at the page's edge.
+        #expect(boxes[0].maxX < boxes[2].minX, "\(boxes)")
+        #expect(abs(boxes[0].midX - boxes[1].midX) < 2, "\(boxes)")
     }
 
     private func printed(_ tex: String) async throws -> PDFDocument {
