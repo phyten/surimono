@@ -263,10 +263,51 @@ func rebaseRefusesSameFolderChange() throws {
     let firstTree = try Git(repo: repo).run(["rev-parse", "\(first):27/2x"])
     #expect(try baselines.pending()?.baseTrees == ["27/2x": firstTree])
     _ = try publishFromAnotherMachine(remote: remote, major: 27, image: "theirs")
+    let record = try #require(try Git(repo: repo).resolve(baselines.stateRef))
     let refusal = #expect(throws: ExitError.self) { try baselines.rebase() }
     #expect(refusal?.code == 2 && refusal?.description.contains("changed 27/2x") == true)
+    #expect(refusal?.description.contains("make snapshots-discard APPROVAL=\(local):\(record)") == true)
     #expect(try baselines.tip() == local)
     #expect(try baselines.pending()?.local == local)
+}
+
+@Test("破棄は拒否のときに示した承認だけを消し、その後に作られた承認は残す")
+func discardOnlyThePrintedApproval() throws {
+    let repo = try repository()
+    defer { try? fm.removeItem(at: repo.deletingLastPathComponent()) }
+    let store = Store(root: repo.deletingLastPathComponent().appendingPathComponent("store"))
+    let baselines = try BaselineRepository(git: Git(repo: repo), store: store)
+    let git = Git(repo: repo)
+    let refused = try commit(baselines, major: 27, image: "refused")
+    let refusedRecord = try #require(try git.resolve(baselines.stateRef))
+    // Another worktree approves after the refusal was printed.
+    let newer = try commit(baselines, major: 26, image: "newer")
+    let refusal = #expect(throws: ExitError.self) { try baselines.discard(local: refused, record: refusedRecord) }
+    #expect(refusal?.description.contains("Nothing was discarded") == true)
+    #expect(try baselines.tip() == newer && baselines.pending()?.local == newer)
+    try baselines.discard(local: newer, record: try #require(try git.resolve(baselines.stateRef)))
+    #expect(try baselines.tip() == nil && git.resolve(baselines.stateRef) == nil)
+}
+
+@Test("片方の ref だけが動いて止まった載せ直しは、次の実行でもう片方を進めて片付ける")
+func interruptedRebaseIsRepaired() throws {
+    let repo = try repository()
+    let scratch = repo.deletingLastPathComponent()
+    defer { try? fm.removeItem(at: scratch) }
+    let remote = try addRemote(repo)
+    let baselines = try BaselineRepository(
+        git: Git(repo: repo), store: Store(root: scratch.appendingPathComponent("store")))
+    try commit(baselines, major: 27, image: "mine")
+    let theirs = try publishFromAnotherMachine(remote: remote, major: 26, image: "theirs")
+    let moves = try baselines.planRebase()
+    try write(
+        try encoded(ApprovalJournal(id: "rebase-test", moves: moves, pairs: [])), ApprovalJournal.file(baselines))
+    try baselines.apply([moves[0]])
+    #expect(try baselines.pending() == nil)
+    #expect(try baselines.recover()?.hasPrefix("Finished") == true)
+    #expect(try baselines.tip() == moves[0].new)
+    #expect(try baselines.pending()?.base == theirs)
+    #expect(!fm.fileExists(atPath: ApprovalJournal.file(baselines).path))
 }
 
 @Test("未公開の承認は持ち主のリモートだけが動かせ、別のリモートからの承認・載せ直し・公開を拒む")

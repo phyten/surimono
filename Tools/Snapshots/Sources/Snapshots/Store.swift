@@ -270,6 +270,34 @@ struct PendingState: Codable, Equatable {
     var baseTrees: [String: String]
 }
 
+struct RefMove: Codable, Equatable {
+    let ref: String
+    /// nil: the ref did not exist.
+    let old: String?
+    /// nil: the move deletes the ref.
+    let new: String?
+}
+
+/// Written before an approval or a rebase switches anything, removed when it is finished or rolled back. If the
+/// process dies in between, `BaselineRepository.recover` finishes or undoes the switch from it.
+struct ApprovalJournal: Codable, Equatable {
+    struct Pair: Codable, Equatable {
+        /// Holds the new data before the switch and the previous data after it.
+        let stage: String
+        let target: String
+        let existed: Bool
+    }
+    /// The approval ID, or `rebase-…`.
+    let id: String
+    /// Both refs, the baseline ref and its unpublished record, with their values before and after.
+    let moves: [RefMove]
+    let pairs: [Pair]
+
+    static func file(_ repository: BaselineRepository) -> URL {
+        repository.state.appendingPathComponent("approval-journal.json")
+    }
+}
+
 /// The visual baselines are kept on one ref of the repository, one folder per macOS major version and scale. Every
 /// update replaces the ref with a parentless commit, so the store never grows a history.
 struct BaselineRepository {
@@ -468,9 +496,9 @@ struct BaselineRepository {
         return PreparedCommit(commit: commit, previous: previous, path: path)
     }
 
-    /// Moves the ref to a prepared commit and records the approval as unpublished, in one ref transaction that
-    /// refuses when either ref moved since. The extraction marker is only a cache: a stale one re-extracts.
-    func switchRef(to prepared: PreparedCommit) throws {
+    /// The two ref moves of an approval: the baseline ref to the prepared commit and the unpublished record to a new
+    /// blob, each from its current value. Refuses while another remote owns the unpublished approval.
+    func switchMoves(to prepared: PreparedCommit) throws -> [RefMove] {
         let old = try pending()
         try requireOwner(old)
         // Keep the first base while approvals stack: the remote must still be there when they are published.
@@ -484,9 +512,25 @@ struct BaselineRepository {
         let state = PendingState(
             local: prepared.commit, base: base, folders: Set((old?.folders ?? []) + [prepared.path]).sorted(),
             remote: remote, baseTrees: trees)
-        try transact([
-            (ref, prepared.commit, prepared.previous), (stateRef, try record(state), try git.resolve(stateRef)),
-        ])
+        return [
+            RefMove(ref: ref, old: prepared.previous, new: prepared.commit),
+            RefMove(ref: stateRef, old: try git.resolve(stateRef), new: try record(state)),
+        ]
+    }
+
+    /// Applies ref moves in one transaction, which refuses when any ref is no longer at its old value.
+    func apply(_ moves: [RefMove]) throws {
+        try transact(moves.map { ($0.ref, $0.new, $0.old) })
+    }
+
+    /// Moves the ref to a prepared commit and records the approval as unpublished, in one ref transaction. The
+    /// extraction marker is only a cache: a stale one re-extracts.
+    func switchRef(to prepared: PreparedCommit) throws {
+        try apply(try switchMoves(to: prepared))
+        writeMarker(for: prepared)
+    }
+
+    func writeMarker(for prepared: PreparedCommit) {
         if let subtree = try? git.resolve(prepared.commit + ":" + prepared.path),
             let major = Int(prepared.path.split(separator: "/")[0]),
             let scale = Double(prepared.path.split(separator: "/")[1].dropLast())
@@ -495,11 +539,10 @@ struct BaselineRepository {
         }
     }
 
-    /// Rebuilds the unpublished approvals on the remote's current tree: a new parentless commit with the remote's
-    /// folders and the locally approved ones on top, whose base is the fetched tip. Refuses when the remote changed
-    /// one of the approved folders since the base, which re-applying would overwrite.
-    @discardableResult
-    func rebase() throws -> String {
+    /// The ref moves that rebuild the unpublished approvals on the remote's current tree: a new parentless commit with
+    /// the remote's folders and the locally approved ones on top, whose base is the fetched tip. Refuses when the
+    /// remote changed one of the approved folders since the base, which re-applying would overwrite.
+    func planRebase() throws -> [RefMove] {
         guard let local = try tip(), let pending = try pending() else {
             throw ExitError(2, "There is no unpublished approval on \(ref) to re-apply.")
         }
@@ -510,12 +553,13 @@ struct BaselineRepository {
             try git.run(["fetch", "--quiet", "--no-tags", "--no-write-fetch-head", name, "+\(ref):\(tracking)"])
             remote = try git.resolve(tracking + "^{commit}")
         }
+        let record = try git.resolve(stateRef) ?? Self.zero
         for folder in pending.folders {
             let now = try remote.flatMap { try git.resolve($0 + ":" + folder) }
             guard now == pending.baseTrees[folder] else {
                 throw ExitError(
                     2,
-                    "\(name) changed \(folder) since your approval. Re-applying would overwrite it. Drop the local approval (git update-ref -d \(stateRef); git update-ref -d \(ref)), then make snapshots-fetch, make snapshots-report and approve again."
+                    "\(name) changed \(folder) since your approval. Re-applying would overwrite it. Drop exactly this approval with make snapshots-discard APPROVAL=\(local):\(record), then make snapshots-fetch, make snapshots-report and approve again."
                 )
             }
         }
@@ -537,8 +581,72 @@ struct BaselineRepository {
         }
         let state = PendingState(
             local: commit, base: remote, folders: pending.folders, remote: pending.remote, baseTrees: trees)
-        try transact([(ref, commit, local), (stateRef, try record(state), try git.resolve(stateRef))])
-        return commit
+        return [
+            RefMove(ref: ref, old: local, new: commit),
+            RefMove(ref: stateRef, old: try git.resolve(stateRef), new: try self.record(state)),
+        ]
+    }
+
+    /// Re-applies the unpublished approvals onto the remote, journalled like an approval.
+    @discardableResult
+    func rebase() throws -> String {
+        let moves = try planRebase()
+        let journal = ApprovalJournal(id: "rebase-" + UUID().uuidString.lowercased(), moves: moves, pairs: [])
+        let file = ApprovalJournal.file(self)
+        try write(try encoded(journal), file)
+        do { try apply(moves) } catch {
+            try? fm.removeItem(at: file)
+            throw error
+        }
+        try? fm.removeItem(at: file)
+        return moves[0].new ?? ""
+    }
+
+    /// Drops an unpublished approval, but only while both refs still hold the values the refusal printed.
+    func discard(local: String, record: String) throws {
+        do { try transact([(ref, nil, local), (stateRef, nil, record)]) } catch {
+            throw ExitError(
+                2, "Nothing was discarded: \(ref) or its record moved since (\(error)). Read the current state again.")
+        }
+    }
+
+    /// Finishes or undoes a switch a crash interrupted. Done when every ref is at its new value; undone (folders put
+    /// back) when every ref is at its old one; when only some moved, the others are moved forward first.
+    func recover() throws -> String? {
+        let file = ApprovalJournal.file(self)
+        guard fm.fileExists(atPath: file.path) else { return nil }
+        let journal = try read(ApprovalJournal.self, file)
+        let current = try journal.moves.map { try git.resolve($0.ref) }
+        let moved = zip(journal.moves, current).map { $0.new == $1 }
+        let stayed = zip(journal.moves, current).map { $0.old == $1 }
+        if !moved.allSatisfy({ $0 }) && !stayed.allSatisfy({ $0 }) {
+            for (move, now) in zip(journal.moves, current) where now != move.new {
+                guard now == move.old else {
+                    throw SnapshotError(
+                        "\(move.ref) is at \(now ?? "nothing"), neither before nor after the interrupted switch; the journal \(file.path) was kept"
+                    )
+                }
+                try apply([move])
+            }
+        }
+        if moved.allSatisfy({ $0 }) || !stayed.allSatisfy({ $0 }) {
+            for pair in journal.pairs { try? fm.removeItem(at: URL(fileURLWithPath: pair.stage)) }
+            try fm.removeItem(at: file)
+            return "Finished the interrupted switch \(journal.id): the refs are at their new values."
+        }
+        for pair in journal.pairs.reversed() {
+            let stage = URL(fileURLWithPath: pair.stage)
+            let target = URL(fileURLWithPath: pair.target)
+            // The new data carries the approval's ID in meta.json: that tells whether this pair was switched.
+            let switched =
+                (try? read(BaselineMeta.self, target.appendingPathComponent("meta.json")))?.approvalID == journal.id
+            if switched {
+                if pair.existed { try exchange(stage, target) } else { try fm.moveItem(at: target, to: stage) }
+            }
+            try? fm.removeItem(at: stage)
+        }
+        try fm.removeItem(at: file)
+        return "Undid the interrupted switch \(journal.id): the previous baselines are back."
     }
 
     struct PublishPlan {

@@ -34,52 +34,6 @@ struct Approval {
 /// Raised by `Approval.stopAfter`.
 struct ApprovalStopped: Error {}
 
-/// Written before an approval switches anything, removed when it is finished or rolled back. If the process dies in
-/// between, `recoverApproval` finishes or undoes the switch from it.
-struct ApprovalJournal: Codable, Equatable {
-    struct Pair: Codable, Equatable {
-        /// Holds the new data before the switch and the previous data after it.
-        let stage: String
-        let target: String
-        let existed: Bool
-    }
-    let approvalID: String
-    let ref: String
-    let commit: String
-    let previous: String?
-    let pairs: [Pair]
-
-    static func file(_ repository: BaselineRepository) -> URL {
-        repository.state.appendingPathComponent("approval-journal.json")
-    }
-}
-
-/// Finishes an approval whose ref transaction went through, or puts the previous folders back when it did not.
-func recoverApproval(repository: BaselineRepository) throws -> String? {
-    let file = ApprovalJournal.file(repository)
-    guard fm.fileExists(atPath: file.path) else { return nil }
-    let journal = try read(ApprovalJournal.self, file)
-    if try repository.git.resolve(journal.ref + "^{commit}") == journal.commit {
-        for pair in journal.pairs { try? fm.removeItem(at: URL(fileURLWithPath: pair.stage)) }
-        try fm.removeItem(at: file)
-        return "Finished the interrupted approval \(journal.approvalID): the baseline ref already moved."
-    }
-    for pair in journal.pairs.reversed() {
-        let stage = URL(fileURLWithPath: pair.stage)
-        let target = URL(fileURLWithPath: pair.target)
-        // The new data carries the approval's ID in meta.json: that tells whether this pair was switched.
-        let switched =
-            (try? read(BaselineMeta.self, target.appendingPathComponent("meta.json")))?.approvalID
-            == journal.approvalID
-        if switched {
-            if pair.existed { try exchange(stage, target) } else { try fm.moveItem(at: target, to: stage) }
-        }
-        try? fm.removeItem(at: stage)
-    }
-    try fm.removeItem(at: file)
-    return "Undid the interrupted approval \(journal.approvalID): the previous baselines are back."
-}
-
 struct ApprovalResult {
     let meta: BaselineMeta
     let commit: String
@@ -213,8 +167,9 @@ func promote(
     let prepared = try repository.prepare(
         major: system.major, scale: run.displayScale, folder: visualStage, message: message)
     let pairs = [("numeric", numericStage, numeric.directory), ("visual", visualStage, visual)]
+    let moves = try repository.switchMoves(to: prepared)
     let journal = ApprovalJournal(
-        approvalID: approval.approvalID, ref: repository.ref, commit: prepared.commit, previous: prepared.previous,
+        id: approval.approvalID, moves: moves,
         pairs: pairs.map { .init(stage: $0.1.path, target: $0.2.path, existed: fm.fileExists(atPath: $0.2.path)) })
     let journalFile = ApprovalJournal.file(repository)
     try write(try encoded(journal), journalFile)
@@ -234,7 +189,8 @@ func promote(
             }
             try step(name)
         }
-        try repository.switchRef(to: prepared)
+        try repository.apply(moves)
+        repository.writeMarker(for: prepared)
         try step("ref")
     } catch let stopped as ApprovalStopped {
         throw stopped
@@ -302,16 +258,33 @@ func selfCheckMajor(_ passes: [Run]) throws -> Int {
     return major
 }
 
-/// The baseline ref for `verify`. Outside a git checkout the ref check is skipped with a warning; inside one, a setup
-/// error such as an invalid `SNAPSHOT_BASELINE_REF` is a warning by default and an error with `strict`.
-func verifySetup(root: URL, environment: [String: String], strict: Bool) -> (BaselineRepository?, [VerifyIssue]) {
-    let git = Git(repo: root)
-    guard (try? git.attempt(["rev-parse", "--is-inside-work-tree"]).status) == 0 else {
-        return (nil, [VerifyIssue(error: false, message: "Not a git checkout: the baseline ref check was skipped")])
+/// The baseline ref for `verify`. The ref check is skipped with a warning only outside a git checkout (no `.git` in
+/// the folder or above, no `GIT_DIR`, and git agrees). Any other failure, from git itself or from a setting such as
+/// an invalid `SNAPSHOT_BASELINE_REF`, is a warning by default and an error with `strict`.
+func verifySetup(
+    root: URL, environment: [String: String], strict: Bool, gitEnvironment: [String: String] = [:]
+) -> (BaselineRepository?, [VerifyIssue]) {
+    let git = Git(repo: root, environment: gitEnvironment)
+    let probe = try? git.attempt(["rev-parse", "--is-inside-work-tree"])
+    if probe?.status != 0 {
+        var managed = environment["GIT_DIR"] != nil || gitEnvironment["GIT_DIR"] != nil
+        var components = root.standardizedFileURL.pathComponents
+        while !managed && !components.isEmpty {
+            managed = fm.fileExists(atPath: NSString.path(withComponents: components + [".git"]))
+            components.removeLast()
+        }
+        guard managed else {
+            return (nil, [VerifyIssue(error: false, message: "Not a git checkout: the baseline ref check was skipped")])
+        }
+        let reason = probe.map { $0.error.isEmpty ? "exit \($0.status)" : $0.error } ?? "git did not run"
+        return (nil, [VerifyIssue(error: strict, message: "git failed in this checkout: \(reason)")])
     }
     do {
         let store = try Store.resolve(repo: root, environment: environment)
-        return (try BaselineRepository(git: git, store: store, environment: environment), [])
+        return (
+            try BaselineRepository(
+                git: git, store: store, environment: environment), []
+        )
     } catch {
         return (nil, [VerifyIssue(error: strict, message: "Cannot check the baseline ref: \(error)")])
     }
@@ -384,7 +357,7 @@ enum CLI {
         defer { close(lock) }
         guard flock(lock, LOCK_EX | LOCK_NB) == 0 else { throw SnapshotError("Another snapshot command is running") }
         try store.migrateLegacy(from: base, repo: root)
-        if let recovered = try recoverApproval(repository: repository) { print(recovered) }
+        if let recovered = try repository.recover() { print(recovered) }
 
         switch args.first {
         case "selfcheck", "selfcheck-files":
@@ -506,6 +479,15 @@ enum CLI {
             return try runFetch(
                 repository: repository, major: SystemVersion.current().major, scale: try mainScale(),
                 allowMissing: args.contains("--allow-missing"))
+        case "discard":
+            let parts = (args.dropFirst().first ?? "").split(separator: ":").map(String.init)
+            guard parts.count == 2 else {
+                throw SnapshotError("Expected make snapshots-discard APPROVAL=<baseline OID>:<record OID>")
+            }
+            try repository.discard(local: parts[0], record: parts[1])
+            print(
+                "Discarded the unpublished approval \(parts[0].prefix(10)). make snapshots-fetch follows \(repository.remote) again."
+            )
         case "rebase":
             let commit = try repository.rebase()
             print(

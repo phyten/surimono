@@ -277,7 +277,7 @@ clean:
 	rm -rf build "$(DERIVED_DATA)" "$(APP_STORE_DERIVED_DATA)" Packages/SurimonoKit/.build
 
 .PHONY: snapshots snapshots-selfcheck snapshots-report snapshots-approve snapshots-reference snapshots-baseline test-tools
-.PHONY: snapshots-check snapshots-update snapshots-publish snapshots-rebase snapshots-ref-run snapshots-verify snapshots-fetch
+.PHONY: snapshots-check snapshots-update snapshots-publish snapshots-rebase snapshots-discard snapshots-ref-run snapshots-verify snapshots-fetch
 SNAPSHOTS = swift run -c release --package-path Tools/Snapshots surimono-snapshots
 # Runs, reference runs and the extracted visual baselines live in $(git rev-parse --git-common-dir)/surimono-snapshots,
 # shared by every worktree (SNAPSHOT_STORE overrides it). The visual baselines are kept on refs/snapshots/baseline.
@@ -343,6 +343,10 @@ snapshots-publish:
 
 snapshots-rebase:
 	$(SNAPSHOTS) rebase
+
+# Drops exactly the unpublished approval a refused rebase printed (APPROVAL=<baseline OID>:<record OID>).
+snapshots-discard:
+	$(SNAPSHOTS) discard "$(APPROVAL)"
 
 snapshots-reference:
 	$(SNAPSHOTS) reference

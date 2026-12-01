@@ -323,13 +323,13 @@ func interruptedBeforeRefIsUndone() throws {
         try fixture.promote(fixture.run(macOS27b), rebaseline: true, stopAfter: "numeric")
     }
     #expect(try directoryDigest(fixture.numericFolder) != numericBefore)
-    let message = try recoverApproval(repository: fixture.repository)
+    let message = try fixture.repository.recover()
     #expect(message?.hasPrefix("Undid") == true)
     #expect(try fixture.repository.tip() == tip)
     #expect(try directoryDigest(fixture.numericFolder) == numericBefore)
     #expect(try directoryDigest(fixture.visual) == visualBefore)
     #expect(try fm.contentsOfDirectory(atPath: fixture.base.appendingPathComponent("baseline").path) == ["2x"])
-    #expect(try recoverApproval(repository: fixture.repository) == nil)
+    #expect(try fixture.repository.recover() == nil)
 }
 
 @Test("ref を動かした後に止まった承認は、次の実行で新しい基準のまま片付ける")
@@ -341,17 +341,39 @@ func interruptedAfterRefIsFinished() throws {
         try fixture.promote(fixture.run(macOS27b), rebaseline: true, stopAfter: "ref")
     }
     let journal = try read(ApprovalJournal.self, ApprovalJournal.file(fixture.repository))
-    #expect(try fixture.repository.tip() == journal.commit)
-    let message = try recoverApproval(repository: fixture.repository)
+    let commit = try #require(journal.moves.first?.new)
+    #expect(try fixture.repository.tip() == commit)
+    let message = try fixture.repository.recover()
     #expect(message?.hasPrefix("Finished") == true)
     let numeric = try read(BaselineMeta.self, fixture.numericFolder.appendingPathComponent("meta.json"))
-    #expect(numeric.approvalID == journal.approvalID && numeric.macOS == "27.3")
-    #expect(try fixture.repository.pending()?.local == journal.commit)
+    #expect(numeric.approvalID == journal.id && numeric.macOS == "27.3")
+    #expect(try fixture.repository.pending()?.local == commit)
     #expect(try fm.contentsOfDirectory(atPath: fixture.base.appendingPathComponent("baseline").path) == ["2x"])
     #expect(
         try fm.contentsOfDirectory(atPath: fixture.visual.deletingLastPathComponent().path).sorted() == [
             "2x", "2x.tree",
         ])
+}
+
+@Test("片方の ref だけが動いて止まった承認は、もう片方を進めてから新しい基準のまま片付ける", arguments: [0, 1])
+func interruptedBetweenRefs(moved: Int) throws {
+    let fixture = try PaperFixture()
+    defer { try? fm.removeItem(at: fixture.scratch) }
+    try fixture.approveAll()
+    #expect(throws: ApprovalStopped.self) {
+        try fixture.promote(fixture.run(macOS27b), rebaseline: true, stopAfter: "visual")
+    }
+    let journal = try read(ApprovalJournal.self, ApprovalJournal.file(fixture.repository))
+    // A killed git process applied only one of the two ref updates.
+    try fixture.repository.apply([journal.moves[moved]])
+    let message = try fixture.repository.recover()
+    #expect(message?.hasPrefix("Finished") == true)
+    for move in journal.moves { #expect(try fixture.repository.git.resolve(move.ref) == move.new) }
+    #expect(try fixture.repository.pending()?.local == journal.moves[0].new)
+    let numeric = try read(BaselineMeta.self, fixture.numericFolder.appendingPathComponent("meta.json"))
+    #expect(numeric.approvalID == journal.id)
+    #expect(!fm.fileExists(atPath: ApprovalJournal.file(fixture.repository).path))
+    #expect(try fm.contentsOfDirectory(atPath: fixture.base.appendingPathComponent("baseline").path) == ["2x"])
 }
 
 @Test("STRICT=1 では git の中の設定の誤りを検査の誤りにし、git の外では照合を省いて警告にする")
@@ -364,6 +386,11 @@ func verifySetupErrors() throws {
     let (_, relaxed) = verifySetup(root: repo, environment: bad, strict: false)
     #expect(relaxed.count == 1 && !relaxed[0].error)
     #expect(verifySetup(root: repo, environment: [:], strict: true).1.isEmpty)
+    let broken = ["GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "core.bare", "GIT_CONFIG_VALUE_0": "notabool"]
+    let (_, failed) = verifySetup(root: repo, environment: [:], strict: true, gitEnvironment: broken)
+    #expect(failed.count == 1 && failed[0].error && failed[0].message.contains("core.bare"))
+    let (_, tolerated) = verifySetup(root: repo, environment: [:], strict: false, gitEnvironment: broken)
+    #expect(tolerated.count == 1 && !tolerated[0].error)
     let outside = repo.deletingLastPathComponent().appendingPathComponent("plain")
     try fm.createDirectory(at: outside, withIntermediateDirectories: true)
     let (none, skipped) = verifySetup(root: outside, environment: bad, strict: true)
