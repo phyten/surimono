@@ -300,6 +300,13 @@ final class TikZParser {
         if !nodeLabels.isEmpty {
             result["nodeLabels"] = nodeLabels
             result["labelDistance"] = distance ?? "0pt"
+            // A label is a node of its own: it inherits the picture, scope and every node options,
+            // but none of its parent's. Placement keys are fixed by the renderer.
+            var inherited = try style("", scope: scope, kind: "node")
+            for key in ["transforms", "rotate", "anchor", Self.legacyPlacementKey] {
+                inherited.removeValue(forKey: key)
+            }
+            result["labelStyle"] = inherited
         }
         if kind == "node" {
             let text = try input.group("{", "}")

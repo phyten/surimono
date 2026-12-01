@@ -898,7 +898,7 @@ for (const [index, block] of blocks.entries()) {
           pos = add(perimeter(n, dir), mul(dir, size(item.labelDistance)));
         }
         // Render a fresh label node; fill, outline and rotation belong to its parent only.
-        place(label, { anchor: alignment, 'outer sep': '0pt' }, pos);
+        place(label, { ...item.labelStyle, anchor: alignment, 'outer sep': '0pt' }, pos);
       }
       return group;
     }

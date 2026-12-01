@@ -47,3 +47,50 @@ struct TikZNodeLabelsRenderingTests {
         #expect(try svg.nodes(forXPath: "//*[local-name()='rect' and @stroke='#000000']").count == 1)
     }
 }
+
+extension TikZNodeLabelsRenderingTests {
+    @Test("ラベルは図とスコープの文字の大きさと色を受け継ぎ、親ノードの指定は受け継がない", .timeLimit(.minutes(1)))
+    func inheritsPictureFont() async throws {
+        _ = NSApplication.shared
+        let tex = #"""
+            \documentclass{article}\usepackage{tikz}
+            \begin{document}\begin{tikzpicture}[font=\scriptsize,text=blue]
+            \node[draw,fill=yellow,text=red,label={below:BelowTag}] at (0,0) {MainTag};
+            \node at (3,0) {PlainTag};
+            \end{tikzpicture}\end{document}
+            """#
+        let rendered = try await DocumentRenderer().prepare(
+            .init(data: Data(tex.utf8), format: .latex),
+            settings: .init(
+                layout: .a4Single, theme: .init(id: "test", name: "Test", css: "body { font: 12pt serif; }"),
+                preset: .init(id: "none", name: "None")))
+        let diagram = try #require(rendered.diagrams.first)
+        let svg = try XMLDocument(xmlString: diagram.svg, options: [])
+        func text(_ term: String) throws -> XMLElement {
+            try #require(
+                svg.nodes(forXPath: "//*[local-name()='text' and contains(.,'\(term)')]").first as? XMLElement)
+        }
+        func property(_ name: String, of element: XMLElement) -> String? {
+            var current: XMLElement? = element
+            while let node = current {
+                if let value = node.attribute(forName: name)?.stringValue { return value }
+                let style = node.attribute(forName: "style")?.stringValue ?? ""
+                for declaration in style.split(separator: ";") {
+                    let pair = declaration.split(separator: ":", maxSplits: 1).map {
+                        $0.trimmingCharacters(in: .whitespaces)
+                    }
+                    if pair.count == 2, pair[0] == name { return pair[1] }
+                }
+                current = node.parent as? XMLElement
+            }
+            return nil
+        }
+        let label = try text("BelowTag")
+        let plain = try text("PlainTag")
+        #expect(property("font-size", of: label) != nil)
+        #expect(property("font-size", of: label) == property("font-size", of: plain))
+        #expect(property("fill", of: label) == property("fill", of: plain))
+        #expect(property("fill", of: label) != property("fill", of: try text("MainTag")))
+        #expect(try svg.nodes(forXPath: "//*[local-name()='rect' and @stroke='#000000']").count == 1)
+    }
+}
