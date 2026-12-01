@@ -18,7 +18,7 @@ description: Updates Surimono's snapshot baseline after a reviewed, intended vis
 4. 承認は master の `Snapshots/baseline/<倍率>x/`（json・txt・`environment.json`・`meta.json`）と、手元の基準の ref `refs/snapshots/baseline` の `<macOS>/<倍率>x/` を同時に更新し、ref に親のないコミットを1つ作る。master 側の変更は原因の変更と同じコミットに含める（コミットは作業時の権限指示に従う）。
 5. `STRICT=1 make snapshots-verify` で数値の基準と ref の meta.json（承認 ID を含む）が一致することを確かめる。
 6. 公開は別の明示の手順。`make snapshots-publish` は置き換える ref・コミット・フォルダーごとの macOS と撮影元・容量・push のコマンドを表示するだけ。依頼者の許可を得てから `make snapshots-publish CONFIRM=1` で push する。承認から自動で push しない。
-7. 承認の後に別の機械が公開していると、公開は拒まれる。`make snapshots-rebase` で手元で承認したフォルダーだけをリモートの最新に載せ直し、もう一度 `make snapshots-publish` で内容を確かめる。
+7. 承認の後に別の機械が公開していると、公開は拒まれる。`make snapshots-rebase` で手元で承認したフォルダーだけをリモートの最新に載せ直し、もう一度 `make snapshots-publish` で内容を確かめる。リモートが同じ macOS・倍率のフォルダーを変えていれば載せ直しも拒まれる。表示された手順で手元の承認を捨て、取得してレポートから承認し直す。
 
 ## 規則
 
