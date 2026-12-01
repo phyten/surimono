@@ -76,28 +76,57 @@ enum LargeImages {
         let addresses =
             try await webView.evaluateForPrinting(
                 listScript, arguments: ["limit": pixelLimit], world: .defaultClient, until: deadline) as? [String] ?? []
-        guard !addresses.isEmpty else { return 0 }
-        var copies: [String: [String: Any]] = [:]
-        for address in Set(addresses) {
-            guard let url = URL(string: address) else { continue }
+        let copies = try await collectCopies(for: addresses, until: deadline) { address in
+            guard let url = URL(string: address) else { return nil }
             let bytes: Data
             if let handler, url.scheme == LocalResourceSchemeHandler.scheme {
-                guard let resource = try? handler.resource(at: url) else { continue }
+                guard let resource = try? handler.resource(at: url) else { return nil }
                 bytes = resource.data
             } else if url.isFileURL, handler == nil {
-                guard let read = try? readFile(url) else { continue }
+                guard let read = try? readFile(url) else { return nil }
                 bytes = read
             } else {
-                continue
+                return nil
             }
-            let copy = await Task.detached(priority: Task.currentPriority) { reducedCopy(of: bytes) }.value
             try Task.checkCancellation()
-            if let copy { copies[address] = ["url": copy.url, "width": copy.width] }
+            guard ContinuousClock.now < deadline else { return nil }
+            let worker = Task.detached(priority: Task.currentPriority) {
+                guard !Task.isCancelled, ContinuousClock.now < deadline else {
+                    return nil as (url: String, width: Int)?
+                }
+                return reducedCopy(of: bytes)
+            }
+            return await withTaskCancellationHandler {
+                await worker.value
+            } onCancel: {
+                worker.cancel()
+            }
         }
-        guard !copies.isEmpty else { return 0 }
+        guard !copies.isEmpty, ContinuousClock.now < deadline else { return 0 }
         let swapped = try await webView.evaluateForPrinting(
             replaceScript, arguments: ["copies": copies], world: .defaultClient, until: deadline)
         return (swapped as? NSNumber)?.intValue ?? 0
+    }
+
+    /// The time limit bounds starting new work, not the duration of the single ImageIO call currently in progress.
+    static func collectCopies(
+        for addresses: [String], until deadline: ContinuousClock.Instant,
+        now: () -> ContinuousClock.Instant = { .now },
+        copy: (String) async throws -> (url: String, width: Int)?
+    ) async throws -> [String: [String: Any]] {
+        var copies: [String: [String: Any]] = [:]
+        var visited: Set<String> = []
+        for address in addresses {
+            try Task.checkCancellation()
+            // Don't pass older copies to WebKit once the replacement deadline has elapsed.
+            guard now() < deadline else { return [:] }
+            guard visited.insert(address).inserted else { continue }
+            let reduced = try await copy(address)
+            try Task.checkCancellation()
+            guard now() < deadline else { return [:] }
+            if let reduced { copies[address] = ["url": reduced.url, "width": reduced.width] }
+        }
+        return copies
     }
 
     nonisolated private static func readFile(_ url: URL) throws -> Data {
