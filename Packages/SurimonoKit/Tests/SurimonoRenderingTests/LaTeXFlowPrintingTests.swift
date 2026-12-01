@@ -31,6 +31,186 @@ struct LaTeXFlowPrintingTests {
         #expect(texts.firstIndex { $0.contains("Closing note") } == page)
     }
 
+    @Test(
+        "ctexbook の前付・本文章・後付が実 TeX と同じページから始まる",
+        .timeLimit(.minutes(1)),
+        arguments: [
+            ("", [0, 2, 4, 6]), ("[openany]", [0, 2, 3, 4]), ("[oneside]", [0, 1, 2, 3]),
+        ])
+    func ctexBookMatterPages(_ options: String, _ pages: [Int]) async throws {
+        let tex = #"""
+            \documentclass\#(options){ctexbook}
+            \begin{document}
+            \frontmatter
+            \chapter{Preface}AlphaPreface
+            \mainmatter
+            \chapter{Bench}BravoBench
+            \chapter{Next}CharlieNext
+            \backmatter
+            DeltaClosing
+            \end{document}
+            """#
+        let info = LaTeXConverter.documentClassInfo(tex)
+        let theme = try #require(
+            PrintThemeLibrary.load().first { $0.id == PrintThemeLibrary.defaultLaTeXStyle(for: info) })
+        var settings = RenderSettings(
+            layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""),
+            options: PrintOptions().defaults(for: .latex))
+        settings.applyLaTeXPage(info)
+        let pdf = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings
+        ).logicalDocument
+        let texts = (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" }
+        let markers = ["AlphaPreface", "BravoBench", "CharlieNext", "DeltaClosing"]
+        #expect(markers.map { marker in texts.firstIndex { $0.contains(marker) } } == pages.map(Optional.some))
+        #expect(pdf.pageCount == (pages.last ?? 0) + 1)
+    }
+
+    @Test(
+        "本文の途中で \\setcounter{page} を変えると、次の章の右起こしはそのノンブルの奇偶で決まる",
+        .timeLimit(.minutes(1)),
+        arguments: [
+            // Page 1 shows 2, so the next chapter opens on folio 3 right after it, with no blank.
+            (#"\chapter{First}AlphaFirst\par\setcounter{page}{2}\chapter{Second}BravoSecond"#, [0, 1]),
+            // Page 1 shows 2 and the chapter runs on to folio 3, so the next one waits for folio 5 behind a blank.
+            (#"\chapter{First}AlphaFirst\par\setcounter{page}{2}\newpage CarryOn\chapter{Second}BravoSecond"#, [0, 3]),
+            // Set after the page ends, the number is the next page's: folio 1 is odd, so no blank.
+            (#"\chapter{First}AlphaFirst\par\newpage\setcounter{page}{1}\chapter{Second}BravoSecond"#, [0, 1]),
+            // \pagenumbering resets the page in hand to 1 after the 2 set before it: the next one is even.
+            (
+                #"\chapter{First}AlphaFirst\setcounter{page}{2}\pagenumbering{arabic}\par\chapter{Second}BravoSecond"#,
+                [0, 2]
+            ),
+        ])
+    func pageCounterBeforeChapterOpening(_ body: String, _ pages: [Int]) async throws {
+        let tex = "\\documentclass{ctexbook}\n\\begin{document}\n" + body + "\n\\end{document}\n"
+        let info = LaTeXConverter.documentClassInfo(tex)
+        let theme = try #require(
+            PrintThemeLibrary.load().first { $0.id == PrintThemeLibrary.defaultLaTeXStyle(for: info) })
+        var settings = RenderSettings(
+            layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""),
+            options: PrintOptions().defaults(for: .latex))
+        settings.applyLaTeXPage(info)
+        let pdf = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings
+        ).logicalDocument
+        let texts = (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" }
+        let found = ["AlphaFirst", "BravoSecond"].map { marker in texts.firstIndex { $0.contains(marker) } }
+        #expect(found == pages.map(Optional.some), "\(texts)")
+    }
+
+    /// Pages read from pdflatex (scrbook) and xelatex (ctexbook, CTeX in TeX Live 2026) for the same sources: where each chapter starts, and how many pages.
+    /// book.cls is left out: Surimono does not open its chapters on a right-hand page (a choice older than this test).
+    nonisolated static let teXOpenings: [(String, String, [Int], Int)] = [
+        (
+            "{scrbook}", #"\chapter{First}AlphaFirst\chapter{Second}BravoSecond\chapter{Third}CharlieThird"#,
+            [0, 2, 4], 5
+        ),
+        (
+            "{scrbook}",
+            #"\chapter{First}AlphaFirst\par\setcounter{page}{2}\chapter{Second}BravoSecond\chapter{Third}CharlieThird"#,
+            [0, 1, 3], 4
+        ),
+        (
+            "{scrbook}",
+            #"\chapter{First}AlphaFirst\par\newpage\setcounter{page}{1}\chapter{Second}BravoSecond\chapter{Third}CharlieThird"#,
+            [0, 1, 3], 4
+        ),
+        (
+            "{scrbook}",
+            #"\chapter{First}AlphaFirst\setcounter{page}{2}\pagenumbering{arabic}\par\chapter{Second}BravoSecond\chapter{Third}CharlieThird"#,
+            [0, 2, 4], 5
+        ),
+        (
+            "{scrbook}",
+            #"\chapter{First}AlphaFirst\par\setcounter{page}{4}\newpage More\chapter{Second}BravoSecond\chapter{Third}CharlieThird"#,
+            [0, 3, 5], 6
+        ),
+        (
+            "{ctexbook}", #"\chapter{First}AlphaMark\chapter{Second}BravoMark\chapter{Third}CharlieMark"#,
+            [0, 2, 4], 5
+        ),
+        (
+            "[openany]{ctexbook}", #"\chapter{First}AlphaMark\chapter{Second}BravoMark\chapter{Third}CharlieMark"#,
+            [0, 1, 2], 3
+        ),
+        (
+            "[oneside]{ctexbook}", #"\chapter{First}AlphaMark\chapter{Second}BravoMark\chapter{Third}CharlieMark"#,
+            [0, 1, 2], 3
+        ),
+        (
+            "{ctexbook}",
+            #"\frontmatter\chapter{Preface}AlphaMark\mainmatter\chapter{Bench}BravoMark\chapter{Next}CharlieMark\backmatter DeltaMark"#,
+            [0, 2, 4, 6], 7
+        ),
+        (
+            "[openany]{ctexbook}",
+            #"\frontmatter\chapter{Preface}AlphaMark\mainmatter\chapter{Bench}BravoMark\chapter{Next}CharlieMark\backmatter DeltaMark"#,
+            [0, 2, 3, 4], 5
+        ),
+        (
+            "[oneside]{ctexbook}",
+            #"\frontmatter\chapter{Preface}AlphaMark\mainmatter\chapter{Bench}BravoMark\chapter{Next}CharlieMark\backmatter DeltaMark"#,
+            [0, 1, 2, 3], 4
+        ),
+        (
+            "{ctexbook}",
+            #"\frontmatter\chapter{Preface}AlphaMark\newpage More\mainmatter\chapter{Bench}BravoMark\chapter{Next}CharlieMark\backmatter DeltaMark"#,
+            [0, 2, 4, 6], 7
+        ),
+        (
+            "{ctexbook}",
+            #"\chapter{First}AlphaMark\par\setcounter{page}{2}\chapter{Second}BravoMark\chapter{Third}CharlieMark"#,
+            [0, 1, 3], 4
+        ),
+        (
+            "{ctexbook}",
+            #"\chapter{First}AlphaMark\par\newpage\setcounter{page}{1}\chapter{Second}BravoMark\chapter{Third}CharlieMark"#,
+            [0, 1, 3], 4
+        ),
+        (
+            "{ctexbook}",
+            #"\chapter{First}AlphaMark\setcounter{page}{2}\pagenumbering{arabic}\par\chapter{Second}BravoMark\chapter{Third}CharlieMark"#,
+            [0, 2, 4], 5
+        ),
+        (
+            "{ctexbook}",
+            #"\chapter{First}AlphaMark\par\setcounter{page}{4}\newpage More\chapter{Second}BravoMark\chapter{Third}CharlieMark"#,
+            [0, 3, 5], 6
+        ),
+        (
+            "[openany]{ctexbook}",
+            #"\chapter{First}AlphaMark\par\setcounter{page}{2}\newpage More\chapter{Second}BravoMark\backmatter CharlieMark"#,
+            [0, 2, 3], 4
+        ),
+    ]
+
+    @Test(
+        "右起こしのクラスの章の開始ページと白紙は、ノンブルの指定の有無によらず実 TeX と同じ",
+        .timeLimit(.minutes(1)),
+        arguments: teXOpenings)
+    func rightOpeningMatchesTeX(_ documentClass: String, _ body: String, _ pages: [Int], _ count: Int) async throws {
+        let tex = "\\documentclass" + documentClass + "\n\\begin{document}\n" + body + "\n\\end{document}\n"
+        let info = LaTeXConverter.documentClassInfo(tex)
+        let theme = try #require(
+            PrintThemeLibrary.load().first { $0.id == PrintThemeLibrary.defaultLaTeXStyle(for: info) })
+        var settings = RenderSettings(
+            layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""),
+            options: PrintOptions().defaults(for: .latex))
+        settings.applyLaTeXPage(info)
+        let pdf = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings
+        ).logicalDocument
+        let texts = (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" }
+        let markers = [
+            "AlphaFirst", "BravoSecond", "CharlieThird", "AlphaMark", "BravoMark", "CharlieMark", "DeltaMark",
+        ]
+        .filter { body.contains($0) }
+        let found = markers.map { marker in texts.firstIndex { $0.contains(marker) } }
+        #expect(found == pages.map(Optional.some))
+        #expect(pdf.pageCount == count)
+    }
+
     @Test("2 段組の目次の項目は、右の段の節も組んだページで見つかる", .timeLimit(.minutes(1)))
     func twoColumnOutlineFindsEveryHeading() async throws {
         let paragraph = String(

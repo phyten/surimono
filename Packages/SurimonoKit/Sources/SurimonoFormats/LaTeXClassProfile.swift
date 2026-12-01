@@ -63,8 +63,8 @@ package struct LaTeXClassProfile: Equatable, Sendable {
         var offersCompositionChoice = false
         var hasChapters = false
         var bookOpening: OpeningSide?
-        // \frontmatter, \mainmatter and \backmatter of a class whose chapters are not opened on a chosen side
-        // here (book, memoir, amsbook, ctexbook): they clear to a new page and renumber it.
+        // \frontmatter, \mainmatter and \backmatter of a book class: these clear to a new page and can
+        // change numbering even when the class does not use the book chapter layout.
         var bookMatter: BookMatter?
         var backMatterOpensRight = false
         var readsMatterOptions = false
