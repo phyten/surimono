@@ -366,14 +366,14 @@ struct LaTeXFlowLayout {
                 part.items = Array(segment.items[start..<i])
                 try layout.place(part, canFinishRagged: true)
                 if !layout.page.pieces.isEmpty || !layout.page.footers.isEmpty { layout.endPage() }
-                // A \setcounter{page} in the text before this break numbers the page its text landed on.
+                // A \setcounter{page} or \pagenumbering in the text before this break numbers the page it falls on.
+                let upcoming =
+                    (segment.items[(i + 1)...].compactMap(\.slice?.strip)
+                    + input.segments[(index + 1)...].flatMap { $0.items.compactMap(\.slice?.strip) }).min()
                 while appliedFolios < folioMarks.count {
-                    let mark = folioMarks[appliedFolios]
-                    let holds = { (page: Page) in
-                        page.pieces.contains { $0.slice.strip == mark.strip && $0.slice.start <= mark.position + 0.5 }
-                    }
-                    guard let landed = layout.pages.lastIndex(where: holds) else { break }
-                    if abs(mark.value) < 1_000_000 { firstFolio = landed - (mark.value - 1) }
+                    guard let landed = layout.folioPage(of: folioMarks[appliedFolios], before: upcoming) else { break }
+                    let value = folioMarks[appliedFolios].value
+                    if abs(value) < 1_000_000 { firstFolio = landed - (value - 1) }
                     appliedFolios += 1
                 }
                 let beforeNext = layout.pages.count - firstFolio
@@ -394,6 +394,24 @@ struct LaTeXFlowLayout {
         }
         if !layout.page.pieces.isEmpty || !layout.page.footers.isEmpty || layout.pages.isEmpty { layout.endPage() }
         return layout.pages
+    }
+
+    /// The page a numbering in the text applies to: the page of the text it follows in its strip, or, where it stands
+    /// alone after a page break, the page that starts after it. Nil while it lies past what has been laid out.
+    private func folioPage(of mark: PageFolio, before upcoming: Int?) -> Int? {
+        if let page = pages.lastIndex(where: { page in
+            page.pieces.contains { $0.slice.strip == mark.strip && $0.slice.start <= mark.position + 0.5 }
+        }) {
+            return page
+        }
+        if let page = pages.firstIndex(where: { page in
+            page.pieces.contains { $0.slice.strip >= mark.strip }
+        }) {
+            return page
+        }
+        // Nothing after it is on a page yet: it precedes this break unless the text still to come starts before it.
+        if let upcoming, upcoming <= mark.strip { return nil }
+        return pages.count
     }
 
     static func keptItems(

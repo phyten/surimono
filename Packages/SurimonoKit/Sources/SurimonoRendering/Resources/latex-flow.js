@@ -1444,12 +1444,16 @@ for (const a of body.querySelectorAll('[data-latex-page-target],[data-latex-prob
 }
 // A \setcounter{page} inside the text numbers the page it lands on, which a later right-hand opening reads.
 const pageFolios = [];
-for (const a of body.querySelectorAll('[data-latex-page-action="page"]')) {
-    if (breakFolioActions.has(a) || !/^-?\d{1,6}$/.test(a.dataset.value || '')) continue;
+// \pagenumbering also sets the page in hand back to 1. Kept in source order, so the last on a page wins.
+for (const a of body.querySelectorAll('[data-latex-page-action="page"],[data-latex-page-action="pagenumbering"]')) {
+    if (breakFolioActions.has(a)) continue;
+    const resets = a.dataset.latexPageAction === 'pagenumbering';
+    if (!resets && !/^-?\d{1,6}$/.test(a.dataset.value || '')) continue;
     const box = a.closest('[data-flow-strip]');
     if (!box) continue;
     const strip = +box.dataset.flowStrip;
-    pageFolios.push({strip, position:(a.getBoundingClientRect().top + scrollY)*unit - origins[strip].y, value:+a.dataset.value});
+    pageFolios.push({strip, position:(a.getBoundingClientRect().top + scrollY)*unit - origins[strip].y,
+        value:resets ? 1 : +a.dataset.value});
 }
 // The ruler is independent of prose. Linenumbers follow the actual wrapped text ranges.
 // Measure a font's baseline against a zero-height box in an isolated sample; inserting

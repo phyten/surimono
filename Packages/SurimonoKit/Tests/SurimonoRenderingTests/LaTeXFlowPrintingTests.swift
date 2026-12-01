@@ -74,6 +74,13 @@ struct LaTeXFlowPrintingTests {
             (#"\chapter{First}AlphaFirst\par\setcounter{page}{2}\chapter{Second}BravoSecond"#, [0, 1]),
             // Page 1 shows 2 and the chapter runs on to folio 3, so the next one waits for folio 5 behind a blank.
             (#"\chapter{First}AlphaFirst\par\setcounter{page}{2}\newpage CarryOn\chapter{Second}BravoSecond"#, [0, 3]),
+            // Set after the page ends, the number is the next page's: folio 1 is odd, so no blank.
+            (#"\chapter{First}AlphaFirst\par\newpage\setcounter{page}{1}\chapter{Second}BravoSecond"#, [0, 1]),
+            // \pagenumbering resets the page in hand to 1 after the 2 set before it: the next one is even.
+            (
+                #"\chapter{First}AlphaFirst\setcounter{page}{2}\pagenumbering{arabic}\par\chapter{Second}BravoSecond"#,
+                [0, 2]
+            ),
         ])
     func pageCounterBeforeChapterOpening(_ body: String, _ pages: [Int]) async throws {
         let tex = "\\documentclass{ctexbook}\n\\begin{document}\n" + body + "\n\\end{document}\n"
