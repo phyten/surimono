@@ -31,7 +31,7 @@ extension DocumentRenderer {
                 guard resources.permits(url) else { return nil }
                 return try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
             },
-            fileIdentity: { resources.identity($0) })
+            fileIdentity: { resources.identity($0) }, grantedFolders: source.allowedResourceFolders)
         resources.markRefusedFiles(in: &fragment)
         return fragment
     }

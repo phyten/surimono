@@ -1,0 +1,73 @@
+import Foundation
+import Testing
+
+@testable import SurimonoFormats
+
+/// An image named from the top of an arXiv upload, read from a main file one folder down.
+struct LaTeXUpwardImageTests {
+    private let source = #"\documentclass{article}\begin{document}\includegraphics{images/fig.png}\end{document}"#
+
+    private func convert(granted: [URL], in folder: URL) -> (body: String, asked: [URL]) {
+        let asked = AskedFiles()
+        let main = folder.appending(path: "paper/latex/main.tex")
+        let fragment = LaTeXConverter.convert(
+            source, documentURL: main,
+            imageExists: {
+                asked.add($0)
+                return FileManager.default.fileExists(atPath: $0.path)
+            }, grantedFolders: granted)
+        return (fragment.body, asked.urls)
+    }
+
+    private func makeUpload() throws -> URL {
+        let manager = FileManager.default
+        let folder = manager.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+            .resolvingSymlinksInPath()
+        try manager.createDirectory(at: folder.appending(path: "paper/latex"), withIntermediateDirectories: true)
+        try manager.createDirectory(at: folder.appending(path: "paper/images"), withIntermediateDirectories: true)
+        try Data("main".utf8).write(to: folder.appending(path: "paper/latex/main.tex"))
+        try Data([0x89, 0x50, 0x4E, 0x47]).write(to: folder.appending(path: "paper/images/fig.png"))
+        return folder
+    }
+
+    @Test("許可がなければ主ファイルのフォルダーより上を探さない")
+    func noGrantLooksNowhereAbove() throws {
+        let folder = try makeUpload()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let result = convert(granted: [], in: folder)
+        let latex = folder.appending(path: "paper/latex").standardizedFileURL.path + "/"
+        #expect(result.asked.allSatisfy { $0.standardizedFileURL.path.hasPrefix(latex) })
+        #expect(!result.body.contains("../images/fig.png"))
+    }
+
+    @Test("上のフォルダーを許可すると、投稿の最上位から書いた画像を見つける")
+    func grantedParentFindsImage() throws {
+        let folder = try makeUpload()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let result = convert(granted: [folder.appending(path: "paper")], in: folder)
+        #expect(result.body.contains(#"src="../images/fig.png""#))
+    }
+
+    @Test("画像のフォルダーだけを許可しても見つける")
+    func grantedImageFolderFindsImage() throws {
+        let folder = try makeUpload()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let result = convert(granted: [folder.appending(path: "paper/images")], in: folder)
+        #expect(result.body.contains(#"src="../images/fig.png""#))
+    }
+
+    @Test("上の候補は許可したフォルダーの中だけで、近い順")
+    func upwardCandidatesStayInsideGrants() {
+        let main = URL(fileURLWithPath: "/u/paper/latex", isDirectory: true)
+        let candidates = LaTeXFileLookup.upwardCandidates(
+            ["images/a.png", "../../../outside.png"], mainFolder: main,
+            granted: [URL(fileURLWithPath: "/u", isDirectory: true)])
+        #expect(candidates.map(\.path) == ["/u/paper/images/a.png", "/u/images/a.png"])
+    }
+
+    @Test("許可がなければ上の候補を作らない")
+    func upwardCandidatesNeedAGrant() {
+        let main = URL(fileURLWithPath: "/u/paper/latex", isDirectory: true)
+        #expect(LaTeXFileLookup.upwardCandidates(["images/a.png"], mainFolder: main, granted: []).isEmpty)
+    }
+}
