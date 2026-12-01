@@ -60,29 +60,28 @@ struct LaTeXTallFigureTests {
     }
 
     @Test(
-        "acmartのminipage内では画像と図題の間にクラスの間隔を残し、負のvspaceで縮められる",
-        .timeLimit(.minutes(1)))
-    func acmartMinipageCaption() async throws {
+        "minipage の中の図題は、どのクラスでも図の直下の図題と同じだけ図から離れ、負の vspace で縮む",
+        .timeLimit(.minutes(2)))
+    func minipageCaptionMatchesFloatCaption() async throws {
         _ = NSApplication.shared
         let folder = FileManager.default.temporaryDirectory.appending(
             path: UUID().uuidString, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let image =
-            #" <svg xmlns="http://www.w3.org/2000/svg" width="160" height="100" viewBox="0 0 160 100"><rect width="160" height="100" fill="red"/></svg>"#
+            #"<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100" viewBox="0 0 160 100"><rect width="160" height="100" fill="red"/></svg>"#
         try Data(image.utf8).write(to: folder.appending(path: "chart.svg"))
 
-        func gap(_ spacing: String, documentClass: String) async throws -> CGFloat {
+        func gap(_ documentClass: String, minipage: Bool, spacing: String = "0pt") async throws -> CGFloat {
+            let graphic = #"\includegraphics[width=160pt]{chart.svg}\vspace{\#(spacing)}\caption{Geometry marker}"#
+            let body =
+                minipage
+                ? #"\begin{minipage}[t]{0.8\linewidth}\centering "# + graphic + #"\end{minipage}"# : graphic
             let text = #"""
                 \documentclass\#(documentClass)
                 \begin{document}
                 \begin{figure}[h]\centering
-                \begin{minipage}[t]{0.8\linewidth}
-                \centering
-                \includegraphics[width=\textwidth]{chart.svg}
-                \vspace{\#(spacing)}
-                \caption{Geometry marker}
-                \end{minipage}
+                \#(body)
                 \end{figure}
                 \end{document}
                 """#
@@ -102,13 +101,15 @@ struct LaTeXTallFigureTests {
             return page.bounds(for: .mediaBox).height - image.maxY - caption.bounds(for: page).maxY
         }
 
-        let normal = try await gap("0pt", documentClass: "[sigconf,nonacm]{acmart}")
-        let negative = try await gap("-2.5em", documentClass: "[sigconf,nonacm]{acmart}")
-        let article = try await gap("-2.5em", documentClass: "{article}")
-        #expect(normal > 19)
-        #expect(negative >= -1)
+        // TeX puts \abovecaptionskip above a caption whether or not it stands in a minipage.
+        for documentClass in ["{article}", "[sigconf,nonacm]{acmart}"] {
+            let float = try await gap(documentClass, minipage: false)
+            let inside = try await gap(documentClass, minipage: true)
+            #expect(abs(inside - float) < 1.5, "\(documentClass): \(inside) vs \(float)")
+        }
+        let normal = try await gap("[sigconf,nonacm]{acmart}", minipage: true)
+        let negative = try await gap("[sigconf,nonacm]{acmart}", minipage: true, spacing: "-2.5em")
         #expect((19...28).contains(normal - negative))
-        #expect(article < -5)
     }
 
     @Test("縮める必要のない図は、幅と高さを指定した画像を指定した枠いっぱいに描く", .timeLimit(.minutes(1)))

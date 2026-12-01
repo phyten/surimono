@@ -243,13 +243,10 @@ table.latex-longtable .latex-bottom-hline { border-bottom-color: transparent !im
 .latex-bottom-hline::after { inset-block-end: 0; transform-origin: bottom; }
 /* A short caption shrink-wraps and centers. A longer one fills the text block and justifies. */
 figcaption { width: fit-content; max-width: 100%; margin: 0.7em auto 0; font-size: 1em; text-align: justify; }
-figure[data-latex-float] > figcaption { margin-block: var(--latex-abovecaptionskip) var(--latex-belowcaptionskip); }
-/* acmart puts a caption inside a minipage on a new baseline after the class skip.
-   Keep these separate from the author's vertical glue, which may be negative. */
-body[data-latex-class="acmart"] figure.latex-figure .latex-minipage >
-    :is(p:has(img) + figcaption, p:has(img) + .latex-vspace + figcaption):not(.latex-subcaption) {
-    margin-block-start: var(--latex-abovecaptionskip);
-    padding-block-start: var(--tex-baseline);
+/* \caption inside a minipage takes the same skips as one directly in the float (TeX's \@makecaption either way). */
+figure[data-latex-float] > figcaption,
+figure.latex-figure[data-latex-float] .latex-minipage > figcaption:not(.latex-subcaption) {
+    margin-block: var(--latex-abovecaptionskip) var(--latex-belowcaptionskip);
 }
 /* The source orders the caption and body. Put the class's skip on the side facing the body. */
 figure.latex-table {
