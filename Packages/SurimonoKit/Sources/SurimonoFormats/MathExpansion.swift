@@ -275,6 +275,7 @@ struct MathExpansion {
         var environments = 0
         var lastContent: Int?
         var lastBreak: Int?
+        var breaks: [Int] = []
         for index in body.indices {
             let token = body[index].text
             if groups == 0 {
@@ -284,7 +285,7 @@ struct MathExpansion {
                     environments -= 1
                 }
                 if environments == 0, token == #"\cr"# {
-                    body[index] = Item(text: #"\\"#, call: call, native: true)
+                    breaks.append(index)
                     lastBreak = index
                 }
             }
@@ -293,12 +294,16 @@ struct MathExpansion {
             if token != " " { lastContent = index }
         }
         guard environments == 0 else { throw Refusal.unsupported }
-        if let lastBreak, lastBreak == lastContent { body.removeSubrange(lastBreak...) }
-        // `\cr [` is a row that starts with a bracket, but `\\[` reads the bracket as the row's extra space.
-        // An empty group after the break keeps the bracket in the row, as an empty atom that adds no space.
-        for index in body.indices.reversed() where body[index].native && body[index].text == #"\\"# {
-            guard body[(index + 1)...].first(where: { $0.text != " " })?.text == "[" else { continue }
-            body.insert(contentsOf: ["{", "}"].map { Item(text: $0, call: call, native: true) }, at: index + 1)
+        if let lastBreak, lastBreak == lastContent {
+            body.removeSubrange(lastBreak...)
+            breaks.removeLast()
+        }
+        // \cr ends a row, but `\\[` reads a following bracket as the row's extra space, even one a macro produces
+        // later. \relax ends that look ahead and draws nothing; an empty group would add an atom and move spacing.
+        for index in breaks.reversed() {
+            body.replaceSubrange(
+                index...index,
+                with: [#"\\"#, #"\relax"#].map { Item(text: $0, call: call, native: true) })
         }
         let head = [#"\begin"#, "{", "g", "a", "t", "h", "e", "r", "e", "d", "}"]
         let tail = [#"\end"#] + head.dropFirst()
