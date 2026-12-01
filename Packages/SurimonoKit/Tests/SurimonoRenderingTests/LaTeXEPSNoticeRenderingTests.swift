@@ -25,8 +25,8 @@ struct LaTeXEPSNoticeRenderingTests {
                 theme: PrintTheme(id: "test", name: "Test", css: "body { font: 12pt serif; }"),
                 preset: HTMLCleanupPreset(id: "none", name: "None")))
         let text = result.viewDocument.string?.split(whereSeparator: \.isWhitespace).joined(separator: " ") ?? ""
-        #expect(text.contains("EPS is not supported"))
-        #expect(text.contains("PDF version"))
-        #expect(result.issues.contains { $0.detail.contains("EPS is not supported") })
+        #expect(text.contains("EPS cannot be shown"))
+        #expect(text.contains("same name"))
+        #expect(result.issues.contains { $0.detail.contains("EPS cannot be shown") })
     }
 }

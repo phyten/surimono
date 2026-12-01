@@ -3147,11 +3147,11 @@ final class LaTeXReader {
         let clipped = star()
         let options = optional()
         let file = argument()?.trimmingCharacters(in: .whitespaces) ?? ""
-        let (source, url, unreadableEPS) = document.imageSource(file)
-        if unreadableEPS {
+        let (source, url, postScript) = document.imageSource(file)
+        if let postScript {
             let message = document.readingNote(
-                "Image \(file): EPS is not supported. Use a PDF version of this figure.",
-                japanese: "画像 \(file)：EPS形式は未対応のため表示できません。図のPDF版をご利用ください。")
+                "Image \(file): \(postScript) cannot be shown. Put a PDF with the same name in the same folder to show it",
+                japanese: "画像 \(file) は \(postScript) のため表示できません。同じ名前の PDF を同じフォルダーに置くと、それを表示します")
             document.reportFileIssue(message)
             return "<span class=\"latex-unsupported\">\(HTML.escape(message))</span>"
         }
