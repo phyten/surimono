@@ -2178,6 +2178,7 @@ public final class DocumentRenderer {
                 let url = URL(string: issue.detail)
                 let file = url.flatMap { $0.isFileURL ? $0 : LocalResourceSchemeHandler.fileURL(for: $0) }
                 issue.imageFailure = file.map { PrintIssueAnchors.imageFailure($0, access: access) } ?? .other
+                issue.resourceURL = file.flatMap { $0.isFileURL ? $0.standardizedFileURL : nil }
                 issue.detail =
                     (file ?? url).map {
                         PrintIssue.imageName($0, directory: source.fileURL?.deletingLastPathComponent())
