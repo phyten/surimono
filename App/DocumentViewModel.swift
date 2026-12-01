@@ -2078,60 +2078,7 @@ final class DocumentViewModel {
                     }
                     // The paper can show the logical pages before any sheets are needed.
                     settings.options.rotatesBackSides = mode == .print && printerRotation(for: prepared.layout)
-                    renderingSettings = settings
-                    if readingPreview != nil {
-                        if shownPageIndex != currentPageIndex { pendingRestoredPage = nil }
-                        currentPageIndex = min(shownPageIndex, prepared.viewDocument.pageCount - 1)
-                        find.discardPageMatches()
-                        readingPreview = nil
-                    }
-                    result = prepared
-                    if finishAppliesToText, source.format == format, input.matchesContent(dataGeneration),
-                        !input.isLiveSnapshot,
-                        settings.finish == printFinish, settings.orgReading == (format == .org ? orgReading : .init()),
-                        settings.formatReading == formatReading
-                    {
-                        contentsFacts = prepared.facts
-                        migrateReadContents(settings)
-                    }
-                    if offersOrgReading, source.format == .org, input.matchesContent(dataGeneration) {
-                        orgFileInstructions = prepared.facts?.orgInstructions
-                    }
-                    // Only the layout of the contents shown now names their language.
-                    if source.format == .plainText, !input.isLiveSnapshot, input.matchesContent(dataGeneration),
-                        let facts = prepared.facts, detectedSourceLanguage != facts.sourceLanguage
-                    {
-                        detectedSourceLanguage = facts.sourceLanguage
-                    }
-                    if source.format.supportsChangeMarks { displayedChangeSource = source }
-                    chosenTrial = nil
-                    // Pages laid out on the tray are the ones read unless the tray added or changed some, so the outline
-                    // and the place read follow them there too and stay right on the way back, where nothing renders.
-                    let forReading = mode == .view || showsReadingPages(settings, fromSnapshot: input.isLiveSnapshot)
-                    refreshStructure(of: source, in: prepared, forReading: forReading, settings: settings)
-                    announceChanges(in: prepared)
-                    renderedSettings = settings
-                    renderedSourceURLs = input.urls
-                    renderedFromSnapshot = input.isLiveSnapshot
-                    if reloadedPages == .awaitingLayout { reloadedPages = .unchanged }
-                    refreshPageUpdate()
-                    unreadableImageURLs = prepared.unreadableImageURLs
-                    binder?.didRender(prepared, forReading: forReading)
-                    if forReading, let page = binder?.settleReadingPage() {
-                        currentPageIndex = page
-                    } else if forReading, let images = source.images {
-                        restoreReadingImage(in: images, skipping: prepared.unreadableImageURLs)
-                    }
-                    resolveViewOptionsIfNeeded(for: prepared.viewDocument)
-                    validateMigratedContentIfReady()
-                    if let imageBundle {
-                        // The digests of the images are known now, so a remembered order can be restored.
-                        if let order = pendingImageOrder {
-                            pendingImageOrder = nil
-                            // Restoring the remembered order is part of opening the document, not a change to save.
-                            if imageBundle.applyOrder(order) { settingsBaseline = rememberedSettings }
-                        }
-                    }
+                    applyPreparedRender(prepared, source: source, input: input, settings: settings)
                 }
                 if self?.mode == .print || self?.waitingOutput.requiresUnoutlinedSheets == true {
                     guard let renderer = self?.renderer else { return }
@@ -2154,31 +2101,7 @@ final class DocumentViewModel {
                         notePages: output.notePages)
                 }
                 guard let self else { return }
-                isRendering = false
-                resolveTrayRequest()
-                if mode == .print, let page = binderExitTrayPage, let printTray {
-                    requestedTrayRow = printTray.bodyPage(at: page).flatMap(printTray.rowID(containing:))
-                    binderExitTrayPage = nil
-                }
-                finishFirstRender(succeeded: true)
-                resolvePrintIssueNavigation()
-                retriedChangedImages = false
-                if currentPages == nil, prepared.requiredFolderAccess != nil { requestFolderAccess() }
-                followFolderAccessNotice()
-                followMissingFolders()
-                showVerticalWritingNoteIfNeeded()
-                // A render that a later change made stale leaves the output to the render that follows it.
-                if pendingPrint != nil, settings == renderSettings { resumePendingPrint() }
-                if let output = outputAfterReview, mode == .print || output.readsPages,
-                    settings == renderSettings
-                {
-                    outputAfterReview = nil
-                    run(output)
-                }
-                // Consume the reservation even if the reader has moved on; a later render must not open the tray.
-                if let destination = previewPrintRequest.take(), canFulfillReservedPrint {
-                    enterPrintMode(destination)
-                }
+                completeRender(prepared, reusingPages: currentPages != nil, settings: settings)
             } catch is CancellationError {
                 // A superseding request owns the progress indicator.
             } catch DocumentRenderer.RenderingError.imageChanged
@@ -2208,6 +2131,95 @@ final class DocumentViewModel {
             }
         }
         renderSession.install(task, as: identity)
+    }
+
+    /// Apply the logical pages of the accepted request before composing sheets.
+    private func applyPreparedRender(
+        _ prepared: PreparedRender, source: DocumentSource, input: RenderRequestSource, settings: RenderSettings
+    ) {
+        renderingSettings = settings
+        if readingPreview != nil {
+            if shownPageIndex != currentPageIndex { pendingRestoredPage = nil }
+            currentPageIndex = min(shownPageIndex, prepared.viewDocument.pageCount - 1)
+            find.discardPageMatches()
+            readingPreview = nil
+        }
+        result = prepared
+        if finishAppliesToText, source.format == format, input.matchesContent(dataGeneration),
+            !input.isLiveSnapshot,
+            settings.finish == printFinish, settings.orgReading == (format == .org ? orgReading : .init()),
+            settings.formatReading == formatReading
+        {
+            contentsFacts = prepared.facts
+            migrateReadContents(settings)
+        }
+        if offersOrgReading, source.format == .org, input.matchesContent(dataGeneration) {
+            orgFileInstructions = prepared.facts?.orgInstructions
+        }
+        // Only the layout of the contents shown now names their language.
+        if source.format == .plainText, !input.isLiveSnapshot, input.matchesContent(dataGeneration),
+            let facts = prepared.facts, detectedSourceLanguage != facts.sourceLanguage
+        {
+            detectedSourceLanguage = facts.sourceLanguage
+        }
+        if source.format.supportsChangeMarks { displayedChangeSource = source }
+        chosenTrial = nil
+        // Pages laid out on the tray are the ones read unless the tray added or changed some, so the outline
+        // and the place read follow them there too and stay right on the way back, where nothing renders.
+        let forReading = mode == .view || showsReadingPages(settings, fromSnapshot: input.isLiveSnapshot)
+        refreshStructure(of: source, in: prepared, forReading: forReading, settings: settings)
+        announceChanges(in: prepared)
+        renderedSettings = settings
+        renderedSourceURLs = input.urls
+        renderedFromSnapshot = input.isLiveSnapshot
+        if reloadedPages == .awaitingLayout { reloadedPages = .unchanged }
+        refreshPageUpdate()
+        unreadableImageURLs = prepared.unreadableImageURLs
+        binder?.didRender(prepared, forReading: forReading)
+        if forReading, let page = binder?.settleReadingPage() {
+            currentPageIndex = page
+        } else if forReading, let images = source.images {
+            restoreReadingImage(in: images, skipping: prepared.unreadableImageURLs)
+        }
+        resolveViewOptionsIfNeeded(for: prepared.viewDocument)
+        validateMigratedContentIfReady()
+        if let imageBundle {
+            // The digests of the images are known now, so a remembered order can be restored.
+            if let order = pendingImageOrder {
+                pendingImageOrder = nil
+                // Restoring the remembered order is part of opening the document, not a change to save.
+                if imageBundle.applyOrder(order) { settingsBaseline = rememberedSettings }
+            }
+        }
+    }
+
+    /// Complete an accepted render after any required sheet composition and resume its pending actions in order.
+    private func completeRender(_ prepared: PreparedRender, reusingPages: Bool, settings: RenderSettings) {
+        isRendering = false
+        resolveTrayRequest()
+        if mode == .print, let page = binderExitTrayPage, let printTray {
+            requestedTrayRow = printTray.bodyPage(at: page).flatMap(printTray.rowID(containing:))
+            binderExitTrayPage = nil
+        }
+        finishFirstRender(succeeded: true)
+        resolvePrintIssueNavigation()
+        retriedChangedImages = false
+        if !reusingPages, prepared.requiredFolderAccess != nil { requestFolderAccess() }
+        followFolderAccessNotice()
+        followMissingFolders()
+        showVerticalWritingNoteIfNeeded()
+        // A render that a later change made stale leaves the output to the render that follows it.
+        if pendingPrint != nil, settings == renderSettings { resumePendingPrint() }
+        if let output = outputAfterReview, mode == .print || output.readsPages,
+            settings == renderSettings
+        {
+            outputAfterReview = nil
+            run(output)
+        }
+        // Consume the reservation even if the reader has moved on; a later render must not open the tray.
+        if let destination = previewPrintRequest.take(), canFulfillReservedPrint {
+            enterPrintMode(destination)
+        }
     }
 
     private func finishFirstRender(succeeded: Bool) {
