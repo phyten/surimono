@@ -15,8 +15,9 @@ let package = Package(
         // directly, which is several times faster than building swift-markdown's document for a text that is only
         // being looked at.
         .package(url: "https://github.com/swiftlang/swift-cmark.git", from: "0.9.0"),
-        // KaTeX-compatible math in pure Swift. Pinned: 0.x may change its output between minor versions.
-        .package(url: "https://github.com/PhraseHQ/SwaTex.git", exact: "0.6.0"),
+        // KaTeX-compatible math in pure Swift. Pinned: 0.x may change its output between minor versions. The fork is
+        // upstream 0.6.0 plus fixed medium and thick inter-atom spacing (LayoutOptions.withFixedMathSpacing).
+        .package(url: "https://github.com/phyten/SwaTex.git", exact: "0.6.0-surimono.2"),
     ],
     targets: [
         .target(

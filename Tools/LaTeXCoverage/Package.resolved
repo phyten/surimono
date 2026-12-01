@@ -1,13 +1,13 @@
 {
-  "originHash" : "d810df6d2c6ad19db620e5d63b40132fd5a67c082476c7fc9190f66191177eec",
+  "originHash" : "ef73b4ef58f9d7d366666db90a9522d9e6733b20b6af9b4b18c16b6d23ece572",
   "pins" : [
     {
       "identity" : "swatex",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/PhraseHQ/SwaTex.git",
+      "location" : "https://github.com/phyten/SwaTex.git",
       "state" : {
-        "revision" : "153738a2bcdcb62450ead9ab292989e3de0a449f",
-        "version" : "0.6.0"
+        "revision" : "ebd084e4ff6fb2a9d92b22eb2da729e3e90d645b",
+        "version" : "0.6.0-surimono.2"
       }
     },
     {
