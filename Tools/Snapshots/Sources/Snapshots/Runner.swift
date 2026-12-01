@@ -43,6 +43,12 @@ struct Run: Codable {
     var cases: [RunCase]
     /// Structured macOS version; runs from older versions of the tool only have `macOS`.
     var os: SystemVersion? = nil
+    /// `normal` for a run of this checkout, `reference` for a capture of another ref; only normal runs are approved.
+    var purpose: Purpose? = nil
+    /// The hash of `Snapshots/cases.json` when the run was captured.
+    var manifestSHA256: String? = nil
+
+    enum Purpose: String, Codable { case normal, reference }
 
     var system: SystemVersion? { os ?? SystemVersion.parse(macOS) }
 }

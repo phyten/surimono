@@ -7,8 +7,12 @@ struct VerifyIssue: Equatable {
 
 /// Checks the numeric baselines on master without the GUI: complete json/txt pairs, an environment record for every
 /// case, one macOS version matching meta.json, and the same approval as the store ref's meta.json when the ref is
-/// available. Baselines approved before meta.json existed only get warnings, apart from broken pairs.
-func verify(base: URL, cases: [SnapshotCase], repository: BaselineRepository?) throws -> [VerifyIssue] {
+/// available. Baselines approved before meta.json existed only get warnings, apart from broken pairs. The ref is
+/// shared by every branch, so a ref that differs from this branch's meta.json is a warning unless `strict`, which the
+/// update flow uses right after an approval.
+func verify(base: URL, cases: [SnapshotCase], repository: BaselineRepository?, strict: Bool = false) throws
+    -> [VerifyIssue]
+{
     var issues: [VerifyIssue] = []
     func error(_ message: String) { issues.append(VerifyIssue(error: true, message: message)) }
     func warning(_ message: String) { issues.append(VerifyIssue(error: false, message: message)) }
@@ -21,7 +25,7 @@ func verify(base: URL, cases: [SnapshotCase], repository: BaselineRepository?) t
             continue
         }
         let numeric = try NumericBaseline(base: base, scale: scale)
-        let strict = numeric.meta != nil
+        let approved = numeric.meta != nil
         let names = try fm.contentsOfDirectory(atPath: numeric.directory.path)
         let reserved: Set<String> = ["environment", "meta"]
         let jsons = Set(names.filter { $0.hasSuffix(".json") }.map { String($0.dropLast(5)) }).subtracting(reserved)
@@ -46,7 +50,7 @@ func verify(base: URL, cases: [SnapshotCase], repository: BaselineRepository?) t
         let unrecorded = jsons.subtracting(numeric.environment.keys).sorted()
         if !unrecorded.isEmpty {
             let message = "\(folder): no environment record for \(unrecorded.joined(separator: ", "))"
-            strict ? error(message) : warning(message)
+            approved ? error(message) : warning(message)
         }
         let orphaned = Set(numeric.environment.keys).subtracting(jsons).sorted()
         if !orphaned.isEmpty {
@@ -75,15 +79,18 @@ func verify(base: URL, cases: [SnapshotCase], repository: BaselineRepository?) t
         }
         guard let repository else { continue }
         guard try repository.tip() != nil else {
-            warning("\(folder): no local \(repository.ref); the cross-check with the visual baseline was skipped")
+            let message = "\(folder): no local \(repository.ref); the cross-check with the visual baseline was skipped"
+            strict ? error(message) : warning(message)
             continue
         }
         if let stored = try repository.meta(major: meta.major, scale: scale) {
             if !stored.matches(meta) {
-                error("\(folder): meta.json (\(meta.label)) differs from \(repository.ref) (\(stored.label))")
+                let message = "\(folder): meta.json (\(meta.label)) differs from \(repository.ref) (\(stored.label))"
+                strict ? error(message) : warning(message)
             }
         } else {
-            warning("\(folder): \(repository.ref) has no \(meta.major)/\(folder); fetch it or approve again")
+            let message = "\(folder): \(repository.ref) has no \(meta.major)/\(folder); fetch it or approve again"
+            strict ? error(message) : warning(message)
         }
     }
     return issues

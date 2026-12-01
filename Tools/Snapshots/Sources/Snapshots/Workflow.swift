@@ -3,33 +3,61 @@ import Darwin
 import Foundation
 
 func swapDirectory(_ staged: URL, into dest: URL) throws {
-    if fm.fileExists(atPath: dest.path) {
-        guard renamex_np(staged.path, dest.path, UInt32(RENAME_SWAP)) == 0 else { throw POSIXError(.EIO) }
-        try fm.removeItem(at: staged)
-    } else {
-        try fm.moveItem(at: staged, to: dest)
-    }
+    if try exchange(staged, dest) { try fm.removeItem(at: staged) }
 }
 
-/// One approval: the numeric half on master, the visual half in the store folder for the run's macOS and scale.
+/// Puts `staged` at `dest`. Returns true when `dest` existed: `staged` then holds the previous contents.
+@discardableResult
+func exchange(_ staged: URL, _ dest: URL) throws -> Bool {
+    if fm.fileExists(atPath: dest.path) {
+        guard renamex_np(staged.path, dest.path, UInt32(RENAME_SWAP)) == 0 else { throw POSIXError(.EIO) }
+        return true
+    }
+    try fm.moveItem(at: staged, to: dest)
+    return false
+}
+
+/// One approval: the numeric half on master, the visual half on the baseline ref.
 struct Approval {
     let numeric: NumericBaseline
     /// The extracted visual baseline of the store ref, nil when the ref has none for this macOS and scale.
     let existingVisual: URL?
-    /// Where the approved visual baseline goes: the store folder for the run's macOS major version and scale.
-    let visual: URL
     let rebaseline: Bool
     let manifest: [SnapshotCase]
     let manifestSHA256: String
     var date = Date()
+    var approvalID = UUID().uuidString.lowercased()
 }
 
-func promote(_ approval: Approval, dir: URL, run: Run, rows: [RunCase], report: Report) throws -> BaselineMeta {
+struct ApprovalResult {
+    let meta: BaselineMeta
+    let commit: String
+}
+
+/// Approves rows of a run. Everything is staged and the commit object is created first; only then are the numeric
+/// folder, the visual folder and the ref switched, and a failure while switching puts the previous ones back.
+func promote(
+    _ approval: Approval, dir: URL, runName: String, run: Run, rows: [RunCase], report: Report,
+    repository: BaselineRepository
+) throws -> ApprovalResult {
     guard let system = run.system else { throw SnapshotError("run.json records no macOS version") }
-    guard report.runScale == run.displayScale, report.against == nil else {
-        throw SnapshotError("Regenerate snapshots-report against the baseline for this run before approval")
+    guard report.runScale == run.displayScale, report.against == nil, report.run == nil || report.run == runName
+    else { throw SnapshotError("Regenerate snapshots-report against the baseline for this run before approval") }
+    guard run.purpose != .reference, !runName.hasPrefix("ref-") else {
+        throw ExitError(2, "\(runName) is a reference run. Reference runs are for comparison only, never approved.")
+    }
+    let definitions = Dictionary(approval.manifest.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    for row in rows where definitions[row.item.id] != row.item {
+        throw ExitError(
+            2, "\(row.item.id) changed in cases.json since \(runName) was captured. Capture it again before approval.")
     }
     let numeric = approval.numeric
+    guard report.numericDigest == (try directoryDigest(numeric.directory)),
+        report.visualDigest == (try approval.existingVisual.flatMap { try directoryDigest($0) })
+    else {
+        throw ExitError(
+            2, "The baseline changed after this report was generated. Run make snapshots-report again and review it.")
+    }
     if approval.rebaseline {
         let all = Set(approval.manifest.map(\.id))
         guard Set(rows.map(\.item.id)) == all else {
@@ -38,31 +66,52 @@ func promote(_ approval: Approval, dir: URL, run: Run, rows: [RunCase], report: 
                 "REBASELINE=1 replaces every case at once. Capture all \(all.count) cases without ONLY, then approve.")
         }
     } else {
+        // Builds within one macOS major version share a baseline.
         guard numeric.exists, numeric.major == system.major else {
             throw ExitError(
                 4,
-                "The numeric baseline is from \(numeric.summary); this run is \(system.label). Partial approval across macOS versions is refused. Re-baseline every case at once with REBASELINE=1."
+                "The numeric baseline is from \(numeric.summary); this run is \(system.label). Partial approval across macOS major versions is refused. Re-baseline every case at once with REBASELINE=1."
             )
         }
-        guard approval.existingVisual != nil else {
+        guard let existing = approval.existingVisual else {
             throw ExitError(
                 3,
                 "No visual baseline for macOS \(system.major) at \(scaleFolder(run.displayScale)). Approve every case at once with REBASELINE=1."
             )
         }
+        let visualMeta = try? read(BaselineMeta.self, existing.appendingPathComponent("meta.json"))
+        guard let id = numeric.meta?.approvalID, id == visualMeta?.approvalID else {
+            throw ExitError(
+                3,
+                "The numeric baseline and the visual baseline come from different approvals. Re-baseline every case at once with REBASELINE=1."
+            )
+        }
     }
-    let visual = approval.visual
+    let visual = repository.store.visual(major: system.major, scale: run.displayScale)
     try fm.createDirectory(at: visual.deletingLastPathComponent(), withIntermediateDirectories: true)
-    // Stage beside the target, so the swap stays on one filesystem and a failure leaves the last baseline in place.
-    let stage = visual.deletingLastPathComponent().appendingPathComponent(".staging-" + UUID().uuidString)
-    defer { if fm.fileExists(atPath: stage.path) { try? fm.removeItem(at: stage) } }
-    if !approval.rebaseline, let existing = approval.existingVisual {
-        try fm.copyItem(at: existing, to: stage)
-    } else {
-        try fm.createDirectory(at: stage, withIntermediateDirectories: true)
+    try fm.createDirectory(at: numeric.directory.deletingLastPathComponent(), withIntermediateDirectories: true)
+    // Stage beside each target, so every switch is a rename on one filesystem.
+    let visualStage = visual.deletingLastPathComponent().appendingPathComponent(".staging-" + UUID().uuidString)
+    let numericStage = numeric.directory.deletingLastPathComponent().appendingPathComponent(
+        "." + numeric.directory.lastPathComponent + ".staging-" + UUID().uuidString)
+    var keepStages = false
+    defer {
+        if !keepStages {
+            try? fm.removeItem(at: visualStage)
+            try? fm.removeItem(at: numericStage)
+        }
     }
-    var sources = try visualSources(stage)
-    var numericFiles: [(URL, Data)] = []
+    if !approval.rebaseline, let existing = approval.existingVisual {
+        try fm.copyItem(at: existing, to: visualStage)
+    } else {
+        try fm.createDirectory(at: visualStage, withIntermediateDirectories: true)
+    }
+    if !approval.rebaseline, numeric.exists {
+        try fm.copyItem(at: numeric.directory, to: numericStage)
+    } else {
+        try fm.createDirectory(at: numericStage, withIntermediateDirectories: true)
+    }
+    var sources = try visualSources(visualStage)
     var environment = approval.rebaseline ? [:] : numeric.environment
     for row in rows {
         let item = row.item
@@ -81,17 +130,15 @@ func promote(_ approval: Approval, dir: URL, run: Run, rows: [RunCase], report: 
             let text = try Data(contentsOf: input.appendingPathComponent("document.txt"))
             guard digest(text) == doc.textSHA256 else { throw SnapshotError("Run text mismatch: \(item.id)") }
             doc.fidelity = review.fidelity?.metrics
-            numericFiles += [
-                (numeric.directory.appendingPathComponent(item.id + ".json"), try encoded(doc)),
-                (numeric.directory.appendingPathComponent(item.id + ".txt"), text),
-            ]
+            try write(try encoded(doc), numericStage.appendingPathComponent(item.id + ".json"))
+            try write(text, numericStage.appendingPathComponent(item.id + ".txt"))
             // Per-case environments stay accurate after a partial approval from another build of the same major.
             environment[item.id] = EnvironmentRecord(macOS: run.macOS, fonts: doc.fonts)
         }
-        try write(contents, stage.appendingPathComponent(name))
+        try write(contents, visualStage.appendingPathComponent(name))
         sources[name] = run.commit + (run.dirty ? " (dirty)" : "")
     }
-    let stored = Set(try fm.contentsOfDirectory(atPath: stage.path))
+    let stored = Set(try fm.contentsOfDirectory(atPath: visualStage.path))
     let meta = BaselineMeta(
         macOS: system.version, build: system.build, major: system.major, scale: run.displayScale,
         sourceCommit: run.commit, dirty: run.dirty, date: ISO8601DateFormatter().string(from: approval.date),
@@ -99,24 +146,76 @@ func promote(_ approval: Approval, dir: URL, run: Run, rows: [RunCase], report: 
         cases: approval.manifest.filter { item in
             stored.contains(visualName(item, scale: item.kind == .ui ? run.displayScale : nil))
                 || rows.contains { $0.item.id == item.id }
-        }.map(\.id).sorted())
-    try write(try encoded(sources), stage.appendingPathComponent("sources.json"))
-    try write(try encoded(meta), stage.appendingPathComponent("meta.json"))
-    if numeric.exists || !numericFiles.isEmpty || approval.rebaseline {
-        numericFiles.append((numeric.directory.appendingPathComponent("environment.json"), try encoded(environment)))
-        numericFiles.append((numeric.directory.appendingPathComponent("meta.json"), try encoded(meta)))
-    }
-    if approval.rebaseline, fm.fileExists(atPath: numeric.directory.path) {
-        // A full re-baseline leaves no record from another macOS version or a case that left the manifest.
-        let kept = Set(numericFiles.map(\.0.lastPathComponent))
-        for name in try fm.contentsOfDirectory(atPath: numeric.directory.path)
-        where (name.hasSuffix(".json") || name.hasSuffix(".txt")) && !kept.contains(name) {
-            try fm.removeItem(at: numeric.directory.appendingPathComponent(name))
+        }.map(\.id).sorted(), approvalID: approval.approvalID)
+    try write(try encoded(sources), visualStage.appendingPathComponent("sources.json"))
+    try write(try encoded(meta), visualStage.appendingPathComponent("meta.json"))
+    try write(try encoded(environment), numericStage.appendingPathComponent("environment.json"))
+    try write(try encoded(meta), numericStage.appendingPathComponent("meta.json"))
+    let message = """
+        スナップショットの基準を更新する（macOS \(meta.macOS) · \(scaleFolder(meta.scale))）
+
+        元のコミット: \(meta.sourceCommit)\(meta.dirty ? "（未コミットの変更あり）" : "")
+        macOS: \(meta.macOS) (\(meta.build))
+        \(approval.rebaseline ? "全件の撮り直し" : "部分承認"): \(rows.count) 件 / 基準の件数: \(meta.cases.count) 件
+        承認 ID: \(approval.approvalID)
+        """
+    let prepared = try repository.prepare(
+        major: system.major, scale: run.displayScale, folder: visualStage, message: message)
+    var undo: [(String, () throws -> Void)] = []
+    do {
+        for (stage, target) in [(numericStage, numeric.directory), (visualStage, visual)] {
+            if try exchange(stage, target) {
+                undo.append((target.path, { try exchange(stage, target) }))
+            } else {
+                undo.append((target.path, { try fm.moveItem(at: target, to: stage) }))
+            }
         }
+        try repository.switchRef(to: prepared)
+    } catch {
+        for (target, restore) in undo.reversed() {
+            do { try restore() } catch let failure {
+                keepStages = true
+                FileHandle.standardError.write(
+                    Data(
+                        "snapshots: could not restore \(target) (\(failure)); the previous data is in \(numericStage.path) and \(visualStage.path)\n"
+                            .utf8))
+            }
+        }
+        throw error
     }
-    for (url, data) in numericFiles { try write(data, url) }
-    try swapDirectory(stage, into: visual)
-    return meta
+    return ApprovalResult(meta: meta, commit: prepared.commit)
+}
+
+/// The fetch step of the check and update entry points. With `allowMissing`, a missing visual baseline only prints a
+/// notice and the report decides the exit code.
+func runFetch(repository: BaselineRepository, major: Int, scale: Double, allowMissing: Bool) throws -> Int32 {
+    let name = repository.remote
+    switch try repository.fetch() {
+    case .updated(let commit): print("Baseline \(repository.ref) updated to \(commit.prefix(10))")
+    case .unchanged(let commit): print("Baseline \(repository.ref) is current at \(commit.prefix(10))")
+    case .keptUnpublished(let local, let remote):
+        print(
+            "Keeping the unpublished local baseline \(local.prefix(10)) (\(name) has \(remote.prefix(10))). make snapshots-publish pushes it."
+        )
+    case .diverged(let local, let remote):
+        print(
+            "The local \(repository.ref) (\(local.prefix(10))) is neither from \(name) (\(remote.prefix(10))) nor an unpublished approval; it was left alone. Inspect it, or delete it with git update-ref -d \(repository.ref) to follow \(name)."
+        )
+    case .missingOnRemote: print("\(name) has no \(repository.ref) yet")
+    case .unreachable(let reason):
+        print("Cannot fetch \(repository.ref) from \(name): \(reason). Using the local copy.")
+    }
+    guard try repository.meta(major: major, scale: scale) != nil else {
+        let message =
+            "No visual baseline for macOS \(major) at \(scaleFolder(scale)) on \(repository.ref). To create it: make snapshots-update, read report.html, approve every case with REBASELINE=1 make snapshots-approve, then make snapshots-publish."
+        if allowMissing {
+            print(message + " Capturing anyway; the report decides the result.")
+            return 0
+        }
+        throw ExitError(3, message)
+    }
+    print("Visual baseline: macOS \(major) · \(scaleFolder(scale))")
+    return 0
 }
 
 /// The run a report or approval reads: `RUN=<id>`, or the latest run of this worktree.
@@ -163,25 +262,36 @@ enum CLI {
         let only = (env["ONLY"] ?? "").split(whereSeparator: \.isWhitespace).map(String.init)
         let selection = try select(cases, only: only)
         let git = Git(repo: root)
-        let store = try Store.resolve(repo: root, environment: env)
-        let repository = try BaselineRepository(git: git, store: store, environment: env)
 
         if args.first == "verify" {
-            // GUI-free and read-only: no lock, no migration.
-            let issues = try verify(base: base, cases: cases, repository: repository)
+            // GUI-free and read-only: no lock, no migration. Outside a git checkout the ref cross-check is skipped.
+            var repository: BaselineRepository?
+            var notes: [VerifyIssue] = []
+            do {
+                repository = try BaselineRepository(
+                    git: git, store: try Store.resolve(repo: root, environment: env), environment: env)
+            } catch {
+                notes.append(VerifyIssue(error: false, message: "No baseline ref check: \(error)"))
+            }
+            let issues =
+                try notes + verify(base: base, cases: cases, repository: repository, strict: env["STRICT"] == "1")
             for issue in issues { print((issue.error ? "error: " : "warning: ") + issue.message) }
             let errors = issues.filter(\.error).count
             print("Snapshot baselines: \(errors) errors, \(issues.count - errors) warnings")
             return errors > 0 ? 1 : 0
         }
 
+        let store = try Store.resolve(repo: root, environment: env)
+        let repository = try BaselineRepository(git: git, store: store, environment: env)
         let runs = store.runs
         try fm.createDirectory(at: runs, withIntermediateDirectories: true)
-        let lock = open(store.lock.path, O_CREAT | O_RDWR, 0o600)
+        // One lock per repository, beside the unpublished state, whatever SNAPSHOT_STORE says.
+        try fm.createDirectory(at: repository.state, withIntermediateDirectories: true)
+        let lock = open(repository.lock.path, O_CREAT | O_RDWR, 0o600)
         guard lock >= 0 else { throw SnapshotError("Cannot open snapshot lock") }
         defer { close(lock) }
         guard flock(lock, LOCK_EX | LOCK_NB) == 0 else { throw SnapshotError("Another snapshot command is running") }
-        try store.migrateLegacy(from: base)
+        try store.migrateLegacy(from: base, repo: root)
 
         switch args.first {
         case "selfcheck", "selfcheck-files":
@@ -262,8 +372,10 @@ enum CLI {
             let app = URL(fileURLWithPath: args[1]).standardizedFileURL
             let dir = runs.appendingPathComponent(args[2])
             try fm.createDirectory(at: dir, withIntermediateDirectories: false)
-            let run = try capture(
+            var run = try capture(
                 root: root, app: app, directory: dir, cases: selection, source: root, historical: false)
+            run.purpose = .normal
+            run.manifestSHA256 = digest(manifestData)
             try write(try encoded(run), dir.appendingPathComponent("run.json"))
             try write(Data((args[2] + "\n").utf8), store.latest(for: root))
             print("Run: \(dir.path)")
@@ -276,9 +388,11 @@ enum CLI {
             let temp = runs.appendingPathComponent(".partial-" + name + "-" + UUID().uuidString.lowercased())
             try fm.createDirectory(at: temp, withIntermediateDirectories: false)
             defer { try? fm.removeItem(at: temp) }
-            let run = try capture(
+            var run = try capture(
                 root: root, app: app, directory: temp, cases: cases,
                 source: URL(fileURLWithPath: args[2], isDirectory: true), historical: true)
+            run.purpose = .reference
+            run.manifestSHA256 = digest(manifestData)
             try write(try encoded(run), temp.appendingPathComponent("run.json"))
             let target = runs.appendingPathComponent(name)
             guard run.displayScale == (try mainScale()) else {
@@ -296,25 +410,14 @@ enum CLI {
             print(name)
             return fm.fileExists(atPath: runs.appendingPathComponent(name + "/run.json").path) ? 0 : 1
         case "fetch":
-            let major = SystemVersion.current().major
-            let scale = try mainScale()
-            switch try repository.fetch() {
-            case .updated(let commit): print("Baseline \(repository.ref) updated to \(commit.prefix(10))")
-            case .unchanged(let commit): print("Baseline \(repository.ref) is current at \(commit.prefix(10))")
-            case .keptUnpublished(let local, let remote):
-                print(
-                    "Keeping the unpublished local baseline \(local.prefix(10)) (origin has \(remote.prefix(10))). make snapshots-publish pushes it."
-                )
-            case .missingOnRemote: print("\(repository.remote) has no \(repository.ref) yet")
-            case .unreachable(let reason): print("Cannot fetch \(repository.ref): \(reason). Using the local copy.")
-            }
-            guard try repository.meta(major: major, scale: scale) != nil else {
-                throw ExitError(
-                    3,
-                    "No visual baseline for macOS \(major) at \(scaleFolder(scale)) on \(repository.ref). To create it: make snapshots-update, read report.html, approve every case with REBASELINE=1 make snapshots-approve, then make snapshots-publish."
-                )
-            }
-            print("Visual baseline: macOS \(major) · \(scaleFolder(scale))")
+            return try runFetch(
+                repository: repository, major: SystemVersion.current().major, scale: try mainScale(),
+                allowMissing: args.contains("--allow-missing"))
+        case "rebase":
+            let commit = try repository.rebase()
+            print(
+                "Re-applied the unpublished approvals onto \(repository.remote): \(commit.prefix(10)). make snapshots-publish pushes it."
+            )
         case "report":
             let id = try selectedRun(store: store, root: root, environment: env)
             let dir = runs.appendingPathComponent(id)
@@ -348,7 +451,7 @@ enum CLI {
                     base: base, dir: dir, run: run, tolerance: config,
                     against: .approved(numeric: numeric, visual: visual, ref: repository.ref),
                     store: store.visual(major: system.major, scale: run.displayScale))
-                if let tip = try repository.tip(), repository.pendingCommit() == tip {
+                if let tip = try repository.tip(), try repository.pending() != nil {
                     report.banners =
                         (report.banners ?? []) + [
                             "The local baseline \(tip.prefix(10)) is not published yet; make snapshots-publish pushes it."
@@ -390,34 +493,29 @@ enum CLI {
             let approval = Approval(
                 numeric: try NumericBaseline(base: base, scale: run.displayScale),
                 existingVisual: try repository.extract(major: system.major, scale: run.displayScale),
-                visual: store.visual(major: system.major, scale: run.displayScale), rebaseline: rebaseline,
-                manifest: cases, manifestSHA256: digest(manifestData))
-            let meta = try promote(approval, dir: dir, run: run, rows: rows, report: report)
-            let message = """
-                スナップショットの基準を更新する（macOS \(meta.macOS) · \(scaleFolder(meta.scale))）
-
-                元のコミット: \(meta.sourceCommit)\(meta.dirty ? "（未コミットの変更あり）" : "")
-                macOS: \(meta.macOS) (\(meta.build))
-                \(rebaseline ? "全件の撮り直し" : "部分承認"): \(rows.count) 件 / 基準の件数: \(meta.cases.count) 件
-                """
-            let commit = try repository.commit(major: system.major, scale: run.displayScale, message: message)
+                rebaseline: rebaseline, manifest: cases, manifestSHA256: digest(manifestData))
+            let result = try promote(
+                approval, dir: dir, runName: id, run: run, rows: rows, report: report, repository: repository)
             print("Approved \(rows.count) cases from \(id)" + (rebaseline ? " (full re-baseline)" : ""))
             print("Numeric baseline: \(approval.numeric.directory.path) — commit it with the change that caused it")
             print(
-                "Visual baseline: \(commit.prefix(10)) on \(repository.ref), local only. make snapshots-publish pushes it."
+                "Visual baseline: \(result.commit.prefix(10)) on \(repository.ref), local only. make snapshots-publish pushes it."
             )
+            print("Then check both halves: STRICT=1 make snapshots-verify")
         case "publish":
-            let plan = try repository.publishPlan()
+            let plan: BaselineRepository.PublishPlan
+            switch try repository.publishPlan() {
+            case .published(let commit):
+                print("\(repository.ref) is already published at \(commit.prefix(10)) on \(repository.remote).")
+                try repository.markPublished(commit)
+                return 0
+            case .ready(let ready): plan = ready
+            }
             print("Ref: \(plan.ref) on \(plan.remote)")
             print("Local commit: \(plan.commit)")
-            print("Replaces: \(plan.replaces ?? "nothing (the ref does not exist on the remote yet)")")
+            print("Replaces: \(plan.base ?? "nothing (the ref does not exist on the remote yet)")")
             for (folder, meta) in plan.folders { print("  \(folder): \(meta?.label ?? "no meta.json")") }
             print(String(format: "Files: %.1f MB", Double(plan.bytes) / 1_000_000))
-            if plan.replaces == plan.commit {
-                print("Already published.")
-                try repository.markPublished(plan.commit)
-                return 0
-            }
             print("Command: " + plan.command.joined(separator: " "))
             guard env["CONFIRM"] == "1" else {
                 print("Nothing was pushed. Run make snapshots-publish CONFIRM=1 to push.")
@@ -426,12 +524,16 @@ enum CLI {
             let result = try runProcess("/usr/bin/git", Array(plan.command.dropFirst()), in: root)
             if !result.output.isEmpty { print(result.output) }
             if !result.error.isEmpty { print(result.error) }
-            guard result.status == 0 else { throw SnapshotError("git push failed (\(result.status))") }
+            guard result.status == 0 else {
+                throw SnapshotError(
+                    "git push failed (\(result.status)). If \(plan.remote) moved, run make snapshots-rebase and publish again."
+                )
+            }
             try repository.markPublished(plan.commit)
             print("Published \(plan.commit.prefix(10)) to \(plan.remote) \(plan.ref)")
         default:
             throw SnapshotError(
-                "Use make snapshots-check, snapshots-update, snapshots-report, snapshots-approve, snapshots-publish, snapshots-ref-run, snapshots-verify, or snapshots-reference"
+                "Use make snapshots-check, snapshots-update, snapshots-report, snapshots-approve, snapshots-publish, snapshots-rebase, snapshots-ref-run, snapshots-verify, or snapshots-reference"
             )
         }
         return 0

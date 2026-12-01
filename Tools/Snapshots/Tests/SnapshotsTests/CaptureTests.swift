@@ -99,8 +99,10 @@ func opaqueBackdrop() throws {
 
 @Test("不安定なUIの画像差はレポートに残し承認を止める")
 func unstableReport() throws {
-    let base = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-    defer { try? fm.removeItem(at: base) }
+    let base = try scratchRepository()
+    defer { try? fm.removeItem(at: base.deletingLastPathComponent()) }
+    let repository = try BaselineRepository(
+        git: Git(repo: base), store: Store(root: base.deletingLastPathComponent().appendingPathComponent("store")))
     let dir = base.appendingPathComponent("runs/test")
     let item = SnapshotCase(id: "window", kind: .ui, input: nil, arguments: [], tags: [])
     let output = dir.appendingPathComponent(item.id)
@@ -122,11 +124,12 @@ func unstableReport() throws {
     #expect(report.cases[0].regression?.metrics.changedAreaRatio == 1)
     #expect(try readBack(run).cases.first?.capture == capture.capture)
     let approval = Approval(
-        numeric: numeric, existingVisual: visual, visual: visual, rebaseline: true, manifest: [item],
-        manifestSHA256: "fixture")
+        numeric: numeric, existingVisual: visual, rebaseline: true, manifest: [item], manifestSHA256: "fixture")
     #expect(throws: SnapshotError.self) {
-        try promote(approval, dir: dir, run: run, rows: [capture], report: report)
+        try promote(
+            approval, dir: dir, runName: "test", run: run, rows: [capture], report: report, repository: repository)
     }
+    #expect(try repository.tip() == nil)
 }
 
 private func readBack(_ run: Run) throws -> Run {

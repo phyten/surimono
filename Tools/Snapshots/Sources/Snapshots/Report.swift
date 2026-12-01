@@ -109,6 +109,9 @@ struct Report: Codable {
     var banners: [String]?
     var baselineMissing: Bool?
     var osMismatch: Bool?
+    /// Fingerprints of the approved baselines this report compared with; approval refuses when they changed since.
+    var numericDigest: String?
+    var visualDigest: String?
 
     init(cases: [CaseReport], tolerances: Tolerance, runScale: Double, baselineScale: Double?) {
         self.runScale = runScale
@@ -274,10 +277,13 @@ func makeReport(
                 continue
             }
             var unavailableBefore: String?
+            var failedBefore: String?
+            var unstableBefore = false
             if let againstName {
                 if let entry = otherCases[item.id] {
                     unavailableBefore = entry.unavailable
-                    if let error = entry.error { row.notes.append("\(againstName): \(error)") }
+                    failedBefore = entry.error
+                    unstableBefore = entry.capture?.stable == false
                 } else {
                     row.notes.append("Not in \(againstName)")
                 }
@@ -337,6 +343,15 @@ func makeReport(
                     "Capture: \(observation.attempts) attempts, key window: \(observation.isKeyWindow), active app: \(observation.appActive)"
                 )
                 if !observation.stable { row.status = .unstable }
+            }
+            // A broken capture on the other side is not a missing feature: it fails like one on this side.
+            if unstableBefore {
+                row.notes.append("\(againstName ?? "Baseline"): unstable capture")
+                row.status = .unstable
+            }
+            if let failedBefore {
+                row.notes.append("\(againstName ?? "Baseline"): \(failedBefore)")
+                row.status = .error
             }
             if let ref = item.reference {
                 let url = base.appendingPathComponent("reference/latex/" + ref + ".pdf")
@@ -400,6 +415,10 @@ func makeReport(
     report.banners = banners
     report.baselineMissing = baselineMissing
     report.osMismatch = osMismatch
+    if case .approved(let numeric, let visual, _) = against {
+        report.numericDigest = try directoryDigest(numeric.directory)
+        report.visualDigest = try visual.flatMap { try directoryDigest($0) }
+    }
     return report
 }
 

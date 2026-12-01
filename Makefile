@@ -48,7 +48,7 @@ help:
 	@echo "test-rendering  Run the SurimonoRendering tests, one at a time"
 	@echo "test-app   Run hosted app tests"
 	@echo "snapshots-check   On demand, not CI: fetch the baseline ref, render every case and report (REF=<tag> or AGAINST=<run> compares with an older run instead)"
-	@echo "snapshots-update  Render and report for a new baseline; then snapshots-approve [ONLY=] [REBASELINE=1] and snapshots-publish [CONFIRM=1]"
+	@echo "snapshots-update  Render and report for a new baseline; then snapshots-approve [ONLY=] [REBASELINE=1] and snapshots-publish [CONFIRM=1] (snapshots-rebase if the remote moved)"
 	@echo "           Report exit codes: 0 no difference, 1 differences, 2 tool error, 3 baseline missing or incomplete, 4 baseline from another macOS"
 	@echo "snapshots  Render only; snapshots-report compares, snapshots-ref-run REF=<tag> captures a release, snapshots-verify checks the baselines without the GUI"
 	@echo "bench      Record rendering benchmarks (SURIMONO_BENCH_RUNS / SURIMONO_BENCH_OUT)"
@@ -277,11 +277,11 @@ clean:
 	rm -rf build "$(DERIVED_DATA)" "$(APP_STORE_DERIVED_DATA)" Packages/SurimonoKit/.build
 
 .PHONY: snapshots snapshots-selfcheck snapshots-report snapshots-approve snapshots-reference snapshots-baseline test-tools
-.PHONY: snapshots-check snapshots-update snapshots-publish snapshots-ref-run snapshots-verify snapshots-fetch
+.PHONY: snapshots-check snapshots-update snapshots-publish snapshots-rebase snapshots-ref-run snapshots-verify snapshots-fetch
 SNAPSHOTS = swift run -c release --package-path Tools/Snapshots surimono-snapshots
 # Runs, reference runs and the extracted visual baselines live in $(git rev-parse --git-common-dir)/surimono-snapshots,
 # shared by every worktree (SNAPSHOT_STORE overrides it). The visual baselines are kept on refs/snapshots/baseline.
-export ONLY REF FORCE_SCALE AGAINST REBASELINE CONFIRM RUN
+export ONLY REF FORCE_SCALE AGAINST REBASELINE CONFIRM RUN STRICT
 SNAPSHOT_RUN ?= $(shell date -u +%Y%m%d-%H%M%S)-$(shell uuidgen | cut -c1-8 | tr A-Z a-z)
 
 test-tools:
@@ -293,22 +293,23 @@ snapshots:
 	$(MAKE) build CONFIGURATION=Debug
 	$(SNAPSHOTS) render "$(abspath $(DERIVED_DATA))/Build/Products/Debug/Surimono.app" "$(SNAPSHOT_RUN)"
 
-# Check: compare this checkout with the published baseline of this macOS version and scale. With REF= or AGAINST=,
-# compare with a reference run instead (snapshots-ref-run captures it first when it is missing).
+# Check: compare this checkout with the published baseline of this macOS version and scale. A missing baseline does
+# not stop the capture: the report decides the exit code. With REF= or AGAINST=, compare with a reference run instead
+# (snapshots-ref-run captures the full manifest first when it is missing; ONLY still narrows the current capture).
 snapshots-check:
 ifneq ($(strip $(REF)$(AGAINST)),)
 ifneq ($(strip $(REF)),)
-	$(SNAPSHOTS) ref-run-exists || $(MAKE) snapshots-ref-run
+	$(SNAPSHOTS) ref-run-exists || $(MAKE) snapshots-ref-run ONLY=
 endif
 else
-	$(SNAPSHOTS) fetch
+	$(SNAPSHOTS) fetch --allow-missing
 endif
 	$(MAKE) snapshots
 	$(SNAPSHOTS) report
 
 # Update: render and report against the current baseline. Approving and publishing stay separate, explicit steps.
 snapshots-update:
-	$(SNAPSHOTS) fetch || [ $$? -eq 3 ]
+	$(SNAPSHOTS) fetch --allow-missing
 	$(MAKE) snapshots
 	@status=0; $(SNAPSHOTS) report || status=$$?; \
 	if [ $$status -eq 2 ]; then exit 2; fi; \
@@ -316,7 +317,7 @@ snapshots-update:
 	echo "Read report.html above, then approve what you meant to change:"; \
 	echo "  make snapshots-approve ONLY=\"id id\"   (same macOS as the baseline)"; \
 	echo "  make snapshots-approve REBASELINE=1     (every case at once, after a macOS upgrade or for a new scale)"; \
-	echo "Commit the numbers under Snapshots/baseline/ with the change, then push the images: make snapshots-publish"
+	echo "Then STRICT=1 make snapshots-verify, commit the numbers under Snapshots/baseline/ with the change, and push the images: make snapshots-publish"
 
 snapshots-fetch:
 	$(SNAPSHOTS) fetch
@@ -335,9 +336,13 @@ snapshots-report:
 snapshots-approve:
 	$(SNAPSHOTS) approve
 
-# Prints what would replace the remote baseline ref; pushes only with CONFIRM=1.
+# Prints what would replace the remote baseline ref; pushes only with CONFIRM=1. Refuses when the remote moved since
+# the approval; snapshots-rebase re-applies the local approvals onto the remote's current tree.
 snapshots-publish:
 	$(SNAPSHOTS) publish
+
+snapshots-rebase:
+	$(SNAPSHOTS) rebase
 
 snapshots-reference:
 	$(SNAPSHOTS) reference
@@ -351,6 +356,7 @@ snapshots-baseline:
 	$(MAKE) snapshots-ref-run
 
 # GUI-free consistency check of the numeric baselines, and of the visual baseline's meta.json when the ref is local.
+# A ref that differs from this branch is a warning; STRICT=1 (right after an approval) makes it an error.
 snapshots-verify:
 	swift run --package-path Tools/Snapshots surimono-snapshots verify
 

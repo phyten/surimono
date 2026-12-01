@@ -32,7 +32,7 @@ func normalized(_ text: String) -> String {
 }
 
 enum Kind: String, Codable { case document, ui }
-struct SnapshotCase: Codable {
+struct SnapshotCase: Codable, Equatable {
     var id: String
     var kind: Kind
     var input: String?
