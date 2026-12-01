@@ -99,37 +99,96 @@ struct LaTeXFlowPrintingTests {
         #expect(found == pages.map(Optional.some), "\(texts)")
     }
 
-    /// Pages read from pdflatex (TeX Live 2026) for the same sources: where each chapter starts, and how many pages.
+    /// Pages read from pdflatex (scrbook) and xelatex (ctexbook, CTeX in TeX Live 2026) for the same sources: where each chapter starts, and how many pages.
     /// book.cls is left out: Surimono does not open its chapters on a right-hand page (a choice older than this test).
+    nonisolated static let teXOpenings: [(String, String, [Int], Int)] = [
+        (
+            "{scrbook}", #"\chapter{First}AlphaFirst\chapter{Second}BravoSecond\chapter{Third}CharlieThird"#,
+            [0, 2, 4], 5
+        ),
+        (
+            "{scrbook}",
+            #"\chapter{First}AlphaFirst\par\setcounter{page}{2}\chapter{Second}BravoSecond\chapter{Third}CharlieThird"#,
+            [0, 1, 3], 4
+        ),
+        (
+            "{scrbook}",
+            #"\chapter{First}AlphaFirst\par\newpage\setcounter{page}{1}\chapter{Second}BravoSecond\chapter{Third}CharlieThird"#,
+            [0, 1, 3], 4
+        ),
+        (
+            "{scrbook}",
+            #"\chapter{First}AlphaFirst\setcounter{page}{2}\pagenumbering{arabic}\par\chapter{Second}BravoSecond\chapter{Third}CharlieThird"#,
+            [0, 2, 4], 5
+        ),
+        (
+            "{scrbook}",
+            #"\chapter{First}AlphaFirst\par\setcounter{page}{4}\newpage More\chapter{Second}BravoSecond\chapter{Third}CharlieThird"#,
+            [0, 3, 5], 6
+        ),
+        (
+            "{ctexbook}", #"\chapter{First}AlphaMark\chapter{Second}BravoMark\chapter{Third}CharlieMark"#,
+            [0, 2, 4], 5
+        ),
+        (
+            "[openany]{ctexbook}", #"\chapter{First}AlphaMark\chapter{Second}BravoMark\chapter{Third}CharlieMark"#,
+            [0, 1, 2], 3
+        ),
+        (
+            "[oneside]{ctexbook}", #"\chapter{First}AlphaMark\chapter{Second}BravoMark\chapter{Third}CharlieMark"#,
+            [0, 1, 2], 3
+        ),
+        (
+            "{ctexbook}",
+            #"\frontmatter\chapter{Preface}AlphaMark\mainmatter\chapter{Bench}BravoMark\chapter{Next}CharlieMark\backmatter DeltaMark"#,
+            [0, 2, 4, 6], 7
+        ),
+        (
+            "[openany]{ctexbook}",
+            #"\frontmatter\chapter{Preface}AlphaMark\mainmatter\chapter{Bench}BravoMark\chapter{Next}CharlieMark\backmatter DeltaMark"#,
+            [0, 2, 3, 4], 5
+        ),
+        (
+            "[oneside]{ctexbook}",
+            #"\frontmatter\chapter{Preface}AlphaMark\mainmatter\chapter{Bench}BravoMark\chapter{Next}CharlieMark\backmatter DeltaMark"#,
+            [0, 1, 2, 3], 4
+        ),
+        (
+            "{ctexbook}",
+            #"\frontmatter\chapter{Preface}AlphaMark\newpage More\mainmatter\chapter{Bench}BravoMark\chapter{Next}CharlieMark\backmatter DeltaMark"#,
+            [0, 2, 4, 6], 7
+        ),
+        (
+            "{ctexbook}",
+            #"\chapter{First}AlphaMark\par\setcounter{page}{2}\chapter{Second}BravoMark\chapter{Third}CharlieMark"#,
+            [0, 1, 3], 4
+        ),
+        (
+            "{ctexbook}",
+            #"\chapter{First}AlphaMark\par\newpage\setcounter{page}{1}\chapter{Second}BravoMark\chapter{Third}CharlieMark"#,
+            [0, 1, 3], 4
+        ),
+        (
+            "{ctexbook}",
+            #"\chapter{First}AlphaMark\setcounter{page}{2}\pagenumbering{arabic}\par\chapter{Second}BravoMark\chapter{Third}CharlieMark"#,
+            [0, 2, 4], 5
+        ),
+        (
+            "{ctexbook}",
+            #"\chapter{First}AlphaMark\par\setcounter{page}{4}\newpage More\chapter{Second}BravoMark\chapter{Third}CharlieMark"#,
+            [0, 3, 5], 6
+        ),
+        (
+            "[openany]{ctexbook}",
+            #"\chapter{First}AlphaMark\par\setcounter{page}{2}\newpage More\chapter{Second}BravoMark\backmatter CharlieMark"#,
+            [0, 2, 3], 4
+        ),
+    ]
+
     @Test(
         "右起こしのクラスの章の開始ページと白紙は、ノンブルの指定の有無によらず実 TeX と同じ",
         .timeLimit(.minutes(1)),
-        arguments: [
-            (
-                "{scrbook}", #"\chapter{First}AlphaFirst\chapter{Second}BravoSecond\chapter{Third}CharlieThird"#,
-                [0, 2, 4], 5
-            ),
-            (
-                "{scrbook}",
-                #"\chapter{First}AlphaFirst\par\setcounter{page}{2}\chapter{Second}BravoSecond\chapter{Third}CharlieThird"#,
-                [0, 1, 3], 4
-            ),
-            (
-                "{scrbook}",
-                #"\chapter{First}AlphaFirst\par\newpage\setcounter{page}{1}\chapter{Second}BravoSecond\chapter{Third}CharlieThird"#,
-                [0, 1, 3], 4
-            ),
-            (
-                "{scrbook}",
-                #"\chapter{First}AlphaFirst\setcounter{page}{2}\pagenumbering{arabic}\par\chapter{Second}BravoSecond\chapter{Third}CharlieThird"#,
-                [0, 2, 4], 5
-            ),
-            (
-                "{scrbook}",
-                #"\chapter{First}AlphaFirst\par\setcounter{page}{4}\newpage More\chapter{Second}BravoSecond\chapter{Third}CharlieThird"#,
-                [0, 3, 5], 6
-            ),
-        ])
+        arguments: teXOpenings)
     func rightOpeningMatchesTeX(_ documentClass: String, _ body: String, _ pages: [Int], _ count: Int) async throws {
         let tex = "\\documentclass" + documentClass + "\n\\begin{document}\n" + body + "\n\\end{document}\n"
         let info = LaTeXConverter.documentClassInfo(tex)
@@ -143,9 +202,11 @@ struct LaTeXFlowPrintingTests {
             DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings
         ).logicalDocument
         let texts = (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" }
-        let found = ["AlphaFirst", "BravoSecond", "CharlieThird"].map { marker in
-            texts.firstIndex { $0.contains(marker) }
-        }
+        let markers = [
+            "AlphaFirst", "BravoSecond", "CharlieThird", "AlphaMark", "BravoMark", "CharlieMark", "DeltaMark",
+        ]
+        .filter { body.contains($0) }
+        let found = markers.map { marker in texts.firstIndex { $0.contains(marker) } }
         #expect(found == pages.map(Optional.some))
         #expect(pdf.pageCount == count)
     }
