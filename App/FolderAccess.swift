@@ -1,5 +1,6 @@
 import Foundation
 import SurimonoCore
+import SurimonoFormats
 
 @MainActor
 final class FolderAccess {
@@ -47,13 +48,61 @@ final class FolderAccess {
         self.backend = backend
     }
 
-    func remember(_ folder: URL) throws {
+    /// Folders allowed for the documents of one folder that do not hold them, apart from the shared records: by
+    /// that folder's path, each folder's bookmark by its path. `acquire(for:)` never reads them, so a far folder
+    /// a document's images were expected in is read for documents of that folder only, never for every document,
+    /// not even one that lies inside it.
+    private let limitedKey = "ResourceFolderLimitedBookmarks"
+
+    /// Remembers a folder the reader chose. One that does not hold `document` is kept for documents next to it only.
+    func remember(_ folder: URL, for document: URL? = nil) throws {
         let started = backend.start(folder)
         defer { if started { backend.stop(folder) } }
         let data = try backend.create(folder)
+        let path = folder.standardizedFileURL.path
+        if let document, !LocalResourceAccess.contains(document.deletingLastPathComponent(), in: folder) {
+            var limited = defaults.dictionary(forKey: limitedKey) as? [String: [String: Data]] ?? [:]
+            limited[Self.owner(of: document), default: [:]][path] = data
+            defaults.set(limited, forKey: limitedKey)
+            return
+        }
         var records = defaults.dictionary(forKey: key) as? [String: Data] ?? [:]
-        records[folder.standardizedFileURL.path] = data
+        records[path] = data
         defaults.set(records, forKey: key)
+    }
+
+    /// The folders allowed for the documents of `document`'s folder that do not hold it (`remember(_:for:)`), each
+    /// started. A stale bookmark is renewed; one that no longer resolves, starts or renews is forgotten.
+    func acquireOthers(for document: URL) -> [Lease] {
+        let owner = Self.owner(of: document)
+        let saved = defaults.dictionary(forKey: limitedKey) as? [String: [String: Data]]
+        guard var limited = saved, var records = limited[owner] else { return [] }
+        var leases: [Lease] = []
+        for (path, data) in records.sorted(by: { $0.key < $1.key }) {
+            guard let resolved = try? backend.resolve(data), backend.start(resolved.url) else {
+                records.removeValue(forKey: path)
+                continue
+            }
+            if resolved.stale {
+                guard let renewed = try? backend.create(resolved.url) else {
+                    backend.stop(resolved.url)
+                    records.removeValue(forKey: path)
+                    continue
+                }
+                records[path] = renewed
+            }
+            let stop = backend.stop
+            leases.append(Lease(url: resolved.url, release: { stop(resolved.url) }))
+        }
+        limited[owner] = records.isEmpty ? nil : records
+        if limited != saved ?? [:] { defaults.set(limited, forKey: limitedKey) }
+        return leases
+    }
+
+    /// The document's folder in one spelling, so that reopening it through an alias (`/System/Volumes/Data/Users`
+    /// for `/Users`) finds what was allowed for it.
+    private static func owner(of document: URL) -> String {
+        URL.lexicalPath(document.deletingLastPathComponent().path)
     }
 
     func acquire(for document: URL) -> Lease? {

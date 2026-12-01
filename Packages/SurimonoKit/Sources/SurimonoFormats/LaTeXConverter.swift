@@ -27,7 +27,8 @@ public enum LaTeXConverter {
         readFile: @escaping @Sendable (URL) -> Data? = { _ in nil },
         readFileUpTo: (@Sendable (URL, Int) -> Data?)? = nil,
         modificationDate: @escaping @Sendable (URL) -> Date? = { _ in nil },
-        fileIdentity: @escaping @Sendable (URL) -> URL = { $0.standardizedFileURL }
+        fileIdentity: @escaping @Sendable (URL) -> URL = { $0.standardizedFileURL },
+        grantedFolders: [URL] = []
     ) -> HTMLFragment {
         StackSpace.onLargeStack {
             convertInPlace(
@@ -35,7 +36,7 @@ public enum LaTeXConverter {
                 textWidthPoints: textWidthPoints, imageExists: imageExists, fileExists: fileExists,
                 canProbePictureFallback: canProbePictureFallback, imageSizeInPoints: imageSizeInPoints,
                 readFile: readFile, readFileUpTo: readFileUpTo, modificationDate: modificationDate,
-                fileIdentity: fileIdentity, reports: false
+                fileIdentity: fileIdentity, grantedFolders: grantedFolders, reports: false
             ).fragment
         }
     }
@@ -53,7 +54,8 @@ public enum LaTeXConverter {
         readFile: @escaping @Sendable (URL) -> Data? = { _ in nil },
         readFileUpTo: (@Sendable (URL, Int) -> Data?)? = nil,
         modificationDate: @escaping @Sendable (URL) -> Date? = { _ in nil },
-        fileIdentity: @escaping @Sendable (URL) -> URL = { $0.standardizedFileURL }
+        fileIdentity: @escaping @Sendable (URL) -> URL = { $0.standardizedFileURL },
+        grantedFolders: [URL] = []
     ) -> (fragment: HTMLFragment, report: LaTeXConversionReport) {
         StackSpace.onLargeStack {
             convertInPlace(
@@ -61,7 +63,7 @@ public enum LaTeXConverter {
                 textWidthPoints: textWidthPoints, imageExists: imageExists, fileExists: fileExists,
                 canProbePictureFallback: canProbePictureFallback, imageSizeInPoints: imageSizeInPoints,
                 readFile: readFile, readFileUpTo: readFileUpTo, modificationDate: modificationDate,
-                fileIdentity: fileIdentity, reports: true)
+                fileIdentity: fileIdentity, grantedFolders: grantedFolders, reports: true)
         }
     }
 
@@ -71,7 +73,8 @@ public enum LaTeXConverter {
         fileExists: @escaping (URL) -> Bool, canProbePictureFallback: @escaping (URL) -> Bool,
         imageSizeInPoints: @escaping (URL) -> CGSize?,
         readFile: @escaping (URL) -> Data?, readFileUpTo: ((URL, Int) -> Data?)?,
-        modificationDate: @escaping (URL) -> Date?, fileIdentity: @escaping (URL) -> URL, reports: Bool
+        modificationDate: @escaping (URL) -> Date?, fileIdentity: @escaping (URL) -> URL, grantedFolders: [URL],
+        reports: Bool
     ) -> (fragment: HTMLFragment, report: LaTeXConversionReport) {
         let source = TextDecoding.normalizeNewlines(text)
         func makeReader(_ choice: LaTeXComposition) -> LaTeXReader {
@@ -88,6 +91,7 @@ public enum LaTeXConverter {
             document.fileIdentity = fileIdentity
             document.canProbePictureFallback = canProbePictureFallback
             document.imageExists = imageExists
+            document.grantedFolders = grantedFolders
             document.fileExists = fileExists
             document.imageSizeInPoints = imageSizeInPoints
             document.explainsFormulas = reports
@@ -176,6 +180,9 @@ public enum LaTeXConverter {
 final class LaTeXDocument {
     var canProbePictureFallback: (URL) -> Bool = { _ in true }
     var imageExists: (URL) -> Bool = { _ in false }
+    /// Folders the reader allowed. An image not where TeX looks is also looked for in the main folder's ancestors
+    /// inside them (`LaTeXFileLookup.upwardCandidates`), and nowhere else.
+    var grantedFolders: [URL] = []
     /// `\IfFileExists`: whether a regular file is there, inside the folders `readFile` may read. Unlike
     /// `imageExists` it never asks for a folder; outside them the answer is no.
     var fileExists: (URL) -> Bool = { _ in false }
@@ -999,6 +1006,13 @@ final class LaTeXDocument {
     /// An image's path as written, or with the extension LaTeX would find: graphicx tries several when a file is
     /// named without one, in the document's folder and in `\graphicspath`. `postScript` is the note for a PostScript
     /// file that was found with no drawable stand-in, which WebKit would draw as nothing.
+    /// The names an image is looked for by above the main folder, relative to it: graphicx's names in the main
+    /// folder and in each `\graphicspath` folder.
+    func upwardNames(_ file: String) -> [String] {
+        let names = LaTeXFileLookup.names(file, kind: .graphic) ?? []
+        return ([""] + graphicsPaths).flatMap { folder in names.map { folder + $0 } }
+    }
+
     func imageSource(_ file: String) -> (source: String, url: URL?, postScript: LaTeXPostScriptNote?) {
         guard let directory else { return (file, nil, nil) }
         let names = LaTeXFileLookup.names(file, kind: .graphic) ?? [file]
@@ -1015,6 +1029,16 @@ final class LaTeXDocument {
                 )
             }
         }
+        // A name written from the top of the upload is found once the reader allows a folder above the main one.
+        let upward = LaTeXFileLookup.upwardCandidates(
+            upwardNames(file), mainFolder: directory, granted: grantedFolders)
+        // A link inside an allowed folder may lead out of it, so the place is opened from the folder's own descriptor
+        // and stays beneath it (`ConfinedFile.isRegularFile`); the check and the look are one resolution.
+        for candidate in upward where Self.postScriptKind(of: candidate.url) == nil {
+            guard ConfinedFile.isRegularFile(candidate.url, withinAny: [candidate.root]) else { continue }
+            return (resourceSource(candidate.url, relativeTo: directory), candidate.url, nil)
+        }
+        // Without a suffix, pdfLaTeX with epstopdf finds name.eps and draws its converted PDF.
         // A PostScript file named with its suffix that is not there may still have its stand-in beside where it
         // would be: an upload often carries only the PDF that was made from it, which is what the page showed.
         var postScriptFound: LaTeXPostScriptNote?

@@ -56,6 +56,12 @@ public struct PrintIssue: Codable, Sendable, Equatable, Identifiable {
     public var outsideFile: String?
     /// Where the outside file is, for finding a folder that holds both it and the document.
     public var outsideURL: URL?
+    /// The local file an unreadable image was looked for at, as the page asked for it: where it is expected,
+    /// whether it is missing there or lies outside the folders the document may read. Never checked further.
+    public var resourceURL: URL?
+    /// For an image the reader could not find, the names it also looks for above the document's folder once a
+    /// folder there is allowed, relative to the document's folder (`UnreadFile.upwardNames`).
+    public var upwardNames: [String]?
     /// The failed read of a named file this issue is about (`UnreadFile.id`), which ties the note on the page to the
     /// places the reader looked in.
     public var unreadFile: String?
@@ -87,6 +93,8 @@ public struct PrintIssue: Codable, Sendable, Equatable, Identifiable {
         issue.outsideFile = outsideFile
         issue.outsideURL = outsideURL
         issue.unreadFile = unreadFile
+        issue.resourceURL = resourceURL
+        issue.upwardNames = upwardNames
         issue.referenceFailure = referenceFailure
         issue.documentURL = self.documentURL ?? documentURL
         return issue

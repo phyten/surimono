@@ -156,7 +156,7 @@ struct LaTeXFileLookupTests {
 }
 
 /// The places asked for, from the converter's own thread while the test waits.
-private final class AskedFiles: @unchecked Sendable {
+final class AskedFiles: @unchecked Sendable {
     // Every access goes through `lock`.
     private let lock = NSLock()
     private var stored: [URL] = []

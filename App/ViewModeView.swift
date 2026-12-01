@@ -24,7 +24,7 @@ struct ViewModeView: View {
     private var holdsBand: Bool {
         model.isViewOptionsPresented || model.isThemePalettePresented || model.isPrintFinishPresented
             || model.isOutlinePresented || model.isFiguresPresented || model.isLaTeXRecognitionPresented
-            || model.drop.holdsBand
+            || model.isMissingFoldersPresented || model.drop.holdsBand
     }
 
     var body: some View {

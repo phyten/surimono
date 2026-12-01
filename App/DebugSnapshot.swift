@@ -842,6 +842,21 @@
                     model.find.text = words
                     try? await Task.sleep(for: .milliseconds(900))
                 }
+                // Folders allowed for this launch only, as if chosen from the list ("|" between paths): nothing is saved.
+                if let value = argument("SurimonoGrantFolder") {
+                    for path in value.split(separator: "|").map(String.init) {
+                        let folder = URL(fileURLWithPath: path, isDirectory: true)
+                        try? model.grantFolder(
+                            folder, covering: [], lease: FolderAccess.Lease(url: folder, release: {}))
+                        try? await Task.sleep(for: .milliseconds(500))
+                        for _ in 0..<150 where !model.isUpToDate { try? await Task.sleep(for: .milliseconds(100)) }
+                    }
+                    try? await Task.sleep(for: .milliseconds(1200))
+                }
+                if argument("SurimonoPopover") == "missingFolders" {
+                    model.isMissingFoldersPresented = true
+                    try? await Task.sleep(for: .milliseconds(1500))
+                }
                 if argument("SurimonoPopover") == "goToPage" {
                     model.presentGoToPage()
                     try? await Task.sleep(for: .milliseconds(800))

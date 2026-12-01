@@ -29,8 +29,7 @@ public enum ConfinedFile {
         let descriptor = try open(url)
         defer { Darwin.close(descriptor) }
         let opened = try openedPath(descriptor)
-        guard opened.hasPrefix(root.hasSuffix("/") ? root : root + "/"),
-            permitsOpenedFile(URL(fileURLWithPath: opened))
+        guard FirmlinkedPaths.path(opened, isInside: root), permitsOpenedFile(URL(fileURLWithPath: opened))
         else {
             throw CocoaError(.fileReadNoPermission)
         }
@@ -45,11 +44,12 @@ public enum ConfinedFile {
     /// that one descriptor (`F_GETPATH`, `fstat`).
     public static func isRegularFile(_ url: URL, withinAny roots: [URL]) -> Bool {
         guard url.isFileURL else { return false }
-        let candidate = url.standardizedFileURL.path
+        let candidate = FirmlinkedPaths.comparable(url.standardizedFileURL.path)
         for root in roots where root.isFileURL {
             let written = root.standardizedFileURL.path
             guard let canonical = try? canonicalPath(root) else { continue }
             let relative = [written, canonical].lazy.compactMap { folder -> String? in
+                let folder = FirmlinkedPaths.comparable(folder)
                 let prefix = folder.hasSuffix("/") ? folder : folder + "/"
                 return candidate.hasPrefix(prefix) ? String(candidate.dropFirst(prefix.count)) : nil
             }.first
@@ -65,7 +65,9 @@ public enum ConfinedFile {
         let folder = Darwin.open(root, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard folder >= 0 else { return false }
         defer { Darwin.close(folder) }
-        guard (try? openedPath(folder)) == root else { return false }
+        guard let opened = try? openedPath(folder),
+            FirmlinkedPaths.comparable(opened) == FirmlinkedPaths.comparable(root)
+        else { return false }
         var info = stat()
         // A link is followed by the open below, which stays beneath the folder; anything else must be a file.
         guard Darwin.fstatat(folder, relative, &info, AT_SYMLINK_NOFOLLOW) == 0,
@@ -74,7 +76,7 @@ public enum ConfinedFile {
         let descriptor = Darwin.openat(folder, relative, O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_RESOLVE_BENEATH)
         guard descriptor >= 0 else { return false }
         defer { Darwin.close(descriptor) }
-        guard let opened = try? openedPath(descriptor), opened.hasPrefix(root.hasSuffix("/") ? root : root + "/"),
+        guard let opened = try? openedPath(descriptor), FirmlinkedPaths.path(opened, isInside: root),
             Darwin.fstat(descriptor, &info) == 0
         else { return false }
         return (info.st_mode & S_IFMT) == S_IFREG

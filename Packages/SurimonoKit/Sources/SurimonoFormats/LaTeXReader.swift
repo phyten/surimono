@@ -3420,8 +3420,23 @@ final class LaTeXReader {
             // in a frame, as a missing \input is, and list it among the reading issues.
             let message = document.readingNote(
                 "Image \(file) could not be read", japanese: "画像 \(file) を読み込めません")
-            document.reportFileIssue(message)
-            return "<span class=\"latex-unsupported\">\(HTML.escape(message))</span>"
+            // Where TeX would have read it, so that a folder holding it can be offered; worked out, never looked at.
+            let base = document.inputChain.last?.deletingLastPathComponent() ?? document.directory
+            let expected = base.flatMap { base in
+                LaTeXFileLookup.names(file, kind: .graphic).map { _ in base.appending(path: file).lexicallyStandardized
+                }
+            }
+            let unread = document.reportFileIssue(
+                message, unread: expected.map { (reference: file, candidates: [$0]) })
+            if let unread, let index = document.unreadFiles.lastIndex(where: { $0.id == unread }) {
+                document.unreadFiles[index].isImage = true
+                // Only the names the upward search tries: none that climbs with `..`, `./` left out.
+                document.unreadFiles[index].upwardNames = document.upwardNames(file).compactMap {
+                    LaTeXFileLookup.upwardParts($0)?.joined(separator: "/")
+                }
+            }
+            let mark = unread.map { " data-unread-file=\"\(HTML.escape($0))\"" } ?? ""
+            return "<span class=\"latex-unsupported\"\(mark)>\(HTML.escape(message))</span>"
         }
         let keys = LaTeXPageSettings.options(options ?? "")
         if let value = keys.last(where: { $0.key == "page" })?.value,

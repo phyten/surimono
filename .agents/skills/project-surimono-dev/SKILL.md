@@ -59,6 +59,7 @@ Surimono の開発ループ（ビルド → 起動 → テスト → 目視確�
      - クリップボード: `-SurimonoOpenClipboard <テキストファイルの絶対パス>`（起動時に、その文字列を専用のペーストボードから「クリップボードから開く」で開き、その窓を撮る。一般のクリップボードは触らない。形式が確かでない文字では聞く画面が出る）、`-SurimonoClipboardQuestion <テキストファイルの絶対パス>`（その文字をクリップボードから開いたものとして、判定の結果によらず形式を聞く画面を出して撮る。文書を一緒に `open` に渡すとその窓のシート、渡さなければ独立した窓。答えずに終わるので何も開かない）、`-SurimonoFormatMenu YES`（`-SurimonoOpenClipboard` と合わせ、帯の形式の札を押してメニューを開いたところを撮る）
      - サービスとストリーミング: `-SurimonoServiceText <テキストファイルの絶対パス>`（専用のペーストボードからサービスの受け手へ渡す。`-SurimonoService print` で「刷る」、省くと「開く」）、`-SurimonoStreaming <テキストファイルの絶対パス>`（専用のペーストボードでストリーミングプレビューを開く。`live` なら本物の `mkStreamingPreview` を見る）
      - 親ファイルの合本: `-SurimonoOpenIncludes YES`（描画のあと「合本で開く」を押し、合本の窓を撮る）
+     - 許可するフォルダの一覧: `-SurimonoPopover missingFolders`（表示モードの帯の「アクセスを許可」から開く一覧）、`-SurimonoGrantFolder <パス|パス>`（その起動だけ、一覧から選んだようにフォルダを許可して組み直す。保存しない。`|` で区切って順に許可する）
      - 印刷前の確認: `-SurimonoPopover issues`（刷り台へ入り、問題の一覧を開く。`Samples/preflight.md` で確かめる）、`-SurimonoMode print -SurimonoIssueFrame <n>`（n 番目の問題の「該当箇所を確認」を押し、表示モードの紙に枠が出ているところを撮る）
      - Release ビルドには含まれない。表示の引数で設定を変えると、その文書の設定として `~/Library/Application Support/Surimono Dev/DocumentSettings/` に保存される（次に開くと「戻しました」が出る）。確認用のファイルの記録は確認後に消す
      - 画像の束を撮るときは、`open` に画像を複数まとめて渡す（例: `open -n -W -a "$APP" a.png b.jpg c.heic --args …`）。束のウィンドウが撮られる。

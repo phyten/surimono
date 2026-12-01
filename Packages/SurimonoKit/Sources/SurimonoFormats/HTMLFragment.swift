@@ -16,6 +16,12 @@ public struct UnreadFile: Equatable, Sendable {
     public let candidates: [URL]
     /// The candidate the host refused to read for lying outside the folders the document may read. Set by the host.
     public var refusedURL: URL?
+    /// Whether the file is an image the reader would also look for in allowed folders above the document's
+    /// (`LaTeXFileLookup.upwardCandidates`), so that allowing one of them could find it.
+    public var isImage = false
+    /// For an image, the names the reader also looks for above the main folder once a folder is allowed, relative to
+    /// the main folder, in the order it looks (`LaTeXFileLookup.upwardCandidates`).
+    public var upwardNames: [String] = []
 
     public init(
         id: String, note: String, issueIndex: Int, reference: String, candidates: [URL], refusedURL: URL? = nil

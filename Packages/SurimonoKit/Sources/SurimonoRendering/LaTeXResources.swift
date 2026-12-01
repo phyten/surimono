@@ -32,7 +32,7 @@ extension DocumentRenderer {
                 guard resources.permits(url) else { return nil }
                 return try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
             },
-            fileIdentity: { resources.identity($0) })
+            fileIdentity: { resources.identity($0) }, grantedFolders: source.allowedResourceFolders)
         resources.markRefusedFiles(in: &fragment)
         return fragment
     }
@@ -176,7 +176,7 @@ private struct CompanionTextResources: Sendable {
         do {
             // Compare two real paths: Foundation can spell /private/var as /var on macOS.
             let canonical = try ConfinedFile.canonicalPath(url)
-            guard let root = roots.first(where: { canonical.hasPrefix($0.hasSuffix("/") ? $0 : $0 + "/") }) else {
+            guard let root = roots.first(where: { FirmlinkedPaths.path(canonical, isInside: $0) }) else {
                 return .failure(.refused)
             }
             // Validate the descriptor as well as the name: a changed symlink cannot redirect this read.

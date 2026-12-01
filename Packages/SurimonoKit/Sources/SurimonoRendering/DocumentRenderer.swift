@@ -1575,9 +1575,15 @@ public final class DocumentRenderer {
             let failures = Dictionary(
                 fragment.unreadFiles.map { ($0.id, Self.failure(of: $0, access: access)) },
                 uniquingKeysWith: { a, _ in a })
+            let images = Dictionary(
+                fragment.unreadFiles.filter(\.isImage).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
             for index in text.issues.indices {
-                guard let id = text.issues[index].unreadFile, let failure = failures[id] else { continue }
-                text.issues[index].referenceFailure = failure
+                guard let id = text.issues[index].unreadFile else { continue }
+                if let failure = failures[id] { text.issues[index].referenceFailure = failure }
+                if let image = images[id] {
+                    text.issues[index].resourceURL = image.candidates.first
+                    text.issues[index].upwardNames = image.upwardNames
+                }
             }
             // The page keeps a named file's line as written; the list says which file went unread and why.
             let references =
@@ -2186,6 +2192,7 @@ public final class DocumentRenderer {
                 let url = URL(string: issue.detail)
                 let file = url.flatMap { $0.isFileURL ? $0 : LocalResourceSchemeHandler.fileURL(for: $0) }
                 issue.imageFailure = file.map { PrintIssueAnchors.imageFailure($0, access: access) } ?? .other
+                issue.resourceURL = file.flatMap { $0.isFileURL ? $0.lexicallyStandardized : nil }
                 issue.detail =
                     (file ?? url).map {
                         PrintIssue.imageName($0, directory: source.fileURL?.deletingLastPathComponent())
@@ -2222,6 +2229,8 @@ public final class DocumentRenderer {
     /// A file that is there but could not be read (too large, unreadable) gives no reason.
     nonisolated static func failure(of file: UnreadFile, access: LocalResourceAccess?) -> PrintIssue.ReferenceFailure? {
         if let access, file.candidates.contains(where: { !access.permits($0) }) { return .folderAccess }
+        // The reader already looked for an image where it may; asking the disk again could reach outside.
+        if file.isImage { return .missing }
         return file.candidates.contains { FileManager.default.fileExists(atPath: $0.path) } ? nil : .missing
     }
 
