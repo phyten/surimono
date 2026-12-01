@@ -27,7 +27,7 @@ Surimono.xcodeproj      手書きの最小プロジェクト（objectVersion 77�
 ```bash
 make build                      # Debug ビルド（build/DerivedData。開発版の Surimono Dev）
 make run FILE=Samples/sample.md # ビルドしてファイルを開く（FILE 省略可）
-make test                       # test-kit → test-app → test-tools（順に走らせる）
+make test                       # test-kit → test-app → test-tools → snapshots-verify（順に走らせる）
 make test-kit                   # SurimonoKit のテスト（swift test。Formats・Core のあとに Rendering を直列で）
 make test-formats               # SurimonoFormats のテストだけ
 make test-core                  # SurimonoCore のテストだけ
@@ -50,7 +50,7 @@ make check-appstore             # Mac App Store 版（ターゲット Surimono A
 make clean
 ```
 
-- 変更したら最低限 `make lint` と、変更範囲のテスト（Kit なら `make test-kit`、アプリなら `make build` と `make test-app`）を通す。描画・テーマ・LaTeX の読み取り・UI の変更では、下記の `make snapshots && make snapshots-report` も実行する。
+- 変更したら最低限 `make lint` と、変更範囲のテスト（Kit なら `make test-kit`、アプリなら `make build` と `make test-app`）を通す。描画・テーマ・LaTeX の読み取り・UI の変更では、下記の `make snapshots-check` も実行する。
 - Debug ビルド（`make build`・`make run`・`make test-app` のホスト）は公開版と別のアプリ「Surimono Dev」になる。バンドル ID `app.surimono.Surimono.debug`、アイコン `AppIcon-Dev`（暗い地に黄色の DEV の帯）、保存先 `~/Library/Application Support/Surimono Dev/` で、設定（UserDefaults）も公開版と共有せず、入れてある公開版と同時に起動できる。
   - 分け方: `Configs/Surimono.xcconfig` の `[config=Debug]` と `UserLibrary.defaultRoot` の `#if DEBUG`。`DevelopmentBuildTests` で固定している。
   - `PRODUCT_NAME` は Makefile と `TEST_HOST` が `Surimono.app` を参照するので変えない。
@@ -63,33 +63,53 @@ make clean
 
 ## スナップショット（見た目の回帰）
 
-描画・テーマ・LaTeX の読み取り・UI を変更したら、ログイン中の Mac で `make snapshots && make snapshots-report` を実行する。最新の run にある `report.html` と `report.json` を読み、変更のあったケース ID、ページ数の増減、最大移動量（pt）、変更面積（ページごとの最大 %）、本文の追加・削除を報告する。意図した差だけを承認し、数値・本文の更新を原因の変更と同じコミットに含める。レポートを読む前に承認しない。
+必要なときに手で実行する検査で、CI では走らせない。描画・テーマ・LaTeX の読み取り・UI を変更したら、ログイン中の Mac で `make snapshots-check` を実行し、変更のあったケース ID、ページ数の増減、最大移動量（pt）、変更面積（ページごとの最大 %）、本文の追加・削除を報告する。意図した差は `make snapshots-update` から承認し、数値・本文の更新を原因の変更と同じコミットに含める。レポートを読む前に承認しない。手順はスキル `project-surimono-snapshots-check`（チェック）と `project-surimono-snapshots-update`（更新）にある。
 
 | コマンド | 用途 |
 | --- | --- |
-| `make snapshots` | Debug アプリを組み立て、全ケースを順番に描画する。`ONLY="tag:latex"` や `ONLY="id id"` で絞れる |
-| `make snapshots-selfcheck` | UI を2巡し、巡間と各巡対同倍率の承認画像を比較する。`ONLY="id id"` で絞れる。巡間の差は許容内も含め、画素数と外接矩形（左上原点の x, y, 幅, 高さ）を出す |
-| `make snapshots-report` | 最新 run と同じメインディスプレイ倍率の数値・本文・画像を比較する。見出しに run と基準の倍率を表示する |
-| `make snapshots-approve ONLY="id id"` | 確認したケースを run の倍率の基準へ反映する。ONLY を省くと最新 run の全件 |
-| `make snapshots-baseline REF=v0.47.0` | build/ の一時 worktree で指定 ref の Debug アプリを組み立て、現在の倍率の画像基準を再作成する。ビルドにはローカルの依存キャッシュが必要。古い ref が読めない引数は「利用不可」 |
+| `make snapshots-check` | 基準の ref を取得し、全ケースを撮影して基準と比べる。`ONLY="tag:latex"` や `ONLY="id id"` で絞れる。`REF=v0.69.0` はその版の参照 run（なければ先に作る）と、`AGAINST=<run>` は保管場所の別の run と比べる |
+| `make snapshots-update` | 撮影してレポートを作り、承認と公開の手順を表示する。承認・公開はしない |
+| `make snapshots-approve ONLY="id id"` | 確認したケースを数値（master）と画像（基準の ref）の両方へ同時に反映し、ref に1コミットを作る。基準と同じ macOS のときだけ |
+| `make snapshots-approve REBASELINE=1` | 全ケースを一度に置き換える。macOS を上げたとき、新しい倍率、基準の画像がないとき。`ONLY` と併用できない |
+| `make snapshots-publish` | 基準の ref を GitHub へ置き換える push の内容とコマンドを表示する。`CONFIRM=1` のときだけ push する |
+| `make snapshots-ref-run REF=v0.69.0` | build/ の一時 worktree で指定 ref の Debug アプリを、その ref の `Package.resolved` で依存を解決して組み立て、全ケースを参照 run `ref-<tag>-<macOS>-<倍率>x` に撮る。基準は変えない。旧名 `snapshots-baseline` も同じ |
+| `make snapshots-report` | 最新 run のレポートを作り直す。`AGAINST=` / `REF=` も使える。`RUN=<id>` で run を選べる |
+| `make snapshots-verify` | GUI なしで数値の基準を検査する（json/txt の対、全ケースの環境の記録、meta.json との macOS の一致、ref があれば画像側の meta.json との一致）。`make test` に含まれる |
+| `make snapshots` | 撮影だけ。`make snapshots-selfcheck` は UI を2巡し、巡間と各巡対同じ macOS・倍率の承認画像を比較する。巡間の差は許容内も含め、画素数と外接矩形（左上原点の x, y, 幅, 高さ）を出す |
 | `make snapshots-reference` | 任意。ローカルの実 TeX でコーパスの参照 PDF を更新する。エンジン・必要なクラスなどがなければ理由を表示してスキップする |
-| `make test-tools` | GUI を開かず SwiftPM ツールを検証する |
+
+レポートの終了コード: 0 差なし、1 差あり（`changed`・`unbaselined`・`unstable`・`error`）、2 ツールの誤り、3 基準がないか欠けている（画像の基準がない `missingVisual` を含む）、4 基準の macOS が run と違う（`osMismatch`。数値は参考として表示するが承認は拒む）。make はレシピの失敗を終了コード2で返し、出力に `Error 3` などと表示する。`unavailable` は比べる相手の旧版にその機能がないケースで、失敗に数えない。
+
+### 置き場所
+
+- master: テスト文書（`Snapshots/cases.json`、`corpus/`、`fixtures/`、`specimen.md`）、許容値 `tolerances.json`、実 TeX 参照 `reference/`、倍率別の数値と本文 `Snapshots/baseline/<倍率>x/`（`<id>.json`・`<id>.txt`・`environment.json`・`meta.json`）。
+- 基準の ref `refs/snapshots/baseline`（同じ GitHub リポジトリ）: 画像の基準。`<macOS メジャー>/<倍率>x/` に文書の PDF、UI の PNG、`sources.json`（ファイルごとの撮影元）、`meta.json`（macOS の版とビルド、倍率、撮影元のコミット、日時、ケースの一覧、`cases.json` のハッシュ）。OS と倍率ごとにフォルダーを分け、混ぜない。ブランチではないので通常の clone では取得されない。更新のたびに親のないコミットで置き換え、履歴を増やさない。
+- 保管場所 `$(git rev-parse --git-common-dir)/surimono-snapshots/`（`SNAPSHOT_STORE` で変更可）: 取り出した画像の基準 `baseline/`、run `runs/<run>/`、参照 run `runs/ref-<tag>-<macOS>-<倍率>x/`、自己検査 `runs/selfcheck-<run>/`。全 worktree で共有し、worktree の削除や `git clean` で消えない。最新 run は worktree ごとに記録する。古い `Snapshots/.runs` と `Snapshots/.baseline-visual` は最初の実行で保管場所へ移す（後者は macOS の版が分からないので基準には使わない）。
+- 承認では master の `Snapshots/baseline/<倍率>x/meta.json` と ref の `meta.json` に同じ macOS・倍率・撮影元のコミットを書く。`snapshots-verify` がこの2つを照合する。部分承認では `meta.json` は最後に承認した run を指し、ファイルごとの撮影元は `sources.json` にある。
+
+### 規則
+
+- macOS を上げたら全ケースを一度に撮り直す（`make snapshots-update` のあと `REBASELINE=1 make snapshots-approve`）。違う macOS の部分承認はツールが拒む。
+- 基準の json・txt・`environment.json`・`meta.json` を手で編集しない。参照 run を手でシンボリックリンクしない（`make snapshots-ref-run` と `AGAINST=` を使う）。
+- 基準の ref の push は `make snapshots-publish CONFIRM=1` の明示の手順だけで行い、承認では push しない。GitHub が `refs/snapshots/*` への push を受け付けることは最初の公開で確かめる。受け付けない場合は `SNAPSHOT_BASELINE_REF=refs/heads/snapshots-baseline` で ref 名を替えられる（その場合は通常の clone でも取得される）。
+
+### 撮影
+
+PDF は全ページを100 dpiで原寸比較し、紙面寸法、本文の矩形、先頭・末尾の行の高さ、行数、同じ本文の行の移動量と本文差分を測る。許容値は `Snapshots/tolerances.json`。LaTeX は実 TeX との差と前回承認時からの推移も表示する。忠実度は回帰の終了コードに影響しない。
 
 設定の「ツールバーの配置」を撮るときは、DEBUG 引数 `-SurimonoSettings toolbarArrangement -SurimonoBandArrangement editor` と合わせて `-SurimonoArrangementEditor 'split,drop:new@topLeft:5,12'` で実際に下書きへ区切り線を足せる。`drop:bottomLeft:1@topRight:-5,12` は下・左の添字 1（0 始まり）の線を移す。座標は `@` の後の領域の左上から右・下へ測った pt。負の値や領域を越えた値も使え、帯の外に落とした配置済みの線は消える。空領域は配置見本 `sparse` にある。従来の `drop:topLeft:0` はマーカーだけを出す。この撮影は通常と同じ配置判定・ペイロード読み込み・編集処理を通る。ポインタによるドラッグ開始と SwiftUI からの `DropInfo` の配送は実機で確認する。
 
-ケースは `Snapshots/cases.json` に1件ずつ記載する。PDF は全ページを100 dpiで原寸比較し、紙面寸法、本文の矩形、先頭・末尾の行の高さ、行数、同じ本文の行の移動量と本文差分を測る。許容値は `Snapshots/tolerances.json`。LaTeX は実 TeX との差と前回承認時からの推移も表示する。忠実度は回帰の終了コードに影響しない。
+`-SurimonoScrubRoom <pt>` は下の帯で今の章とスライダーが分け合う幅。窓の幅は「帯の必要幅 − いま分け合っている幅 + 指定幅」になり、今の章が縮み、外れ、スライダーが畳まれるかは帯の規則どおりに決まる（指定幅がスライダーの最小幅に満たなければ畳まれる）。
 
 UI はアプリを前面に出さず、実ポインタと入力カーソルを除いて、対象窓と子窓を固定背景に合成する。撮影時は不透明な表示を使い、SwiftUI のコントロールをアクティブな外観にする。ネイティブのタイトルバーなどには macOS の非アクティブ色が残る。組版・面付け・見本・窓のアニメーションの完了と、PDFView にページが見えていることを確認してから、300 ms 間隔で最大5回撮る。連続2枚の画素が一致すれば安定。`run.json` の `capture.isKeyWindow` と `appActive` は観測値で、両方が false でも合格できる。`unstable` は画素が揃わなかったケース、`readinessIssue` は描画待ちが完了しなかった理由。どちらも承認前に調べる。
 
 UI は1回60秒、文書は180秒を上限とする。タイムアウト時は起動トークン・バンドルID・パスで特定した開発版を終了前に2秒間 sample し、新しいプロセスで1回再試行する。`run.json` のケースの `timeouts`・`retrySucceeded`・`timeoutDetails` に結果、最後の待ち状態、sample のファイル名または取得できなかった理由が残る。ケースフォルダーの `timeout-sample.txt` が初回、`timeout-sample-2.txt` が2回目。1回で回復して安定したケースは比較を続ける。
 
-WebKit の文書組版もメインディスプレイの倍率に影響される。Git に含める数値・本文・環境は `Snapshots/baseline/<倍率>x/`、ローカルの文書PDF・UI画像は `Snapshots/.baseline-visual/<倍率>x/` に保存する。実行時のメイン倍率・macOS・システム外観は `run.json`、取得できたケースのアプリ外観は `cases[].appearance`、WebKit の非表示の組版窓の画面IDと倍率は `cases[].layoutScreen` にある。コーパス原稿と `Snapshots/reference/` の実TeX参照は全倍率で共有する。
+WebKit の文書組版もメインディスプレイの倍率に影響されるので、基準は macOS と倍率ごとに分かれる。`run.json` に実行時のメイン倍率・macOS（`os` に版とビルド）・システム外観、`cases[].appearance` に取得できたケースのアプリ外観、`cases[].layoutScreen` に WebKit の非表示の組版窓の画面IDと倍率が残る。レポートの見出しと report.html の上部に run と基準の macOS・倍率・保管場所が出て、OS の食い違い・画像の基準の欠け・利用不可のケースは上部の注意に並ぶ。メインディスプレイを替えて基準がなければ終了コード3になる。この場合も HTML に現在の全ページと実TeXとの比較がある。その倍率を初期化するときは全件を撮り、撮影エラー・不安定なケース・意図しない出力がないことを確認してから `REBASELINE=1` で承認する。
 
-メインディスプレイを替えたら `make snapshots`、次に `make snapshots-report` を実行する。その倍率の基準がなければツールは終了コード3を返す（make はレシピの失敗を終了コード2で返し、出力に Error 3 と表示する）。この場合も HTML に現在の全ページと実TeXとの比較がある。撮影エラー・不安定なケース・意図しない出力がないことを確認してから `make snapshots-approve` でその倍率を初期化し、再度レポートを生成する。比較だけ元の倍率で行いたい場合は、そのディスプレイをメインに戻して撮り直す。
+撮影方式やタイミングを変えたら `make snapshots-selfcheck` を実行する。結果は保管場所の `runs/selfcheck-<run>/` の `first/`・`second/`・`selfcheck.json` に残る。巡間の `within tolerance`（JSON の `pixelStatus: "noise"`）は画素差のある合格。同じ macOS・倍率の画像の基準がないときは巡間の結果を残して終了コード3。許容超過、描画エラー、未安定は要確認。保存済みの2巡は `make snapshots-selfcheck FIRST=selfcheck-<run>/first SECOND=selfcheck-<run>/second` で、通常 run 同士は両方に run ID を渡して比較する。倍率違いは比較を拒む。調査時だけ `FORCE_SCALE=1` で異なる倍率の巡間を原寸比較できる。
 
-撮影方式やタイミングを変えたら `make snapshots-selfcheck` を実行する。結果は `Snapshots/.runs/selfcheck-<run>/` の `first/`・`second/`・`selfcheck.json` に残る。巡間の `within tolerance`（JSON の `pixelStatus: "noise"`）は画素差のある合格。表示倍率に対応する画像基準がないときは巡間の結果を残して終了コード3。許容超過、描画エラー、未安定は要確認。保存済みの2巡は `make snapshots-selfcheck FIRST=selfcheck-<run>/first SECOND=selfcheck-<run>/second` で、通常 run 同士は両方に run ID を渡して比較する。倍率違いは比較を拒む。調査時だけ `FORCE_SCALE=1` で異なる倍率の巡間を原寸比較できる。
-
-実行結果・画像・HTML は `Snapshots/.runs/<run>/` にローカルで保管する。画像付きの結果を共有するときは run フォルダー全体を使う。CI は GUI を開かず、ツールのテストを実行する。
+画像付きの結果を共有するときは run フォルダー全体を使う。手動で起動した CI の snapshots ジョブは `SNAPSHOT_STORE=build/snapshot-store` で撮影し、その `runs/` を成果物に残す（基準とは比べない）。
 
 ## コーディング規約
 
@@ -118,7 +138,7 @@ WebKit の文書組版もメインディスプレイの倍率に影響される�
 - **テスト名は日本語で振る舞いを書く**: `@Test("12ページの冊子は3枚の用紙になる")`。
 - 仕様として書いた制約（面付けの式、用紙寸法など）はテストで固定する。
 - WebKit を使うテストは遅く不安定になりやすい。数を絞り、タイムアウトを設ける。Kit の Rendering のテストは、`make test-kit`（`SWIFT_TEST_FLAGS` を指定しないとき）が直列（`--no-parallel`）で走らせる。新しい CI の runner で並列に走らせると、複数件がまとめて時間切れになることがあった（比較では、並列で 10 台中 1 台、直列で 10 台中 0 台が失敗）。個別に走らせるときも、必要なら `--no-parallel` を付ける。
-- 手元の `make test` は `test-kit`、`test-app`、`test-tools` を順に走らせる。テスト同士を 1 台の Mac で重ねない。速くするのは CI の側で、ジョブを別々の runner に分けている（「コマンド」の CI の項）。計測（18 コアの Mac）で確かめた理由:
+- 手元の `make test` は `test-kit`、`test-app`、`test-tools`、`snapshots-verify` を順に走らせる。テスト同士を 1 台の Mac で重ねない。速くするのは CI の側で、ジョブを別々の runner に分けている（「コマンド」の CI の項）。計測（18 コアの Mac）で確かめた理由:
   - `test-kit` と `test-app` を同時に走らせない。同時にすると 5 回中 2 回、ホスト付きテストのうち待ち時間に頼るもの（`FileWatcherTests`・`WebPageKeyTests`・`PrintThemePaletteTests`。回ごとに違う）が落ちた。Kit の側の優先度を下げても（nice）2 回中 2 回落ちた。順に走らせると 6 回中 0 回。縮むのも約 20% で、通った回でも順に走らせたときと変わらないことがあった。
   - Formats・Core・Rendering は同時に走らせない。同じ `.build` を使う `swift test` は SwiftPM のロックで順番待ちになり（`--skip-build` でも）、速くならない。`test-app` の方が長いので、Kit の側を縮めても全体は変わらない。
   - Rendering のテストは手元でも並列にしない。並列にすると毎回 18〜24 件が落ちた（5 回中 5 回。`WebPaginator.clearBackground` などの静的な状態を書き換えるテストと、それが空であることを確かめるテストが同時に走るのと、WebKit の読み込みの失敗）。
@@ -167,6 +187,8 @@ WebKit の文書組版もメインディスプレイの倍率に影響される�
 - `project-surimono-add-format` — 対応形式を追加する手順
 - `project-surimono-print-layout` — 印刷レイアウト・面付けの追加と検証
 - `project-surimono-release` — リリース手順
+- `project-surimono-snapshots-check` — スナップショットのチェック（基準との差分）
+- `project-surimono-snapshots-update` — スナップショットの基準の更新・承認・公開
 
 ## エージェントの指示を変更したとき
 

@@ -8,8 +8,10 @@ paths:
 
 # 見た目の回帰
 
-描画・スタイル・LaTeX の読み取り・UI を変更したら `make snapshots && make snapshots-report` を実行する。report.html の該当ページと report.json を読み、ケース ID と差の大きさを報告する。意図した差だけを `make snapshots-approve ONLY="id id"` で承認し、原因の変更と同じコミットに含める。確認前に承認しない。手順は [docs/agent-guide/development.md の「スナップショット（見た目の回帰）」](../../docs/agent-guide/development.md#スナップショット見た目の回帰) と project-surimono-snapshots を参照する。
+スナップショットは必要なときに手で実行する検査で、CI では走らせない。描画・スタイル・LaTeX の読み取り・UI を変更したら `make snapshots-check` を実行する。report.html の該当ページと report.json を読み、ケース ID と差の大きさ、終了コード（0 差なし、1 差あり、2 ツールの誤り、3 基準の欠け、4 基準の macOS 違い）を報告する。意図した差だけを `make snapshots-update` のあと `make snapshots-approve ONLY="id id"` で承認し、master の数値・本文を原因の変更と同じコミットに含める。確認前に承認しない。手順は [docs/agent-guide/development.md の「スナップショット（見た目の回帰）」](../../docs/agent-guide/development.md#スナップショット見た目の回帰) と、スキル project-surimono-snapshots-check・project-surimono-snapshots-update を参照する。
 
-UI 撮影を変更したら `make snapshots-selfcheck` で独立した2巡と同倍率の承認画像をレポートと同じ許容値で比較する。`within tolerance` も完全一致と区別し、変更画素数と外接矩形を報告する。キー状態・アプリのアクティブ状態は診断用。`unstable` や描画待ちの失敗は承認せず、ケースID・変更画素数・外接矩形または待ちの理由を報告する。
+- macOS を上げたら全ケースを一度に撮り直す（`REBASELINE=1`）。違う macOS の部分承認はしない。
+- 基準の json・txt・`environment.json`・`meta.json` を手で編集しない。参照 run を手でシンボリックリンクしない（`make snapshots-ref-run REF=<tag>` と `AGAINST=` を使う）。
+- 画像の基準の ref（`refs/snapshots/baseline`）の push は `make snapshots-publish CONFIRM=1` の明示の手順だけ。承認から push しない。
 
-文書とUIの基準はメインディスプレイの倍率別。倍率を替えたらレポート見出しの倍率を確認する。基準なし（ツール終了コード3）の場合は、その倍率で全件を撮影し、現在の画像・本文・実TeXとの差を確認してから初回承認する。タイムアウトは `run.json` の `timeoutDetails` とケースフォルダーの sample を確認する。
+UI 撮影を変更したら `make snapshots-selfcheck` で独立した2巡と同じ macOS・倍率の承認画像をレポートと同じ許容値で比較する。`within tolerance` も完全一致と区別し、変更画素数と外接矩形を報告する。キー状態・アプリのアクティブ状態は診断用。`unstable` や描画待ちの失敗は承認せず、ケースID・変更画素数・外接矩形または待ちの理由を報告する。タイムアウトは `run.json` の `timeoutDetails` とケースフォルダーの sample を確認する。

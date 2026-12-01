@@ -22,7 +22,7 @@ Codex・Claude Code 共通の作業ルール。Surimono は文書を開き、読
 
 - コード変更は `make lint` と対象のテスト。Kit は `make test-kit`、App は `make build` と `make test-app` が基本。Swift Testing を使い、変更する振る舞いを先にテストで固定する。実データを fixture に入れない。`TestDefaultsSuite` を使ったら片付け、自分が起動したアプリ・試した文書の設定・履歴・一時ファイルを残さない。公開版と同じバンドル ID の検証では文書を開かない。
 - **手元のテストは検証 VM で直列に実行。** Kit と App、各 VM、Rendering のテストを重ねない。macOS 15.6 以降が対応範囲。画面・描画・印刷・読み上げを変えたらマージ前に macOS 26 と 15 の関連テスト、公開前に 15・26・27 の App / Rendering 全テスト、公開 ZIP の起動確認を行う。macOS 15 は事前ビルド成果物で検証する。通常 PR の CI の成功は3 OS のテスト合格ではない。未実施のテスト・OS は報告に明記する。
-- **描画・テーマ・LaTeX 読み取り・UI を変えたら** [スナップショット手順](.agents/skills/project-surimono-snapshots/SKILL.md)に従い、ログイン中の Mac で `make snapshots && make snapshots-report`。数値・本文・画像を読み、意図した差だけ承認する。UI はライト・ダークの両方を目視し、見た目や操作が変わる PR には架空文書で撮った注釈付き画像を添える。
+- **描画・テーマ・LaTeX 読み取り・UI を変えたら** [チェック](.agents/skills/project-surimono-snapshots-check/SKILL.md)に従い、ログイン中の Mac で `make snapshots-check`（CI では走らせない）。数値・本文・画像を読み、意図した差だけ[更新](.agents/skills/project-surimono-snapshots-update/SKILL.md)の手順で承認する。UI はライト・ダークの両方を目視し、見た目や操作が変わる PR には架空文書で撮った注釈付き画像を添える。
 - コミットは日本語の Conventional Commits。AI と協業した場合は `Co-Authored-By` を付ける。PR は日本語で[テンプレート](.github/PULL_REQUEST_TEMPLATE.md)を使い、CI の結果まで追う。マージ・公開は別の依頼がある場合だけ。
 
 ## 作業に応じて読む
