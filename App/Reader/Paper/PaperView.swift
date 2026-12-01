@@ -168,40 +168,21 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     var wasReadingPreview = false
     private var pagePlan: ViewPageLayout?
     private var documentKey: ViewPageLayout.DocumentKey?
-    /// A displayed copy and its source stay together through PDFKit's document replacement.
-    /// Source documents (`PreparedRender.viewDocument`, `ReadingPreview.document`, `ThemeTrial.document`) are
-    /// immutable snapshots while cached here and in `ViewPageDocument.contentBottoms`; any document update supplies a
-    /// new `PDFDocument` instance.
-    /// Published accessibility elements own their text and geometry, so they do not need this pair afterward.
-    private struct ShownDocument {
-        let source: PDFDocument
-        let key: ViewPageLayout.DocumentKey?
-        let marks: [ChangeMark]
-        let furniture: [Int: FurniturePlacement]
-        let document: PDFDocument
-        // A layout switch leaves the old tiles drawing. Refresh this deadline when either variant leaves the view.
-        var keepLayoutTilesUntil: ContinuousClock.Instant?
-        #if DEBUG
-            var serializedBytes: Int?
-        #endif
-    }
     #if DEBUG
         var probeLayout: ViewOptions.Layout? { options?.layout }
         let probeID = UUID()
-        var shownDocumentCount: Int { shownDocuments.count }
+        var shownDocumentCount: Int { paperRetention.entries.count }
         var probeSample: ShownDocumentsProbe.ViewSample {
             .init(
                 id: probeID, attached: window != nil, shownDocumentCount: shownDocumentCount,
-                generations: shownDocuments.map {
+                generations: paperRetention.entries.map {
                     .init(
                         sourcePages: $0.source.pageCount, displayedPages: $0.document.pageCount,
                         sharesSource: $0.source === $0.document, serializedBytes: $0.serializedBytes)
                 })
         }
     #endif
-    // Most recently displayed last, including a copy reused from an earlier layout.
-    private var shownDocuments: [ShownDocument] = []
-    private static let tileDrawingGrace: Duration = .seconds(1)
+    private var paperRetention = PaperDocumentRetention()
     private var displayRevision: UInt = 0
     var tileClock = PaperTileClock()
     private var cancelTileRetirement: PaperTileClock.Action?
@@ -463,7 +444,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         stopZoomReturn()
         updateMagnifyMonitor()
         updateWheelMonitor()
-        let turning = shownDocuments.count > 2 ? turningDocument : nil
+        let turning = paperRetention.entries.count > 2 ? turningDocument : nil
         // PDFKit's focused page view still belongs to this paper until its document is detached.
         if let window {
             if let initial = window.initialFirstResponder, initial === self || initial.isDescendant(of: self) {
@@ -490,7 +471,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         nextKeyView = nil
         stopObservingPageLayout()
         holdDocumentsForRetiredTiles(turning: turning)
-        shownDocuments.removeAll()
+        paperRetention.removeAll()
     }
 
     isolated deinit {
@@ -684,10 +665,8 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         sourceDocument = source
         let copy: PDFDocument?
         if key.requiresCopy || !changeMarks.isEmpty || !furniture.isEmpty {
-            if let shown = shownDocuments.first(where: {
-                $0.source === source && $0.key == key && $0.marks == changeMarks && $0.furniture == furniture
-            }) {
-                copy = shown.document
+            if let retained = paperRetention.copy(for: source, key: key, marks: changeMarks, furniture: furniture) {
+                copy = retained
             } else {
                 copy = ViewPageDocument.make(
                     source, plan: plan, margin: logicalMargin ?? 0, changeMarks: changeMarks, furniture: furniture)
@@ -730,35 +709,11 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     }
 
     private func rememberShownDocument(_ displayed: PDFDocument, source: PDFDocument, changesLayout: Bool) {
-        let until = tileClock.now + Self.tileDrawingGrace
-        if let current = shownDocuments.indices.last, shownDocuments[current].document === displayed {
-            if changesLayout { shownDocuments[current].keepLayoutTilesUntil = until }
-            return
-        }
-
-        // A reload can displace both layouts of the outgoing source before its last spread has finished drawing.
-        let outgoingSource = shownDocuments.last?.source
-        for index in shownDocuments.indices.suffix(2) where shownDocuments[index].source === outgoingSource {
-            if shownDocuments[index].keepLayoutTilesUntil != nil || (changesLayout && index == shownDocuments.count - 1)
-            {
-                shownDocuments[index].keepLayoutTilesUntil = until
-            }
-        }
-        var incoming: ShownDocument
-        if let index = shownDocuments.firstIndex(where: { $0.document === displayed }) {
-            incoming = shownDocuments.remove(at: index)
-        } else {
-            incoming = ShownDocument(
-                source: source, key: documentKey, marks: documentKey != nil ? drawnChangeMarks : [],
-                furniture: documentKey != nil ? drawnFurniture : [:], document: displayed)
-            #if DEBUG
-                if ShownDocumentsProbe.measuresBytes {
-                    incoming.serializedBytes = autoreleasepool { displayed.dataRepresentation()?.count }
-                }
-            #endif
-        }
-        if changesLayout { incoming.keepLayoutTilesUntil = until }
-        shownDocuments.append(incoming)
+        guard
+            paperRetention.remember(
+                displayed, source: source, key: documentKey, marks: drawnChangeMarks, furniture: drawnFurniture,
+                changesLayout: changesLayout, now: tileClock.now)
+        else { return }
         retireUnusedDocuments()
     }
 
@@ -768,17 +723,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     }
 
     private func holdDocumentsForRetiredTiles(turning: PDFDocument?) {
-        let now = tileClock.now
-        var batches: [ContinuousClock.Instant: [PDFDocument]] = [:]
-        for (index, generation) in shownDocuments.enumerated() {
-            var deadline = generation.keepLayoutTilesUntil ?? now
-            if index >= shownDocuments.count - 2 || generation.document === turning {
-                deadline = max(deadline, now + Self.tileDrawingGrace)
-            }
-            if deadline > now {
-                batches[deadline, default: []].append(contentsOf: [generation.document, generation.source])
-            }
-        }
+        let batches = paperRetention.batchesForRetiredTiles(now: tileClock.now, turning: turning)
         // Detaching PDFView does not drain PDFKit's tile draws. Only the PDFs cross this boundary,
         // so the window, paper and renderers can go away while each batch waits out its own grace.
         for (deadline, documents) in batches {
@@ -789,26 +734,9 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     private func retireUnusedDocuments() {
         cancelTileRetirement?()
         cancelTileRetirement = nil
-        guard shownDocuments.count > 2 else { return }
+        guard paperRetention.entries.count > 2 else { return }
 
-        // Keep both sides of the last swap. Alternating single and spread can then reuse both PDFs indefinitely.
-        // PDFKit has no public tile-drained callback. A rapid reload after a layout change can evict a third
-        // PDF while its pages are still being drawn. Age each such copy independently so a busy window still drains.
-        let now = tileClock.now
-        let turning = turningDocument
-        var nextCheck: ContinuousClock.Instant?
-        for index in shownDocuments.indices.dropLast(2).reversed() {
-            var deadline = shownDocuments[index].keepLayoutTilesUntil
-            if turning === shownDocuments[index].document {
-                // A slowed or paused page turn can outlive the tile grace period.
-                deadline = max(deadline ?? now, now + Self.tileDrawingGrace)
-            }
-            if let until = deadline, until > now {
-                nextCheck = min(nextCheck ?? until, until)
-            } else {
-                shownDocuments.remove(at: index)
-            }
-        }
+        let nextCheck = paperRetention.prune(now: tileClock.now, turning: turningDocument)
         if let nextCheck {
             cancelTileRetirement = tileClock.schedule(at: nextCheck) { [weak self] in
                 self?.retireUnusedDocuments()
@@ -845,9 +773,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     private func setDisplay<Value: Equatable>(_ key: ReferenceWritableKeyPath<PDFView, Value>, to value: Value) {
         guard self[keyPath: key] != value else { return }
         // PDFKit can keep drawing displaced tiles even when the same document stays installed.
-        if let last = shownDocuments.indices.last, shownDocuments[last].document === document {
-            shownDocuments[last].keepLayoutTilesUntil = tileClock.now + Self.tileDrawingGrace
-        }
+        paperRetention.holdDisplayed(document, now: tileClock.now)
         if document != nil { displayRevision &+= 1 }
         self[keyPath: key] = value
     }
