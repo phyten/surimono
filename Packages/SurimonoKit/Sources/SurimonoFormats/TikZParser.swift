@@ -109,6 +109,11 @@ final class TikZParser {
                 let env = try input.group("{", "}")
                 guard depth > 0, env == "scope" else { throw TikZError(env) }
                 return
+            case "useasboundingbox":
+                guard depth == 0 else { throw TikZError("bounding box scope") }
+                let paint = try style("use as bounding box," + input.options(), scope: scope, kind: "path")
+                let ops = try path(&input, style: paint, toOptions: [:], scope: scope, label: label)
+                try append(["kind": "path", "style": paint, "ops": ops])
             case "matrix": try matrix(&input, scope: scope, label: label)
             case "pic": try anglePic(&input, scope: scope, label: label)
             case "node", "coordinate":
