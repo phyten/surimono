@@ -1698,11 +1698,19 @@ public final class DocumentRenderer {
                     || fragment.body.contains("latex-pageref") || fragment.body.contains("data-exam-pages")
                     || fragment.body.contains("data-latex-page-action") || fragment.body.contains("latex-titlepage")
                     || (info.hasSeparateTitlePage ?? info.hasChapters) && fragment.body.contains("latex-title-block")
+                    // Only measured pages know which pages were inserted to open on a recto, and so their style.
+                    || info.profile.bookOpeningSide != nil
             else { return nil }
             return info.pageNumbers
         }
 
-        var restartsAfterTitle: Bool { fragment.latexClass?.pageBox.mirrorsSides == false }
+        /// book.cls's titlepage sets the next page to 1 only in one-sided documents: in two-sided ones the title
+        /// counts, so the verso after it is ii and the following recto iii. Folios can be two-sided while the
+        /// type area stays one-sided (ctexbook).
+        var restartsAfterTitle: Bool {
+            guard let info = fragment.latexClass else { return false }
+            return !info.pageBox.mirrorsSides && !info.pageNumbers.numbersTwoSided
+        }
 
         let fragment: HTMLFragment
         let needsLaTeXFlow: Bool

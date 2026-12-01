@@ -21,6 +21,7 @@ public enum LaTeXConverter {
         directory: URL? = nil,
         documentURL: URL? = nil, textWidthPoints: Double? = nil,
         imageExists: @escaping @Sendable (URL) -> Bool = { _ in false },
+        fileExists: @escaping @Sendable (URL) -> Bool = { _ in false },
         canProbePictureFallback: @escaping @Sendable (URL) -> Bool = { _ in true },
         imageSizeInPoints: @escaping @Sendable (URL) -> CGSize? = { _ in nil },
         readFile: @escaping @Sendable (URL) -> Data? = { _ in nil },
@@ -32,7 +33,7 @@ public enum LaTeXConverter {
         StackSpace.onLargeStack {
             convertInPlace(
                 text, composition: composition, fontIndex: fontIndex, directory: directory, documentURL: documentURL,
-                textWidthPoints: textWidthPoints, imageExists: imageExists,
+                textWidthPoints: textWidthPoints, imageExists: imageExists, fileExists: fileExists,
                 canProbePictureFallback: canProbePictureFallback, imageSizeInPoints: imageSizeInPoints,
                 readFile: readFile, readFileUpTo: readFileUpTo, modificationDate: modificationDate,
                 fileIdentity: fileIdentity, grantedFolders: grantedFolders, reports: false
@@ -47,6 +48,7 @@ public enum LaTeXConverter {
         directory: URL? = nil,
         documentURL: URL? = nil, textWidthPoints: Double? = nil,
         imageExists: @escaping @Sendable (URL) -> Bool = { _ in false },
+        fileExists: @escaping @Sendable (URL) -> Bool = { _ in false },
         canProbePictureFallback: @escaping @Sendable (URL) -> Bool = { _ in true },
         imageSizeInPoints: @escaping @Sendable (URL) -> CGSize? = { _ in nil },
         readFile: @escaping @Sendable (URL) -> Data? = { _ in nil },
@@ -58,7 +60,7 @@ public enum LaTeXConverter {
         StackSpace.onLargeStack {
             convertInPlace(
                 text, composition: composition, fontIndex: fontIndex, directory: directory, documentURL: documentURL,
-                textWidthPoints: textWidthPoints, imageExists: imageExists,
+                textWidthPoints: textWidthPoints, imageExists: imageExists, fileExists: fileExists,
                 canProbePictureFallback: canProbePictureFallback, imageSizeInPoints: imageSizeInPoints,
                 readFile: readFile, readFileUpTo: readFileUpTo, modificationDate: modificationDate,
                 fileIdentity: fileIdentity, grantedFolders: grantedFolders, reports: true)
@@ -68,7 +70,8 @@ public enum LaTeXConverter {
     private static func convertInPlace(
         _ text: String, composition: LaTeXComposition, fontIndex: InstalledFontIndex, directory: URL?,
         documentURL: URL?, textWidthPoints: Double?, imageExists: @escaping (URL) -> Bool,
-        canProbePictureFallback: @escaping (URL) -> Bool, imageSizeInPoints: @escaping (URL) -> CGSize?,
+        fileExists: @escaping (URL) -> Bool, canProbePictureFallback: @escaping (URL) -> Bool,
+        imageSizeInPoints: @escaping (URL) -> CGSize?,
         readFile: @escaping (URL) -> Data?, readFileUpTo: ((URL, Int) -> Data?)?,
         modificationDate: @escaping (URL) -> Date?, fileIdentity: @escaping (URL) -> URL, grantedFolders: [URL],
         reports: Bool
@@ -89,6 +92,7 @@ public enum LaTeXConverter {
             document.canProbePictureFallback = canProbePictureFallback
             document.imageExists = imageExists
             document.grantedFolders = grantedFolders
+            document.fileExists = fileExists
             document.imageSizeInPoints = imageSizeInPoints
             document.explainsFormulas = reports
             document.budget.chargesCommands = reports
@@ -179,6 +183,9 @@ final class LaTeXDocument {
     /// Folders the reader allowed. An image not where TeX looks is also looked for in the main folder's ancestors
     /// inside them (`LaTeXFileLookup.upwardCandidates`), and nowhere else.
     var grantedFolders: [URL] = []
+    /// `\IfFileExists`: whether a regular file is there, inside the folders `readFile` may read. Unlike
+    /// `imageExists` it never asks for a folder; outside them the answer is no.
+    var fileExists: (URL) -> Bool = { _ in false }
     var imageSizeInPoints: (URL) -> CGSize? = { _ in nil }
     var textWidthPoints: Double?
     var mainURL: URL?
@@ -1033,7 +1040,21 @@ final class LaTeXDocument {
             return (resourceSource(candidate.url, relativeTo: directory), candidate.url, nil)
         }
         // Without a suffix, pdfLaTeX with epstopdf finds name.eps and draws its converted PDF.
+        // A PostScript file named with its suffix that is not there may still have its stand-in beside where it
+        // would be: an upload often carries only the PDF that was made from it, which is what the page showed.
         var postScriptFound: LaTeXPostScriptNote?
+        if EPSAssetResolver.suffixes.contains((file as NSString).pathExtension.lowercased()) {
+            for url in lookupCandidates(([""] + graphicsPaths).flatMap { folder in names.map { folder + $0 } }) {
+                switch postScriptAlternative(for: url) {
+                case .found(let source, let standIn): return (source, standIn, nil)
+                case .failed(.missing): continue
+                case .failed(let failure):
+                    guard let kind = Self.postScriptKind(of: url) else { continue }
+                    postScriptFound = postScriptFound ?? .init(file: file, kind: kind, failure: failure)
+                }
+            }
+        }
+        // Without a suffix, pdfLaTeX with epstopdf finds name.eps and draws its converted PDF.
         if (file as NSString).pathExtension.isEmpty {
             let postScript = EPSAssetResolver.suffixes.sorted().map { file + "." + $0 }
             for url in lookupCandidates(([""] + graphicsPaths).flatMap { folder in postScript.map { folder + $0 } })

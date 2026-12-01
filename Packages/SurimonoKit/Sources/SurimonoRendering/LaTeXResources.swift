@@ -19,6 +19,7 @@ extension DocumentRenderer {
             try decodedText(source.data), composition: composition, documentURL: resources.file,
             textWidthPoints: textWidthPoints,
             imageExists: { resources.permits($0) && imageExists($0) },
+            fileExists: { resources.exists($0) },
             canProbePictureFallback: { access?.permits($0) != false },
             imageSizeInPoints: { url in
                 if let cached = measuredImages.value[url] { return cached }
@@ -99,7 +100,8 @@ extension DocumentRenderer {
         let resources = CompanionTextResources(source, access: resourceAccess(for: source), onDenied: { _ in })
         let infos = LaTeXConverter.classInfos(
             TextDecoding.decode(source.data, preservingLineEndings: true).text, composition: composition,
-            documentURL: resources.file, readFile: { resources.read($0) }, fileIdentity: { resources.identity($0) })
+            documentURL: resources.file, readFile: { resources.read($0) }, fileExists: { resources.exists($0) },
+            fileIdentity: { resources.identity($0) })
         cachedLaTeXInfo?.infos.merge(infos.related) { _, new in new }
         cachedLaTeXInfo?.infos[composition] = infos.requested
         return infos.requested
@@ -119,6 +121,8 @@ private struct CompanionTextResources: Sendable {
     let access: LocalResourceAccess?
     let onDenied: @Sendable (URL) -> Void
     let roots: [String]
+    /// The same folders as written, for checks that must not touch the file system before matching a path.
+    let folders: [URL]
     /// Why each read failed, kept until the reader says which named files it could not read in the end.
     let failures = SharedValue<[URL: Failure]>([:])
 
@@ -129,6 +133,7 @@ private struct CompanionTextResources: Sendable {
         self.file = file
         let ownFolder = access == nil ? [file?.deletingLastPathComponent()].compactMap { $0 } : []
         let folders = ownFolder + (access?.folders ?? source.allowedResourceFolders)
+        self.folders = folders
         roots = folders.compactMap { try? ConfinedFile.canonicalPath($0) }
     }
 
@@ -142,6 +147,13 @@ private struct CompanionTextResources: Sendable {
             return false
         }
         return url.isFileURL
+    }
+
+    /// Whether a regular file is at `url` inside the folders this may read, followed through links to its real place.
+    /// It never asks for a folder, and outside the folders the answer is no whether or not something is there.
+    func exists(_ url: URL) -> Bool {
+        guard url.isFileURL, access?.permits(url) != false else { return false }
+        return ConfinedFile.isRegularFile(url, withinAny: folders)
     }
 
     func read(_ url: URL, maximumSize: Int = 8_000_004) -> Data? {

@@ -37,6 +37,49 @@ public enum ConfinedFile {
         return try readRegular(descriptor, maximumSize: maximumSize, afterValidation: afterValidation)
     }
 
+    /// Whether a regular file is at `url` under one of the folders `roots`, without reading it. Nothing outside them
+    /// is touched: the path is matched against each folder as written before any call reaches the file system, so a
+    /// file elsewhere (a device, a FIFO) is never opened. Inside, the file is opened from the folder's own
+    /// descriptor with `O_RESOLVE_BENEATH` (macOS 15 and later), so no link or `..` on the way can leave it, and
+    /// only once `fstatat` has found no other kind of file there. The place and the kind are then read again from
+    /// that one descriptor (`F_GETPATH`, `fstat`).
+    public static func isRegularFile(_ url: URL, withinAny roots: [URL]) -> Bool {
+        guard url.isFileURL else { return false }
+        let candidate = url.standardizedFileURL.path
+        for root in roots where root.isFileURL {
+            let written = root.standardizedFileURL.path
+            guard let canonical = try? canonicalPath(root) else { continue }
+            let relative = [written, canonical].lazy.compactMap { folder -> String? in
+                let prefix = folder.hasSuffix("/") ? folder : folder + "/"
+                return candidate.hasPrefix(prefix) ? String(candidate.dropFirst(prefix.count)) : nil
+            }.first
+            guard let relative, !relative.isEmpty, !relative.split(separator: "/").contains("..") else { continue }
+            return regularFile(relative, beneath: canonical)
+        }
+        return false
+    }
+
+    private static func regularFile(_ relative: String, beneath root: String) -> Bool {
+        // The folder is opened once and checked to be the permitted one, so a folder swapped in after its path was
+        // resolved cannot become the starting point.
+        let folder = Darwin.open(root, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard folder >= 0 else { return false }
+        defer { Darwin.close(folder) }
+        guard (try? openedPath(folder)) == root else { return false }
+        var info = stat()
+        // A link is followed by the open below, which stays beneath the folder; anything else must be a file.
+        guard Darwin.fstatat(folder, relative, &info, AT_SYMLINK_NOFOLLOW) == 0,
+            [S_IFREG, S_IFLNK].contains(info.st_mode & S_IFMT)
+        else { return false }
+        let descriptor = Darwin.openat(folder, relative, O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_RESOLVE_BENEATH)
+        guard descriptor >= 0 else { return false }
+        defer { Darwin.close(descriptor) }
+        guard let opened = try? openedPath(descriptor), opened.hasPrefix(root.hasSuffix("/") ? root : root + "/"),
+            Darwin.fstat(descriptor, &info) == 0
+        else { return false }
+        return (info.st_mode & S_IFMT) == S_IFREG
+    }
+
     private static func readRegular(
         _ descriptor: Int32, maximumSize: Int, afterValidation: (() throws -> Void)?
     ) throws -> Data {

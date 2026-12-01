@@ -605,4 +605,18 @@ struct LaTeXClassRegistryTests {
             #expect(scanned > 0, "\(module)")
         }
     }
+
+    @Test("既定のオプションでは、右起こしで挿む白ページは LaTeX の \\cleardoublepage を使うクラスだけが今のページスタイルを保つ")
+    func blankPageStyle() {
+        // Defaults only, from the classes in TeX Live 2026: book.cls and report.cls keep LaTeX's \cleardoublepage,
+        // and CTeX loads them. scrbook (cleardoublepage=empty by default), memoir (cleared = empty), amsbook, the js
+        // classes and pLaTeX's jbook and LuaTeX-ja's ltjbook (\pltx@cleartorightpage) insert empty pages. Options
+        // that change it (scrbook's cleardoublepage=current) are not read.
+        for name in ["book", "report", "ctexbook", "ctexrep"] {
+            #expect(LaTeXPageNumbers(name: name, options: []).blankPagesKeepStyle, "\(name)")
+        }
+        for name in ["article", "ctexart", "scrbook", "memoir", "amsbook", "jsbook", "ltjsbook", "jbook", "ltjbook"] {
+            #expect(!LaTeXPageNumbers(name: name, options: []).blankPagesKeepStyle, "\(name)")
+        }
+    }
 }

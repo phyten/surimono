@@ -326,7 +326,12 @@ table.latex-tabular .latex-bottom-double { border-block-end: 2pt double currentC
 /* Outside LaTeX the number sits in room kept on both sides, so a formula as wide as the text shrinks before it
    reaches the number. */
 :is(.format-quarto, .format-rmarkdown, .format-org) .math-block.latex-equation { padding-inline: 3.5em; }
-span.wiki-note, .surimono-missing-image { display: inline-block; }
+/* A note set inline is one box: an inline box would split its border at each line break of a long message,
+   so the dashes would cross the text and the second line would spill out. It never grows past its container,
+   so notes side by side in narrow figures stay apart. */
+span:is(.wiki-note, .reader-note, .latex-unsupported:not([data-latex-picture])), .surimono-missing-image {
+    display: inline-block; box-sizing: border-box; max-width: 100%; overflow-wrap: anywhere;
+}
 .wiki-note,
 .surimono-missing-image,
 .reader-note,
@@ -651,6 +656,8 @@ mark.critic { background: #fff2a8; color: inherit; }
    keeps its word boundaries. The run is marked lang="ja" only for the breaks: it keeps the face of its parent
    (\textsf, a heading) rather than take the Japanese serif that [lang] selects. */
 :root:lang(ko) .format-latex .latex-japanese-run { word-break: normal; font-family: inherit; }
+/* The last characters of a long run go to the next line together, so a line never holds 「る。」 alone. */
+:root:lang(ko) .format-latex .latex-japanese-tail { white-space: nowrap; }
 /* Letter spacing pulls apart the joined letters of Arabic and Hebrew script, the headline of Devanagari and the
    clusters of Thai. Themes space their headings with selectors of their own that come later, so this one is important. */
 [dir="rtl"], [dir="rtl"] *, :is(:lang(hi), :lang(mr), :lang(ne), :lang(th)) {
@@ -727,6 +734,10 @@ pre:not(.surimono-plain), code, .long-token, .paper-link-url, h1, h2, h3, h4, h5
 :is(.format-quarto, .format-rmarkdown) .underline { text-decoration: underline; }
 :is(.format-quarto, .format-rmarkdown) .mark { background-color: #fff2ae; }
 :is(.format-quarto, .format-rmarkdown) :is(.table-caption, figcaption) { font-size: .9em; }
+/* A table's caption sits above it and stays with it; a table short enough to fit is not split from its caption
+   or across pages. */
+:is(.format-quarto, .format-rmarkdown) .table-caption { margin-block-end: .4em; break-after: avoid; page-break-after: avoid; }
+:is(.format-quarto, .format-rmarkdown) .table-figure { break-inside: avoid; page-break-inside: avoid; }
 /* A listing's caption or file name stays with the code below it. */
 .code-filename { font-size: .9em; margin-block-end: .3em; break-after: avoid; page-break-after: avoid; }
 .code-filename + pre { margin-block-start: 0; }

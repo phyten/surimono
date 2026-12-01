@@ -22,6 +22,9 @@ extension LaTeXFlowLayout {
         /// The number of the page after this break, when the document sets it there: 1 where numbering starts again
         /// (\frontmatter, \mainmatter, \pagenumbering), or the value of \setcounter{page}.
         var folio: Int?
+        /// The page this break inserts to reach a recto is empty, whatever the page style: CTeX's and book.cls's
+        /// `\@endpart` with openright. Other inserted pages come from `\cleardoublepage`.
+        var emptyBlank: Bool?
         var paragraph: Int?
         var heading: Bool?
         var opensChapter: Bool?

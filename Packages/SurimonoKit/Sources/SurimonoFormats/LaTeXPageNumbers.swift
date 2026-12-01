@@ -10,6 +10,8 @@ public struct LaTeXPageNumbers: Equatable, Sendable {
     private var amsHeadings = false
     private var japanesePlain = false
     private var twoSided = false
+    /// Whether a page inserted to open on a recto keeps the current page style rather than being empty.
+    package private(set) var blankPagesKeepStyle = false
     private var examFirst: [String: String]?
     private var examRunning = [String: String]()
     // Like runningTitle, journal metadata belongs to the active page style's text fields.
@@ -19,6 +21,8 @@ public struct LaTeXPageNumbers: Equatable, Sendable {
         set { fields["journalLayout"] = newValue?.rawValue }
     }
     package var usesJournalFurniture: Bool { journalLayout != nil }
+    /// Whether odd and even folios differ, as with the class's `twoside`.
+    public var numbersTwoSided: Bool { twoSided }
     package var journalPageRange: String {
         get { fields["journalPageRange"] ?? "" }
         set { fields["journalPageRange"] = newValue }
@@ -78,6 +82,7 @@ public struct LaTeXPageNumbers: Equatable, Sendable {
         self.init()
         japanesePlain = policy.japanesePlain
         twoSided = policy.twoSidedNumbers
+        blankPagesKeepStyle = policy.blankPagesKeepStyle
         if policy.twoSidedFields {
             fields["OLH"] = #"\leftmark"#
             fields["ORH"] = #"\rightmark"#

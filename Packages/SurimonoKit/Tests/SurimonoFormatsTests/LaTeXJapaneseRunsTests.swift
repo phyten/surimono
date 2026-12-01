@@ -16,7 +16,10 @@ struct LaTeXJapaneseRunsTests {
             \end{document}
             """#
         ).body
-        #expect(body.contains(#"가방<span class="latex-japanese-run" lang="ja">の状態を確認し、前後の記録を対応させる。</span>"#))
+        #expect(
+            body.contains(
+                #"가방<span class="latex-japanese-run" lang="ja">の状態を確認し、前後の記録を対応"#
+                    + #"<span class="latex-japanese-tail">させる。</span></span>"#))
         #expect(body.contains(#"자료<span class="latex-japanese-run" lang="ja">と</span>"#))
         #expect(body.contains(#"상자<span class="latex-japanese-run" lang="ja">の記録を照らす</span>"#))
     }
@@ -32,7 +35,10 @@ struct LaTeXJapaneseRunsTests {
             \end{document}
             """#
         ).body
-        #expect(body.contains(#"자료<span class="latex-japanese-run" lang="ja">の状態を確認する。</span>"#))
+        #expect(
+            body.contains(
+                #"자료<span class="latex-japanese-run" lang="ja">の状態を確"#
+                    + #"<span class="latex-japanese-tail">認する。</span></span>"#))
     }
 
     @Test("韓国語の文書の漢字だけのまとまりと、和文の文書には印を付けない")
@@ -45,5 +51,17 @@ struct LaTeXJapaneseRunsTests {
             #"\documentclass{jsarticle}\begin{document}資料の状態を確認する。\end{document}"#
         ).body
         #expect(!japanese.contains("latex-japanese-run"))
+    }
+
+    @Test("長い和文の終わりの4字は一緒に折り返す印を付け、短い和文には付けない")
+    func keepsTheTailTogether() {
+        let body = LaTeXConverter.convert(
+            #"\documentclass{oblivoir}\begin{document}자료の条件を適用する。상자の確認。\end{document}"#
+        ).body
+        #expect(
+            body.contains(
+                #"<span class="latex-japanese-run" lang="ja">の条件を適"#
+                    + #"<span class="latex-japanese-tail">用する。</span></span>"#))
+        #expect(body.contains(#"<span class="latex-japanese-run" lang="ja">の確認。</span>"#))
     }
 }

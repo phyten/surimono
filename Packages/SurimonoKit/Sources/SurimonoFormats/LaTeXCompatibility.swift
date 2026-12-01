@@ -279,8 +279,7 @@ extension LaTeXReader {
             let file = argument() ?? ""
             let yes = argument() ?? ""
             let no = argument() ?? ""
-            let exists = readLocalText(file.trimmingCharacters(in: .whitespacesAndNewlines), kind: .listing) != nil
-            insertExpansion(exists ? yes : no)
+            insertExpansion(localFileExists(file) ? yes : no)
         default: return false
         }
         return true

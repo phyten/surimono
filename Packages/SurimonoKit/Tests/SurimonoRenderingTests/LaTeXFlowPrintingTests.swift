@@ -66,6 +66,67 @@ struct LaTeXFlowPrintingTests {
         #expect(pdf.pageCount == (pages.last ?? 0) + 1)
     }
 
+    /// The folio printed on each page of a prepared document, or nil when the page has none.
+    private func folios(_ tex: String) async throws -> [String?] {
+        let info = LaTeXConverter.documentClassInfo(tex)
+        let theme = try #require(
+            PrintThemeLibrary.load().first { $0.id == PrintThemeLibrary.defaultLaTeXStyle(for: info) })
+        var settings = RenderSettings(
+            layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""),
+            options: PrintOptions().defaults(for: .latex))
+        settings.applyLaTeXPage(info)
+        let prepared = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings)
+        return (0..<prepared.logicalDocument.pageCount).map { index in
+            guard let lines = prepared.viewFurniture[index]?.lines else { return nil }
+            let text = (lines.top + lines.bottom).filter { !$0.isEmpty }.joined(separator: " ")
+            return text.isEmpty ? nil : text
+        }
+    }
+
+    @Test("両面の ctexbook の前付は表題ページと挿んだ白ページも数え、白ページにもノンブルを刷る", .timeLimit(.minutes(1)))
+    func ctexBookFrontMatterFolios() async throws {
+        // xelatex with CTeX (TeX Live 2026): the title is i, the blank behind it ii, the contents iii and the
+        // preface v; book.cls's \cleardoublepage leaves the blanks in the current style.
+        let found = try await folios(
+            #"""
+            \documentclass{ctexbook}
+            \title{Bench}\author{Writer}
+            \begin{document}
+            \frontmatter
+            \maketitle
+            \tableofcontents
+            \chapter*{About}AboutText
+            \mainmatter
+            \chapter{Bench}BravoBench
+            \end{document}
+            """#)
+        #expect(Array(found.prefix(6)) == [nil, "ii", "iii", "iv", "v", "vi"], "\(found)")
+    }
+
+    @Test(
+        "白ページのノンブルは、白ページを挿んだ命令で決まる",
+        .timeLimit(.minutes(1)),
+        arguments: [
+            // CTeX's \@endpart puts an empty page behind the part page with openright.
+            ("", nil as String?),
+            // With openany it inserts none; \mainmatter's \cleardoublepage does, in the current (plain) style.
+            ("[openany]", "2"),
+        ])
+    func blankPageFollowsTheCommandThatInsertedIt(_ options: String, _ folio: String?) async throws {
+        let found = try await folios(
+            #"""
+            \documentclass\#(options){ctexbook}
+            \begin{document}
+            \part{One}
+            \mainmatter
+            \chapter{Bench}BravoBench
+            \end{document}
+            """#)
+        #expect(found.count >= 3)
+        #expect(found.dropFirst().first == .some(folio), "\(found)")
+    }
+
     @Test(
         "本文の途中で \\setcounter{page} を変えると、次の章の右起こしはそのノンブルの奇偶で決まる",
         .timeLimit(.minutes(1)),

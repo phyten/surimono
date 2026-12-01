@@ -91,4 +91,25 @@ struct LaTeXKoreanIdeographTests {
         #expect(end.minX - start.minX < start.width * 1.45)
         #expect(!pdf.findString("표본").isEmpty)
     }
+
+    @Test("韓国語の文書の脚注で、和文の終わりの2〜3字だけを次の行に残さない", .timeLimit(.minutes(1)))
+    func noLoneJapaneseTail() async throws {
+        _ = NSApplication.shared
+        // Notes one Korean syllable longer each: across a line's width, some would otherwise end their Japanese
+        // run with a character or two on a line of their own.
+        let notes = (0..<40).map { count in
+            "자료\\footnote{注：" + String(repeating: "가", count: count) + " 상자 번호는 위치를 포함하지 않는다。記録札の条件を適用する。}"
+        }.joined(separator: "\n\n")
+        let source = "\\documentclass{oblivoir}\n\\begin{document}\n" + notes + "\n\\end{document}\n"
+        let theme = try #require(PrintThemeLibrary.load().first { $0.id == "latex-plain-ko" })
+        let settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""))
+        let result = try await DocumentRenderer().prepare(
+            .init(data: Data(source.utf8), format: .latex), settings: settings)
+        let text = (0..<result.viewDocument.pageCount).compactMap { result.viewDocument.page(at: $0)?.string }
+            .joined(separator: "\n")
+        let lines = text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        #expect(lines.filter { $0.hasSuffix("する。") }.count >= 40)
+        let lone = lines.filter { ["る。", "する。", "。"].contains($0) }
+        #expect(lone.isEmpty, "\(lone)")
+    }
 }

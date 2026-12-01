@@ -1814,7 +1814,10 @@ final class LaTeXReader {
                 "<h2 class=\"latex-part\"\(pageStyle) id=\"\(id)\">\(!hasNumber ? "" : "<span class=\"secnum\">\(label)</span>")\(partTitle)</h2>\n"
             )
             if let opening = document.classInfo.profile.structure.bookOpening {
-                appendBlock("<template data-latex-break=\"\(opening.rawValue)\"></template>")
+                // With openright, \@endpart itself puts an empty page behind the part page; with openany it
+                // inserts none, and a blank the next \cleardoublepage adds keeps the page style.
+                let empty = opening == .right ? " data-latex-empty-blank" : ""
+                appendBlock("<template data-latex-break=\"\(opening.rawValue)\"\(empty)></template>")
             }
             return
         }

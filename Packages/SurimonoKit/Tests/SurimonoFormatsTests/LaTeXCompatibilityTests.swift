@@ -5,10 +5,12 @@ import Testing
 /// Low-level and preamble commands that arXiv manuscripts use without printing anything of their own.
 struct LaTeXCompatibilityTests {
     static func read(
-        _ source: String, readFile: @escaping @Sendable (URL) -> Data? = { _ in nil }
+        _ source: String, readFile: @escaping @Sendable (URL) -> Data? = { _ in nil },
+        fileExists: @escaping @Sendable (URL) -> Bool = { _ in false }
     ) -> (html: String, unknown: [String], issues: [String]) {
         let url = URL(fileURLWithPath: "/virtual/paper/main.tex")
-        let result = LaTeXConverter.convertWithReport(source, documentURL: url, readFile: readFile)
+        let result = LaTeXConverter.convertWithReport(
+            source, documentURL: url, fileExists: fileExists, readFile: readFile)
         let unknown = result.report.diagnostics.filter { [.unknownCommand, .unknownEnvironment].contains($0.kind) }
         return (result.fragment.body, unknown.map(\.name), result.fragment.readingIssues)
     }
@@ -111,14 +113,40 @@ struct LaTeXCompatibilityTests {
         #expect(result.html.contains("center"))
     }
 
-    @Test("IfFileExists はファイルが読めるかで枝を選ぶ")
+    @Test("IfFileExists はファイルがあるかで枝を選ぶ")
     func fileExistence() {
         let present = URL(fileURLWithPath: "/virtual/paper/here.sty")
         let result = Self.read(
             #"\documentclass{article}\begin{document}\IfFileExists{here.sty}{Yes}{No} \IfFileExists{gone.sty}{Yes}{No}\end{document}"#,
-            readFile: { $0.standardizedFileURL == present ? Data("x".utf8) : nil })
+            fileExists: { $0.standardizedFileURL == present })
         #expect(result.unknown.isEmpty)
         #expect(result.html.contains("Yes No"))
+    }
+
+    @Test("IfFileExists は画像や PDF も、入力したファイルの場所から主文書の場所まで探して見つける")
+    func fileExistenceOfImagesFromAnInput() {
+        let present: Set<String> = ["/virtual/paper/images/flow.pdf", "/virtual/paper/latex/intro.tex"]
+        let result = Self.read(
+            #"\documentclass{article}\begin{document}\input{latex/intro}\end{document}"#,
+            readFile: { url in
+                url.standardizedFileURL.path == "/virtual/paper/latex/intro.tex"
+                    ? Data(#"\IfFileExists{images/flow.pdf}{Found}{Missing}"#.utf8) : nil
+            },
+            fileExists: { present.contains($0.standardizedFileURL.path) })
+        #expect(result.html.contains("Found"))
+        #expect(!result.html.contains("Missing"))
+    }
+
+    @Test("前置きの先読みと本文の変換は、IfFileExists で同じ枝を選んで同じスタイルになる")
+    func fileExistenceInThePreambleLookAhead() throws {
+        let source =
+            #"\documentclass{article}\IfFileExists{venue.flag}{\usepackage[final]{acl}}{}\begin{document}Body\end{document}"#
+        let url = URL(fileURLWithPath: "/virtual/paper/main.tex")
+        let exists: @Sendable (URL) -> Bool = { $0.standardizedFileURL.path == "/virtual/paper/venue.flag" }
+        let lookAhead = LaTeXConverter.documentClassInfo(source, documentURL: url, fileExists: exists)
+        let body = try #require(LaTeXConverter.convert(source, documentURL: url, fileExists: exists).latexClass)
+        #expect(lookAhead.resolvedStyle?.family == .acl)
+        #expect(body.resolvedStyle?.family == lookAhead.resolvedStyle?.family)
     }
 
     @Test("前置きの makeatletter の後の @ifundefined は、定義の有無で枝を選ぶ")
