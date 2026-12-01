@@ -71,6 +71,8 @@ struct LaTeXEPSAlternativeTests {
         let mislabelled = body(
             #"\includegraphics{plot.eps}"#, files: ["/fixture/plot.eps": Data(), "/fixture/plot.pdf": Self.png])
         #expect(mislabelled.body.contains("EPS cannot be shown"))
+        #expect(mislabelled.body.contains("Its stand-in plot.pdf could not be read"))
+        #expect(!mislabelled.body.contains("Put a PDF"))
         #expect(!mislabelled.body.contains("<img"))
         let outside = body(
             #"\includegraphics{plot}"#,
@@ -78,6 +80,7 @@ struct LaTeXEPSAlternativeTests {
             unreadable: ["/fixture/plot-eps-converted-to.pdf"])
         #expect(!outside.body.contains("data:"))
         #expect(outside.body.contains("plot: EPS cannot be shown"))
+        #expect(outside.body.contains("Its stand-in plot-eps-converted-to.pdf could not be read"))
     }
 
     @Test("代わりのない PS も空の画像にせず、PS として案内する")
@@ -86,6 +89,13 @@ struct LaTeXEPSAlternativeTests {
         #expect(result.body.contains("chart.ps: PS cannot be shown"))
         #expect(result.issues.count == 1)
         #expect(!result.body.contains("<img"))
+    }
+
+    @Test("拡張子のない名前で PS だけが見つかったときも、PS として案内する")
+    func postScriptFoundWithoutSuffix() {
+        let result = body(#"\includegraphics{chart}"#, files: ["/fixture/chart.ps": Data()])
+        #expect(result.body.contains("chart: PS cannot be shown"))
+        #expect(result.body.contains("Put a PDF with the same name"))
     }
 
     @Test("EPSの存在を確認していなければ通常の画像欠落として扱う")
@@ -101,7 +111,7 @@ struct LaTeXEPSAlternativeTests {
             #"\documentclass{jlreq}\begin{document}\includegraphics{plot}\end{document}"#,
             files: ["/fixture/plot.eps": Data()])
         #expect(result.body.contains("plot は EPS のため表示できません"))
-        #expect(result.body.contains("同じ名前の PDF"))
+        #expect(result.body.contains("同じ名前の PDF を同じフォルダに置くと"))
     }
 
     @Test("拡張子のない名前でも epstopdf が作った PDF を見つける")
@@ -171,6 +181,9 @@ struct LaTeXEPSAlternativeTests {
         #expect(limits.values.last.map { $0 < 7_000_000 } == true)
         #expect(body.components(separatedBy: "data:application/pdf").count - 1 == 4)
         #expect(body.contains("fig5.eps: EPS cannot be shown"))
+        // fig5.pdf is there; it is the budget, not a missing file, that keeps it off the page.
+        #expect(body.contains("Its stand-in fig5.pdf is past the size this document may read"))
+        #expect(!body.contains("fig5.eps: EPS cannot be shown. Put a PDF"))
         #expect(!body.contains(#"src="fig5.eps""#))
     }
 }

@@ -3150,8 +3150,7 @@ final class LaTeXReader {
         let (source, url, postScript) = document.imageSource(file)
         if let postScript {
             let message = document.readingNote(
-                "Image \(file): \(postScript) cannot be shown. Put a PDF with the same name in the same folder to show it",
-                japanese: "画像 \(file) は \(postScript) のため表示できません。同じ名前の PDF を同じフォルダーに置くと、それを表示します")
+                postScript.text(japanese: false), japanese: postScript.text(japanese: true))
             document.reportFileIssue(message)
             return "<span class=\"latex-unsupported\">\(HTML.escape(message))</span>"
         }

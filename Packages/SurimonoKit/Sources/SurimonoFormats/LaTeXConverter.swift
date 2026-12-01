@@ -415,6 +415,8 @@ final class LaTeXDocument {
     var standInBudget = LaTeXDocument.maximumStandInBytes
     /// Each stand-in read once: its data URL and size, or nil when it was not usable.
     var standIns: [URL: (source: String, size: Int)?] = [:]
+    /// The stand-ins that went unread because the budget was spent on them, as their notes say.
+    var overBudgetStandIns: Set<URL> = []
     var beamer = BeamerDocumentState()
     var insideBeamerFrame = false
     var numberedBeamerCaptions = false
@@ -981,24 +983,36 @@ final class LaTeXDocument {
     }
 
     /// An image's path as written, or with the extension LaTeX would find: graphicx tries several when a file is
-    /// named without one, in the document's folder and in `\graphicspath`. `postScript` names the kind of a PostScript
+    /// named without one, in the document's folder and in `\graphicspath`. `postScript` is the note for a PostScript
     /// file that was found with no drawable stand-in, which WebKit would draw as nothing.
-    func imageSource(_ file: String) -> (source: String, url: URL?, postScript: String?) {
+    func imageSource(_ file: String) -> (source: String, url: URL?, postScript: LaTeXPostScriptNote?) {
         guard let directory else { return (file, nil, nil) }
         let names = LaTeXFileLookup.names(file, kind: .graphic) ?? [file]
         for url in lookupCandidates(([""] + graphicsPaths).flatMap { folder in names.map { folder + $0 } })
         where imageExists(url) {
-            if let standIn = postScriptAlternative(for: url) { return (standIn.source, standIn.url, nil) }
-            return (resourceSource(url, relativeTo: directory), url, Self.postScriptKind(of: url))
+            guard let kind = Self.postScriptKind(of: url) else {
+                return (resourceSource(url, relativeTo: directory), url, nil)
+            }
+            switch postScriptAlternative(for: url) {
+            case .found(let source, let standIn): return (source, standIn, nil)
+            case .failed(let failure):
+                return (
+                    resourceSource(url, relativeTo: directory), url, .init(file: file, kind: kind, failure: failure)
+                )
+            }
         }
         // Without a suffix, pdfLaTeX with epstopdf finds name.eps and draws its converted PDF.
-        var postScriptFound: String?
+        var postScriptFound: LaTeXPostScriptNote?
         if (file as NSString).pathExtension.isEmpty {
             let postScript = EPSAssetResolver.suffixes.sorted().map { file + "." + $0 }
             for url in lookupCandidates(([""] + graphicsPaths).flatMap { folder in postScript.map { folder + $0 } })
             where imageExists(url) {
-                if let standIn = postScriptAlternative(for: url) { return (standIn.source, standIn.url, nil) }
-                postScriptFound = postScriptFound ?? Self.postScriptKind(of: url)
+                guard let kind = Self.postScriptKind(of: url) else { continue }
+                switch postScriptAlternative(for: url) {
+                case .found(let source, let standIn): return (source, standIn, nil)
+                case .failed(let failure):
+                    postScriptFound = postScriptFound ?? .init(file: file, kind: kind, failure: failure)
+                }
             }
         }
         if let base = inputChain.last?.deletingLastPathComponent() {
