@@ -488,6 +488,11 @@ final class TikZParser {
                     ops.append(["op": "Z"])
                     continue
                 }
+                if token == "--", input.take("plot") {
+                    // Unlike a standalone plot, its first sample continues the current subpath.
+                    ops.append(contentsOf: try plot(&input, continuesPath: true))
+                    continue
+                }
                 var op: Object = [:]
                 switch token {
                 case "circle", "ellipse":
@@ -598,7 +603,7 @@ final class TikZParser {
         ]
     }
 
-    private func plot(_ input: inout TikZScanner) throws -> [Object] {
+    private func plot(_ input: inout TikZScanner, continuesPath: Bool = false) throws -> [Object] {
         var options = try shapeOptions(input.options())
         var points: [Object] = []
         if input.take("coordinates") {
@@ -631,6 +636,6 @@ final class TikZParser {
         }
         guard !points.isEmpty else { throw TikZError("empty plot") }
         try countOperations(points.count)
-        return points.enumerated().map { ["op": $0.offset == 0 ? "M" : "L", "p": $0.element] }
+        return points.enumerated().map { ["op": $0.offset == 0 && !continuesPath ? "M" : "L", "p": $0.element] }
     }
 }
