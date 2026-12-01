@@ -1008,8 +1008,21 @@ final class LaTeXDocument {
                 )
             }
         }
-        // Without a suffix, pdfLaTeX with epstopdf finds name.eps and draws its converted PDF.
+        // A PostScript file named with its suffix that is not there may still have its stand-in beside where it
+        // would be: an upload often carries only the PDF that was made from it, which is what the page showed.
         var postScriptFound: LaTeXPostScriptNote?
+        if EPSAssetResolver.suffixes.contains((file as NSString).pathExtension.lowercased()) {
+            for url in lookupCandidates(([""] + graphicsPaths).flatMap { folder in names.map { folder + $0 } }) {
+                switch postScriptAlternative(for: url) {
+                case .found(let source, let standIn): return (source, standIn, nil)
+                case .failed(.missing): continue
+                case .failed(let failure):
+                    guard let kind = Self.postScriptKind(of: url) else { continue }
+                    postScriptFound = postScriptFound ?? .init(file: file, kind: kind, failure: failure)
+                }
+            }
+        }
+        // Without a suffix, pdfLaTeX with epstopdf finds name.eps and draws its converted PDF.
         if (file as NSString).pathExtension.isEmpty {
             let postScript = EPSAssetResolver.suffixes.sorted().map { file + "." + $0 }
             for url in lookupCandidates(([""] + graphicsPaths).flatMap { folder in postScript.map { folder + $0 } })
