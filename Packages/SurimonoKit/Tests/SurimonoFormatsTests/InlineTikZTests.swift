@@ -9,9 +9,10 @@ struct InlineTikZTests {
         return String(fragment.body[match])
     }
 
-    /// The text a reader sees: the picture's kept source sits in an attribute, not on the page.
+    /// The text a reader sees: the picture's kept source and its issue sit in attributes, not on the page.
     private func visible(_ fragment: HTMLFragment) -> String {
-        fragment.body.replacingOccurrences(of: #"data-source="[^"]*""#, with: "", options: .regularExpression)
+        fragment.body.replacingOccurrences(
+            of: #"data-(?:source|issue)="[^"]*""#, with: "", options: .regularExpression)
     }
 
     @Test("短縮形の図は同じオプションの環境版と同じシーンになり、前後の本文を残す")
@@ -117,5 +118,54 @@ struct InlineTikZTests {
         let node = LaTeXConverter.convert(#"\tikz{\draw (0,0)--(1,0); \node at (0,1) {X}}"#)
         let nodeWith = LaTeXConverter.convert(#"\tikz{\draw (0,0)--(1,0); \node at (0,1) {X};}"#)
         #expect(try scene(node) == scene(nodeWith))
+    }
+
+    @Test("波括弧なしの \\path の後に空行と波括弧が続いても、次の段落を図に取り込まない")
+    func pathBeforeBlankLine() {
+        let fragment = LaTeXConverter.convert("Before " + #"\tikz \path"# + "\n\n{Keep}; this paragraph.")
+        #expect(!fragment.body.contains("data-scene="))
+        #expect(visible(fragment).contains("Keep"))
+        #expect(visible(fragment).contains("this paragraph."))
+    }
+
+    @Test("短縮形の読み取りは、閉じない \\begin{ の先で閉じ波括弧を探さず、上限で代替にする")
+    func unclosedBeginStopsAtBudget() {
+        // Past 200 kB the scan gives up and the source is read again as prose; nothing reaches the picture.
+        let source = #"\tikz{\draw (0,0)--(1,0); \begin{"# + String(repeating: "x", count: 200_001) + "} after."
+        let fragment = LaTeXConverter.convert(source)
+        #expect(!fragment.body.contains("data-scene="))
+        #expect(visible(fragment).contains("after."))
+    }
+
+    @Test("\\tikzset を前に置いた波括弧の短縮形でも、閉じ波括弧が最後のパスを終える")
+    func bracedFinalPathAfterTikzset() throws {
+        let without = LaTeXConverter.convert(#"\tikz{\tikzset{thick}\draw (0,0)--(1,0)}"#)
+        let with = LaTeXConverter.convert(#"\tikz{\tikzset{thick}\draw (0,0)--(1,0);}"#)
+        #expect(try scene(without) == scene(with))
+    }
+
+    @Test("ノード名の中の角括弧はオプションと数えず、図の後の本文を残す")
+    func bracketInNodeName() {
+        let fragment = LaTeXConverter.convert(#"Before \tikz \node (a[b) {X}; Keep ] here; after."#)
+        #expect(visible(fragment).contains("Keep ] here;"))
+        #expect(visible(fragment).contains("after."))
+    }
+
+    @Test("オプションの名前をコメントで折り返しても、次の行の字下げを含めて TeX と同じに読む")
+    func commentSplitsOptionName() throws {
+        let short = LaTeXConverter.convert(#"\tikz[sca%"# + "\n  " + #"le=2]\draw (0,0)--(1,0);"#)
+        let full = LaTeXConverter.convert(#"\begin{tikzpicture}[scale=2]\draw (0,0)--(1,0);\end{tikzpicture}"#)
+        #expect(try scene(short) == scene(full))
+    }
+
+    @Test(
+        "終わりの見つからない短縮形を並べても、読み直しの量は文書全体で限られ、時間は入力に比例する",
+        .timeLimit(.minutes(1)),
+        arguments: [#"\tikz["#, #"\tikz \draw "#])
+    func repeatedFailuresStayLinear(_ unit: String) {
+        // Before the shared budget, 24 KB of these took over ten seconds in a debug build.
+        let clock = ContinuousClock()
+        let elapsed = clock.measure { _ = LaTeXConverter.convert(String(repeating: unit, count: 24_000 / unit.count)) }
+        #expect(elapsed < .seconds(3))
     }
 }

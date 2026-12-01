@@ -217,6 +217,9 @@ final class LaTeXDocument {
     var usesMetaArrows = false
     var plotDefaults: String?
     var pictureIndex = 0
+    /// UTF-8 bytes still allowed for `\tikz` short forms that found no end and were read again as prose. Shared
+    /// by the whole document so that a run of unterminated short forms costs linear time.
+    var inlineTikZRetryBudget = 400_000
     var picturePrefix = ""
     var nextPictureName: String?
     struct Heading {

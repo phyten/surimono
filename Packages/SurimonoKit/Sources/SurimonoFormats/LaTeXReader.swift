@@ -589,9 +589,10 @@ final class LaTeXReader {
     private func readInlineTikZ() {
         let start = index
         // TikZ reads the options and the commands as macro arguments: a paragraph break inside either is an error.
-        var scan = InlineTikZScan(budget: 200_000)
+        let budget = min(200_000, document.inlineTikZRetryBudget)
+        var scan = InlineTikZScan(budget: budget)
         let commands: String?
-        if let options = inlineTikZOptions(&scan), inlineTikZSpace(&scan) {
+        if budget > 0, let options = inlineTikZOptions(&scan), inlineTikZSpace(&scan) {
             if peek() == "{" {
                 index += 1
                 commands = inlineTikZGroup(&scan).map { options + Self.closingFinalPath($0) }
@@ -606,7 +607,9 @@ final class LaTeXReader {
             appendHTML(picture(environment: "tikzpicture", body: commands, originalSource: source))
             return
         }
-        // Do not swallow the following prose when the short form does not end where TikZ would end it.
+        // Do not swallow the following prose when the short form does not end where TikZ would end it. The
+        // source scanned in vain is read again, so it is charged to the document's retry budget.
+        document.inlineTikZRetryBudget -= budget - max(scan.budget, 0)
         index = start
         appendHTML(
             picture(
@@ -644,15 +647,13 @@ final class LaTeXReader {
         return peek() == nil && scan.budget >= 0 ? text : nil
     }
 
-    /// An escaped character, or an opaque argument such as `\verb`, taken whole; nil when the budget is spent.
+    /// A backslash and the character after it. TikZ source is not scanned for opaque arguments: `\path` is a
+    /// TikZ command here, not hyperref's, and looking ahead for a closing brace would escape the budget.
     private func inlineTikZEscape(_ scan: inout InlineTikZScan) -> String? {
-        let end = opaqueEnd() ?? min(index + 2, buffer.count)
-        var text = ""
-        while index < end {
-            guard let character = inlineTikZTake(&scan) else { return nil }
-            text.append(character)
-        }
-        return text
+        guard let backslash = inlineTikZTake(&scan) else { return nil }
+        guard peek() != nil else { return String(backslash) }
+        guard let next = inlineTikZTake(&scan) else { return nil }
+        return String([backslash, next])
     }
 
     /// Records an endline; false at a blank line, which TeX turns into a paragraph break.
@@ -688,8 +689,10 @@ final class LaTeXReader {
         var depth = 0
         while let character = peek() {
             if character == "%" {
-                // TeX drops the comment, so a bracket inside it does not close the options.
-                guard inlineTikZComment(&scan) != nil else { return nil }
+                // A bracket inside the comment does not close the options. The comment stays in the text: the
+                // picture reader drops it together with the next line's indentation, as TeX does.
+                guard let comment = inlineTikZComment(&scan) else { return nil }
+                text += comment
                 continue
             }
             if character != " " && character != "\t" && character != "\n" { scan.lineIsBlank = false }
@@ -750,8 +753,9 @@ final class LaTeXReader {
     private func inlineTikZCommand(_ scan: inout InlineTikZScan) -> String? {
         var name = ""
         if peek() == "\\" {
+            // The longest path command has 17 letters; a longer name is no path command, so stop there.
             var offset = 1
-            while let letter = peek(offset), letter.isLetter {
+            while offset <= 18, let letter = peek(offset), letter.isLetter {
                 name.append(letter)
                 offset += 1
             }
@@ -759,8 +763,9 @@ final class LaTeXReader {
         // A path's coordinates, node names and options may hold a semicolon; a plain macro argument may not.
         let isPath = Self.tikzPathCommands.contains(name)
         var braces = 0
-        var parentheses = 0
-        var brackets = 0
+        // Open parentheses and brackets of the path. TikZ reads a name or coordinate to its `)` and options to
+        // their `]`, so inside one the other kind does not count; parentheses nest for calc coordinates.
+        var open: [Character] = []
         var text = ""
         while let character = peek() {
             if character == "%" {
@@ -783,14 +788,14 @@ final class LaTeXReader {
             case "}":
                 guard braces > 0 else { return nil }
                 braces -= 1
-            case "(" where outside: parentheses += 1
-            case ")" where outside: parentheses = max(0, parentheses - 1)
-            case "[" where outside: brackets += 1
-            case "]" where outside: brackets = max(0, brackets - 1)
+            case "(" where outside && open.last != "[": open.append("(")
+            case ")" where outside && open.last == "(": open.removeLast()
+            case "[" where outside && open.isEmpty: open.append("[")
+            case "]" where outside && open.last == "[": open.removeLast()
             default: break
             }
             text.append(character)
-            if character == ";", braces == 0, parentheses == 0, brackets == 0 { return text }
+            if character == ";", braces == 0, open.isEmpty { return text }
         }
         return nil
     }
@@ -799,8 +804,7 @@ final class LaTeXReader {
     /// one. Anything else after the last top-level semicolon is left for the picture parser to judge.
     static func closingFinalPath(_ commands: String) -> String {
         var braces = 0
-        var parentheses = 0
-        var brackets = 0
+        var open: [Character] = []
         var tail = commands.startIndex
         var position = commands.startIndex
         while position < commands.endIndex {
@@ -811,11 +815,11 @@ final class LaTeXReader {
             case "%": next = commands[position...].firstIndex(of: "\n").map(commands.index(after:)) ?? commands.endIndex
             case "{": braces += 1
             case "}": braces -= 1
-            case "(" where braces == 0: parentheses += 1
-            case ")" where braces == 0: parentheses -= 1
-            case "[" where braces == 0: brackets += 1
-            case "]" where braces == 0: brackets -= 1
-            case ";" where braces == 0 && parentheses == 0 && brackets == 0: tail = next
+            case "(" where braces == 0 && open.last != "[": open.append("(")
+            case ")" where braces == 0 && open.last == "(": open.removeLast()
+            case "[" where braces == 0 && open.isEmpty: open.append("[")
+            case "]" where braces == 0 && open.last == "[": open.removeLast()
+            case ";" where braces == 0 && open.isEmpty: tail = next
             default: break
             }
             position = next
@@ -824,9 +828,20 @@ final class LaTeXReader {
             .split(separator: "\n", omittingEmptySubsequences: false)
             .map { line in line.firstIndex(of: "%").map { line[..<$0] } ?? line[...] }
             .joined(separator: " ").tikzTrimmed
-        guard rest.first == "\\" else { return commands }
-        let name = String(rest.dropFirst().prefix(while: \.isLetter))
-        return tikzPathCommands.contains(name) ? commands + "\n;" : commands
+        // Settings such as `\tikzset{…}` may come before the final path, so look at every top-level command.
+        var depth = 0
+        var cursor = rest.startIndex
+        while cursor < rest.endIndex {
+            let character = rest[cursor]
+            if character == "{" { depth += 1 }
+            if character == "}" { depth -= 1 }
+            cursor = rest.index(after: cursor)
+            guard character == "\\", depth == 0 else { continue }
+            let name = String(rest[cursor...].prefix(while: \.isLetter))
+            if tikzPathCommands.contains(name) { return commands + "\n;" }
+            if cursor < rest.endIndex, name.isEmpty { cursor = rest.index(after: cursor) }
+        }
+        return commands
     }
 
     // MARK: - Arguments
