@@ -98,6 +98,7 @@ extension LaTeXReader {
                 continue
             }
             // Recorded when reading starts, so packages that load each other stop.
+            guard document.chargeStyledDefinitionCopy() else { return }
             document.localPackages.insert(name)
             let text = TextDecoding.decode(data).text
             guard document.reserveExpansion(characters: text.unicodeScalars.count) else { return }

@@ -155,6 +155,8 @@ final class LaTeXBudgetLedger {
     var expandedCharacters = 0
     /// Scanning and copying consume work even when the produced text is short.
     var expansionWork = 0
+    /// Structural numbering can continue after expansion stops. Bound any extra scope detachments it needs.
+    var counterRestoreWorkAfterExpansion = 0
     /// Plain source continues to print after expansion stops.
     var stopsExpanding = false
     var mathExpansionLimitReached = false

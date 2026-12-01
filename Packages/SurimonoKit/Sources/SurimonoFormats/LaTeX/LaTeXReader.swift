@@ -447,6 +447,10 @@ final class LaTeXReader {
         let scope = GroupScope(
             document: LaTeXScopeSnapshot(document), declarationCount: declarations.count,
             typewriter: typewriter, centered: centered, scopedLanguage: scopedLanguage)
+        if document.styledArgumentDepth > 0 {
+            document.needsStyledDefinitionCopyCharge = true
+            document.beginStyledCounterScope()
+        }
         document.mathDefinitions.preview?.insideGroup = true
         document.mathDefinitions.app.insideGroup = true
         scopedLanguage = true
@@ -569,13 +573,28 @@ final class LaTeXReader {
 
     /// A styled group may end with actual interword glue. Inspect what the reader consumed,
     /// not the last source character: a comment and its newline do not contribute a space.
-    private func styledInline(_ source: String, typewriter: Bool? = nil) -> String {
+    func styledInline(_ source: String, typewriter: Bool? = nil, preservesTrailingGlue: Bool = true) -> String {
+        // A formatting argument has local definitions, but its own formulas can still see them inside the argument.
+        document.styledArgumentDepth += 1
+        defer { document.styledArgumentDepth -= 1 }
+        let scope = LaTeXScopeSnapshot(document)
+        document.beginStyledCounterScope()
+        document.needsStyledDefinitionCopyCharge = true
+        document.mathDefinitions.preview?.insideGroup = false
+        document.mathDefinitions.app.insideGroup = false
+        defer {
+            scope.restoreDefinitions(in: document)
+            scope.restoreAppearance(in: document)
+            // Keep legacy document-wide register assignments here, including explicit \global advances.
+            scope.restoreRemainingSettings(in: document, restoresCountRegisters: false)
+        }
         let reader = LaTeXReader(source, document: document, isBlock: false)
         reader.longtableCaption = longtableCaption
         reader.floatKind = floatKind
         reader.typewriter = typewriter ?? self.typewriter
         reader.readsTableCell = readsTableCell
         let html = reader.read()
+        guard preservesTrailingGlue else { return html }
         let endsInSpace = reader.htmlOutput.paragraph.unicodeScalars.last.map(Self.paragraphWhitespace.contains) == true
         let trailing = reader.pendingSpace != nil || endsInSpace
         return trailing && !html.isEmpty ? html + " " : html
@@ -1406,11 +1425,11 @@ final class LaTeXReader {
         case "item": appendText("• ")
         case "graphicspath": document.graphicsPaths = graphicsPaths(argument() ?? "")
         case "appendix":
+            let counter = document.hasChapters ? "chapter" : "section"
+            guard document.removeDocumentCounterFormat(counter) else { return }
             document.isAppendix = true
             document.counters[document.hasChapters ? "section" : "subsection"] = 0
-            let counter = document.hasChapters ? "chapter" : "section"
             document.counters[counter] = 0
-            document.macros.removeValue(forKey: "the" + counter)
 
         case "DeclareMathOperator": declareOperator()
         case "definecolor": defineColor()
@@ -1848,6 +1867,7 @@ final class LaTeXReader {
         let limits = star()
         guard let name = argument()?.trimmingCharacters(in: .whitespaces), name.hasPrefix("\\") else { return }
         let text = argument() ?? ""
+        guard document.chargeStyledDefinitionCopy() else { return }
         if localPackage {
             guard admitsLocalDefinition(String(name.dropFirst())) else { return }
             document.localPackageNames.insert(String(name.dropFirst()))
@@ -1873,7 +1893,8 @@ final class LaTeXReader {
         guard let name = argument()?.trimmingCharacters(in: .whitespaces), let model = argument(),
             let spec = argument(),
             let rgb = LaTeXSymbols.rgb(
-                spec, model: model.trimmingCharacters(in: .whitespaces), defined: document.colors)
+                spec, model: model.trimmingCharacters(in: .whitespaces), defined: document.colors),
+            document.chargeStyledDefinitionCopy()
         else { return }
         document.colors[name] = rgb
     }
@@ -2129,7 +2150,7 @@ final class LaTeXReader {
 
     private func coloredText() {
         let css = color()
-        let text = inline(argument() ?? "")
+        let text = styledInline(argument() ?? "", preservesTrailingGlue: false)
         appendHTML(css.map { "<span style=\"color: \($0)\">\(text)</span>" } ?? text)
     }
 

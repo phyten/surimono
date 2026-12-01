@@ -11,7 +11,9 @@ extension LaTeXReader {
     func handleRegister(_ name: String) -> Bool {
         switch name {
         case "newcount":
-            if let token = argument(), token.hasPrefix("\\"), token.count > 1, document.reserveExpansion() {
+            if let token = argument(), token.hasPrefix("\\"), token.count > 1,
+                document.reserveExpansion(), document.chargeStyledDefinitionCopy()
+            {
                 document.countRegisters[String(token.dropFirst())] = 0
             }
         case "advance", "multiply", "divide":
@@ -21,7 +23,9 @@ extension LaTeXReader {
             if peek() == "b", peek(1) == "y" { index += 2 }
             guard let rhs = integerOperand(), let target else { return true }
             let operation: Character = name == "advance" ? "+" : name == "multiply" ? "*" : "/"
-            if let result = arithmetic(document.countRegisters[target] ?? 0, operation, rhs, rounding: false) {
+            if let result = arithmetic(document.countRegisters[target] ?? 0, operation, rhs, rounding: false),
+                document.chargeStyledDefinitionCopy()
+            {
                 document.countRegisters[target] = result
             }
         case "number", "the", "numexpr", "dimexpr":
@@ -31,7 +35,9 @@ extension LaTeXReader {
             let key = registerKey(name, depth: 0)
             skipSpaces()
             if peek() == "=" { index += 1 }
-            if let value = integerOperand(), let key { document.countRegisters[key] = value }
+            if let value = integerOperand(), let key, document.chargeStyledDefinitionCopy() {
+                document.countRegisters[key] = value
+            }
         }
         return true
     }

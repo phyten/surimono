@@ -14,6 +14,8 @@ struct MathDefinitions {
         }
     }
 
+    var copiedEntryCount: Int { (preview?.copiedEntryCount ?? 0) + app.copiedEntryCount }
+
     /// The declarations the formula reaches, in document order; nil when one of them could not be read. Math
     /// expansion applies them before SwaTex reads the formula, so no other definition can affect it.
     func preamble(for formula: String) -> String? {
@@ -50,6 +52,7 @@ struct PreviewMathDefinitions {
     private var hasDynamicName = false
     private var latest: [String: Int] = [:]
     private var rejections = 0
+    var copiedEntryCount: Int { declarations.count + latest.count }
 
     /// One Org header can declare several commands. Walk slices so a large replacement need not be
     /// copied into a character array just to find the next top-level declaration.

@@ -210,6 +210,28 @@ struct MathExpansionTests {
         #expect(body.contains("math-error") && body.components(separatedBy: "<svg ").count == 3)
     }
 
+    @Test(
+        "書式引数の中の数式は局所演算子を使い、引数から出ると外側の定義へ戻る",
+        arguments: [false, true], [#"\textbf"#, #"\emph"#, #"\textcolor{red}"#, #"\hl"#]
+    )
+    func styledMathDefinitions(preview: Bool, command: String) {
+        let input =
+            #"\DeclareMathOperator{\scopeop}{out}{"# + command
+            + #"{\DeclareMathOperator{\scopeop}{in}$\scopeop$}} $\scopeop$"#
+        let html =
+            if preview {
+                PreviewConversion.$current.withValue(PreviewConversion(deadline: .now + .seconds(5))) {
+                    LaTeXConverter.convert(input).body
+                }
+            } else {
+                LaTeXConverter.convert(input).body
+            }
+        #expect(!html.contains("math-error"))
+        #expect(html.contains(">i</text>"))
+        #expect(html.contains(">o</text>"))
+        #expect(html.components(separatedBy: "<svg ").count == 3)
+    }
+
     @Test("宣言をグループの外へ持ち出さず、未対応の定義が及ぶ式だけ原文で示す")
     func declarationScope() {
         let request = PreviewConversion(deadline: .now + .seconds(5))

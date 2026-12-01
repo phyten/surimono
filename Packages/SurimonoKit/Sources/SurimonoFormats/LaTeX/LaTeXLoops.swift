@@ -73,7 +73,7 @@ extension LaTeXReader {
             }
             list = expanded + reader.rest
         }
-        guard !list.isEmpty else { return }
+        guard !list.isEmpty, document.chargeStyledDefinitionCopy() else { return }
         var quota = LoopQuota(body, variable)
         let previous = document.loopMathNames
         document.loopMathNames.insert(variable)
@@ -212,6 +212,7 @@ extension LaTeXReader {
             body = groupedBody ?? ""
         }
         let entries = Self.splitList(list, separator: ",")
+        guard document.chargeStyledDefinitionCopy() else { return }
         var quota = LoopQuota(body, variables.joined())
         let saved = variables.map { document.macros[$0] }
         let outer = document.loopMathNames
@@ -337,6 +338,7 @@ extension LaTeXReader {
             guard terms.count == 2, let initial = Int(terms[0]), let step = Int(terms[1]) else { return }
             variables.append((String(pair[0].dropFirst()), initial, step))
         }
+        guard count > 0, document.chargeStyledDefinitionCopy() else { return }
         let saved = variables.map { document.macros[$0.name] }
         let outer = document.loopMathNames
         document.loopMathNames.formUnion(variables.map(\.name))

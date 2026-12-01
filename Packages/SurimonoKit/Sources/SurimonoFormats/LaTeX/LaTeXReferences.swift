@@ -21,9 +21,24 @@ extension LaTeXDocument {
         let plural: String
     }
 
+    /// Tracks clients of this particular dictionary backing, including an enclosing scope.
+    final class ReferenceNameStorage {
+        var hasReferences = false
+        var scopes = 0
+
+        final class Lease {
+            let storage: ReferenceNameStorage
+            init(_ storage: ReferenceNameStorage) {
+                self.storage = storage
+                storage.scopes += 1
+            }
+            deinit { storage.scopes -= 1 }
+        }
+    }
+
     /// References can point forward. Freeze the naming conventions at the use, independently of the target.
     func setReferenceNames(_ key: String, names: ReferenceNames?) {
-        if sharesReferenceNames {
+        if referenceNameStorage.hasReferences || referenceNameStorage.scopes > 0 {
             let cost = referenceNames.count
             // Stop expansion after 200,000 copied entries so repeated renaming cannot keep cloning a large dictionary.
             guard cost <= 200_000 - nameCopies else {
@@ -31,7 +46,7 @@ extension LaTeXDocument {
                 return
             }
             nameCopies += cost
-            sharesReferenceNames = false
+            referenceNameStorage = ReferenceNameStorage()
         }
         referenceNames[key] = names
     }
@@ -232,7 +247,7 @@ extension LaTeXReader {
                 keys = ["cref", "Cref", "labelcref"].contains(name) ? key.components(separatedBy: ",") : [key]
                 if name == "crefrange" { keys.append(argument() ?? "") }
             }
-            document.sharesReferenceNames = true
+            document.referenceNameStorage.hasReferences = true
             document.references.append(
                 .init(
                     command: name,
@@ -277,7 +292,7 @@ extension LaTeXDocument {
             let regex = Self.mathReference, regex.firstMatch(in: latex, range: range) != nil
         else { return mathHTML(latex, display: display, macros: macros, source: source, numbers: numbers) }
         let typed = latex.contains("\\Cref") || latex.contains("\\cref")
-        if typed { sharesReferenceNames = true }
+        if typed { referenceNameStorage.hasReferences = true }
         deferredMath.append(
             .init(
                 latex: latex, display: display, fallback: source, macros: macros, numbers: numbers,

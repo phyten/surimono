@@ -388,6 +388,10 @@ final class LaTeXDocument {
     let frontMatter = LaTeXFrontMatter()
     var titleHTML: String?
     var macros: [String: Macro] = [:]
+    var styledArgumentDepth = 0
+    var styledCounterFormatRemovals: Set<String>?
+    var styledCounterFormats: ScopedCounterFormats?
+    var needsStyledDefinitionCopyCharge = false
     var hasExtendedMathDefinitions = false
     var environments: [String: (begin: Macro, end: String)] = [:]
     // Formulas already run in math mode, including inside macros that expand through SwaTex.
@@ -458,7 +462,7 @@ final class LaTeXDocument {
     /// After 200 KB of nested link text, use an ellipsis so repeated captions cannot multiply indefinitely.
     var nestedReferenceWork = 200_000
     var targetDescriptions: [String: TargetDescription] = [:]
-    var sharesReferenceNames = false
+    var referenceNameStorage = ReferenceNameStorage()
     var nameCopies = 0
     var referenceNames: [String: ReferenceNames] = [:]
     var deferredMath: [ReferencedFormula] = []
