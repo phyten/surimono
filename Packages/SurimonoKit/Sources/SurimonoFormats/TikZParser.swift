@@ -250,16 +250,29 @@ final class TikZParser {
         let optionsText = options.joined(separator: ",")
         var nodeLabels: [Object] = []
         var shapeKeys: [String] = []
-        var distance: String?
         if allowsLabels, kind == "node", optionsText.contains("label") {
             for option in try TikZScanner.split(optionsText, at: ",") {
                 let pair = try TikZScanner.split(option, at: "=")
-                // A user definition of the same name replaces the built-in key in PGF too.
-                let builtIn = pair.first.map { scope.definitions[$0] == nil } ?? false
-                switch builtIn ? pair.first : nil {
+                // A user `/.style` or `/.code` of the same name replaces the built-in key in PGF too; an appended
+                // style keeps the built-in key and also applies to the node.
+                let key = pair.first ?? ""
+                let appended = scope.appendedBuiltIns.contains(key)
+                if appended, let definition = scope.definitions[key] {
+                    // Expand the appended style here: the style resolver refuses these keys, so a node that
+                    // cannot draw the built-in part (on a path, in a matrix) falls back as a whole.
+                    let occurrences = definition.components(separatedBy: "#1").count - 1
+                    guard (occurrences > 0) == (pair.count == 2),
+                        occurrences == 0 || pair[1].utf8.count <= work / occurrences
+                    else { throw TikZError(key) }
+                    shapeKeys.append(
+                        pair.count == 2 ? definition.replacingOccurrences(of: "#1", with: pair[1]) : definition)
+                }
+                switch scope.definitions[key] == nil || appended ? key : nil {
                 case "label distance":
-                    guard pair.count == 2, distance == nil else { throw TikZError("label distance") }
-                    distance = try length(pair[1])
+                    // PGF reads the distance when the label is made after the node, outside the node's own
+                    // options, so a value written on the node itself has no effect.
+                    guard pair.count == 2 else { throw TikZError("label distance") }
+                    _ = try length(pair[1])
                 case "label":
                     guard pair.count == 2, nodeLabels.count < 8, scope.definitions["every label"] == nil else {
                         throw TikZError("node label")
@@ -286,7 +299,6 @@ final class TikZParser {
                 }
             }
         }
-        guard distance == nil || !nodeLabels.isEmpty else { throw TikZError("label distance") }
         var appearance = try style(
             nodeLabels.isEmpty ? optionsText : shapeKeys.joined(separator: ","), scope: scope, kind: kind)
         if let legacy = appearance.removeValue(forKey: Self.legacyPlacementKey) as? [Any],
@@ -301,12 +313,18 @@ final class TikZParser {
         result["at"] = at
         if !nodeLabels.isEmpty {
             result["nodeLabels"] = nodeLabels
-            result["labelDistance"] = distance ?? "0pt"
+            result["labelDistance"] = "0pt"
             // A label is a node of its own: it inherits the picture, scope and every node options,
             // but none of its parent's. Placement keys are fixed by the renderer.
             var inherited = try style("", scope: scope, kind: "node")
             for key in ["transforms", "rotate", "anchor", Self.legacyPlacementKey] {
                 inherited.removeValue(forKey: key)
+            }
+            // PGF sets the label's anchor after `every node`, so a bare `above` there does not move the label;
+            // a shift such as `right=3mm` still would, which this reader does not reproduce.
+            for key in Self.directions {
+                guard let value = inherited.removeValue(forKey: key) else { continue }
+                guard (value as? String)?.tikzTrimmed.isEmpty == true else { throw TikZError("label with " + key) }
             }
             // PGF's default `every label` is `draw=none,fill=none`; `every node` frames stay on the parent.
             inherited["draw"] = "none"

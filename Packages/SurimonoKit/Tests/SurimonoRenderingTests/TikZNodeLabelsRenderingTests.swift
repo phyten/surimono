@@ -13,7 +13,7 @@ struct TikZNodeLabelsRenderingTests {
         let tex = #"""
             \documentclass{article}\usepackage{tikz}
             \begin{document}\begin{tikzpicture}
-            \node[draw,minimum size=12mm,label distance=2mm,label={above:{TopTag}},label={0:SideTag}]
+            \node[draw,minimum size=12mm,label={above:{TopTag}},label={0:SideTag}]
               at (0,0) {MainTag};
             \end{tikzpicture}\end{document}
             """#
@@ -149,5 +149,44 @@ extension TikZNodeLabelsRenderingTests {
         // pdflatex puts the label to the left of a node rotated by 90 degrees, on the same height.
         #expect(tag.0 < main.0 - 10)
         #expect(abs(tag.1 - main.1) < 1)
+    }
+}
+
+extension TikZNodeLabelsRenderingTests {
+    @Test("ノードに書いた label distance は使わない（PGF でも図・パスに書いたときだけ効く）", .timeLimit(.minutes(1)))
+    func nodeLabelDistanceIgnored() async throws {
+        let svg = try await render(
+            #"""
+            \begin{tikzpicture}
+            \node[draw,label distance=10mm,label={above:FarTag}] at (0,0) {MainA};
+            \node[draw,label={above:NearTag}] at (4,0) {MainB};
+            \end{tikzpicture}
+            """#)
+        let far = try translation(of: "FarTag", in: svg)
+        let mainA = try translation(of: "MainA", in: svg)
+        let near = try translation(of: "NearTag", in: svg)
+        let mainB = try translation(of: "MainB", in: svg)
+        // pdflatex: the label's south meets the node's north in both cases.
+        #expect(abs((far.1 - mainA.1) - (near.1 - mainB.1)) < 0.5)
+    }
+
+    @Test("every node の配置キーはラベルの置き方を変えない（PGF はラベルの anchor を後から決める）", .timeLimit(.minutes(1)))
+    func everyNodePlacementKeepsLabelAnchor() async throws {
+        let svg = try await render(
+            #"""
+            \begin{tikzpicture}
+            \begin{scope}[every node/.style={above}]
+            \node[draw,label={left:LeftA}] at (0,0) {MainA};
+            \end{scope}
+            \node[draw,label={left:LeftB}] at (4,0) {MainB};
+            \end{tikzpicture}
+            """#)
+        let a = try translation(of: "LeftA", in: svg)
+        let mainA = try translation(of: "MainA", in: svg)
+        let b = try translation(of: "LeftB", in: svg)
+        let mainB = try translation(of: "MainB", in: svg)
+        // The two texts differ by a letter, so their widths differ by about a pixel; the fault moved it ~25 px.
+        #expect(abs((a.0 - mainA.0) - (b.0 - mainB.0)) < 3)
+        #expect(abs((a.1 - mainA.1) - (b.1 - mainB.1)) < 0.5)
     }
 }
