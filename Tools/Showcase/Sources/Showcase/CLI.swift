@@ -39,7 +39,9 @@ enum CLI {
         guard reasons.isEmpty else {
             throw ShowcaseError(
                 "Run \(existing.run) already exists with " + reasons.joined(separator: ", ")
-                    + "; choose another RUN= or leave it out")
+                    + "; choose another RUN= or leave it out. A REF= reference run has a fixed name: to capture it"
+                    + " again, remove its folder showcase-runs/\(existing.set.rawValue)/\(existing.run) in the"
+                    + " snapshot store first")
         }
     }
 
@@ -131,9 +133,13 @@ enum CLI {
                 }
             }
             // A crash report can arrive after its launch was judged: look once more for every recorded PID.
-            Thread.sleep(forTimeInterval: 2)
-            let late = capturer.recheckCrashes(
-                &record, ids: Set(documents.map(\.id)), since: started.addingTimeInterval(-1))
+            // A crash report can arrive after its launch was judged: poll for every recorded PID for up to 10 s.
+            var late: [String] = []
+            for _ in 0..<10 {
+                Thread.sleep(forTimeInterval: 1)
+                late += capturer.recheckCrashes(
+                    &record, ids: Set(documents.map(\.id)), since: started.addingTimeInterval(-1))
+            }
             if !late.isEmpty { print("Late crash reports: " + late.joined(separator: " ")) }
             record.finished = timestamp()
             record.interrupted = interrupt.cancelled ? true : nil
@@ -167,7 +173,8 @@ enum CLI {
         case "compare":
             let records = store.records(set)
             let (current, previous) = try resolveRuns(
-                records, run: value("run"), against: value("against"), ref: value("ref"), macOSMajor: major)
+                records, run: value("run").map(safeName), against: value("against").map(safeName), ref: value("ref"),
+                macOSMajor: major)
             let currentFolder = store.run(set, current.run)
             let reportFolder = currentFolder.appendingPathComponent(
                 "compare-" + (previous.map { safeName($0.run) } ?? "none"), isDirectory: true)

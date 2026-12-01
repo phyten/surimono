@@ -74,7 +74,12 @@ func summaryLines(_ report: Report) -> [String] {
         lines.append("MISSING OR UNREADABLE OUTPUTS: " + report.artifactErrors.joined(separator: " "))
     }
     for warning in report.warnings { lines.append("warning: " + warning) }
-    for doc in report.documents where doc.verdict.counts {
+    // After an ONLY= run the automatic counterpart may cover only a part: count those documents, do not list them.
+    let unmatched = report.documents.filter { $0.verdict == .noReference }.count
+    if unmatched > 0 {
+        lines.append("  \(unmatched) documents have no result in the other run (pass AGAINST=<run> to choose one)")
+    }
+    for doc in report.documents where doc.verdict.counts && doc.verdict != .noReference {
         var parts = [doc.verdict.rawValue, doc.id, doc.path]
         if doc.window.after != .ok || doc.reading.after != .ok {
             parts.append("window \(doc.window.before?.rawValue ?? "-")→\(doc.window.after.rawValue)")

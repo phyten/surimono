@@ -308,6 +308,9 @@ struct Capturer {
             try stop(token: token)
             if open.isRunning { kill(open.processIdentifier, SIGKILL) }
             open.waitUntilExit()
+            // An app that open was still starting when it was stopped may appear only now.
+            Thread.sleep(forTimeInterval: 0.5)
+            if !appProcesses(executable: executable, token: token).isEmpty { try stop(token: token) }
         } else {
             observation.openStatus = open.terminationStatus
             // open -W returns when the app exits; make sure nothing of this launch is left behind.

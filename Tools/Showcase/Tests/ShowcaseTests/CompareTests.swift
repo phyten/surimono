@@ -427,3 +427,18 @@ func processMatching() throws {
     #expect(appProcesses(executable: zshPath, token: token) == [zsh.processIdentifier])
     #expect(appProcesses(executable: zshPath, token: UUID().uuidString).isEmpty)
 }
+
+@Test("端末の要約は相手のない文書を1行の件数にまとめる")
+func unmatchedSummary() {
+    let docs = ["A", "B", "C"].map { id in
+        DocumentComparison(
+            id: id, path: id, verdict: .noReference, window: StepPair(before: nil, after: .ok),
+            reading: StepPair(before: nil, after: .ok), secondsAfter: 1)
+    }
+    let report = makeReport(
+        set: .set1, current: record("now", started: "2"), against: record("then", started: "1"),
+        thresholds: Thresholds(), comparisons: docs)
+    let lines = summaryLines(report)
+    #expect(lines.contains("  3 documents have no result in the other run (pass AGAINST=<run> to choose one)"))
+    #expect(!lines.contains { $0.contains("noReference  A") })
+}
