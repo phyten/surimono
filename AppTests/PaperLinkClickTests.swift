@@ -1,6 +1,7 @@
 import AppKit
 import PDFKit
 import SurimonoCore
+import SurimonoRendering
 import Testing
 
 @testable import Surimono
@@ -290,6 +291,74 @@ struct PaperLinkClickTests {
         #expect(NSApp.sendAction(try #require(item.action), to: item.target, from: item))
         #expect(source == "a+b")
         withExtendedLifetime(window) {}
+    }
+
+    @Test("表のセル内では式をSVG・元LaTeXとして扱い、セルの余白では表のPNGと改ページを選べる", .timeLimit(.minutes(1)))
+    func formulaInTable() async throws {
+        let text = """
+            # 円の観察ノート
+
+            | 形 | 面積の式 |
+            | --- | --- |
+            | 円 | $Q=\\pi r^2$ |
+            | 正方形 | 一辺の長さの二乗 |
+
+            | 半径 | 直径 |
+            | --- | --- |
+            | 1 | 2 |
+            | 3 | 6 |
+            """
+        let settings = RenderSettings(
+            layout: .a4Single, theme: try #require(PrintThemeLibrary.load().first { $0.id == "standard" }),
+            preset: .init(id: "none", name: "None"))
+        let paper = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(text.utf8), format: .markdown), settings: settings)
+        let view = PaperPDFView(frame: NSRect(x: 0, y: 0, width: 420, height: 594))
+        let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: true)
+        window.contentView = view
+        view.show(paper.viewDocument, at: 0)
+        view.layoutSubtreeIfNeeded()
+        let index = try #require(paper.formulaIndex)
+        view.formulaIndex = index
+        view.diagrams = paper.diagrams
+        let table = try #require(view.diagrams.first { $0.kind == .table })
+        let page = try #require(view.document?.page(at: table.pageIndex))
+        let glyph = try #require(view.document?.findString("Q", withOptions: []).first).bounds(for: page)
+        let point = CGPoint(x: glyph.midX, y: glyph.midY)
+        try #require(table.rect.contains(point))
+        func rightClick(_ point: CGPoint) -> NSMenu? {
+            view.menu(for: event(.rightMouseDown, view, window, at: view.convert(point, from: page)))
+        }
+
+        #expect(index.entries == nil)
+        #expect(rightClick(point) == nil)
+        // The hidden window lets the original click resolve the index without opening a tracking menu.
+        let deadline = ContinuousClock.now + .seconds(10)
+        while index.entries == nil, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        let formula = try #require(index.entries?.first { $0.formulaSource == #"Q=\pi r^2"# })
+        try #require(formula.rect.contains(point))
+        let menu = try #require(rightClick(point))
+        #expect(menu.items.map(\.title) == PaperDiagramAction.allCases.map { $0.title(for: formula) })
+        var actions: [PaperDiagramAction] = []
+        view.onDiagram = { graphic, action in
+            #expect(graphic.formulaSource == #"Q=\pi r^2"#)
+            #expect(graphic.svg.contains("<svg"))
+            actions.append(action)
+        }
+        for action in [PaperDiagramAction.saveSVG, .copySource] {
+            let item = try #require(menu.items.first { $0.title == action.title(for: formula) })
+            #expect(NSApp.sendAction(try #require(item.action), to: item.target, from: item))
+        }
+        #expect(actions == [.saveSVG, .copySource])
+
+        let blank = CGPoint(x: table.rect.maxX - 2, y: point.y)
+        try #require(!formula.rect.contains(blank))
+        let tableMenu = try #require(rightClick(blank))
+        #expect(tableMenu.items.map(\.title) == [PaperDiagramAction.savePNG, .copyPNG].map { $0.title(for: table) })
+
+        let splittable = try #require(view.diagrams.first { $0.kind == .table && $0.blockID != nil })
+        let breaks = try #require(rightClick(CGPoint(x: splittable.rect.midX, y: splittable.rect.midY)))
+        #expect(breaks.items.first?.submenu?.items.map(\.title) == PaperBlockBreakMenu.allCases.map(\.title))
     }
 
     // MARK: - Helpers

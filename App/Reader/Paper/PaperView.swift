@@ -381,10 +381,13 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         let scale = plan.scale(at: slot)
         let point = convert(location, to: page).applying(CGAffineTransform(scaleX: 1 / scale, y: 1 / scale))
         let hit = RenderedDiagram.hitTest(point, pageIndex: index, in: diagrams)
-        if let hit { return graphicMenu(existing, hit: hit) }
-        guard let formulaIndex else { return existing }
+        // Only a table can enclose a formula. All other graphic menus are ready immediately.
+        guard let formulaIndex, hit == nil || hit?.kind == .table else { return graphicMenu(existing, hit: hit) }
+        func indexedHit(_ entries: [RenderedDiagram]) -> RenderedDiagram? {
+            RenderedDiagram.hitTest(point, pageIndex: index, in: entries) ?? hit
+        }
         if let entries = formulaIndex.entries {
-            return graphicMenu(existing, hit: RenderedDiagram.hitTest(point, pageIndex: index, in: entries))
+            return graphicMenu(existing, hit: indexedHit(entries))
         }
         // PDFKit requests a menu synchronously. Present the original event's menu once
         // the first index is ready, provided the same paper and window are still showing.
@@ -392,7 +395,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
             let entries = (try? await formulaIndex.resolve()) ?? []
             guard !Task.isCancelled, let self, let document, self.document === document,
                 self.formulaIndex === formulaIndex, let window, window.isVisible, window === event.window,
-                let menu = graphicMenu(existing, hit: RenderedDiagram.hitTest(point, pageIndex: index, in: entries))
+                let menu = graphicMenu(existing, hit: indexedHit(entries))
             else { return }
             NSMenu.popUpContextMenu(menu, with: event, for: self)
         }
