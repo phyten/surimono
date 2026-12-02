@@ -27,3 +27,7 @@ a { color: inherit; }
 
 .format-org :is(h1, h2, h3, h4, h5, h6):has(> :is(.org-todo, .org-done)),
 .format-org :is(h1, h2, h3, h4, h5, h6)[data-org-task] { text-align: start; }
+
+/* Keep the bracketed action on the adjacent rank's baseline between the anthology's wide dashes.
+   PDFKit otherwise reads it as a separate line after the heading. */
+.format-org h2 > .org-progress:has(+ .org-priority) { --org-badge-rise: 0.08em; }
