@@ -328,9 +328,9 @@ final class OpenRouter {
     }
 
     @discardableResult
-    func openSampleDocument() -> Bool {
-        guard let url = GettingStarted.sampleURL(), let data = try? Data(contentsOf: url) else { return false }
-        openMemory(data, .markdown, url.deletingPathExtension().lastPathComponent, false)
+    func openSampleDocument(_ specimen: WelcomeSpecimen = .markdown) -> Bool {
+        guard let url = specimen.sourceURL(), let data = try? Data(contentsOf: url) else { return false }
+        openMemory(data, specimen.format, url.deletingPathExtension().lastPathComponent, false)
         return true
     }
 

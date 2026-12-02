@@ -73,6 +73,27 @@ struct OpenRouterTests {
         #expect(calls == 1)
     }
 
+    @Test("開始画面の四つの見本は対応する原本の内容と形式でメモリに開く")
+    func welcomeSpecimens() throws {
+        #expect(WelcomeSpecimen.allCases.map(\.format) == [.markdown, .org, .latex, .asciidoc])
+        for specimen in WelcomeSpecimen.allCases {
+            let url = try #require(specimen.sourceURL())
+            let expected = try Data(contentsOf: url)
+            let expectedFormat = try #require(DocumentFormat(fileExtension: url.pathExtension))
+            var calls = 0
+            let router = router(openMemory: { data, format, title, printing in
+                calls += 1
+                #expect(data == expected)
+                #expect(format == expectedFormat)
+                #expect(title == url.deletingPathExtension().lastPathComponent)
+                #expect(!printing)
+            })
+            router.presentOpenPanel = { _ in Issue.record("見本を開くときにファイルを選ばせない") }
+            #expect(router.openSampleDocument(specimen))
+            #expect(calls == 1)
+        }
+    }
+
     @Test("画像3つは自然順の束として開く")
     func bundle() {
         var opened: [URL] = []
