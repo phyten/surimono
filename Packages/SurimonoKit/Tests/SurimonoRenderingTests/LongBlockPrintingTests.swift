@@ -1,11 +1,41 @@
 import AppKit
 import PDFKit
 import SurimonoCore
-import SurimonoRendering
 import Testing
+
+@testable import SurimonoRendering
 
 @MainActor
 struct LongBlockPrintingTests {
+    @Test("表の測定印刷が時間切れでも完了を待ち、測定リンクを除いた全行を本印刷で返す", .timeLimit(.minutes(1)))
+    func expiredProbePrintsCleanPages() async throws {
+        let paginator = WebPaginator()
+        paginator.printTimeout = .seconds(1)
+        var events: [String] = []
+        paginator.didStartPrinting = { _ in
+            events.append("start")
+            // Cross the first deadline before the native operation can deliver its completion.
+            if events.count == 1 { Thread.sleep(forTimeInterval: 1.1) }
+        }
+        paginator.didFinishPrinting = { events.append("finish") }
+        let rows = (1...80).map { "<tr><td>Row\($0)X</td></tr>" }.joined()
+        let pdf = try await paginator.paginateWithResult(
+            .html("<table>\(rows)</table>", baseURL: nil), pageSize: PaperSize.a4.size,
+            margins: .uniform(millimeters: 20), allowsJavaScript: false, blockBreaks: .init(),
+            keepsHeadingsWithText: true
+        ).document
+        #expect(events == ["start", "finish", "start", "finish"])
+        #expect(paginator.openSessionCount == 0)
+        try #require(pdf.pageCount > 1)
+        let pages = (0..<pdf.pageCount).compactMap { pdf.page(at: $0) }
+        let text = pages.compactMap(\.string).joined()
+        for row in 1...80 { #expect(text.ranges(of: "Row\(row)X").count == 1) }
+        for annotation in pages.flatMap(\.annotations) {
+            let url = annotation.url ?? (annotation.action as? PDFActionURL)?.url
+            #expect(url?.absoluteString.hasPrefix("surimono-block-") != true)
+        }
+    }
+
     @Test("同じ観測手帳で見出しの下から表・コードが始まり、続く用紙にも上下罫と全行を刷る", .timeLimit(.minutes(1)), arguments: [true, false])
     func fieldNotes(table: Bool) async throws {
         let url = try #require(

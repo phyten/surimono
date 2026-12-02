@@ -281,10 +281,11 @@ if (candidates.length) globalThis.surimonoFinishBlocks = (through, room) => atPr
     for (let i = 0; i <= through && i < candidates.length; i++) {
         const item = candidates[i];
         if (!item.start.isConnected) continue;
-        const offset = item.start.getBoundingClientRect().top - item.block.getBoundingClientRect().top;
+        const cut = i === through && Number.isFinite(room);
+        const offset = cut ? item.start.getBoundingClientRect().top - item.block.getBoundingClientRect().top : 0;
         item.start.remove();
         item.stop.remove();
-        if (i === through && Number.isFinite(room)) split(item, room + offset);
+        if (cut) split(item, room + offset);
     }
 });
 return candidates.length;

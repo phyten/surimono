@@ -539,7 +539,7 @@ public final class WebPaginator: NSObject {
         }
         var capturesLaTeXFlow = latexFlow
         // Page references, their reflow, and the final capture share one print budget.
-        let layoutDeadline = ContinuousClock.now + printTimeout
+        var layoutDeadline = ContinuousClock.now + printTimeout
         func remaining() -> Duration { ContinuousClock.now.duration(to: layoutDeadline) }
         func recordLines(final: Bool) async throws {
             guard collectsLatinLineDiagnostics else { return }
@@ -625,35 +625,41 @@ public final class WebPaginator: NSObject {
             try Task.checkCancellation()
             // Only WebKit's own pagination leaves headings apart; the LaTeX compositor keeps them itself, and the
             // footnote measuring pass is read for its notes only.
-            var headings =
-                keepsHeadingsWithText && !capturesLaTeXFlow && footnotePass?.measuresOnly != true
-                ? HeadingKeepPasses(
+            func headingPasses() -> HeadingKeepPasses? {
+                guard keepsHeadingsWithText, !capturesLaTeXFlow, footnotePass?.measuresOnly != true else { return nil }
+                var passes = HeadingKeepPasses(
                     view: session.webView, mode: headingKeepMode,
                     textArea: CGRect(
                         x: margins.left, y: margins.bottom, width: pageSize.width - margins.left - margins.right,
                         height: pageSize.height - margins.top - margins.bottom), deadline: layoutDeadline,
                     limits: headingKeepLimits)
-                : nil
-            headings?.collectsDetails = collectsHeadingKeepDetails
-            headings?.fault = headingKeepFault
-            defer { if let report = headings?.report { headingKeepReports.append(report) } }
+                passes.collectsDetails = collectsHeadingKeepDetails
+                passes.fault = headingKeepFault
+                return passes
+            }
             if let blockBreaks {
+                let started = ContinuousClock.now
+                let probeDeadline = layoutDeadline
                 try await LongBlockPagination.prepare(
                     in: session, size: pageSize, margins: margins, rules: blockBreaks, latexFlow: capturesLaTeXFlow,
-                    deadline: layoutDeadline
+                    deadline: probeDeadline
                 ) { firstProbe in
                     func printProbe() async throws -> Data {
-                        try await session.printToPDF(checkingBelowPaper: false, deadline: layoutDeadline)
+                        try await session.printToPDF(checkingBelowPaper: false, deadline: probeDeadline)
                     }
                     // A heading moved to the following paper changes the available space for all later fragments.
                     // Settle those original headings before measuring the first cut. The final heading pass also
                     // sees the repeated table headers and the actual fragments returned to the reader.
-                    if firstProbe, headingKeepMode == .correct, var beforeCuts = headings {
+                    if firstProbe, headingKeepMode == .correct, var beforeCuts = headingPasses() {
                         return try await beforeCuts.run { _ in try await printProbe() }
                     }
                     return try await printProbe()
                 }
+                // Optional block probes must not spend the budget for the document itself.
+                layoutDeadline += ContinuousClock.now - started
             }
+            var headings = headingPasses()
+            defer { if let report = headings?.report { headingKeepReports.append(report) } }
             var headingsSettledWithReferences = false
             var texPages: [LaTeXPageReferences.Page] = []
             var incompleteReferences = false
