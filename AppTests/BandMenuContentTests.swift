@@ -217,7 +217,7 @@ struct BandMenuContentTests {
         // Single-page mode retains a PDF's enabled cover setting so the reader can still turn it off.
         let pdfIndex: [[ID]] = [
             [.outline, .previousPage, .nextPage, .documentInfo], [.layout, .transition],
-            [.readingDirection, .scrollDirection, .cover, .selectText], [.paperOrientation],
+            [.readingSettings, .readingDirection, .scrollDirection, .cover, .selectText], [.paperOrientation],
             [.floatOnTop, .showOnAllSpaces, .alwaysShowToolbar, .viewOptions], [.printSettings, .print],
             [.keysAndGestures],
         ]
@@ -230,7 +230,7 @@ struct BandMenuContentTests {
         try verifyArrangements(
             image,
             expected: [
-                [.documentInfo], [.layout, .transition], [.readingDirection, .scrollDirection],
+                [.documentInfo], [.layout, .transition], [.readingSettings, .readingDirection, .scrollDirection],
                 [.paperOrientation, .margins], [.floatOnTop, .showOnAllSpaces, .alwaysShowToolbar, .viewOptions],
                 [.printSettings, .print], [.keysAndGestures],
             ])
@@ -241,7 +241,7 @@ struct BandMenuContentTests {
             bundle,
             expected: [
                 [.thumbnails, .previousPage, .nextPage, .documentInfo], [.layout, .transition],
-                [.readingDirection, .scrollDirection, .cover], [.paperOrientation, .margins],
+                [.readingSettings, .readingDirection, .scrollDirection, .cover], [.paperOrientation, .margins],
                 [.floatOnTop, .showOnAllSpaces, .alwaysShowToolbar, .viewOptions], [.printSettings, .print],
                 [.keysAndGestures],
             ])
@@ -255,7 +255,8 @@ struct BandMenuContentTests {
         defer { fixture.cleanUp() }
         let model = try fixture.make(.html)
         let web: [[ID]] = [
-            [.presentation], [.style, .margins], [.floatOnTop, .showOnAllSpaces, .alwaysShowToolbar, .viewOptions],
+            [.presentation], [.readingSettings], [.style, .margins],
+            [.floatOnTop, .showOnAllSpaces, .alwaysShowToolbar, .viewOptions],
             [.printSettings, .print], [.keysAndGestures],
         ]
         try verifyArrangements(model, expected: web)
@@ -264,7 +265,7 @@ struct BandMenuContentTests {
         try verifyArrangements(
             model,
             expected: [
-                [.presentation], [.style, .margins, .ignoreSlides],
+                [.presentation], [.readingSettings], [.style, .margins, .ignoreSlides],
                 [.floatOnTop, .showOnAllSpaces, .alwaysShowToolbar, .viewOptions],
                 [.printSettings, .print], [.keysAndGestures],
             ])
@@ -282,7 +283,7 @@ struct BandMenuContentTests {
             model,
             expected: [
                 [.outline, .previousPage, .nextPage, .documentInfo], [.presentation, .layout, .transition],
-                [.readingDirection, .scrollDirection, .selectText],
+                [.readingSettings, .readingDirection, .scrollDirection, .selectText],
                 [.style, .paperOrientation, .paperSeries, .margins, .ignoreSlides],
                 [.floatOnTop, .showOnAllSpaces, .alwaysShowToolbar, .viewOptions], [.printSettings, .print],
                 [.keysAndGestures],
@@ -320,7 +321,7 @@ struct BandMenuContentTests {
         try verifyArrangements(
             html,
             expected: [
-                [.presentation, .zoom], [.style, .margins],
+                [.presentation, .zoom], [.readingSettings], [.style, .margins],
                 [.floatOnTop, .showOnAllSpaces, .alwaysShowToolbar, .viewOptions],
                 [.printSettings, .print], [.keysAndGestures],
             ])

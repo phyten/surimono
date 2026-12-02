@@ -348,7 +348,7 @@ struct OrgReadingDefaultsPane: View {
     var body: some View {
         let current = preferences.orgReadingDefaults ?? .surimono
         var controls = ReadingDefaultsControls(
-            defaults: Self.defaults(current), format: .org,
+            defaults: Self.defaults(current), format: .org, preferences: preferences, changedOnly: filter.isOn,
             differences: Self.differences,
             apply: { values in
                 preferences.setOrgDefaults(values)
@@ -358,7 +358,7 @@ struct OrgReadingDefaultsPane: View {
                 Toggle("Show Only Changed Settings", isOn: $filter.isOn)
                     .toggleStyle(.checkbox)
                     .settingSearchRow("Show Only Changed Settings")
-                if filter.showsEmpty(current) {
+                if filter.showsEmpty(current) && preferences.changedOpeningOptions(for: .org).isEmpty {
                     Text("No settings differ from Surimono defaults").foregroundStyle(.secondary)
                 } else {
                     OrgReadingRows(preferences: preferences, changedOnly: filter.isOn)
@@ -368,8 +368,15 @@ struct OrgReadingDefaultsPane: View {
             controls.snapshotTarget = DebugSnapshot.orgDefaultsFixture?.target
         #endif
         return controls.onChange(of: search, initial: true) {
-            guard filter.isOn, search.canReveal, let target = search.anchors.first,
-                let id = ReadingSettingID.allCases.first(where: { $0.label.key == target }),
+            guard filter.isOn, search.canReveal, let target = search.anchors.first else { return }
+            if let option = FormatDefaultOption.allCases.first(where: { $0.applies(to: .org) && $0.label.key == target }
+            ),
+                preferences.formatDefault(option, for: .org) == nil
+            {
+                filter.isOn = false
+                return
+            }
+            guard let id = ReadingSettingID.allCases.first(where: { $0.label.key == target }),
                 !current.changedIDs(from: .surimono).contains(id)
             else { return }
             filter.isOn = false

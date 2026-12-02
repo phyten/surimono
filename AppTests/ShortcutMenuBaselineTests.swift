@@ -38,6 +38,7 @@ struct ShortcutMenuBaselineTests {
         ("PDF of Sheets…", "e", [.shift, .command]),
         ("Find…", "f", .command), ("Find Next", "g", .command),
         ("Find Previous", "g", [.shift, .command]),
+        ("Reading Settings", "r", [.option, .command]),
         ("Show as Paper", "p", [.control, .command]),
         ("Single Page", "1", [.option, .command]), ("Spread", "2", [.option, .command]),
         ("Go to Page…", "g", [.option, .command]), ("Go to Line…", "g", .control),

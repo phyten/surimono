@@ -4,27 +4,33 @@ import UniformTypeIdentifiers
 
 struct SettingSetFiles {
     static func read(_ urls: [URL]) throws -> [PrintSettingSet] {
-        try urls.flatMap { url in
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            return try PrintSettingSetArchive.decode(Data(contentsOf: url))
-        }
+        try urls.flatMap { try PrintSettingSetArchive.decode(readData(from: $0)) }
+    }
+
+    static func readData(from url: URL) throws -> Data {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        return try Data(contentsOf: url, options: .mappedIfSafe)
     }
 
     static func write(_ sets: [PrintSettingSet], to url: URL, protecting sources: [URL]) throws {
+        try write(PrintSettingSetArchive.encode(sets), to: url, protecting: sources)
+    }
+
+    static func write(_ data: Data, to url: URL, protecting sources: [URL]) throws {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         guard DocumentViewModel.canExport(to: url, sourceURLs: sources) else {
             throw CocoaError(.fileWriteNoPermission)
         }
-        try PrintSettingSetArchive.encode(sets).write(to: url, options: .atomic)
+        try data.write(to: url, options: .atomic)
     }
 
-    static func chooseImport(completion: @escaping ([URL]) -> Void) {
+    static func chooseImport(multiple: Bool = true, completion: @escaping ([URL]) -> Void) {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.json]
         panel.canChooseDirectories = false
-        panel.allowsMultipleSelection = true
+        panel.allowsMultipleSelection = multiple
         panel.begin { if $0 == .OK { completion(panel.urls) } }
     }
 

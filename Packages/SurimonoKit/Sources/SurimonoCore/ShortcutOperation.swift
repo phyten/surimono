@@ -22,6 +22,7 @@ public enum ShortcutOperationID: String, CaseIterable, Codable, Sendable {
     case viewToolbarAlways = "view.toolbarAlways"
     case viewToolbarToggle = "view.toolbarToggle"
     case viewOptions = "view.options"
+    case viewReadingSettings = "view.readingSettings"
     case viewSelectText = "view.selectText"
     case readingLeft = "reading.left"
     case readingRight = "reading.right"
@@ -262,6 +263,10 @@ public struct ShortcutOperation: Equatable, Sendable {
             return Self(
                 id: id, group: .reading, applicability: .paper, safety: .ordinary,
                 regions: [.paperReading, .paperSelection], allowsBareKeys: true)
+        case .viewReadingSettings:
+            return Self(
+                id: id, group: .reading, applicability: .document, safety: .ordinary,
+                regions: [.paperReading, .paperSelection, .web, .editableControl], allowsBareKeys: false)
         case .viewSelectText:
             return Self(
                 id: id, group: .reading, applicability: .selectableText, safety: .ordinary,

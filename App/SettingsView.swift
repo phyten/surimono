@@ -133,7 +133,8 @@ struct SettingsView: View {
                                     pickedSearchFormat = value
                                     searchSelection.pick(.documents)
                                 }
-                            })
+                            }),
+                        isModified: preferences.isFormatModified
                     ) {
                         documentSettingsPage(format)
                     }
@@ -601,19 +602,37 @@ struct SettingsView: View {
                 }
             case .html:
                 Section {
-                    Picker("Default HTML Preset", selection: $preferences.presetID) {
+                    FormatPresetControls(
+                        format: .html, preferences: preferences, htmlPresetIDs: Set(library.presets.map(\.id)))
+                    FormatOpeningControls(format: .html, preferences: preferences)
+                } header: {
+                    DocumentDefaultsHeader(
+                        format: .html,
+                        status: preferences.selectedFormatPreset(for: .html).originLabel)
+                } footer: {
+                    SettingsFootnote(
+                        "Defaults for new documents of this format. Manuscript instructions and saved document choices take precedence."
+                    )
+                }
+                Section {
+                    Picker(selection: $preferences.presetID) {
                         ForEach(library.presets) { preset in
                             Text(verbatim: preset.displayName(language: language)).tag(preset.id)
                         }
+                    } label: {
+                        FormatOptionLabel(title: "Default HTML Preset", modified: preferences.htmlPresetIsModified)
                     }
                     .settingSearchRow("Default HTML Preset")
-                    Toggle("Allow JavaScript in HTML", isOn: $preferences.allowsJavaScript)
-                        .settingSearchRow("Allow JavaScript in HTML")
-                } header: {
-                    DocumentDefaultsHeader(
-                        format: .html, status: preferences.usesDefaultHTMLSettings ? "Surimono defaults" : "Custom")
+                    Toggle(isOn: $preferences.allowsJavaScript) {
+                        FormatOptionLabel(
+                            title: "Allow JavaScript in HTML", modified: preferences.htmlJavaScriptIsModified)
+                    }
+                    .settingSearchRow("Allow JavaScript in HTML")
                 } footer: {
                     defaultsNote
+                }
+                Section {
+                    HTMLFormatReset(preferences: preferences)
                 }
                 Section {
                     HStack {

@@ -71,6 +71,7 @@ struct MenuSnapshot: Equatable {
         let recentBinders: [BinderEntry]
         let visibility: Visibility
         let region: ShortcutRegion?
+        let showsReadingSettings: Bool
         let offersProse: Bool
         let printing: Bool
         let showsPaper: Bool
@@ -120,6 +121,7 @@ struct MenuSnapshot: Equatable {
             composition = model?.offersLaTeXComposition == true ? model?.latexComposition : nil
             typeface = model?.offersTypeface == true ? model?.typeface : nil
             selectingText = model?.isSelectingText == true
+            showsReadingSettings = model?.showsReadingPanel == true
             region = ShortcutDispatcher.region(for: model)
             offersProse = model?.offersProse == true
             printing = model?.mode == .print

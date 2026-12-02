@@ -248,6 +248,25 @@ final class AppPreferences {
     var changeFollowing: ChangeFollowing {
         didSet { defaults.set(changeFollowing.rawValue, forKey: "changeFollowing") }
     }
+    var savedFormatPresets: [FormatPreset.Saved] {
+        didSet {
+            defaults.set(try? JSONEncoder().encode(savedFormatPresets), forKey: "savedFormatPresets")
+        }
+    }
+    var formatPresetSelection: [String: String] {
+        didSet { defaults.set(formatPresetSelection, forKey: "formatPresetSelection") }
+    }
+
+    var formatOpeningChoices: [String: [String: String]] {
+        didSet {
+            if formatOpeningChoices.isEmpty {
+                defaults.removeObject(forKey: "formatOpeningChoices")
+            } else {
+                defaults.set(formatOpeningChoices, forKey: "formatOpeningChoices")
+            }
+        }
+    }
+
     // Org keeps its original, flat UserDefaults record. Other formats share the sparse, format-keyed schema.
     var formatReadingDefaults: FormatReadingChoices {
         didSet {
@@ -358,11 +377,22 @@ final class AppPreferences {
         return true
     }
 
-    private static let shippedHTMLPreset = "none"
+    static let shippedHTMLPreset = "none"
     private static let shippedHTMLJavaScript = true
 
+    var htmlPresetIsModified: Bool { presetID != Self.shippedHTMLPreset }
+    var htmlJavaScriptIsModified: Bool { allowsJavaScript != Self.shippedHTMLJavaScript }
+
     var usesDefaultHTMLSettings: Bool {
-        presetID == Self.shippedHTMLPreset && allowsJavaScript == Self.shippedHTMLJavaScript
+        !htmlPresetIsModified && !htmlJavaScriptIsModified
+            && !canResetOpeningOptions(for: .html)
+    }
+
+    func resetHTMLDefaults() {
+        formatPresetSelection[DocumentFormat.html.rawValue] = nil
+        clearOpeningOptions(for: .html)
+        presetID = Self.shippedHTMLPreset
+        allowsJavaScript = Self.shippedHTMLJavaScript
     }
 
     var presetID: String { didSet { defaults.set(presetID, forKey: "preset") } }
@@ -665,6 +695,15 @@ final class AppPreferences {
         changeFollowing =
             Self.screenshotChoice("SurimonoChanges")
             ?? ChangeFollowing(rawValue: defaults.string(forKey: "changeFollowing") ?? "") ?? .jump
+        savedFormatPresets =
+            defaults.data(forKey: "savedFormatPresets")
+            .flatMap { try? JSONDecoder().decode([StoredFormatPreset].self, from: $0) }?
+            .compactMap(\.value).filter { $0.values.isValid(for: $0.format) } ?? []
+        formatPresetSelection = defaults.dictionary(forKey: "formatPresetSelection") as? [String: String] ?? [:]
+        formatOpeningChoices =
+            defaults.dictionary(forKey: "formatOpeningChoices")?.compactMapValues { record in
+                (record as? [String: Any])?.compactMapValues { $0 as? String }
+            } ?? [:]
         formatReadingDefaults =
             defaults.data(forKey: "formatReadingDefaults").flatMap {
                 try? JSONDecoder().decode(FormatReadingChoices.self, from: $0)
@@ -910,6 +949,13 @@ final class AppPreferences {
         let value: NoteUserPreset?
         init(from decoder: any Decoder) throws {
             value = try? NoteUserPreset(from: decoder)
+        }
+    }
+
+    private struct StoredFormatPreset: Decodable {
+        let value: FormatPreset.Saved?
+        init(from decoder: any Decoder) {
+            value = try? FormatPreset.Saved(from: decoder)
         }
     }
 

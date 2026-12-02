@@ -32,6 +32,8 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
         public init() {}
     }
 
+    public var binderUsesFormatNumbers: Bool?
+    public var localOpening: [String: [String: String]] = [:]
     public var formatReading: FormatReadingChoices
     public var orgReading: OrgDocumentReadingSettings?
     public var contentsPanel: ContentsPanel?
@@ -123,7 +125,7 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case contentsPanel, orgReading, formatReading
+        case contentsPanel, orgReading, formatReading, localOpening, binderUsesFormatNumbers
         case view, transitionFollowsKind, zoom, windowSize, paperOrientation, layoutID, themeID, textScale,
             typeface, presetID, smartRemoval,
             printOptions, printFinish, imageOrder
@@ -149,6 +151,8 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
 
     public func encode(to encoder: any Encoder) throws {
         var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encodeIfPresent(binderUsesFormatNumbers, forKey: .binderUsesFormatNumbers)
+        if !localOpening.isEmpty { try values.encode(localOpening, forKey: .localOpening) }
         if !formatReading.isEmpty { try values.encode(formatReading, forKey: .formatReading) }
         if let orgReading, orgReading != .init() { try values.encode(orgReading, forKey: .orgReading) }
         try values.encodeIfPresent(contentsPanel, forKey: .contentsPanel)
@@ -187,6 +191,8 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
         func field<Value: Decodable>(_ type: Value.Type, _ key: CodingKeys) -> Value? {
             try? values.decodeIfPresent(type, forKey: key)
         }
+        binderUsesFormatNumbers = field(Bool.self, .binderUsesFormatNumbers)
+        localOpening = field([String: [String: String]].self, .localOpening) ?? [:]
         formatReading = field(FormatReadingChoices.self, .formatReading) ?? .init()
         orgReading = field(OrgDocumentReadingSettings.self, .orgReading)
         contentsPanel = field(ContentsPanel.self, .contentsPanel)
