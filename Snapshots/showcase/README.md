@@ -13,3 +13,15 @@
 - arXiv の論文は著作権と容量のためリポジトリに入れない。手元のフォルダーを `DIR=` で渡す。
 
 撮影と比較の手順は [開発と検証](../../docs/agent-guide/development.md) と、スキル `project-surimono-showcase` にある。
+
+## PDF の同じ箇所を見比べる
+
+リポジトリのルートで実行すると、左に修正前、右に修正後を並べた注釈付き PNG を作る。
+
+```sh
+swift run --package-path Tools/Showcase surimono-showcase crop \
+  --before before.pdf --after after.pdf --page 1 --rect 34,34,84,36 \
+  --scale 6 --out comparison.png
+```
+
+ページは1始まり。`--rect` は回転を反映した表示ページ（CropBox）の左上を原点とする `x,y,幅,高さ`（PDF ポイント）で、両方のページに収まる範囲を指定する。`--scale 6` は `--dpi 432` と同じ。出力先には新しい `.png` パスを指定する。
