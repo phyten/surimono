@@ -239,9 +239,10 @@ enum SettingsCatalogue {
             if format == .plainText {
                 rows += CodeNumberRow.allCases.map { .init(.documents, $0.label.key, format: format) }
             }
-            if format != .org {
-                rows.append(.init(.documents, "Reset to Defaults…", format: format))
-            }
+            rows.append(
+                .init(
+                    .documents, "Reset to Defaults…", format: format,
+                    words: [String(localized: DocumentsChapter.resetLabel(for: format))]))
         }
         for group in OrgReadingGroup.allCases {
             rows += group.settings.map { id in
@@ -259,7 +260,6 @@ enum SettingsCatalogue {
         rows += [
             .init(.documents, "Show Only Changed Settings", format: .org),
             .init(.documents, "Use Emacs Defaults…", format: .org),
-            .init(.documents, "Reset to Defaults…", format: .org),
             .init(.documents, "Default HTML Preset", format: .html, identifiers: [".html", ".htm"]),
             .init(.documents, "Allow JavaScript in HTML", format: .html),
             .init(.documents, "Open Presets Folder", format: .html),

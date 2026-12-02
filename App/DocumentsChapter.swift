@@ -12,6 +12,11 @@ enum DocumentsChapter {
         format == .plainText ? "Text and Code" : format.displayName
     }
 
+    static func resetLabel(for format: DocumentFormat) -> LocalizedStringResource {
+        let name = LocalizedStringResource(String.LocalizationValue(stringLiteral: title(format)))
+        return "Reset \(name) Settings to Defaults…"
+    }
+
     static func resetQuestion(for format: DocumentFormat) -> LocalizedStringResource {
         if format == .org { return "Reset Org settings to defaults?" }
         let name = LocalizedStringResource(String.LocalizationValue(stringLiteral: title(format)))
@@ -34,29 +39,31 @@ enum DocumentsChapter {
 struct DocumentsChapterView<Page: View>: View {
     let formats: [DocumentFormat]
     @Binding var selection: DocumentFormat
+    var isModified: (DocumentFormat) -> Bool = { _ in false }
     @ViewBuilder let page: Page
 
     static func usesList(width: CGFloat) -> Bool { width >= 720 }
 
     var body: some View {
+        let modifiedFormats = Set(formats.filter(isModified))
         GeometryReader { viewport in
             if Self.usesList(width: viewport.size.width) {
                 HStack(spacing: 0) {
-                    DocumentFormatList(formats: formats, selection: $selection)
+                    DocumentFormatList(formats: formats, selection: $selection, modifiedFormats: modifiedFormats)
                         .frame(width: 178)
                     Divider()
-                    page.id(selection)
+                    page.id(selection).frame(maxWidth: 720).frame(maxWidth: .infinity, alignment: .leading)
                 }
             } else {
                 VStack(spacing: 0) {
                     HStack {
                         Text("Format")
-                        DocumentFormatPicker(formats: formats, selection: $selection)
+                        DocumentFormatPicker(formats: formats, selection: $selection, modifiedFormats: modifiedFormats)
                             .fixedSize()
                     }
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.vertical, 8)
                     Divider()
-                    page.id(selection)
+                    page.id(selection).frame(maxWidth: 720).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }
@@ -67,6 +74,8 @@ struct DocumentsChapterView<Page: View>: View {
 private struct DocumentFormatPicker: NSViewRepresentable {
     let formats: [DocumentFormat]
     @Binding var selection: DocumentFormat
+
+    let modifiedFormats: Set<DocumentFormat>
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -79,10 +88,12 @@ private struct DocumentFormatPicker: NSViewRepresentable {
 
     func updateNSView(_ button: NSPopUpButton, context: Context) {
         let locale = context.environment.locale
-        let titles = formats.map {
-            String(
+        let modified = String(localized: LocalizedStringResource("Modified", locale: locale))
+        let titles = formats.map { format in
+            let name = String(
                 localized: LocalizedStringResource(
-                    String.LocalizationValue(stringLiteral: DocumentsChapter.title($0)), locale: locale))
+                    String.LocalizationValue(stringLiteral: DocumentsChapter.title(format)), locale: locale))
+            return modifiedFormats.contains(format) ? name + " · " + modified : name
         }
         if button.itemTitles != titles {
             button.removeAllItems()
@@ -105,6 +116,8 @@ private struct DocumentFormatPicker: NSViewRepresentable {
 private struct DocumentFormatList: NSViewRepresentable {
     let formats: [DocumentFormat]
     @Binding var selection: DocumentFormat
+
+    let modifiedFormats: Set<DocumentFormat>
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -135,7 +148,8 @@ private struct DocumentFormatList: NSViewRepresentable {
         var rows = formats.map(Optional.some)
         if let index = formats.firstIndex(of: .plainText), index > 0 { rows.insert(nil, at: index) }
         coordinator.select = nil
-        if coordinator.rows != rows || coordinator.locale != locale {
+        if coordinator.rows != rows || coordinator.locale != locale || coordinator.modifiedFormats != modifiedFormats {
+            coordinator.modifiedFormats = modifiedFormats
             coordinator.rows = rows
             coordinator.locale = locale
             table.setAccessibilityLabel(String(localized: LocalizedStringResource("Format", locale: locale)))
@@ -160,6 +174,7 @@ private struct DocumentFormatList: NSViewRepresentable {
 
     final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate {
         var rows: [DocumentFormat?] = []
+        var modifiedFormats: Set<DocumentFormat> = []
         var locale = Locale.current
         var select: ((DocumentFormat) -> Void)?
 
@@ -181,6 +196,23 @@ private struct DocumentFormatList: NSViewRepresentable {
             let cell = NSTableCellView()
             cell.addSubview(label)
             cell.textField = label
+            if modifiedFormats.contains(format) {
+                let modified = String(localized: LocalizedStringResource("Modified", locale: locale))
+                let mark = NSImageView()
+                mark.image = NSImage(systemSymbolName: "circle.fill", accessibilityDescription: nil)
+                mark.contentTintColor = .secondaryLabelColor
+                mark.setAccessibilityElement(false)
+                mark.translatesAutoresizingMaskIntoConstraints = false
+                cell.addSubview(mark)
+                NSLayoutConstraint.activate([
+                    mark.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+                    mark.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -5),
+                    mark.widthAnchor.constraint(equalToConstant: 7),
+                    mark.heightAnchor.constraint(equalToConstant: 7),
+                ])
+                label.setAccessibilityLabel([label.stringValue, modified].joined(separator: ", "))
+                cell.toolTip = modified
+            }
             NSLayoutConstraint.activate([
                 label.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 8),
                 label.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -16),
@@ -342,8 +374,13 @@ struct CodeNumberDefaultsPane: View {
             }, apply: { preferences.codeLineNumbers = $0 },
             rows: {
                 ForEach(CodeNumberRow.allCases, id: \.self) { row in
-                    Picker(row.label, selection: $preferences.codeLineNumbers[dynamicMember: row.keyPath]) {
+                    Picker(selection: $preferences.codeLineNumbers[dynamicMember: row.keyPath]) {
                         ForEach(CodeBlockOptions.LineNumbers.allCases, id: \.self) { Text($0.title).tag($0) }
+                    } label: {
+                        FormatOptionLabel(
+                            title: row.label,
+                            modified: preferences.codeLineNumbers[keyPath: row.keyPath]
+                                != CodeLineNumberDefaults()[keyPath: row.keyPath])
                     }.settingSearchRow(row.label.key)
                 }
                 SettingsFootnote(

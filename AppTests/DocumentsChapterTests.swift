@@ -28,9 +28,17 @@ struct DocumentsChapterTests {
             let rows = SettingsCatalogue.rows.filter { $0.section == .documents && $0.format == format }
             #expect(rows.contains { $0.label == "Print Layout" }, "\(format)")
             #expect(rows.contains { $0.label == "Page Turn" }, "\(format)")
+            let textFormats: Set<DocumentFormat> = [
+                .markdown, .quarto, .rMarkdown, .rst, .asciidoc, .mediawiki, .org, .djot, .textile, .latex, .docx,
+                .notebook, .csv, .plainText,
+            ]
             let textSize = rows.contains { $0.label == "Text Size" }
-            #expect(textSize == (format.usesPrintTheme && format != .graphviz && format != .plantuml), "\(format)")
+            #expect(textSize == textFormats.contains(format), "\(format)")
         }
+        let reset = String(localized: DocumentsChapter.resetLabel(for: .csv))
+        let hits = SettingsCatalogue.search(reset, in: SettingsCatalogue.rows).hits(
+            for: .documents, format: .csv, query: reset)
+        #expect(hits.anchors.first == "Reset to Defaults…")
         for (suffix, format): (String, DocumentFormat) in [
             (".pdf", .pdf), (".jpg", .image), (".zip", .zipArchive), (".tex", .latex), (".tsv", .csv),
             (".ipynb", .notebook), (".docx", .docx), (".txt", .plainText), (".puml", .plantuml),
@@ -55,6 +63,50 @@ struct DocumentsChapterTests {
         loaded.setFormatDefault(.printLayout, for: .pdf, to: nil)
         #expect(loaded.openingDefaults(for: .pdf).layoutID == PrintLayout.a4Duplex.id)
         #expect(loaded.openingDefaults(for: .csv).layoutID == PrintLayout.a3TwoUp.id)
+    }
+
+    @Test("形式の変更印は実効値の差を示し、明示した同値もリセットできる")
+    func modifiedFormats() {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let prefs = AppPreferences(defaults: suite.defaults)
+        prefs.defaultTextScale = 1.37
+        prefs.setFormatDefault(.textSize, for: .csv, to: "137")
+        #expect(!prefs.isFormatModified(.csv))
+        #expect(prefs.changedOpeningOptions(for: .csv) == [.textSize])
+        prefs.defaultTextScale = 1.25
+        #expect(prefs.isFormatModified(.csv))
+        #expect(prefs.inheritedValue(.textSize, for: .csv) == "125")
+        prefs.clearOpeningOptions(for: .csv)
+        #expect(!prefs.isFormatModified(.csv))
+        prefs.setOrgDefaults(.emacs)
+        prefs.allowsJavaScript = false
+        prefs.codeLineNumbers.source = .everyFive
+        prefs.formatReadingDefaults.set(.outline(present: false, depth: .all), for: .sectionNumbers, format: .markdown)
+        #expect(Set(DocumentsChapter.formats.filter(prefs.isFormatModified)) == [.org, .html, .plainText, .markdown])
+    }
+
+    @Test("PDFとLaTeXの自動送りは、文書依存の既定と同じ種類を明示しても変更済みになる", arguments: [DocumentFormat.pdf, .latex])
+    func automaticPageTurn(format: DocumentFormat) {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let prefs = AppPreferences(defaults: suite.defaults)
+        prefs.defaultPageTurn = nil
+        let fallback = prefs.inheritedValue(.pageTurn, for: format)
+        prefs.setFormatDefault(.pageTurn, for: format, to: fallback)
+        #expect(prefs.differsFromInherited(.pageTurn, for: format))
+        #expect(prefs.isFormatModified(format))
+        prefs.defaultPageTurn = ViewOptions.Transition(rawValue: fallback)
+        #expect(!prefs.differsFromInherited(.pageTurn, for: format))
+    }
+
+    @Test("印刷レイアウトの名称は地域つき日本語と中国語の文字体系を保つ")
+    func regionalLayoutTitles() {
+        for (locale, language) in [("ja_JP", "ja"), ("zh-Hant_TW", "zh-Hant"), ("zh_CN", "zh-Hans")] {
+            #expect(
+                FormatDefaultOption.printLayout.valueTitle(PrintLayout.a4Duplex.id, locale: Locale(identifier: locale))
+                    == PrintLayout.a4Duplex.displayName(language: language))
+        }
     }
 
     @Test("文書の設定とショートカット出力が新規文書の形式別既定を使い、保存済みの値と出力時の指定を優先する")
@@ -95,7 +147,8 @@ struct DocumentsChapterTests {
         defer { suite.remove() }
         suite.defaults.set(
             [
-                "futureFormat": ["futureOption": "1"], "pdf": ["printLayout": "unknown", "textSize": "200"],
+                "futureFormat": ["futureOption": "1"],
+                "pdf": ["printLayout": "unknown", "textSize": "200", "futureOption": "1"],
                 "csv": ["textSize": "150", "futureOption": "1"], "image": 7,
             ] as [String: Any],
             forKey: "formatOpeningChoices")
@@ -104,6 +157,10 @@ struct DocumentsChapterTests {
         #expect(prefs.formatDefault(.textSize, for: .pdf) == nil)
         #expect(prefs.openingDefaults(for: .csv).textScale == 1.5)
         #expect(prefs.openingDefaults(for: .image).layoutID == prefs.layoutID)
+        #expect(!prefs.isFormatModified(.pdf) && prefs.canResetOpeningOptions(for: .pdf))
+        prefs.clearOpeningOptions(for: .pdf)
+        #expect(!prefs.canResetOpeningOptions(for: .pdf) && prefs.formatOpeningChoices["pdf"] == ["futureOption": "1"])
+        #expect(prefs.formatOpeningChoices["futureFormat"] == ["futureOption": "1"])
     }
 
     @Test("再組版する文書・PDF・画像の実際の出力用紙が形式別の既定に従う", .timeLimit(.minutes(1)))
@@ -151,8 +208,10 @@ struct DocumentsChapterTests {
         #expect(model.textScale == prefs.defaultTextScale && model.layoutID == PrintLayout.a4Duplex.id)
     }
 
-    @Test("再組版しない形式からテキストに読み直すと新しい文字サイズを使い、再解釈だけでは保存しない", .timeLimit(.minutes(1)))
-    func reinterpretingFixedPaperKeepsInheritance() async throws {
+    @Test(
+        "HTML や LaTeX スライドをテキストに読み直すと新しい文字サイズを使い、再解釈だけでは保存しない", .timeLimit(.minutes(1)),
+        arguments: [DocumentFormat.html, .latex])
+    func reinterpretingFixedPaperKeepsInheritance(format: DocumentFormat) async throws {
         let suite = TestDefaultsSuite()
         defer { suite.remove() }
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -161,12 +220,15 @@ struct DocumentsChapterTests {
         let prefs = AppPreferences(defaults: suite.defaults)
         prefs.defaultTextScale = 1.25
         prefs.setFormatDefault(.textSize, for: .plainText, to: "137")
-        let bytes = Data("<p>Shoreline</p>".utf8)
-        let url = root.appendingPathComponent("notes.html")
+        let bytes = Data(
+            (format == .html
+                ? "<p>Shoreline</p>"
+                : #"\documentclass{beamer}\begin{document}\begin{frame}Shoreline\end{frame}\end{document}"#).utf8)
+        let url = root.appendingPathComponent(format == .html ? "notes.html" : "notes.tex")
         try bytes.write(to: url)
         let store = DocumentSettingsStore(directory: root.appendingPathComponent("records"))
         let model = DocumentViewModel(
-            data: bytes, fileURL: url, format: .html, preferences: prefs,
+            data: bytes, fileURL: url, format: format, preferences: prefs,
             library: UserLibrary(root: root.appendingPathComponent("library")), settingsStore: store)
         defer { model.stop() }
         model.start()
@@ -175,12 +237,33 @@ struct DocumentsChapterTests {
             try await Task.sleep(for: .milliseconds(15))
         }
         let hash = try #require(model.contentHash)
-        #expect(model.textScale == 1)
+        if format == .html {
+            #expect(model.textScale == 1)
+        } else {
+            #expect(model.classStyle != nil && model.themeID == model.classStyle)
+        }
         model.reopenAsText()
         model.rememberedSettingsDidChange()
         model.flushPendingSettings()
-        #expect(model.textScale == 1.37)
+        #expect(model.textScale == 1.37 && model.classStyle == nil && model.themeID == prefs.themeID)
         #expect(!model.hasSavedSettings && store.record(for: hash.hex) == nil)
+    }
+
+    @Test("保存済みの HTML をテキストで開くと本文の文字サイズはテキストの既定から始まる")
+    func savedFixedPaperScale() {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let prefs = AppPreferences(defaults: suite.defaults)
+        prefs.setFormatDefault(.textSize, for: .plainText, to: "137")
+        let model = DocumentViewModel(
+            data: Data("<p>Shoreline</p>".utf8), fileURL: nil, format: .html,
+            preferences: prefs, library: UserLibrary(root: root))
+        defer { model.stop() }
+        model.restoreClosedDocument(.init(layoutID: PrintLayout.b5Single.id))
+        model.reopenAsText()
+        #expect(model.textScale == 1.37 && model.layoutID == PrintLayout.b5Single.id)
     }
 
     @Test("HTML の形式別既定だけ変更してもリセットでき、他形式の設定を保つ")
@@ -240,9 +323,9 @@ struct DocumentsChapterTests {
         let saved = try JSONDecoder().decode([String: [String: [String: Bool]]].self, from: bytes)
         #expect(saved == ["markdown": ["tableOfContents": ["present": true]]])
         wiki.set(.outline(present: true, depth: .all), for: .tableOfContents)
-        #expect(md.defaults.status.key == "Custom")
+        #expect(md.defaults.status.key == "Modified")
         md.reset()
-        #expect(md.defaults.status.key == "Surimono defaults" && wiki.defaults.status.key == "Custom")
+        #expect(md.defaults.status.key == "Surimono defaults" && wiki.defaults.status.key == "Modified")
         #expect(AppPreferences(defaults: suite.defaults).formatReadingDefaults == prefs.formatReadingDefaults)
         wiki.reset()
         #expect(suite.defaults.object(forKey: "formatReadingDefaults") == nil)
@@ -268,7 +351,7 @@ struct DocumentsChapterTests {
         #expect(present.value && depth.value == .levels(2) && all.value)
         #expect(saved.leadContents(for: .quarto) == nil && saved.leadContents(for: .rMarkdown) == .levels(1))
         quarto.reset()
-        #expect(quarto.defaults.status.key == "Surimono defaults" && rmd.defaults.status.key == "Custom")
+        #expect(quarto.defaults.status.key == "Surimono defaults" && rmd.defaults.status.key == "Modified")
         rmd.reset()
         #expect(preferences.formatReadingDefaults.isEmpty)
     }
@@ -461,6 +544,11 @@ struct DocumentsChapterTests {
             else { return false }
             return cell.textField?.stringValue == title && (table.numberOfRows == 1) == filtered
         }
+        func selectedIsMarked() -> Bool {
+            if width == 820 { return picker()?.titleOfSelectedItem?.contains("Modified") == true }
+            guard let table = list(), table.selectedRow >= 0 else { return false }
+            return table.view(atColumn: 0, row: table.selectedRow, makeIfNecessary: true)?.toolTip != nil
+        }
         func query(_ text: String) throws {
             let field = try #require(control(NSTextField.self, in: screen.host) { $0.isEditable })
             field.stringValue = text
@@ -472,6 +560,10 @@ struct DocumentsChapterTests {
         for explicitlySelected in [false, true] {
             try query(".qmd")
             try await screen.wait("Quarto search hit") { shows("Quarto", filtered: true) }
+            preferences.setFormatDefault(.textSize, for: .quarto, to: "137")
+            try await screen.wait("Quarto marked while searching") { selectedIsMarked() }
+            preferences.setFormatDefault(.textSize, for: .quarto, to: nil)
+            try await screen.wait("Quarto inherits again") { !selectedIsMarked() && shows("Quarto", filtered: true) }
             #expect(preferences.settingsDocumentFormat == .markdown)
             if explicitlySelected {
                 if width == 820 {
@@ -534,16 +626,17 @@ struct DocumentsChapterTests {
         let locale = Locale(identifier: language)
         let url = try #require(Bundle.main.url(forResource: language, withExtension: "lproj"))
         let strings = try #require(Bundle(url: url))
-        for format in DocumentsChapter.formats where format != .html {
-            var question = DocumentsChapter.resetQuestion(for: format)
-            question.locale = locale
+        for format in DocumentsChapter.formats {
             let title = DocumentsChapter.title(format)
             let name = strings.localizedString(forKey: title, value: title, table: nil)
-            let template = strings.localizedString(forKey: question.key, value: "MISSING", table: nil)
-            #expect(template != "MISSING")
-            let expected = String(format: template, locale: locale, name)
-            #expect(expected.contains(name))
-            #expect(String(localized: question) == expected)
+            for var label in [DocumentsChapter.resetLabel(for: format), DocumentsChapter.resetQuestion(for: format)] {
+                label.locale = locale
+                let template = strings.localizedString(forKey: label.key, value: "MISSING", table: nil)
+                #expect(template != "MISSING")
+                let expected = String(format: template, locale: locale, name)
+                #expect(expected.contains(name))
+                #expect(String(localized: label) == expected)
+            }
         }
     }
 
@@ -551,9 +644,12 @@ struct DocumentsChapterTests {
     func formatList(language: String) async throws {
         var selected = DocumentFormat.rst
         let selection = Binding(get: { selected }, set: { selected = $0 })
-        let screen = OrgReadingTestWindow(width: 780, height: 540) {
-            DocumentsChapterView(formats: DocumentsChapter.formats, selection: selection) { Color.clear }
-                .environment(\.locale, Locale(identifier: language))
+        let screen = OrgReadingTestWindow(width: 780, height: 320) {
+            DocumentsChapterView(
+                formats: DocumentsChapter.formats, selection: selection,
+                isModified: { [.plainText, .rst].contains($0) }
+            ) { Color.clear }
+            .environment(\.locale, Locale(identifier: language))
         }
         defer { screen.window.close() }
         func table(in view: NSView) -> NSTableView? {
@@ -585,6 +681,10 @@ struct DocumentsChapterTests {
             list.layoutSubtreeIfNeeded()
             let cell = try #require(list.view(atColumn: 0, row: row, makeIfNecessary: false) as? NSTableCellView)
             let text = try #require(cell.textField)
+            let marked = title == DocumentsChapter.title(.rst) || title == DocumentsChapter.title(.plainText)
+            let modified = strings.localizedString(forKey: "Modified", value: nil, table: nil)
+            #expect(cell.toolTip == (marked ? modified : nil))
+            if marked { #expect(text.accessibilityLabel()?.contains(modified) == true) }
             #expect(text.stringValue == strings.localizedString(forKey: title, value: title, table: nil))
             try await screen.wait(
                 "\(language) \(title) clip=\(clip.bounds) table=\(list.bounds) column=\(list.rect(ofColumn: 0)) "
@@ -613,10 +713,13 @@ struct DocumentsChapterTests {
             arrangementEditor: BandArrangementEditorSession(preferences: prefs))
         let height = SettingsWindowPlacement.minimumContentSize.height
         let pages =
-            DocumentsChapter.formats.map { ($0, "Surimono defaults") } + [(.org, "Emacs defaults"), (.org, "Custom")]
+            DocumentsChapter.formats.map { ($0, "Surimono defaults") } + [
+                (.org, "Emacs defaults"), (.org, "Modified"), (.csv, "Modified"),
+            ]
         for (format, status) in pages {
             if status == "Emacs defaults" { prefs.setOrgDefaults(.emacs) }
-            if status == "Custom" {
+            if format == .csv && status == "Modified" { prefs.setFormatDefault(.textSize, for: .csv, to: "137") }
+            if format == .org && status == "Modified" {
                 var custom = OrgReadingDefaults.surimono
                 custom.headlineLevels = 5
                 prefs.setOrgDefaults(custom)
@@ -627,7 +730,10 @@ struct DocumentsChapterTests {
             var labels: [Text.Layout] = []
             frames.inspectDocumentHeader = { labels = $0.map(\.layout) }
             let screen = OrgReadingTestWindow(width: width, height: height) {
-                DocumentsChapterView(formats: DocumentsChapter.formats, selection: .constant(format)) {
+                DocumentsChapterView(
+                    formats: DocumentsChapter.formats, selection: .constant(format),
+                    isModified: prefs.isFormatModified
+                ) {
                     settings.documentSettingsPage(format)
                 }
                 .onGeometryChange(for: CGRect.self) {
@@ -647,6 +753,8 @@ struct DocumentsChapterTests {
                 case .quarto, .rMarkdown, .rst, .asciidoc:
                     ["Heading Numbers", "Table of Contents at the Top", "Reset to Defaults…"]
                 case .markdown, .mediawiki: ["Table of Contents at the Top", "Reset to Defaults…"]
+                case .csv: ["Text Size", "Do Not Split Tables", "Reset to Defaults…"]
+                case .image: ["Fit Tall Images on One Page", "Print Layout", "Reset to Defaults…"]
                 default: ["Page Turn", "Print Layout", "Reset to Defaults…"]
                 }
             try await screen.wait("\(language), \(width), \(format), header labels=\(labels.count), \(frames.rows)") {

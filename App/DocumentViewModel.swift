@@ -19,6 +19,7 @@ final class ResetOrigin {
     /// The paper's size in the view mode, as a record would take it in, whichever mode the reset was done in.
     let paperSize: CGSize?
     let defaultTypeface: Typeface
+    let openingSettings: DocumentOpeningSettings
     let defaultTextScale: Double
     let defaultPaperOrientation: PaperOrientation
     let defaultBandVisibility: BandVisibility
@@ -29,7 +30,8 @@ final class ResetOrigin {
     init(
         settings: DocumentSettings, chosenReadingOrder: (ViewOptions.Direction?, ViewOptions.ScrollAxis?),
         wasSaved: Bool, selectedSettingSetID: UUID?, paperSize: CGSize?,
-        defaultTextScale: Double, defaultTypeface: Typeface, defaultPaperOrientation: PaperOrientation,
+        openingSettings: DocumentOpeningSettings, defaultTextScale: Double, defaultTypeface: Typeface,
+        defaultPaperOrientation: PaperOrientation,
         defaultBandVisibility: BandVisibility, openingViewDefaults: ViewDefaultPreferences,
         defaultViewOptions: ViewOptions?
     ) {
@@ -39,6 +41,7 @@ final class ResetOrigin {
         self.selectedSettingSetID = selectedSettingSetID
         self.paperSize = paperSize
         self.defaultTypeface = defaultTypeface
+        self.openingSettings = openingSettings
         self.defaultTextScale = defaultTextScale
         self.defaultPaperOrientation = defaultPaperOrientation
         self.defaultBandVisibility = defaultBandVisibility
@@ -124,6 +127,12 @@ final class DocumentViewModel {
     private(set) var classLayout: PrintLayout?
     /// Loose image collections and binders have no single file format. An image ZIP does.
     private var openingFormat: DocumentFormat? {
+        Self.openingFormat(format, imageBundle: imageBundle, binder: binder)
+    }
+
+    private static func openingFormat(
+        _ format: DocumentFormat, imageBundle: ImageBundleModel?, binder: BinderModel?
+    ) -> DocumentFormat? {
         binder == nil && (imageBundle == nil || format == .zipArchive) ? format : nil
     }
 
@@ -148,7 +157,17 @@ final class DocumentViewModel {
         bookletBinding ?? (viewOptions.direction == .rightToLeft ? .right : .left)
     }
 
-    var layoutID: String { didSet { if shownPaperSeries != layout.series { shownPaperSeries = nil } } }
+    private var openingSettings: DocumentOpeningSettings {
+        didSet {
+            if oldValue.layout.value != openingSettings.layout.value, shownPaperSeries != layout.series {
+                shownPaperSeries = nil
+            }
+        }
+    }
+    var layoutID: String {
+        get { openingSettings.layout.value }
+        set { openingSettings.layout.choice = newValue }
+    }
     /// The series of paper the tray's cards show, once the reader switched it for this window.
     private var shownPaperSeries: PaperSeries?
     /// Set directly only when restoring or falling back; a theme the user picks goes through `selectTheme(_:)`.
@@ -267,14 +286,16 @@ final class DocumentViewModel {
         #endif
         return savedComposition
     }
-    /// Older binder records with a text size carry an explicit choice. New records omit it until the reader chooses.
-    private(set) var hasBinderTextSize = false
+    var hasBinderTextSize: Bool { binder != nil && openingSettings.scale.choice != nil }
     private(set) var binderLineNumbers: CodeBlockOptions.LineNumbers?
-    private(set) var textScale: Double
+    var textScale: Double { usesPrintTheme ? openingSettings.scale.value : 1 }
     var presetID: String
     var printOptions: PrintOptions
     /// Where a text breaks and how it shows its contents; only texts have any.
-    var printFinish: PrintFinish
+    var printFinish: PrintFinish {
+        get { openingSettings.finish.value }
+        set { openingSettings.finish.choice = newValue }
+    }
     /// Pages to write on among the document's own. They belong to the paper, so the reading view leaves them out.
     var notes = NotePages()
     /// A new document starts at one copy. Reopening a closed clipboard window restores its own count.
@@ -926,13 +947,12 @@ final class DocumentViewModel {
         self.format = format
         self.preferences = preferences
         let defaults = preferences.openingDefaults(
-            for: binder == nil && (imageBundle == nil || format == .zipArchive) ? format : nil)
+            for: Self.openingFormat(format, imageBundle: imageBundle, binder: binder))
         openingViewDefaults = defaults.view
         defaultTypeface = preferences.defaultTypeface
         defaultTextScale = defaults.textScale
         defaultPaperOrientation = preferences.defaultPaperOrientation
         typeface = (binder?.usesPrintTheme ?? format.usesPrintTheme) ? preferences.defaultTypeface : .style
-        textScale = (binder?.usesPrintTheme ?? format.usesPrintTheme) ? defaults.textScale : 1
         paperOrientation = preferences.defaultPaperOrientation
         isAlwaysOnTop = preferences.defaultAlwaysOnTop
         showsOnAllSpaces = preferences.defaultShowsOnAllSpaces
@@ -945,7 +965,9 @@ final class DocumentViewModel {
         let source = themeFormat.map { DocumentSource(data: data, fileURL: fileURL, format: $0).named(sourceFileName) }
         let inferredLayout = UserLibrary.classLayout(for: source, renderer: renderer)
         classLayout = inferredLayout
-        layoutID = inferredLayout?.id ?? defaults.layoutID
+        openingSettings = DocumentOpeningSettings(
+            layout: inferredLayout?.id ?? defaults.layoutID, scale: defaults.textScale,
+            finish: defaults.applying(to: preferences.printFinish))
         let inferredStyle = UserLibrary.classStyle(for: source, renderer: renderer)
         classStyle = inferredStyle
         let initialTheme = library.defaultThemeID(
@@ -954,12 +976,11 @@ final class DocumentViewModel {
         codePaletteID = Self.defaultCodePaletteID(preferences, library)
         presetID = Self.defaultPresetID(preferences, library)
         printOptions = preferences.printOptions.defaults(for: themeFormat)
-        printFinish = defaults.applying(to: preferences.printFinish)
         // A guess until the pages are known; most documents have more than two pages. A beamer deck is known from its
         // class already: a choice made during the first layout keeps the guess's page turn, which must be the deck's.
-        let isSlideDeck =
-            source.map { $0.format == .latex && renderer.latexClassInfo(for: $0).beamerPageSize != nil } ?? false
-        let kind = isSlideDeck ? .slides : Self.viewKind(format: format, isBundle: imageBundle != nil)
+        let kind =
+            inferredStyle == PrintThemeLibrary.slideStyleID
+            ? .slides : Self.viewKind(format: format, isBundle: imageBundle != nil)
         documentKind = kind
         transitionFollows = kind
         let guess = ViewOptions.resolved(
@@ -2034,41 +2055,45 @@ final class DocumentViewModel {
 
     private func reinterpret(as newFormat: DocumentFormat) {
         guard newFormat != format else { return }
-        let oldLayout = classLayout?.id ?? openingDefaults.layoutID
-        let oldFinish = openingDefaults.applying(to: preferences.printFinish)
-        let wasAtBaseline = !hasSavedSettings && settingsBaseline == rememberedSettings
-        let followedScale = !hasSavedSettings && textScale == (usesPrintTheme ? defaultTextScale : 1)
-        let followedLayout = !hasSavedSettings && layoutID == oldLayout
+        let previous = rememberedSettings
+        let followedTheme = !hasSavedSettings && themeID == defaultThemeID
         format = newFormat
+        classStyle = UserLibrary.classStyle(for: themedSource, renderer: renderer)
+        classLayout = UserLibrary.classLayout(for: themedSource, renderer: renderer)
         let defaults = openingDefaults
         openingViewDefaults = defaults.view
         defaultTextScale = defaults.textScale
-        if followedScale { textScale = usesPrintTheme ? defaultTextScale : 1 }
-        if followedLayout {
-            layoutID = UserLibrary.classLayout(for: themedSource, renderer: renderer)?.id ?? defaults.layoutID
-        }
-        if !hasSavedSettings {
-            let finish = defaults.applying(to: preferences.printFinish)
-            if printFinish.breaks.keepsTablesWhole == oldFinish.breaks.keepsTablesWhole {
-                printFinish.breaks.keepsTablesWhole = finish.breaks.keepsTablesWhole
-            }
-            if printFinish.breaks.keepsHeadingsWithText == oldFinish.breaks.keepsHeadingsWithText {
-                printFinish.breaks.keepsHeadingsWithText = finish.breaks.keepsHeadingsWithText
-            }
-        }
-        let kind = Self.viewKind(format: newFormat, isBundle: false)
+        // A live reload applies the incoming manuscript's directives after the format change.
+        openingSettings.inherit(defaultSettings, followingUnchangedBreaks: !hasSavedSettings)
+        if followedTheme || theme(themeID) == nil { themeID = defaultThemeID }
+        let kind =
+            classStyle == PrintThemeLibrary.slideStyleID ? .slides : Self.viewKind(format: newFormat, isBundle: false)
         let context = ViewDefaultsContext(kind: kind, pageCount: 3, firstPageSize: PaperSize.a4.size)
         let view = ViewOptions.resolved(for: context, preferences: defaults.view)
+        let oldBaseline = settingsBaseline
         documentKindDidChange(kind, transition: view.transition)
-        // A reinterpretation alone must not turn inherited fields into saved document choices.
-        if wasAtBaseline { settingsBaseline = rememberedSettings }
+        if oldBaseline == previous {
+            settingsBaseline = rememberedSettings
+        } else if var baseline = settingsBaseline {
+            // Reproject the last saved values into the new format, keeping edits that still await a save.
+            let current = rememberedSettings
+            func follow<Value: Equatable>(_ key: WritableKeyPath<DocumentSettings, Value>) {
+                if baseline[keyPath: key] == previous[keyPath: key] { baseline[keyPath: key] = current[keyPath: key] }
+            }
+            follow(\.layoutID)
+            follow(\.textScale)
+            follow(\.printFinish)
+            follow(\.themeID)
+            follow(\.typeface)
+            follow(\.codePaletteID)
+            follow(\.presetID)
+            follow(\.htmlPresentation)
+            settingsBaseline = RememberedDocumentSettings.project(baseline, context: rememberedContext)
+        }
     }
 
     func reopenAsText() {
         reinterpret(as: .plainText)
-        classStyle = nil
-        classLayout = nil
-        if theme(themeID) == nil { themeID = defaultThemeID }
         renderer.clearCache()
         themeTrial.clear()
         themeSamples.invalidate()
@@ -2632,14 +2657,12 @@ final class DocumentViewModel {
     /// Any whole percent of the range; a value between two percents takes the nearer one.
     func setTextScale(_ value: Double) {
         guard !isWindowClosed, usesPrintTheme, value.isFinite, TextScale.range.contains(value) else { return }
-        textScale = TextScale.clamped(value)
-        if binder != nil { hasBinderTextSize = true }
+        openingSettings.scale.choice = TextScale.clamped(value)
     }
 
     func followMemberTextSizes() {
         guard binder != nil else { return }
-        textScale = defaultTextScale
-        hasBinderTextSize = false
+        openingSettings.scale.choice = nil
     }
 
     func increaseTextSize() { setTextScale(TextScale.larger(than: textScale)) }
@@ -3467,9 +3490,8 @@ final class DocumentViewModel {
             hasResolvedViewOptions = true
             viewOptions = viewDefaults(forTheme: themeID)
             transitionFollows = context.kind
-        } else if let followed = transitionFollows, followed != context.kind {
-            // A layout or reading direction chosen during the first layout is not a choice of page turn; nor does a
-            // record keep a page turn that followed another kind than this document now is.
+        } else if let followed = transitionFollows, followed != context.kind || !openingSettings.hasStoredView {
+            // A restored view keeps its transition for the same kind. A new view can still gain PDF hints.
             followKind(context.kind, transition: defaults.transition)
         }
         guard !hasSavedSettings else { return }
@@ -3511,8 +3533,8 @@ final class DocumentViewModel {
 
     private static let logger = Logger(subsystem: "app.surimono.Surimono", category: "DocumentSettings")
 
-    /// What is remembered for this document by its content. The window size is added when saving, because a resize is
-    /// only a change once it ends.
+    /// The resolved settings for comparing changes, copying a window, and making a print setting set. A disk
+    /// record omits inherited opening choices and includes the window size once a resize ends.
     var rememberedSettings: DocumentSettings {
         var values = DocumentSettings(
             view: viewOptions, zoom: zoom, layoutID: layoutID,
@@ -3535,11 +3557,14 @@ final class DocumentViewModel {
             }
         }
         values.localOpening = localOpeningChoices
-        let context = RememberedDocumentSettings.Context(
+        return RememberedDocumentSettings.project(values, context: rememberedContext)
+    }
+
+    private var rememberedContext: RememberedDocumentSettings.Context {
+        RememberedDocumentSettings.Context(
             format: format, hasBinder: binder != nil, usesPrintTheme: usesPrintTheme, usesHTMLPreset: usesHTMLPreset,
             usesHTMLPresentation: usesHTMLPresentation, finishAppliesToText: finishAppliesToText,
             offersNotes: offersNotes, defaultBandVisibility: defaultBandVisibility)
-        return RememberedDocumentSettings.project(values, context: context)
     }
 
     var currentPrintSettingSet: PrintSettingSet {
@@ -3730,15 +3755,13 @@ final class DocumentViewModel {
 
     private func applyDirectiveDefaults() {
         let resolved = defaultSettings
-        if let id = resolved.layoutID { layoutID = id }
+        openingSettings.inherit(resolved)
         if let orientation = resolved.paperOrientation { paperOrientation = orientation }
         if let options = resolved.printOptions { printOptions = options }
-        if let finish = resolved.printFinish { printFinish = finish }
         formatReading = resolved.formatReading
         notes = resolved.notes ?? NotePages()
         if let id = resolved.themeID { themeID = id }
         setTypeface(resolved.typeface ?? .style)
-        if let scale = resolved.textScale { setTextScale(scale) }
     }
 
     private var currentDirectives: DocumentDirectives {
@@ -3813,6 +3836,7 @@ final class DocumentViewModel {
             return
         }
         documentDirectives = currentDirectives
+        openingSettings.inherit(defaultSettings)
         bookmarks = saved.bookmarks ?? Bookmarks()
         apply(saved)
         hasSavedSettings = true
@@ -3829,7 +3853,12 @@ final class DocumentViewModel {
             rendered.orgReading == (format == .org ? orgReading : .init())
         else { return }
         let usesDefault = !hasSavedSettings && !didCustomizeSinceLoad && settingsBaseline?.printFinish == printFinish
+        let inheritedFinish = openingSettings.finish.choice == nil
         migrateContents()
+        if inheritedFinish {
+            openingSettings.finish.inherited = printFinish
+            openingSettings.finish.choice = nil
+        }
         if usesDefault {
             settingsBaseline?.migrateContents(
                 format: format, facts: contentsFacts,
@@ -3902,17 +3931,16 @@ final class DocumentViewModel {
         orgDocumentReading = saved.orgReading ?? .init()
         savedComposition = saved.latexComposition ?? .document
         setTypeface(saved.typeface ?? .style)
-        if let scale = saved.textScale {
-            setTextScale(scale)
-        } else if binder != nil {
-            hasBinderTextSize = false
-            textScale = defaultTextScale
+        // Identical bytes can be opened as HTML and then as text. Keep an existing text choice for the latter.
+        if let scale = saved.textScale, TextScale.range.contains(scale) {
+            openingSettings.scale.choice = TextScale.clamped(scale)
         }
+        openingSettings.hasStoredView = saved.view != nil
         if let view = saved.view {
             chosenReadingOrder = (view.direction, view.scrollAxis)
             viewOptions = view
             transitionFollows = saved.transitionFollowsKind
-            // A page turn that followed another kind than this document is now known to be takes this kind's default.
+            // A stored view keeps its transition unless the manuscript now belongs to another kind.
             if let followed = transitionFollows, followed != documentKind {
                 followKind(documentKind, transition: (defaultViewOptions ?? initialViewOptions).transition)
             }
@@ -3990,7 +4018,14 @@ final class DocumentViewModel {
         guard force || hasSavedSettings || rememberedSettings != settingsBaseline || didResizeWindow else {
             return false
         }
-        var settings = rememberedSettings
+        var settings = openingSettings.record(from: rememberedSettings)
+        if !openingSettings.hasStoredView, viewOptions == viewDefaults(forTheme: themeID),
+            transitionFollows == documentKind
+        {
+            // Saving a tray or zoom edit leaves the opening view to the format and app preferences.
+            settings.view = nil
+            settings.transitionFollowsKind = nil
+        }
         // A resize or another choice can be saved before the ZIP has finished hashing its images.
         if validatesMigratedContent, let pendingImageOrder { settings.imageOrder = pendingImageOrder }
         settings.windowSize = currentPaperSize ?? viewPaperSizeBeforePrinting ?? restoredPaperSize
@@ -4012,7 +4047,7 @@ final class DocumentViewModel {
             settings: rememberedSettings, chosenReadingOrder: chosenReadingOrder, wasSaved: hasSavedSettings,
             selectedSettingSetID: selectedSettingSetID,
             paperSize: currentPaperSize ?? viewPaperSizeBeforePrinting ?? restoredPaperSize,
-            defaultTextScale: defaultTextScale, defaultTypeface: defaultTypeface,
+            openingSettings: openingSettings, defaultTextScale: defaultTextScale, defaultTypeface: defaultTypeface,
             defaultPaperOrientation: defaultPaperOrientation, defaultBandVisibility: defaultBandVisibility,
             openingViewDefaults: openingViewDefaults, defaultViewOptions: defaultViewOptions)
         applyDefaultSettings(resizesWindow: true)
@@ -4053,6 +4088,7 @@ final class DocumentViewModel {
         // defaults' page turn is this kind's; a page turn the reader chose comes back with the settings below.
         followKnownKindInDefaults()
         apply(origin.settings)
+        openingSettings = origin.openingSettings
         chosenReadingOrder = origin.chosenReadingOrder
         selectedSettingSetID = origin.selectedSettingSetID
         restoreViewPaperSize(origin.paperSize)
@@ -4101,15 +4137,15 @@ final class DocumentViewModel {
         defaultPaperOrientation = preferences.defaultPaperOrientation
         defaultBandVisibility = preferences.defaultBandVisibility
         bandVisibility = defaultBandVisibility
-        hasBinderTextSize = false
         localOpeningChoices = [:]
         orgDocumentReading = .init()
         formatReading = .init()
         savedComposition = .document
         typeface = usesPrintTheme ? defaultTypeface : .style
-        textScale = usesPrintTheme ? defaultTextScale : 1
         paperOrientation = defaultPaperOrientation
-        layoutID = classLayout?.id ?? openingDefaults.layoutID
+        openingSettings = DocumentOpeningSettings(
+            layout: classLayout?.id ?? openingDefaults.layoutID, scale: defaultTextScale,
+            finish: openingDefaults.applying(to: preferences.printFinish))
         bookletBinding = nil
         themeID = defaultThemeID
         codePaletteID = Self.defaultCodePaletteID(preferences, library)
@@ -4117,7 +4153,6 @@ final class DocumentViewModel {
         chosenCodeBlock = nil
         presetID = Self.defaultPresetID(preferences, library)
         printOptions = preferences.printOptions.defaults(for: themeFormat)
-        printFinish = openingDefaults.applying(to: preferences.printFinish)
         notes = NotePages()
         setPageRange(.all)
         isWritingFurniture = false
@@ -4463,13 +4498,10 @@ final class DocumentViewModel {
         // A newly readable preamble can set the document class. Change only an untouched default and
         // its baseline, so granting permission alone creates no settings record.
         let followsClass = !hasSavedSettings && !didCustomizeSinceLoad && themeID == classStyle
-        let followedTrim = layoutID == (classLayout?.id ?? openingDefaults.layoutID)
         classStyle = UserLibrary.classStyle(for: themedSource, renderer: renderer)
         classLayout = UserLibrary.classLayout(for: themedSource, renderer: renderer)
-        if followedTrim && !hasSavedSettings && !didCustomizeSinceLoad {
-            layoutID = classLayout?.id ?? openingDefaults.layoutID
-            settingsBaseline?.layoutID = layoutID
-        }
+        openingSettings.layout.inherited = classLayout?.id ?? openingDefaults.layoutID
+        if openingSettings.layout.choice == nil { settingsBaseline?.layoutID = layoutID }
         if followsClass {
             themeID = defaultThemeID
             settingsBaseline?.themeID = themeID

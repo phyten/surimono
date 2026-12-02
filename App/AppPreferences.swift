@@ -380,9 +380,12 @@ final class AppPreferences {
     static let shippedHTMLPreset = "none"
     private static let shippedHTMLJavaScript = true
 
+    var htmlPresetIsModified: Bool { presetID != Self.shippedHTMLPreset }
+    var htmlJavaScriptIsModified: Bool { allowsJavaScript != Self.shippedHTMLJavaScript }
+
     var usesDefaultHTMLSettings: Bool {
-        presetID == Self.shippedHTMLPreset && allowsJavaScript == Self.shippedHTMLJavaScript
-            && changedOpeningOptions(for: .html).isEmpty
+        !htmlPresetIsModified && !htmlJavaScriptIsModified
+            && !canResetOpeningOptions(for: .html)
     }
 
     func resetHTMLDefaults() {

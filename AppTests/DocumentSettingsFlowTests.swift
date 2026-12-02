@@ -6,6 +6,7 @@ import SurimonoCore
 import SurimonoRendering
 import SwiftUI
 import Testing
+import UniformTypeIdentifiers
 
 @testable import Surimono
 
@@ -28,6 +29,13 @@ struct DocumentSettingsFlowTests {
                 at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try bytes.write(to: url)
             return url
+        }
+
+        func openFile(_ bytes: Data, named name: String, type: UTType) throws -> DocumentViewModel {
+            let url = try file(bytes, named: name)
+            let document = try SurimonoDocument(file: FileWrapper(url: url), contentType: type)
+            return DocumentViewer.makeModel(
+                document: document, fileURL: url, preferences: preferences, library: library, settingsStore: store)
         }
 
         func cleanUp() {
@@ -78,6 +86,122 @@ struct DocumentSettingsFlowTests {
         try await waitUntil(pageTurnState(model, waitingFor: "the first layout"), sourceLocation: sourceLocation) {
             model.contentHash != nil && model.result != nil && !model.isRendering
         }
+    }
+
+    @Test(
+        "保存済み HTML をテキストに読み直すと未指定項目は新しい形式から継承し、同じ内容の旧記録の明示値は保つ",
+        .timeLimit(.minutes(1)), arguments: [nil, 1.0] as [Double?])
+    func reinterpretingSparseHTMLRecord(savedScale: Double?) async throws {
+        let fixture = try environment()
+        defer { fixture.cleanUp() }
+        let bytes = Data("<p>Field notes</p>".utf8)
+        let hash = ContentHash.of(bytes)
+        let saved = DocumentSettings(zoom: 1.5, textScale: savedScale)
+        try fixture.store.save(saved, for: hash.hex)
+        fixture.preferences.setFormatDefault(.textSize, for: .plainText, to: "137")
+        fixture.preferences.setFormatDefault(.printLayout, for: .plainText, to: PrintLayout.b5Single.id)
+        let model = try fixture.openFile(bytes, named: "notes.html", type: .html)
+        defer { model.stop() }
+        model.start()
+        try await waitUntil { model.hasSavedSettings }
+        #expect(model.format == .html && model.textScale == 1)
+        model.reopenAsText()
+        #expect(model.zoom == 1.5 && model.textScale == (savedScale ?? 1.37))
+        #expect(model.layoutID == PrintLayout.b5Single.id)
+        model.rememberedSettingsDidChange()
+        model.flushPendingSettings()
+        #expect(fixture.store.record(for: hash.hex) == saved)
+    }
+
+    @Test("読み直す前に手で選んだ用紙だけを保存し、次回の文字サイズと改ページはその時の既定に従う", .timeLimit(.minutes(1)))
+    func reinterpretingWithPendingLayout() async throws {
+        let fixture = try environment()
+        defer { fixture.cleanUp() }
+        let bytes = Data("item,count\npears,4".utf8)
+        let hash = ContentHash.of(bytes)
+        fixture.preferences.setFormatDefault(.keepTables, for: .csv, to: "true")
+        fixture.preferences.setFormatDefault(.textSize, for: .csv, to: "125")
+        fixture.preferences.setFormatDefault(.textSize, for: .plainText, to: "137")
+        let model = try fixture.openFile(bytes, named: "counts.csv", type: .commaSeparatedText)
+        defer { model.stop() }
+        try await open(model)
+        #expect(model.printFinish.breaks.keepsTablesWhole)
+        model.layoutID = PrintLayout.a4Duplex.id
+        model.rememberedSettingsDidChange()
+        model.reopenAsText()
+        #expect(!model.printFinish.breaks.keepsTablesWhole)
+        #expect(model.textScale == 1.37 && model.layoutID == PrintLayout.a4Duplex.id)
+        model.rememberedSettingsDidChange()
+        model.flushPendingSettings()
+        let record = try #require(fixture.store.record(for: hash.hex))
+        #expect(record.layoutID == PrintLayout.a4Duplex.id && record.textScale == nil && record.printFinish == nil)
+        #expect(record.view == nil && record.transitionFollowsKind == nil)
+
+        fixture.preferences.setFormatDefault(.textSize, for: .plainText, to: "155")
+        fixture.preferences.setFormatDefault(.pageTurn, for: .plainText, to: "fade")
+        fixture.preferences.keepsTablesWhole = true
+        let restored = try fixture.openFile(bytes, named: "counts.txt", type: .plainText)
+        defer { restored.stop() }
+        try await open(restored)
+        #expect(restored.textScale == 1.55 && restored.layoutID == PrintLayout.a4Duplex.id)
+        #expect(restored.printFinish.breaks.keepsTablesWhole && restored.viewOptions.transition == .fade)
+    }
+
+    @Test(
+        "beamer をテキストに読み直すとクラステーマが外れ、一時的なズームを戻しても記録を作らない",
+        .timeLimit(.minutes(1)), arguments: [false, true])
+    func reinterpretingBeamerDoesNotSaveTheme(pendingZoom: Bool) async throws {
+        let fixture = try environment()
+        defer { fixture.cleanUp() }
+        fixture.preferences.themeID = "compact"
+        let bytes = Data(#"\documentclass{beamer}\begin{document}\frame{Notes}\end{document}"#.utf8)
+        let model = try fixture.openFile(bytes, named: "slides.tex", type: .surimonoLaTeX)
+        defer { model.stop() }
+        try await open(model)
+        #expect(model.themeID == PrintThemeLibrary.slideStyleID)
+        if pendingZoom {
+            model.zoom = 1.5
+            model.rememberedSettingsDidChange()
+        }
+        model.reopenAsText()
+        if pendingZoom { model.zoom = 1 }
+        #expect(model.themeID == "compact" && model.classStyle == nil)
+        model.rememberedSettingsDidChange()
+        model.flushPendingSettings()
+        try await waitUntil { !model.isRendering }
+        model.rememberedSettingsDidChange()
+        model.flushPendingSettings()
+        #expect(!model.hasSavedSettings && fixture.store.record(for: ContentHash.of(bytes).hex) == nil)
+    }
+
+    @Test(
+        "ライブ入力を beamer に再判定すると組版前からスライド送りを使い、旧記録の明示指定は残る",
+        arguments: [false, true])
+    func reinterpretingLiveBeamer(legacyRecord: Bool) throws {
+        let fixture = try environment()
+        defer { fixture.cleanUp() }
+        fixture.preferences.setFormatDefault(.pageTurn, for: .latex, to: "fade")
+        fixture.preferences.setFormatDefault(.keepHeadings, for: .latex, to: "false")
+        fixture.preferences.setFormatDefault(.textSize, for: .latex, to: "137")
+        fixture.preferences.setFormatDefault(.printLayout, for: .latex, to: PrintLayout.b5Single.id)
+        let model = DocumentViewModel(
+            data: Data("Notes".utf8), fileURL: nil, format: .plainText, preferences: fixture.preferences,
+            library: fixture.library)
+        defer { model.stop() }
+        if legacyRecord {
+            let json = Data(#"{"textScale":1,"layoutID":"a4Single"}"#.utf8)
+            var record = try JSONDecoder().decode(DocumentSettings.self, from: json)
+            record.printFinish = PrintFinish()
+            record.view = model.viewOptions
+            record.view?.transition = .wipe
+            model.restoreClosedDocument(record)
+        }
+        model.replaceContent(
+            Data(#"\documentclass{beamer}\begin{document}\frame{Notes}\end{document}"#.utf8), format: .latex)
+        #expect(model.viewOptions.transition == (legacyRecord ? .wipe : .slide))
+        #expect(model.printFinish.breaks.keepsHeadingsWithText == legacyRecord)
+        #expect(model.textScale == (legacyRecord ? 1 : 1.37))
+        #expect(model.layoutID == (legacyRecord ? PrintLayout.a4Single.id : PrintLayout.b5Single.id))
     }
 
     @Test("文書に適用されない設定や既定値は保存用の JSON に含めない")

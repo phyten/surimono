@@ -133,7 +133,8 @@ struct SettingsView: View {
                                     pickedSearchFormat = value
                                     searchSelection.pick(.documents)
                                 }
-                            })
+                            }),
+                        isModified: preferences.isFormatModified
                     ) {
                         documentSettingsPage(format)
                     }
@@ -608,14 +609,19 @@ struct SettingsView: View {
                     )
                 }
                 Section {
-                    Picker("Default HTML Preset", selection: $preferences.presetID) {
+                    Picker(selection: $preferences.presetID) {
                         ForEach(library.presets) { preset in
                             Text(verbatim: preset.displayName(language: language)).tag(preset.id)
                         }
+                    } label: {
+                        FormatOptionLabel(title: "Default HTML Preset", modified: preferences.htmlPresetIsModified)
                     }
                     .settingSearchRow("Default HTML Preset")
-                    Toggle("Allow JavaScript in HTML", isOn: $preferences.allowsJavaScript)
-                        .settingSearchRow("Allow JavaScript in HTML")
+                    Toggle(isOn: $preferences.allowsJavaScript) {
+                        FormatOptionLabel(
+                            title: "Allow JavaScript in HTML", modified: preferences.htmlJavaScriptIsModified)
+                    }
+                    .settingSearchRow("Allow JavaScript in HTML")
                 } footer: {
                     defaultsNote
                 }
