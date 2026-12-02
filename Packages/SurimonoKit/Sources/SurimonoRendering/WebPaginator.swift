@@ -514,7 +514,18 @@ public final class WebPaginator: NSObject {
                 requiredFolderAccess: session.localHandler?.requiredFolderAccess)
             result.finishing.latexPages = measured.pages
             if measured.incomplete { result.issues.append(.unresolvedLaTeXPages) }
-            if indexesFormulas { result.diagramPass = try await formulaPass(document) }
+            if indexesFormulas {
+                result.diagramPass = try await formulaPass(document)
+            } else if collectsDiagrams {
+                if let json = try? await runPreparationScript(
+                    DiagramGeometry.anchors(printWidth: nil, token: ""),
+                    in: webView, timeout: timeout),
+                    let sources = try? JSONDecoder().decode([DiagramGeometry.Source].self, from: Data(json.utf8))
+                {
+                    result.diagrams = DiagramGeometry.vertical(sources, layout: layout)
+                }
+                try Task.checkCancellation()
+            }
             try await applyLinks(bytes: printed, to: &result, verticalLayout: layout)
             return .pdf(result)
         }
@@ -863,6 +874,13 @@ public final class WebPaginator: NSObject {
                     let token = UUID().uuidString
                     let width = (pageSize.width - margins.left - margins.right) * Self.printPixelsPerPoint
                     let webView = session.webView
+                    // All document resources have already been drawn. Measurement must not fetch another one,
+                    // including a URL selected by an author stylesheet when the temporary anchors are inserted.
+                    let controller = webView.configuration.userContentController
+                    let rules = try await MermaidScript.measurementRules()
+                    // The anchors remain in this private DOM until teardown. Keep the filter on this
+                    // session's controller while media is restored and pending WebKit callbacks finish.
+                    controller.add(rules)
                     let previousMedia = webView.mediaType
                     webView.mediaType = "print"
                     defer { webView.mediaType = previousMedia }

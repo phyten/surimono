@@ -840,7 +840,7 @@ public final class DocumentRenderer {
                     requiredFolderAccess = output.requiredFolderAccess
                     finishing.blankPages = output.blankPages
                 } else if let images = source.images {
-                    (document, unreadable) = try await imageBundle(images, settings: settings)
+                    (document, unreadable, diagrams) = try await imageBundle(images, settings: settings)
                     candidates = []
                 } else {
                     var outputSettings = settings
@@ -1243,9 +1243,10 @@ public final class DocumentRenderer {
     }
 
     private func imageBundle(_ images: [DocumentSource.Image], settings: RenderSettings) async throws
-        -> (PDFDocument, [URL])
+        -> (PDFDocument, [URL], [RenderedDiagram])
     {
         let document = PDFDocument()
+        var diagrams: [RenderedDiagram] = []
         var unreadable: [URL] = []
         for image in images {
             try Task.checkCancellation()
@@ -1267,20 +1268,40 @@ public final class DocumentRenderer {
             }
             try Task.checkCancellation()
             do {
-                let rendered = try await ImagePageRenderer().render(
+                let rendered = try await ImagePageRenderer().renderWithRegions(
                     data, pageSize: imagePageSize(settings),
                     margins: settings.layout.logicalMargins(options: settings.options),
                     autoRotatesPage: settings.usesPerPageOrientation)
-                guard let page = StandalonePage.first(of: rendered) else {
+                guard let page = StandalonePage.first(of: rendered.document), var graphic = rendered.diagrams.first
+                else {
                     throw ImagePageRenderer.RenderingError.invalidImage
                 }
+                graphic.number = document.pageCount + 1
+                graphic.pageIndex = document.pageCount
+                diagrams.append(graphic)
                 document.insert(page, at: document.pageCount)
             } catch ImagePageRenderer.RenderingError.invalidImage {
                 unreadable.append(image.fileURL)
             }
         }
         guard document.pageCount > 0 else { throw RenderingError.noReadableImages(unreadable) }
-        return (try await FinishedPageAssembly.mirroringMargins(of: document, settings: settings), unreadable)
+        let mirrored = try await FinishedPageAssembly.mirroringMargins(of: document, settings: settings)
+        return (mirrored, unreadable, movedGraphics(diagrams, from: document, to: mirrored, settings: settings))
+    }
+
+    private func movedGraphics(
+        _ graphics: [RenderedDiagram], from source: PDFDocument, to result: PDFDocument,
+        settings: RenderSettings
+    ) -> [RenderedDiagram] {
+        guard source !== result else { return graphics }
+        return graphics.map {
+            var graphic = $0
+            let shift =
+                settings.layout.swapsSides(onPage: graphic.pageIndex)
+                ? settings.layout.versoContentShift(options: settings.options) : 0
+            graphic.rect = DiagramGeometry.redrawn(graphic.rect, on: source.page(at: graphic.pageIndex), shift: shift)
+            return graphic
+        }
     }
 
     private func imagePageSize(_ settings: RenderSettings) -> CGSize {
@@ -1303,11 +1324,13 @@ public final class DocumentRenderer {
             result.drawingBytes = source.data
             return result
         case .image:
-            return WebPaginator.Result(
-                document: try await ImagePageRenderer().render(
-                    source.data, pageSize: imagePageSize(settings),
-                    margins: settings.layout.logicalMargins(options: settings.options),
-                    autoRotatesPage: settings.usesPerPageOrientation, splitsTallImages: settings.splitsTallImages))
+            let rendered = try await ImagePageRenderer().renderWithRegions(
+                source.data, pageSize: imagePageSize(settings),
+                margins: settings.layout.logicalMargins(options: settings.options),
+                autoRotatesPage: settings.usesPerPageOrientation, splitsTallImages: settings.splitsTallImages)
+            var result = WebPaginator.Result(document: rendered.document)
+            result.diagrams = rendered.diagrams
+            return result
         case .html:
             let input: WebPaginator.Source
             if source.isLiveSnapshot {
@@ -1349,13 +1372,15 @@ public final class DocumentRenderer {
                     pageSize: settings.logicalPageSize,
                     margins: WebPaginator.Margins(settings.layout.logicalMargins(options: settings.options)),
                     allowsJavaScript: source.allowsJavaScript(settings), preparationScript: preparation,
-                    readsPageRules: true), source: source)
+                    readsPageRules: true, collectsDiagrams: !source.allowsJavaScript(settings)), source: source)
             guard settings.mirrorsLaidOutPages else { return page }
             var mirrored = WebPaginator.Result(
                 document: try await FinishedPageAssembly.mirroringMargins(
                     of: page.document, settings: settings, bindsPrintedLinks: true),
                 preparationResult: page.preparationResult, pageRules: page.pageRules,
                 requiredFolderAccess: page.requiredFolderAccess)
+            mirrored.diagrams = movedGraphics(
+                page.diagrams, from: page.document, to: mirrored.document, settings: settings)
             mirrored.issues = page.issues
             return mirrored
         case .markdown, .org, .plainText, .csv, .latex, .asciidoc, .quarto, .rMarkdown, .djot, .textile, .mediawiki,
@@ -1387,7 +1412,8 @@ public final class DocumentRenderer {
                         pageSize: size, margins: .uniform(millimeters: 0), allowsJavaScript: false,
                         preparationScript: [graphic, try Self.beamerPreparation()].compactMap { $0 }.joined(
                             separator: "\n"),
-                        readsPageRules: false, rendersDiagrams: page.diagrams, indexesFormulas: settings.indexesFormulas
+                        readsPageRules: false, rendersDiagrams: page.diagrams, collectsDiagrams: page.collectsDiagrams,
+                        indexesFormulas: settings.indexesFormulas
                     ),
                     source: source)
                 var facts = page.facts
@@ -1644,7 +1670,10 @@ public final class DocumentRenderer {
         let facts: DocumentFacts
         let mermaid: Bool
         let diagrams: Bool
-        var collectsDiagrams: Bool { mermaid || diagrams }
+        var collectsDiagrams: Bool {
+            mermaid || diagrams
+                || ["<img", "<svg", "<table"].contains { fragment.body.range(of: $0, options: .caseInsensitive) != nil }
+        }
         let needsFolderAccess: Bool
     }
 
@@ -2136,6 +2165,7 @@ public final class DocumentRenderer {
         result.finishing.latexPages = output.finishing.latexPages
         // Placing notes at the foot can move text between pages; the composed pages are then not known.
         if placement == nil {
+            result.diagrams = output.diagrams
             result.flowAnchors = output.flowAnchors
             result.flowRegions = output.flowRegions
         }

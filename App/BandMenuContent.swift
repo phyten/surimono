@@ -337,9 +337,42 @@ struct BandMoreMenu: View {
                 case .divider: Divider()
                 case .entry(let entry):
                     if let model {
+                        if entry.id == .saveAsFile { PaperGraphicMenu(model: model) }
                         BandMenuItem(model: model, entry: entry)
                             .disabled(!entry.isEnabled)
                             .help(BandMenuContent(model: model).help(for: entry))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The same commands as the hover button, reachable with keyboard navigation and VoiceOver.
+private struct PaperGraphicMenu: View {
+    let model: DocumentViewModel
+
+    var body: some View {
+        if model.mode == .view, !model.showsWeb, let document = model.paperDocument {
+            let pages = Set(model.visibleReadingPages)
+            var seen = Set<Int>()
+            let graphics = model.paperDiagrams.filter {
+                pages.contains($0.pageIndex) && seen.insert($0.number).inserted
+            }
+            if !graphics.isEmpty {
+                Menu("Graphics on This Page") {
+                    ForEach(graphics, id: \.number) { graphic in
+                        Menu(graphic.exportLabel) {
+                            ForEach(PaperDiagramAction.actions(for: graphic), id: \.self) { action in
+                                Button(action.title(for: graphic)) {
+                                    guard model.paperDocument === document,
+                                        model.mode == .view,
+                                        !model.showsWeb, !model.isWindowClosed
+                                    else { return }
+                                    model.exportDiagram(graphic, action: action)
+                                }
+                            }
+                        }
                     }
                 }
             }

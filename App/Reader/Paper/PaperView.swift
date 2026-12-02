@@ -224,15 +224,121 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     }
 
     var formulaIndex: PaperFormulaIndex?
-    var diagrams: [RenderedDiagram] = []
+    var diagrams: [RenderedDiagram] = [] {
+        didSet {
+            if let hoveredGraphic, !diagrams.contains(hoveredGraphic) { hideGraphicButton() }
+        }
+    }
     var onDiagram: ((RenderedDiagram, PaperDiagramAction) -> Void)?
 
     private var pendingMenu: Task<Void, Never>?
+    private var graphicTracking: NSTrackingArea?
+    private var graphicHoverPoint: CGPoint?
+    private let graphicButton = PaperGraphicButton()
+    private(set) var hoveredGraphic: RenderedDiagram?
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        guard graphicTracking == nil else { return }
+        let tracking = NSTrackingArea(
+            rect: .zero, options: [.activeInKeyWindow, .mouseMoved, .mouseEnteredAndExited, .inVisibleRect],
+            owner: self, userInfo: nil)
+        addTrackingArea(tracking)
+        graphicTracking = tracking
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        if event.trackingArea === graphicTracking {
+            graphicHoverPoint = nil
+            hideGraphicButton()
+        }
+        super.mouseExited(with: event)
+    }
+
+    func updateGraphicHover(at location: NSPoint) {
+        graphicHoverPoint = location
+        if let hoveredGraphic, !selectsText, !isRetired, let document, let plan = pagePlan,
+            let slot = plan.viewIndex(for: hoveredGraphic.pageIndex), let page = document.page(at: slot),
+            let frame = graphicButtonFrame(hoveredGraphic, page: page, scale: plan.scale(at: slot)),
+            frame.union(frame.offsetBy(dx: -PaperGraphicButton.paperGap, dy: 0)).contains(location)
+        {
+            graphicButton.frame = frame
+            return
+        }
+        guard !selectsText, !isRetired, !diagrams.isEmpty, let document, let plan = pagePlan,
+            let page = page(for: location, nearest: false), let index = plan.logicalIndex(at: document.index(for: page))
+        else {
+            hideGraphicButton()
+            return
+        }
+        let scale = plan.scale(at: document.index(for: page))
+        let point = convert(location, to: page).applying(CGAffineTransform(scaleX: 1 / scale, y: 1 / scale))
+        guard let hit = RenderedDiagram.hitTest(point, pageIndex: index, in: diagrams) else {
+            hideGraphicButton()
+            return
+        }
+        showGraphicButton(hit, page: page, scale: scale)
+    }
+
+    private func graphicButtonFrame(_ graphic: RenderedDiagram, page: PDFPage, scale: CGFloat) -> CGRect? {
+        let paper = convert(page.bounds(for: displayBox), from: page).intersection(visibleRect)
+        let box = convert(graphic.rect.applying(CGAffineTransform(scaleX: scale, y: scale)), from: page)
+        guard box.intersects(paper) else { return nil }
+        let size = graphicButton.frame.size
+        let frame = CGRect(
+            origin: CGPoint(x: box.maxX + PaperGraphicButton.paperGap, y: min(box.maxY, paper.maxY) - size.height),
+            size: size)
+        // A full-bleed or zoomed graphic remains available through its context menu and the page menu.
+        return paper.contains(frame) ? frame : nil
+    }
+
+    private func showGraphicButton(_ graphic: RenderedDiagram, page: PDFPage, scale: CGFloat) {
+        guard let frame = graphicButtonFrame(graphic, page: page, scale: scale) else {
+            hideGraphicButton()
+            return
+        }
+        let appears = hoveredGraphic == nil
+        hoveredGraphic = graphic
+        let action = String(localized: "Save or copy \(graphic.exportLabel)…")
+        graphicButton.setAccessibilityLabel(action)
+        graphicButton.toolTip = action
+        graphicButton.target = self
+        graphicButton.action = #selector(openGraphicMenu)
+        graphicButton.frame = frame
+        if graphicButton.superview == nil { addSubview(graphicButton, positioned: .above, relativeTo: nil) }
+        if appears { graphicButton.appear(animated: !shouldReduceMotion()) }
+    }
+
+    private func hideGraphicButton() {
+        guard hoveredGraphic != nil else { return }
+        hoveredGraphic = nil
+        graphicButton.removeFromSuperview()
+    }
+
+    @objc private func openGraphicMenu() {
+        guard let graphic = hoveredGraphic, diagrams.contains(graphic), let menu = graphicMenu(nil, hit: graphic) else {
+            return
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: graphicButton.bounds.minY), in: graphicButton)
+    }
+
+    #if DEBUG
+        func showGraphicForSnapshot(number: Int) {
+            guard let graphic = diagrams.first(where: { $0.number == number }),
+                let slot = pagePlan?.viewIndex(for: graphic.pageIndex), let page = document?.page(at: slot),
+                let scale = pagePlan?.scale(at: slot)
+            else { return }
+            let rect = convert(graphic.rect.applying(CGAffineTransform(scaleX: scale, y: scale)), from: page)
+            updateGraphicHover(at: CGPoint(x: rect.midX, y: rect.midY))
+        }
+    #endif
 
     override func menu(for event: NSEvent) -> NSMenu? {
         pendingMenu?.cancel()
-        let existing = super.menu(for: event)
         let location = convert(event.locationInWindow, from: nil)
+        // PDFKit selects the word under the pointer when its menu opens. Keep its links, services and
+        // selection actions in the explicit text-selection mode.
+        let existing = selectsText ? super.menu(for: event) : nil
         guard formulaIndex != nil || !diagrams.isEmpty, let document, let plan = pagePlan,
             let page = page(for: location, nearest: false)
         else { return existing }
@@ -267,14 +373,17 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
             let item = NSMenuItem(
                 title: action.title(for: diagram), action: #selector(chooseDiagramAction(_:)), keyEquivalent: "")
             item.target = self
-            item.representedObject = (diagram, action)
+            item.representedObject = (diagram, action, sourceDocument)
             menu.addItem(item)
         }
         return menu
     }
 
     @objc private func chooseDiagramAction(_ sender: NSMenuItem) {
-        if let (diagram, action) = sender.representedObject as? (RenderedDiagram, PaperDiagramAction) {
+        if let (diagram, action, source) = sender.representedObject
+            as? (RenderedDiagram, PaperDiagramAction, PDFDocument?),
+            source === sourceDocument, !isRetired
+        {
             onDiagram?(diagram, action)
         }
     }
@@ -340,6 +449,9 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
                 || self.showsPageNumbers != showsPageNumbers || self.changeMarks != changeMarks
                 || self.furniture != furniture
         else { return }
+        graphicHoverPoint = nil
+        hideGraphicButton()
+        pendingMenu?.cancel()
         let point = keepsSpotInPage && sourceDocument !== source ? currentDestination?.point : nil
         let position = sourceDocument === source ? currentPageIndex : index
         isUpdatingDocument = true
@@ -383,7 +495,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     var selectsText = false {
         didSet {
             guard selectsText != oldValue else { return }
-            if !selectsText { clearSelection() }
+            if !selectsText { clearSelection() } else { hideGraphicButton() }
             updateCursor()
         }
     }
@@ -431,6 +543,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         onReadingJump = nil
         onToast = nil
         onDiagram = nil
+        hideGraphicButton()
         pendingMenu?.cancel()
         pendingMenu = nil
         cancelTileRetirement?()
@@ -542,7 +655,10 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
             self, selector: #selector(clipDidScroll), name: NSView.boundsDidChangeNotification, object: clip)
     }
 
-    @objc private func clipDidScroll() { scheduleReadingCheck() }
+    @objc private func clipDidScroll() {
+        if let point = graphicHoverPoint { updateGraphicHover(at: point) }
+        scheduleReadingCheck()
+    }
 
     /// Looks at the first page's top again once the main loop is free, after a scroll or once a measure, a scale, a
     /// switch or a replacement is done. A scroll may come from inside SwiftUI's update of this view, which must not
@@ -960,12 +1076,14 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     }
 
     @objc private func scaleDidChange() {
+        hideGraphicButton()
         // PDFKit also rescales on its own, for example when the display mode changes; the zoom stays the user's.
         guard !isRetired, !isSettingScale, fitScale > 0 else { return }
         refit()
     }
 
     @objc private func pageDidChange() {
+        hideGraphicButton()
         guard !holdsPageReports else { return }
         // PDFKit may turn pages itself, such as onto the blank before the cover or past the cover while showing one
         // page; show what the reader expects there.
@@ -1575,6 +1693,13 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     }
 
     override func mouseMoved(with event: NSEvent) {
+        if isPaper(atWindowPoint: event.locationInWindow) {
+            let point = convert(event.locationInWindow, from: nil)
+            updateGraphicHover(at: point)
+        } else {
+            graphicHoverPoint = nil
+            hideGraphicButton()
+        }
         setCursor(for: event) { super.mouseMoved(with: event) }
     }
 

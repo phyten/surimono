@@ -1213,6 +1213,13 @@
                         {
                             return "Waiting for the visible page thumbnails"
                         }
+                        if let number = argument("SurimonoHoverGraphic").flatMap(Int.init) {
+                            guard let paper = model.paper.view else { return "Waiting for the paper" }
+                            if paper.hoveredGraphic?.number != number {
+                                paper.showGraphicForSnapshot(number: number)
+                                return "Waiting for paper graphic \(number) of \(paper.diagrams.count)"
+                            }
+                        }
                         if ViewerWindow.isResizingProgrammatically(window) { return "Waiting for window resize" }
                         if model.mode == .print
                             && (!model.hasCurrentPrintPreview || (!model.showsFold && model.trayZoomer?.context == nil))

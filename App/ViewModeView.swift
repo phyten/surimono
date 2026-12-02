@@ -244,8 +244,10 @@ private struct PaperArea: View {
                     textScale: model.viewTextScale,
                     showsPageNumbers: model.preferences.viewPageNumbers, changeMarks: model.paperChangeMarks,
                     formulaIndex: model.paperFormulaIndex, diagrams: model.paperDiagrams,
-                    onDiagram: { [weak model] diagram, action in
-                        guard let model, !model.isWindowClosed else { return }
+                    onDiagram: { [weak model, weak document] diagram, action in
+                        guard let model, let document, model.paperDocument === document, !model.isWindowClosed else {
+                            return
+                        }
                         model.exportDiagram(diagram, action: action)
                     },
                     furniture: model.paperFurniture,
