@@ -128,6 +128,116 @@ struct PaperLinkClickTests {
         withExtendedLifetime(window) {}
     }
 
+    @Test("閲覧中の表はホバーと右クリックで同じPNG操作を示し、余白や別ページには残らない")
+    func tableControls() throws {
+        let (view, window, _) = try paper()
+        let table = RenderedDiagram(
+            number: 1, pageIndex: 0, rect: CGRect(x: 250, y: 400, width: 100, height: 50), kind: .table)
+        view.diagrams = [table]
+        view.updateGraphicHover(at: Self.onLink)
+        #expect(view.hoveredGraphic == table)
+        let button = try #require(view.subviews.compactMap { $0 as? PaperGraphicButton }.first)
+        let page = try #require(view.document?.page(at: 0))
+        let box = view.convert(table.rect, from: page)
+        #expect(button.frame.minX >= box.maxX + 4)
+        #expect(button.toolTip == String(localized: "Save or copy \(table.exportLabel)…"))
+        view.updateGraphicHover(at: CGPoint(x: (box.maxX + button.frame.minX) / 2, y: button.frame.midY))
+        #expect(view.hoveredGraphic == table)
+        view.mouseMoved(with: event(.mouseMoved, view, window, at: CGPoint(x: button.frame.midX, y: button.frame.midY)))
+        #expect(view.hoveredGraphic == table)
+        let menu = try #require(view.menu(for: event(.rightMouseDown, view, window, at: Self.onLink)))
+        #expect(menu.items.map(\.title) == [PaperDiagramAction.savePNG, .copyPNG].map { $0.title(for: table) })
+        #expect(view.menu(for: event(.rightMouseDown, view, window, at: Self.offLink)) == nil)
+        view.updateGraphicHover(at: Self.offLink)
+        #expect(view.hoveredGraphic == nil)
+        view.goToPage(index: 1)
+        view.updateGraphicHover(at: Self.onLink)
+        #expect(view.hoveredGraphic == nil)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test("右余白のない横長の表では本文にボタンを重ねず右クリックで保存できる")
+    func fullWidthTable() throws {
+        let (view, window, _) = try paper()
+        let table = RenderedDiagram(
+            number: 1, pageIndex: 0, rect: CGRect(x: 0, y: 400, width: 595, height: 50), kind: .table)
+        view.diagrams = [table]
+        view.updateGraphicHover(at: Self.onLink)
+        #expect(view.hoveredGraphic == nil)
+        #expect(!view.subviews.contains { $0 is PaperGraphicButton })
+        let menu = try #require(view.menu(for: event(.rightMouseDown, view, window, at: Self.onLink)))
+        #expect(menu.items.map(\.title) == [PaperDiagramAction.savePNG, .copyPNG].map { $0.title(for: table) })
+        withExtendedLifetime(window) {}
+    }
+
+    @Test("保存ボタンと重なるリンクをクリックするとリンク先へ移れる")
+    func linkBesideGraphic() throws {
+        let (view, window, _) = try paper()
+        let page = try #require(view.document?.page(at: 0))
+        let table = RenderedDiagram(
+            number: 1, pageIndex: 0, rect: CGRect(x: 140, y: 400, width: 100, height: 50), kind: .table)
+        view.diagrams = [table]
+        let inside = view.convert(CGPoint(x: 190, y: 425), from: page)
+        view.updateGraphicHover(at: inside)
+        #expect(view.hoveredGraphic == nil)
+        #expect(view.menu(for: event(.rightMouseDown, view, window, at: inside))?.items.count == 2)
+        let link = view.convert(CGPoint(x: 265, y: 435), from: page)
+        #expect(!(view.hitTest(link) is PaperGraphicButton))
+        click(view, window, at: link)
+        #expect(view.currentPageIndex == 1)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test("保存ボタンへの隙間に別の図があれば、その図へホバーを移せる")
+    func graphicInButtonGap() throws {
+        let (view, window, _) = try paper()
+        let page = try #require(view.document?.page(at: 0))
+        let first = RenderedDiagram(
+            number: 1, pageIndex: 0, rect: CGRect(x: 70, y: 400, width: 80, height: 50), kind: .table)
+        let next = RenderedDiagram(
+            number: 2, pageIndex: 0, rect: CGRect(x: 152, y: 425, width: 4, height: 25), kind: .image)
+        view.diagrams = [first, next]
+        view.updateGraphicHover(at: view.convert(CGPoint(x: 100, y: 425), from: page))
+        #expect(view.hoveredGraphic == nil)
+        view.updateGraphicHover(at: view.convert(CGPoint(x: 154, y: 435), from: page))
+        #expect(view.hoveredGraphic == next)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test("保存ボタンの位置に本文があれば文字を覆わない")
+    func textBesideGraphic() throws {
+        let (view, window, _) = try paper()
+        let document = try #require(PDFDocument(data: TestFixtures.textPDF(["Text"])))
+        view.show(document, at: 0)
+        view.layoutSubtreeIfNeeded()
+        let page = try #require(view.document?.page(at: 0))
+        let text = try #require(page.selection(for: NSRange(location: 0, length: 4))).bounds(for: page)
+        let table = RenderedDiagram(
+            number: 1, pageIndex: 0,
+            rect: CGRect(x: text.minX - 55, y: text.maxY - 45, width: 40, height: 45), kind: .table)
+        view.diagrams = [table]
+        view.updateGraphicHover(at: view.convert(CGPoint(x: table.rect.midX, y: table.rect.midY), from: page))
+        #expect(view.hoveredGraphic == nil)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test("同じ座標の表が次の原稿にあっても前のメニューから書き出さない")
+    func staleGraphicMenu() throws {
+        let (view, window, _) = try paper()
+        let table = RenderedDiagram(
+            number: 1, pageIndex: 0, rect: CGRect(x: 250, y: 400, width: 100, height: 50), kind: .table)
+        view.diagrams = [table]
+        let menu = try #require(view.menu(for: event(.rightMouseDown, view, window, at: Self.onLink)))
+        let next = try #require(PDFDocument(data: TestFixtures.pdf("another")))
+        view.show(next, at: 0)
+        var exported = false
+        view.onDiagram = { _, _ in exported = true }
+        let item = try #require(menu.items.last)
+        _ = NSApp.sendAction(try #require(item.action), to: item.target, from: item)
+        #expect(!exported)
+        withExtendedLifetime(window) {}
+    }
+
     @Test("数式のメニューはリンクの項目を保ち、通常の紙面には追加しない")
     func formulaMenu() throws {
         let (view, window, _) = try paper()

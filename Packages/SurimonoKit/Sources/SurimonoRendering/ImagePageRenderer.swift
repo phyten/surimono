@@ -37,6 +37,16 @@ public struct ImagePageRenderer {
         _ data: Data, pageSize: CGSize, margins pageMargins: PageMargins, autoRotatesPage: Bool = false,
         splitsTallImages: Bool = false
     ) async throws -> PDFDocument {
+        try await renderWithRegions(
+            data, pageSize: pageSize, margins: pageMargins, autoRotatesPage: autoRotatesPage,
+            splitsTallImages: splitsTallImages
+        ).document
+    }
+
+    func renderWithRegions(
+        _ data: Data, pageSize: CGSize, margins pageMargins: PageMargins, autoRotatesPage: Bool,
+        splitsTallImages: Bool = false
+    ) async throws -> (document: PDFDocument, diagrams: [RenderedDiagram]) {
         try Task.checkCancellation()
         let margins = WebPaginator.Margins(pageMargins)
         guard PDFDrawing.validGeometry(pageSize: pageSize, margins: margins) else {
@@ -90,7 +100,7 @@ public struct ImagePageRenderer {
         }
         try Task.checkCancellation()
         do {
-            return try await PDFDrawing.document(pageSize: size) { context in
+            let document = try await PDFDrawing.document(pageSize: size) { context in
                 for slice in slices {
                     try Task.checkCancellation()
                     // The art box marks the image and its margins, so the screen can leave out the paper the image's
@@ -118,6 +128,12 @@ public struct ImagePageRenderer {
                     context.endPDFPage()
                 }
             }
+            return (
+                document,
+                slices.enumerated().map {
+                    RenderedDiagram(number: 1, pageIndex: $0.offset, rect: $0.element.visible, kind: .image)
+                }
+            )
         } catch is CancellationError {
             throw CancellationError()
         } catch {
