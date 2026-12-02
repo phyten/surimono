@@ -18,10 +18,11 @@ struct ReadingDefaults<Value: Equatable> {
 
     func canApply(_ values: Value) -> Bool { current != values }
 
-    func reset(question: LocalizedStringResource) -> Alternative {
+    func reset(for format: DocumentFormat) -> Alternative {
         .init(
-            values: builtIn, status: "Surimono defaults", action: "Reset to Defaults…", confirmation: "Reset",
-            question: question)
+            values: builtIn, status: "Surimono defaults", action: DocumentsChapter.resetLabel(for: format),
+            confirmation: "Reset",
+            question: DocumentsChapter.resetQuestion(for: format))
     }
 
     var fixedSearchAnchors: Set<String> {
@@ -33,7 +34,7 @@ struct ReadingDefaults<Value: Equatable> {
 
     var status: LocalizedStringResource {
         if current == builtIn { return "Surimono defaults" }
-        return alternatives.first { $0.values == current }?.status ?? "Custom"
+        return alternatives.first { $0.values == current }?.status ?? "Modified"
     }
 }
 
@@ -65,9 +66,12 @@ enum ReadingDefaultsConfirmation {
 struct ReadingDefaultsControls<Value: Equatable, Rows: View>: View {
     let defaults: ReadingDefaults<Value>
     let format: DocumentFormat
+    let preferences: AppPreferences
+    var changedOnly = false
     let differences: (Value, Value) -> [ReadingSettingChange]
     let apply: (Value) -> Void
     @ViewBuilder let rows: Rows
+    @Environment(\.locale) private var locale
     @State private var pending: ReadingDefaults<Value>.Alternative?
     #if DEBUG
         var snapshotTarget: Value?
@@ -78,9 +82,20 @@ struct ReadingDefaultsControls<Value: Equatable, Rows: View>: View {
             ScrollViewReader { proxy in
                 Form {
                     Section {
-                        rows
+                        FormatPresetControls(format: format, preferences: preferences)
+                        FormatOpeningControls(format: format, preferences: preferences, changedOnly: changedOnly)
                     } header: {
-                        DocumentDefaultsHeader(format: format, status: defaults.status)
+                        DocumentDefaultsHeader(
+                            format: format, status: preferences.selectedFormatPreset(for: format).originLabel)
+                    } footer: {
+                        if !changedOnly {
+                            SettingsFootnote(
+                                "Defaults for new documents of this format. Manuscript instructions and saved document choices take precedence."
+                            )
+                        }
+                    }
+                    Section {
+                        rows
                     }
                 }
                 .formStyle(.grouped)
@@ -102,7 +117,9 @@ struct ReadingDefaultsControls<Value: Equatable, Rows: View>: View {
         ) { target in
             if target.values == defaults.builtIn {
                 Button(role: .destructive) {
+                    preferences.clearOpeningOptions(for: format)
                     apply(target.values)
+                    preferences.formatPresetSelection[format.rawValue] = nil
                 } label: {
                     Text(target.confirmation)
                 }
@@ -110,6 +127,7 @@ struct ReadingDefaultsControls<Value: Equatable, Rows: View>: View {
             } else {
                 Button {
                     apply(target.values)
+                    preferences.formatPresetSelection[format.rawValue] = nil
                 } label: {
                     Text(target.confirmation)
                 }
@@ -118,10 +136,22 @@ struct ReadingDefaultsControls<Value: Equatable, Rows: View>: View {
                 Button("Cancel", role: .cancel) {}
             }
         } message: { target in
-            let changes = differences(defaults.current, target.values)
-            Text(
-                verbatim: ReadingDefaultsConfirmation.message(
-                    resetting: target.values == defaults.builtIn, changes: changes))
+            let changes =
+                differences(defaults.current, target.values)
+                + (target.values == defaults.builtIn
+                    ? preferences.changedOpeningOptions(for: format).compactMap { option -> ReadingSettingChange? in
+                        guard let value = preferences.formatDefault(option, for: format) else { return nil }
+                        return (
+                            String(localized: option.label), option.valueTitle(value, locale: locale),
+                            String(
+                                localized: option.inheritedTitle(for: format, preferences: preferences, locale: locale))
+                        )
+                    } : [])
+            if !changes.isEmpty {
+                Text(
+                    verbatim: ReadingDefaultsConfirmation.message(
+                        resetting: target.values == defaults.builtIn, changes: changes))
+            }
         }
         #if DEBUG
             .onAppear {
@@ -135,7 +165,7 @@ struct ReadingDefaultsControls<Value: Equatable, Rows: View>: View {
     }
 
     private var reset: ReadingDefaults<Value>.Alternative {
-        defaults.reset(question: DocumentsChapter.resetQuestion(for: format))
+        defaults.reset(for: format)
     }
 
     @ViewBuilder private var actions: some View {
@@ -148,7 +178,7 @@ struct ReadingDefaultsControls<Value: Equatable, Rows: View>: View {
         } else if let alternative = defaults.alternatives.first {
             button(alternative).settingSearchRow(alternative.action.key, fillsRow: false)
         }
-        button(reset).settingSearchRow(reset.action.key, fillsRow: false)
+        button(reset).settingSearchRow("Reset to Defaults…", fillsRow: false)
     }
 
     private func button(_ target: ReadingDefaults<Value>.Alternative) -> some View {
@@ -157,6 +187,8 @@ struct ReadingDefaultsControls<Value: Equatable, Rows: View>: View {
         } label: {
             Text(target.action)
         }
-        .disabled(!defaults.canApply(target.values))
+        .disabled(
+            !defaults.canApply(target.values)
+                && !(target.values == defaults.builtIn && preferences.canResetOpeningOptions(for: format)))
     }
 }

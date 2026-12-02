@@ -35,6 +35,7 @@ public enum ShortcutDefaults: Sendable {
         case .viewToolbarAlways: [character("t", [.option, .command])]
         case .viewToolbarToggle: [character("m", []), character("m", .shift)]
         case .viewOptions: [character("v", []), character("v", .shift)]
+        case .viewReadingSettings: [character("r", [.option, .command])]
         case .viewSelectText: [character("t", []), character("t", .shift)]
         case .readingLeft, .foldLeft: [.init(key: .named(.leftArrow))]
         case .readingRight, .foldRight: [.init(key: .named(.rightArrow))]

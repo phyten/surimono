@@ -80,14 +80,15 @@ enum SettingSetDialogs {
         }
     }
 
-    private static func promptName(
-        title: String, initial: String, validate: (String) -> String? = { _ in nil }
+    static func promptName(
+        title: String, initial: String, fieldLabel: String = String(localized: "Setting Set Name"),
+        validate: (String) -> String? = { _ in nil }
     ) -> String? {
         let alert = NSAlert()
         alert.messageText = title
         let field = NSTextField(string: initial)
         field.frame = NSRect(x: 0, y: 0, width: 300, height: 24)
-        field.setAccessibilityLabel(String(localized: "Setting Set Name"))
+        field.setAccessibilityLabel(fieldLabel)
         alert.accessoryView = field
         alert.addButton(withTitle: String(localized: "Save"))
         alert.addButton(withTitle: String(localized: "Cancel"))

@@ -53,8 +53,10 @@ struct ViewModeView: View {
                     VStack(spacing: 0) {
                         if model.offersOrgReading {
                             OrgReadingPanel(model: model)
-                        } else {
+                        } else if model.binder == nil && model.format.usesFormatReadingSettings {
                             FormatReadingPanel(model: model)
+                        } else {
+                            DocumentScopePanel(model: model)
                         }
                         if !model.blockBreakOverrides.isEmpty {
                             Button("Reset All Block Page Breaks") { model.clearBlockBreaks() }
@@ -607,6 +609,10 @@ extension DocumentViewModel {
             // Find is the innermost presentation even after focus returns to the paper.
             if find.isPresented {
                 closeFind()
+                return true
+            }
+            if showsReadingPanel {
+                isReadingPanelOpen = false
                 return true
             }
             return menu.hideForEscape(alwaysVisible: isBandAlwaysVisible)

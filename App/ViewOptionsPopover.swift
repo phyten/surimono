@@ -255,7 +255,7 @@ extension PaperSeries {
 }
 
 extension ViewOptions.Transition {
-    var title: LocalizedStringKey {
+    var titleResource: LocalizedStringResource {
         switch self {
         case .scroll: "Scroll"
         case .instant: "Switch"
@@ -269,19 +269,8 @@ extension ViewOptions.Transition {
         }
     }
 
-    var name: String {
-        switch self {
-        case .scroll: String(localized: "Scroll")
-        case .instant: String(localized: "Switch")
-        case .slide: String(localized: "Slide")
-        case .fade: String(localized: "Fade")
-        case .cover: String(localized: "Cover Slide")
-        case .reveal: String(localized: "Reveal")
-        case .wipe: String(localized: "Wipe")
-        case .zoom: String(localized: "Zoom")
-        case .pageCurl: String(localized: "Page Curl")
-        }
-    }
+    var title: LocalizedStringKey { LocalizedStringKey(titleResource.key) }
+    var name: String { String(localized: titleResource) }
 
     var symbol: String {
         switch self {
