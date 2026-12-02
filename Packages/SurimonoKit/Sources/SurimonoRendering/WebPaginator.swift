@@ -333,7 +333,7 @@ public final class WebPaginator: NSObject {
         rendersMermaid: Bool = false,
         rendersDiagrams: Bool = false,
         collectsDiagrams: Bool = false, indexesFormulas: Bool = false, exportHTMLTitle: String? = nil,
-        richText: Bool = false,
+        richText: Bool = false, generatedOrg: Bool = false,
         richTextTypeface: Typeface = .style, htmlComposition: HTMLComposition? = nil,
         latexPageNumbers: LaTeXPageNumbers? = nil, restartsAfterTitle: Bool = false,
         composesLaTeXParagraphs: Bool = false, latexFlow: Bool = false, latexMarginInk: Bool = false,
@@ -343,7 +343,9 @@ public final class WebPaginator: NSObject {
         keepsHeadingsWithText: Bool = false, timeout: Duration? = nil
     ) async throws -> PaginationOutput {
         let htmlExport = exportHTMLTitle.map {
-            HTMLExportMode(title: $0, richText: richText, typeface: richTextTypeface, composition: htmlComposition)
+            HTMLExportMode(
+                title: $0, richText: richText, generatedOrg: generatedOrg, typeface: richTextTypeface,
+                composition: htmlComposition)
         }
         let bytes: Int
         let features: LaTeXHTMLFeatures

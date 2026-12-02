@@ -68,6 +68,56 @@ struct OrgNotationRenderingTests {
         #expect(differences == "[]")
     }
 
+    @Test("通常にした状態語と見出しは、同じ位置の一般見出しと同じ書体で表示・印刷する", arguments: ["standard", "crisp"])
+    func plainHeadingType(themeID: String) async throws {
+        for allPlain in [false, true] {
+            var reading = OrgReadingDefaults.surimono
+            reading.styleTodo = false
+            reading.styleTags = !allPlain
+            reading.styleDates = !allPlain
+            reading.stylePriority = !allPlain
+            reading.styleProgress = !allPlain
+
+            func typefaces(of word: String) async throws -> (css: [String], fonts: [String]) {
+                let source = """
+                    #+TITLE: 試し刷り
+                    #+TODO: TODO NEXT | DONE CANCELED
+                    * \(word) 校正 [1/2] :print:
+                    """
+                let (view, theme) = try await load(
+                    body: OrgConverter.convert(source, defaults: reading).body, themeID: themeID)
+                let script = """
+                    const heading = document.querySelector('h2');
+                    const mark = heading.firstChild.nodeType === Node.TEXT_NODE ? heading : heading.firstChild;
+                    return [mark, heading].map(e => {
+                      const s = getComputedStyle(e);
+                      return [s.fontFamily, s.fontWeight, s.fontStyle].join(' ');
+                    });
+                    """
+                let css = try #require(
+                    try await view.evaluateForPrinting(script, until: .now + .seconds(10)) as? [String])
+                var settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: "None"))
+                settings.orgReading.defaults = reading
+                let result = try await DocumentRenderer().prepare(
+                    DocumentSource(data: Data(source.utf8), format: .org), settings: settings)
+                let fonts = try [word, "校正"].map { text in
+                    let run = try #require(
+                        result.logicalDocument.findString(text, withOptions: []).first?.attributedString)
+                    let font = try #require(run.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)
+                    return font.fontName
+                }
+                return (css, fonts)
+            }
+
+            let ordinary = try await typefaces(of: "NOTE")
+            for word in ["TODO", "NEXT", "DONE", "CANCELED"] {
+                let task = try await typefaces(of: word)
+                #expect(task.css == ordinary.css, "\(word), allPlain=\(allPlain)")
+                #expect(task.fonts == ordinary.fonts, "\(word), allPlain=\(allPlain)")
+            }
+        }
+    }
+
     @Test("通常文字の計画行は本文と同じ書体と余白で始まり、通常の節の飾り頭文字は残る", arguments: ["story", "magazine"])
     func plainPlanningFirstLetter(themeID: String) async throws {
         var defaults = OrgReadingDefaults.surimono
