@@ -72,16 +72,19 @@ public enum NotebookConverter {
         return (Data(output), true)
     }
 
-    public static func convert(_ text: String, pageBreakLine: String = "", proof: ProofMarks = .shown) throws
+    public static func convert(
+        _ text: String, pageBreakLine: String = "", proof: ProofMarks = .shown, reading: FormatReadingSettings = .init()
+    ) throws
         -> HTMLFragment
     {
         // One conversion thread for the whole notebook; its Markdown cells then run on it in place.
         try StackSpace.onLargeStack { () throws -> HTMLFragment in
-            try convertInPlace(text, pageBreakLine: pageBreakLine, proof: proof)
+            try convertInPlace(text, pageBreakLine: pageBreakLine, proof: proof, cjkEmphasis: reading.cjkEmphasis)
         }
     }
 
-    private static func convertInPlace(_ text: String, pageBreakLine: String, proof: ProofMarks) throws
+    private static func convertInPlace(_ text: String, pageBreakLine: String, proof: ProofMarks, cjkEmphasis: Bool)
+        throws
         -> HTMLFragment
     {
         let object: Any
@@ -101,7 +104,8 @@ public enum NotebookConverter {
         let prose = cells.filter { $0["cell_type"] as? String == "markdown" }.map { string($0["source"]) }.joined(
             separator: "\n")
         let language = DocumentLanguage.detect(html: HTML.escape(prose), fallback: "en").code
-        var context = NotebookContext(language: language, pageBreakLine: pageBreakLine, proof: proof)
+        var context = NotebookContext(
+            language: language, pageBreakLine: pageBreakLine, proof: proof, cjkEmphasis: cjkEmphasis)
         var title = metadata["title"] as? String
         var pieces: [String] = []
         for cell in cells {
@@ -200,6 +204,7 @@ struct NotebookContext: Sendable {
     let language: String
     let pageBreakLine: String
     let proof: ProofMarks
+    var cjkEmphasis = true
     let tocMarker = "<!--notebook-toc-\(UUID().uuidString)-->"
     var cellIndex = 0
     var firstAnchor: [String: String] = [:]
@@ -234,7 +239,8 @@ struct NotebookContext: Sendable {
     mutating func markdown(_ source: String, attachments: [String: Any] = [:]) -> HTMLFragment {
         cellIndex += 1
         let fragment = MarkdownConverter.embeddedBody(
-            source, pageBreakLine: pageBreakLine, proof: proof, options: .init(notebookTOC: tocMarker)
+            source, pageBreakLine: pageBreakLine, proof: proof,
+            options: .init(notebookTOC: tocMarker, cjkEmphasis: cjkEmphasis)
         ).fragment
         if fragment.readingDiagnostics.contains(.nestingLimit) { reachedLimit = true }
         let prefix = "nb-\(cellIndex)-"

@@ -142,6 +142,7 @@ enum SettingsCatalogue {
             .init(.general, "Appearance"),
             .init(.general, "Show in Menu Bar"),
             .init(.general, "When a Binder Is Down to One Document", heading: "After a Document Opens"),
+            .init(.general, "Emphasis Without Spaces in CJK Text", heading: "After a Document Opens"),
             .init(.general, "Reload When the File Changes", heading: "After a Document Opens"),
             .init(.general, "After a File Is Saved", heading: "After a Document Opens"),
             .init(.general, "Changed Places", words: ["highlight", "background"], heading: "After a Document Opens"),

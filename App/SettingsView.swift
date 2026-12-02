@@ -334,6 +334,13 @@ struct SettingsView: View {
                         Text("Stay a Binder Without Asking").tag(SingleDocumentBinderPolicy.stay)
                     }
                     .settingSearchRow("When a Binder Is Down to One Document")
+                    Toggle(
+                        "Emphasis Without Spaces in CJK Text",
+                        isOn: Binding(
+                            get: { preferences.formatReadingDefaults.cjkEmphasis ?? true },
+                            set: { preferences.formatReadingDefaults.cjkEmphasis = $0 ? nil : false }
+                        )
+                    ).settingSearchRow("Emphasis Without Spaces in CJK Text")
                     Toggle("Reload When the File Changes", isOn: $preferences.reloadsChangedFiles)
                         .settingSearchRow("Reload When the File Changes")
                     Picker("After a File Is Saved", selection: $preferences.changeFollowing) {

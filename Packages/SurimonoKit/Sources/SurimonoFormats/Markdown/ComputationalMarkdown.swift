@@ -23,7 +23,8 @@ public enum ComputationalMarkdown {
         if PreviewConversion.expired { return HTMLFragment(body: "") }
         let rendered = MarkdownConverter.embeddedBody(
             source, pageBreakLine: pageBreakLine, proof: proof,
-            options: .init(numberDepth: options.numbers, unnumbered: document.unnumbered))
+            options: .init(
+                cjkEmphasis: reading.cjkEmphasis, numberDepth: options.numbers, unnumbered: document.unnumbered))
         let fragment = rendered.fragment
         if options.numbers != nil || options.lead != nil || proposedLeadDepth != nil || !document.labels.isEmpty
             || !document.bookdownTargets.isEmpty

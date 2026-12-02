@@ -1346,9 +1346,13 @@ enum MarkdownExtensions {
 
     /// Whether an inline line opens a definition, `: text`. Text nodes have already decoded escapes and character
     /// references, so only a colon written as such in the source opts in.
-    static func definitionBody(_ line: [any InlineMarkup], sourceLines: [String]) -> [any InlineMarkup]? {
+    static func definitionBody(
+        _ line: [any InlineMarkup], sourceLines: [String], textStarts: MarkdownEmphasis.TextStarts = [:]
+    ) -> [any InlineMarkup]? {
         guard let first = line.first as? Text, first.string.hasPrefix(": ") || first.string.hasPrefix(":\t"),
-            let start = first.range?.lowerBound, start.line >= 1, start.line <= sourceLines.count, start.column >= 1,
+            let start = first.range?.lowerBound
+                ?? first.parent?.range.flatMap({ textStarts[$0.lowerBound]?[first.indexInParent] }), start.line >= 1,
+            start.line <= sourceLines.count, start.column >= 1,
             sourceLines[start.line - 1].utf8.dropFirst(start.column - 1).first == UInt8(ascii: ":")
         else { return nil }
         let rest = String(first.string.dropFirst(2)).drop(while: { $0 == " " || $0 == "\t" })

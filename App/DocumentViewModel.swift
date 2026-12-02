@@ -203,18 +203,19 @@ final class DocumentViewModel {
 
     var offersOrgReading: Bool { format == .org && binder == nil && imageBundle == nil }
     var offersReadingPanel: Bool {
-        (format == .org || format.usesFormatReadingSettings) && binder == nil && imageBundle == nil
+        (format.supportsCJKEmphasis || format.usesFormatReadingSettings) && binder == nil && imageBundle == nil
     }
     var showsReadingPanel: Bool { mode == .view && isReadingPanelOpen && offersReadingPanel }
 
     private(set) var orgFileInstructions: OrgFileInstructions?
     var orgDocumentReading = OrgDocumentReadingSettings()
     var readingChangedCount: Int {
+        let emphasis = format.supportsCJKEmphasis && formatReading.cjkEmphasis != nil ? 1 : 0
         if format.usesFormatReadingSettings {
             guard contentsFacts != nil else { return 0 }
-            return DocumentsChapter.rows(for: format).count { readingResolution($0.id)?.isChanged == true }
+            return emphasis + DocumentsChapter.rows(for: format).count { readingResolution($0.id)?.isChanged == true }
         }
-        return orgChangedCount
+        return emphasis + orgChangedCount
     }
     var orgChangedCount: Int {
         orgFileInstructions.map { orgDocumentReading.changedCount(file: $0) } ?? 0
@@ -1791,7 +1792,9 @@ final class DocumentViewModel {
                     let current = withFolderAccess(
                         DocumentSource(data: bytes, fileURL: fileURL, format: format).named(sourceFileName))
                     changes = await renderer.changeRequests(
-                        from: previous, to: current, finish: printFinish, orgReading: orgReading)
+                        from: previous, to: current, finish: printFinish, orgReading: orgReading,
+                        reading: renderSettings?.readingSettings
+                            ?? .init(document: formatReading, defaults: preferences.formatReadingDefaults))
                     guard !Task.isCancelled, reloadTasks.generation == generation else { return }
                 }
                 // A reader can turn off watching while the file or its diff is being read.
@@ -5354,7 +5357,7 @@ final class DocumentViewModel {
                     let structure = await ReadingPDFExporter.outline(
                         of: source, in: prepared.logicalDocument, proof: settings.finish.proof,
                         includesSourceContents: includesSourceContents, facts: prepared.facts,
-                        orgReading: settings.orgReading)
+                        orgReading: settings.orgReading, reading: settings.readingSettings)
                     entries = structure.entries
                     headings = structure.headings
                     htmlTitle = structure.title
