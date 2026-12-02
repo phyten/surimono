@@ -36401,17 +36401,53 @@
       }
     },
     "The source changed or could not be read. Check the preview and try printing or exporting again.": {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The source changed or could not be read. Check the preview and try printing or exporting again."
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Quelldatei wurde geändert oder konnte nicht gelesen werden. Prüfen Sie die Vorschau und versuchen Sie erneut, zu drucken oder zu exportieren."
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "原稿が変わったか、読み込めませんでした。プレビューを確認してから、もう一度印刷または書き出しをしてください。"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The source changed or could not be read. Check the preview and try printing or exporting again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo original cambió o no se pudo leer. Comprueba la vista previa y vuelve a intentar imprimir o exportar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier source a été modifié ou n’a pas pu être lu. Vérifiez l’aperçu et réessayez d’imprimer ou d’exporter."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原稿が変わったか、読み込めませんでした。プレビューを確認してから、もう一度印刷または書き出しをしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원본 파일이 변경되었거나 읽을 수 없습니다. 미리보기를 확인한 후 다시 인쇄하거나 내보내세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "源文件已更改或无法读取。请检查预览后再次尝试打印或导出。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "來源檔案已變更或無法讀取。請檢查預覽後再次嘗試列印或輸出。"
           }
         }
       }
@@ -80966,10 +81002,52 @@
     },
     "This location cannot safely publish a folder of PNG files. Choose a different folder.": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An diesem Speicherort kann kein Ordner mit PNG-Dateien sicher gespeichert werden. Wählen Sie einen anderen Ordner."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This location cannot safely publish a folder of PNG files. Choose a different folder."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No es posible guardar de forma segura una carpeta con archivos PNG en esta ubicación. Elige otra carpeta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il est impossible d’enregistrer en toute sécurité un dossier contenant des fichiers PNG à cet emplacement. Choisissez un autre dossier."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "この保存先では PNG フォルダを安全に書き出せません。別のフォルダを選んでください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 위치에는 PNG 파일 폴더를 안전하게 저장할 수 없습니다. 다른 폴더를 선택하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法在此位置安全地保存包含 PNG 文件的文件夹。请选择其他文件夹。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法在此位置安全地儲存包含 PNG 檔案的檔案夾。請選擇其他檔案夾。"
           }
         }
       }
