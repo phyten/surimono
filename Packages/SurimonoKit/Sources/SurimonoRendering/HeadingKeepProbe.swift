@@ -43,13 +43,13 @@ enum HeadingKeepProbe {
         if (!style) {
             style = document.createElement('style');
             style.id = 'surimono-heading-keep';
-            style.textContent = '[data-surimono-keep]{break-before:page!important;page-break-before:always!important}';
+            style.textContent = '[data-surimono-keep],[data-surimono-block-keep]{break-before:page!important;page-break-before:always!important}';
             (document.head ?? document.documentElement).append(style);
         }
         for (const element of document.querySelectorAll('[data-surimono-keep]')) element.removeAttribute('data-surimono-keep');
         const groups = globalThis.surimonoKeepGroups ?? [];
         let count = 0;
-        for (const id of breaks) if (groups[id]) { groups[id].setAttribute('data-surimono-keep', ''); count++; }
+        for (const id of breaks) if (groups[id]) { groups[id].setAttribute(attribute, ''); count++; }
         return count === breaks.length ? 'applied' : 'missing';
         """
 
@@ -69,11 +69,17 @@ enum HeadingKeepProbe {
         return try? JSONDecoder().decode(Collected.self, from: Data(json.utf8))
     }
 
-    @MainActor static func apply(_ breaks: Set<Int>, in view: WKWebView, until deadline: ContinuousClock.Instant)
-        async throws -> Bool
-    {
+    @MainActor static func apply(
+        _ breaks: Set<Int>, in view: WKWebView, forBlockCuts: Bool = false,
+        until deadline: ContinuousClock.Instant
+    ) async throws -> Bool {
         let reply = try await view.evaluateForPrinting(
-            applyScript, arguments: ["breaks": breaks.sorted()], until: deadline)
+            applyScript,
+            arguments: [
+                "breaks": breaks.sorted(),
+                "attribute": forBlockCuts ? "data-surimono-block-keep" : "data-surimono-keep",
+            ],
+            until: deadline)
         return reply as? String == "applied"
     }
 

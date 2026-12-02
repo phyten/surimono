@@ -1,11 +1,72 @@
 import AppKit
 import PDFKit
 import SurimonoCore
-import SurimonoRendering
 import Testing
+
+@testable import SurimonoRendering
 
 @MainActor
 struct LongBlockPrintingTests {
+    @Test("長表の分割後に次の見出しを送っても、分割前に送った見出しは本文と一緒に残る", .timeLimit(.minutes(1)))
+    func keepsBreaksUsedForCuts() async throws {
+        let rows = (1...40).map { "<tr><td>Row\($0)X</td></tr>" }.joined()
+        let html = """
+            <!doctype html><style>
+            * { margin:0; padding:0; font:16px/20px monospace }
+            .lead, table + table ~ .tail { height:350px; display:flex; align-items:flex-end }
+            .tail { break-before:page }
+            p { orphans:3; widows:3 } table { border-collapse:collapse } td { height:26px }
+            </style>
+            <div class="lead">Prologue</div><h2>FirstHeading</h2><p>FirstBody<br>Second line<br>Third line</p>
+            <table>\(rows)</table>
+            <div class="tail">Epilogue</div><h2>LastHeading</h2><p>LastBody<br>Another line<br>Final line</p>
+            """
+        let paginator = WebPaginator()
+        paginator.headingKeepLimits.extraPasses = 1
+        let pdf = try await paginator.paginateWithResult(
+            .html(html, baseURL: nil), pageSize: CGSize(width: 320, height: 300),
+            margins: .uniform(millimeters: 0), allowsJavaScript: false, blockBreaks: .init(),
+            keepsHeadingsWithText: true
+        ).document
+        let pages = (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" }
+        #expect(paginator.headingKeepReports.last?.extraPrints == 1)
+        for prefix in ["First", "Last"] {
+            let page = try #require(pages.first { $0.contains(prefix + "Heading") })
+            #expect(page.contains(prefix + "Body"))
+        }
+        let all = pages.joined()
+        for n in 1...40 { #expect(all.ranges(of: "Row\(n)X").count == 1) }
+    }
+
+    @Test("表の測定印刷が時間切れでも完了を待ち、測定リンクを除いた全行を本印刷で返す", .timeLimit(.minutes(1)))
+    func expiredProbePrintsCleanPages() async throws {
+        let paginator = WebPaginator()
+        paginator.printTimeout = .seconds(1)
+        var events: [String] = []
+        paginator.didStartPrinting = { _ in
+            events.append("start")
+            // Cross the first deadline before the native operation can deliver its completion.
+            if events.count == 1 { Thread.sleep(forTimeInterval: 1.1) }
+        }
+        paginator.didFinishPrinting = { events.append("finish") }
+        let rows = (1...80).map { "<tr><td>Row\($0)X</td></tr>" }.joined()
+        let pdf = try await paginator.paginateWithResult(
+            .html("<table>\(rows)</table>", baseURL: nil), pageSize: PaperSize.a4.size,
+            margins: .uniform(millimeters: 20), allowsJavaScript: false, blockBreaks: .init(),
+            keepsHeadingsWithText: true
+        ).document
+        #expect(events == ["start", "finish", "start", "finish"])
+        #expect(paginator.openSessionCount == 0)
+        try #require(pdf.pageCount > 1)
+        let pages = (0..<pdf.pageCount).compactMap { pdf.page(at: $0) }
+        let text = pages.compactMap(\.string).joined()
+        for row in 1...80 { #expect(text.ranges(of: "Row\(row)X").count == 1) }
+        for annotation in pages.flatMap(\.annotations) {
+            let url = annotation.url ?? (annotation.action as? PDFActionURL)?.url
+            #expect(url?.absoluteString.hasPrefix("surimono-block-") != true)
+        }
+    }
+
     @Test("同じ観測手帳で見出しの下から表・コードが始まり、続く用紙にも上下罫と全行を刷る", .timeLimit(.minutes(1)), arguments: [true, false])
     func fieldNotes(table: Bool) async throws {
         let url = try #require(
@@ -66,6 +127,7 @@ struct LongBlockPrintingTests {
         try #require(kept.pageCount == 2)
         #expect(kept.page(at: 0)?.string?.contains(token(1)) == false)
         let next = try #require(kept.page(at: 1)?.string)
+        #expect(next.contains(table ? "浜辺の観測一覧" : "集計の手順"))
         #expect(next.contains(token(1)) && next.contains(token(last)))
     }
 

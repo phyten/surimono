@@ -2,7 +2,7 @@ import PDFKit
 import SurimonoCore
 import WebKit
 
-public struct BlockPaginationPlan: Sendable {
+struct BlockPaginationPlan: Sendable {
     let rules: PageBreakRules
     let scope: String?
     let overrides: [String: BlockBreakChoice]
@@ -39,57 +39,65 @@ enum LongBlockPagination {
         let view = session.webView
         let media = view.mediaType
         view.mediaType = "print"
-        defer { view.mediaType = media }
+        defer { if !session.isPrinting { view.mediaType = media } }
         let printed = margins.wholeColumn(in: size)
         let scale = WebPaginator.printPixelsPerPoint
         let width = floor(size.width - printed.left - printed.right) * scale
         let height = (size.height - margins.top - margins.bottom) * scale
         let prefix = "surimono-block-" + UUID().uuidString.lowercased() + ":"
-        var keys: [String] = []
         var matches = BlockBreakMatches()
-        if let scope = plan.scope, let identityScript,
-            let fingerprints = try await view.evaluateForPrinting(identityScript, until: deadline) as? [String]
-        {
-            let digests = fingerprints.map { scope + ContentHash.of(Data($0.utf8)).hex }
-            let counts = Dictionary(grouping: digests, by: { $0 }).mapValues(\.count)
-            keys = digests.map { counts[$0] == 1 ? $0 : "" }
-            for key in plan.overrides.keys {
-                if let count = counts[key] {
-                    if count > 1 { matches.ambiguous.insert(key) }
-                } else {
-                    matches.missing.insert(key)
+        do {
+            var keys: [String] = []
+            if let scope = plan.scope, let identityScript,
+                let fingerprints = try await view.evaluateForPrinting(identityScript, until: deadline) as? [String]
+            {
+                let digests = fingerprints.map { scope + ContentHash.of(Data($0.utf8)).hex }
+                let counts = Dictionary(grouping: digests, by: { $0 }).mapValues(\.count)
+                keys = digests.map { counts[$0] == 1 ? $0 : "" }
+                for key in plan.overrides.keys {
+                    if let count = counts[key] {
+                        if count > 1 { matches.ambiguous.insert(key) }
+                    } else {
+                        matches.missing.insert(key)
+                    }
                 }
             }
-        }
-        let count =
-            try await view.evaluateForPrinting(
-                script,
-                arguments: [
-                    "width": width, "height": height, "prefix": prefix, "keepTables": plan.rules.keepsTablesWhole,
-                    "keepCode": plan.rules.keepsCodeBlocksWhole, "latexFlow": latexFlow, "keys": keys,
-                    "overrides": plan.overrides.mapValues(\.rawValue),
-                ], until: deadline) as? Int
-        guard let count, count > 0 else { return matches }
-        // Earlier fragments can move every following block. Re-probe from the same DOM after each actual split.
-        // Beyond this bounded number of native prints the remaining rows keep WebKit's own page boundaries.
-        var next = 0
-        for _ in 0..<12 where next < count {
-            let rooms: [Int: Double]
-            do {
+            let count =
+                try await view.evaluateForPrinting(
+                    script,
+                    arguments: [
+                        "width": width, "height": height, "prefix": prefix, "keepTables": plan.rules.keepsTablesWhole,
+                        "keepCode": plan.rules.keepsCodeBlocksWhole, "latexFlow": latexFlow, "keys": keys,
+                        "overrides": plan.overrides.mapValues(\.rawValue),
+                    ], until: deadline) as? Int
+            guard let count, count > 0 else { return matches }
+            // Each cut can move later blocks. Only start another probe if one like the last still fits.
+            var next = 0
+            var lastProbe = Duration.zero
+            for _ in 0..<12 where next < count {
+                let started = ContinuousClock.now
+                guard deadline - started > lastProbe * 2 else { break }
                 let data = try await printProbe(next == 0)
-                rooms = try continuationRooms(in: data, prefix: prefix, bottomMargin: margins.bottom)
-            } catch WebPaginator.PaginationError.printFailed, WebPaginator.PaginationError.emptyDocument {
-                break
+                guard !session.isPrinting else { break }
+                let rooms = try continuationRooms(in: data, prefix: prefix, bottomMargin: margins.bottom)
+                guard let index = rooms.keys.filter({ $0 >= next }).min(), let room = rooms[index] else { break }
+                _ = try await view.evaluateForPrinting(
+                    "globalThis.surimonoFinishBlocks(through, room); return true;",
+                    arguments: ["through": index, "room": room], until: deadline)
+                next = index + 1
+                lastProbe = ContinuousClock.now - started
             }
-            guard let index = rooms.keys.filter({ $0 >= next }).min(), let room = rooms[index] else { break }
-            _ = try await view.evaluateForPrinting(
-                "globalThis.surimonoFinishBlocks(through, room); return true;",
-                arguments: ["through": index, "room": room], until: deadline)
-            next = index + 1
+        } catch WebPaginator.PaginationError.timedOut, WebPaginator.PaginationError.printFailed,
+            WebPaginator.PaginationError.emptyDocument
+        {
+            // Keep the completed fragments. WebKit paginates the remaining rows itself.
         }
+        try Task.checkCancellation()
+        try await session.waitForPendingPrint()
+        // The initial script can have installed its links even if its reply missed the deadline.
         _ = try await view.evaluateForPrinting(
-            "globalThis.surimonoFinishBlocks(count, null); delete globalThis.surimonoFinishBlocks; return true;",
-            arguments: ["count": count], until: deadline)
+            "globalThis.surimonoFinishBlocks?.(Infinity, null); delete globalThis.surimonoFinishBlocks; return true;",
+            until: .now + .seconds(3))
         return matches
     }
 

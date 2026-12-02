@@ -320,7 +320,7 @@ public struct PaginationRequest: Sendable {
 
 extension WebPaginator {
     func paginate(_ request: PaginationRequest) async throws -> Result {
-        try await paginateWithResult(
+        try await paginateOutput(
             request.source, pageSize: request.pageSize, margins: request.margins,
             allowsJavaScript: request.allowsJavaScript, preparationScript: request.preparationScript,
             readsPageRules: request.readsPageRules, drawsBackground: request.drawsBackground,
@@ -334,7 +334,8 @@ extension WebPaginator {
             latexMarginInk: request.latexMarginInk, checksVerticalLaTeXInk: request.checksVerticalLaTeXInk,
             verticalBooklet: request.verticalBooklet, verticalTextScale: request.verticalTextScale, flow: request.flow,
             contentsHeadingIDs: request.contentsHeadingIDs, footnotePass: request.footnotePass,
-            keepsHeadingsWithText: request.keepsHeadingsWithText)
+            keepsHeadingsWithText: request.keepsHeadingsWithText
+        ).result
     }
 }
 
