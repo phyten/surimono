@@ -165,8 +165,7 @@ struct ViewOptionsPopover: View {
     }
 
     /// Copies of the labels and of the widest settings, which decide whether the labels go over the settings and how
-    /// wide the popover is. A menu needs its whole width; a segmented picker shares out what it gets between its
-    /// narrowest and its own width, so it counts at its narrowest.
+    /// wide the popover is. Use the segmented control’s ideal width so its longest localized title fits.
     private var measurements: some View {
         ZStack(alignment: .topLeading) {
             VStack(alignment: .leading, spacing: 0) {
@@ -181,8 +180,7 @@ struct ViewOptionsPopover: View {
             VStack(alignment: .leading, spacing: 0) {
                 directionPicker(.constant(.leftToRight)).fixedSize()
                 transitionPicker(.constant(.cover)).fixedSize()
-                NarrowestWidth { visibilityPicker(.constant(.always)) }
-                    .fixedSize()
+                visibilityPicker(.constant(.always)).fixedSize()
             }
             .labelsHidden()
             .fixedSize()
@@ -199,17 +197,6 @@ struct ViewOptionsPopover: View {
 
     private func option<Value>(_ keyPath: WritableKeyPath<ViewOptions, Value>) -> Binding<Value> {
         model.viewOption(keyPath)
-    }
-}
-
-/// Its one view at the narrowest it goes, as a segmented picker that shares out the width it is given.
-private struct NarrowestWidth: Layout {
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        subviews.first?.sizeThatFits(ProposedViewSize(width: 0, height: proposal.height)) ?? .zero
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 
