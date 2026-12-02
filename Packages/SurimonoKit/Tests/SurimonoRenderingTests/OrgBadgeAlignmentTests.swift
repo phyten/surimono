@@ -33,7 +33,13 @@ struct OrgBadgeAlignmentTests {
         let page = try #require(result.logicalDocument.page(at: 0))
         if paper.flow == .horizontal {
             let text = try #require(page.string)
-            #expect(text.contains("\(keyword) \(title)"), "PDF text: \(text.debugDescription)")
+            // PDFKit can insert spaces between the widely tracked Japanese glyphs on the Telegram paper.
+            // Keep the word, the following space and the whole title together on one extracted line.
+            let trackedTitle = title.map(String.init).joined(separator: " ")
+            let sameLine =
+                text.contains("\(keyword) \(title)")
+                || (themeID == "telegram" && text.contains("\(keyword) \(trackedTitle)"))
+            #expect(sameLine, "PDF text: \(text.debugDescription)")
         }
         // Vertical PDF extraction can expose one rotated character per text run.
         let locator = paper.flow == .vertical ? String(keyword.prefix(1)) : keyword

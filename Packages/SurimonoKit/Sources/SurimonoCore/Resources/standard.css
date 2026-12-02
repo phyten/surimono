@@ -5,3 +5,6 @@ h3 { font-size: 1.15em; }
 h1, h2, h3, h4, h5, h6 { margin: 1.2em 0 0.4em; line-height: 1.4; }
 p, pre, table { margin: 0.7em 0; }
 code { font-size: 0.9em; }
+
+/* The printed Hiragino capitals are 0.784em tall even when WebKit reports the Latin fallback's smaller cap. */
+.format-org h1:has(> .org-todo) { --org-heading-cap: max(1cap, 0.784em); }
