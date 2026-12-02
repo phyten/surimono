@@ -50,7 +50,7 @@ final class ResetOrigin {
 /// A short message near the bottom of the window, optionally with one action.
 struct Toast: Equatable, Identifiable {
     enum Action: Equatable {
-        case retryWebCapture, allowFolderAccess, nextChange, openIncludes, undoBinder, undoReset
+        case retryWebCapture, allowFolderAccess, nextChange, openIncludes, undoBinder, undoReset, undoBlockBreak
     }
 
     let id = UUID()
@@ -110,6 +110,7 @@ final class DocumentViewModel {
         didSet {
             previewPageCountForBand = nil
             dataGeneration += 1
+            if data != oldValue { validatesMissingBlockRules = true }
             orgFileInstructions = nil
             contentsFacts = nil
         }
@@ -244,6 +245,9 @@ final class DocumentViewModel {
     private(set) var textScale: Double
     var presetID: String
     var printOptions: PrintOptions
+    @ObservationIgnored private var validatesMissingBlockRules = false
+    @ObservationIgnored private var undoBlockChange: (() -> Void)?
+    var blockBreakOverrides: [String: BlockBreakChoice] = [:]
     /// Where a text breaks and how it shows its contents; only texts have any.
     var printFinish: PrintFinish
     /// Pages to write on among the document's own. They belong to the paper, so the reading view leaves them out.
@@ -1151,6 +1155,7 @@ final class DocumentViewModel {
         }
         settings.binderStartsOnFront = binder != nil && binderStartsOnFront && settings.layout.hasFacingPages
         settings.splitsTallImages = !preferences.fitsTallImagesOnOnePage
+        settings.blockBreakOverrides = blockBreakOverrides
         if finishAppliesToText {
             settings.finish = printFinish
             settings.formatReading = formatReading
@@ -2300,6 +2305,20 @@ final class DocumentViewModel {
             readingPreview = nil
         }
         result = prepared
+        // An ambiguous identity cannot move to the other copy after another edit. A temporarily hidden
+        // source block, on the other hand, keeps its rule across changes in reading or printing settings.
+        if input.matchesContent(dataGeneration), input.matchesFiles(sourceURLs), !input.isLiveSnapshot,
+            prepared.requiredFolderAccess == nil, prepared.unreadableDocumentURLs.isEmpty,
+            settings.blockBreakOverrides == blockBreakOverrides
+        {
+            let absent = validatesMissingBlockRules ? prepared.blockMatches.missing : []
+            let obsolete = prepared.blockMatches.ambiguous.union(absent)
+            validatesMissingBlockRules = false
+            if !obsolete.isEmpty {
+                blockBreakOverrides = blockBreakOverrides.filter { !obsolete.contains($0.key) }
+                rememberedSettingsDidChange()
+            }
+        }
         if finishAppliesToText, source.format == format, input.matchesContent(dataGeneration),
             !input.isLiveSnapshot,
             settings.finish == printFinish, settings.orgReading == (format == .org ? orgReading : .init()),
@@ -3435,7 +3454,7 @@ final class DocumentViewModel {
     /// What is remembered for this document by its content. The window size is added when saving, because a resize is
     /// only a change once it ends.
     var rememberedSettings: DocumentSettings {
-        let values = DocumentSettings(
+        var values = DocumentSettings(
             view: viewOptions, zoom: zoom, layoutID: layoutID,
             themeID: themeID, textScale: textScale, typeface: typeface, presetID: presetID,
             smartRemoval: .init(isEnabled: isSmartRemovalEnabled, keptIDs: smartRemovalKeptIDs),
@@ -3448,6 +3467,7 @@ final class DocumentViewModel {
             notes: notes, bookletBinding: bookletBinding, pageRange: pageRange, bookmarks: bookmarks,
             latexComposition: savedComposition, contentsPanel: contentsPanel, orgReading: orgDocumentReading,
             formatReading: formatReading, transitionFollowsKind: transitionFollows)
+        values.blockBreakOverrides = blockBreakOverrides
         let context = RememberedDocumentSettings.Context(
             format: format, hasBinder: binder != nil, usesPrintTheme: usesPrintTheme, usesHTMLPreset: usesHTMLPreset,
             usesHTMLPresentation: usesHTMLPresentation, finishAppliesToText: finishAppliesToText,
@@ -3701,6 +3721,7 @@ final class DocumentViewModel {
         contentHash = hash
         hashedSourceURLs = Set(sourceURLs)
         if let previous {
+            if binder != nil { validatesMissingBlockRules = true }
             validatesMigratedContent = false
             // Saved in an editor while open: the settings on screen carry over to the new content.
             guard hasSavedSettings, saveSettings() else { return }
@@ -3759,6 +3780,7 @@ final class DocumentViewModel {
         guard let loaded = settingsSession.readSettings(for: hash, allowsLocationFallback: openFailure == nil)
         else { return nil }
         if loaded.migratedFromLocation {
+            validatesMissingBlockRules = !loaded.settings.blockBreakOverrides.isEmpty
             let saved = loaded.settings
             validatesMigratedContent = saved.imageOrder != nil || saved.smartRemoval?.keptIDs.isEmpty == false
         }
@@ -3811,6 +3833,7 @@ final class DocumentViewModel {
     }
 
     private func apply(_ saved: DocumentSettings) {
+        blockBreakOverrides = saved.blockBreakOverrides
         restoreContentsPanel(saved.contentsPanel)
         binderStartsOnFront = saved.binderStartsOnFront ?? false
         bandVisibility = saved.bandVisibility ?? defaultBandVisibility
@@ -3981,8 +4004,54 @@ final class DocumentViewModel {
         }
     }
 
-    /// The history of a window the app opened itself. A file's own window keeps its history with the document, where
-    /// a step would mark the file as edited, and this app never writes one.
+    func setBlockBreak(_ graphic: RenderedDiagram, to value: BlockBreakChoice?) {
+        guard !isWindowClosed, mode == .view, !showsWeb, !isRendering, readingPreview == nil,
+            renderedSettings == renderSettings, let id = graphic.blockID,
+            paperDiagrams.contains(graphic), blockBreakOverrides[id] != value
+        else { return }
+        var updated = blockBreakOverrides
+        updated[id] = value
+        replaceBlockBreaks(updated)
+    }
+
+    func clearBlockBreaks() {
+        guard !isWindowClosed, !blockBreakOverrides.isEmpty else { return }
+        replaceBlockBreaks([:])
+    }
+
+    private func replaceBlockBreaks(_ values: [String: BlockBreakChoice]) {
+        let previous = blockBreakOverrides
+        let generation = dataGeneration
+        let files = sourceURLs
+        let restore: (DocumentViewModel) -> Void = { model in
+            guard !model.isWindowClosed, model.dataGeneration == generation, model.sourceURLs == files,
+                model.blockBreakOverrides == values
+            else { return }
+            model.replaceBlockBreaks(previous)
+        }
+        if let history = settingsHistory {
+            history.registerUndo(withTarget: self, handler: restore)
+            history.setActionName(String(localized: "Page Breaks for Printing"))
+        } else {
+            // A file window's document undo manager would mark the manuscript as edited.
+            undoBlockChange = { [weak self] in if let self { restore(self) } }
+            showToast(
+                Toast(
+                    systemImage: "rectangle.split.1x2", title: String(localized: "Page Breaks for Printing"),
+                    action: .undoBlockBreak), dismissAfter: Self.undoNoticeDuration)
+        }
+        blockBreakOverrides = values
+        rememberedSettingsDidChange()
+    }
+
+    func undoLastBlockBreak() {
+        let undo = undoBlockChange
+        undoBlockChange = nil
+        undo?()
+        dismissToast()
+    }
+
+    /// The history of a window the app opened itself. A file's own undo manager would mark the manuscript as edited.
     private var settingsHistory: UndoManager? {
         window?.windowController?.document == nil ? window?.undoManager : nil
     }
@@ -4020,6 +4089,7 @@ final class DocumentViewModel {
         chosenCodeBlock = nil
         presetID = Self.defaultPresetID(preferences, library)
         printOptions = preferences.printOptions.defaults(for: themeFormat)
+        blockBreakOverrides = [:]
         printFinish = preferences.printFinish
         notes = NotePages()
         setPageRange(.all)

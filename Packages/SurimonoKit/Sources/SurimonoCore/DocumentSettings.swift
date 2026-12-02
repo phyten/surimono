@@ -32,6 +32,8 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
         public init() {}
     }
 
+    /// Explicit page-break choices for identified source blocks in this document only.
+    public var blockBreakOverrides: [String: BlockBreakChoice] = [:]
     public var formatReading: FormatReadingChoices
     public var orgReading: OrgDocumentReadingSettings?
     public var contentsPanel: ContentsPanel?
@@ -128,7 +130,8 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
             typeface, presetID, smartRemoval,
             printOptions, printFinish, imageOrder
         case htmlPresentation, ignoresSlides, binderOrder, binderStartsOnFront, codePaletteID, codeBlock
-        case latexComposition, bandVisibility, paperSeries, notes, bookletBinding, pageRange, bookmarks
+        case blockBreakOverrides, latexComposition, bandVisibility, paperSeries, notes, bookletBinding, pageRange,
+            bookmarks
     }
 
     // Rotation belongs to the printer. Keep the old field readable without carrying it into document records.
@@ -149,6 +152,7 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
 
     public func encode(to encoder: any Encoder) throws {
         var values = encoder.container(keyedBy: CodingKeys.self)
+        if !blockBreakOverrides.isEmpty { try values.encode(blockBreakOverrides, forKey: .blockBreakOverrides) }
         if !formatReading.isEmpty { try values.encode(formatReading, forKey: .formatReading) }
         if let orgReading, orgReading != .init() { try values.encode(orgReading, forKey: .orgReading) }
         try values.encodeIfPresent(contentsPanel, forKey: .contentsPanel)
@@ -187,6 +191,7 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
         func field<Value: Decodable>(_ type: Value.Type, _ key: CodingKeys) -> Value? {
             try? values.decodeIfPresent(type, forKey: key)
         }
+        blockBreakOverrides = field([String: BlockBreakChoice].self, .blockBreakOverrides) ?? [:]
         formatReading = field(FormatReadingChoices.self, .formatReading) ?? .init()
         orgReading = field(OrgDocumentReadingSettings.self, .orgReading)
         contentsPanel = field(ContentsPanel.self, .contentsPanel)

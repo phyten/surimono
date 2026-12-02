@@ -103,6 +103,7 @@ public final class WebPaginator: NSObject {
         /// The committed local document whose generation was verified before returning these pages.
         var printDestination: NavigationTracker.PrintDestination?
         var diagramPass: DiagramGeometry.Pass?
+        var blockMatches = BlockBreakMatches()
         var diagrams: [RenderedDiagram] = []
         var richTextFigures: [RichTextFigure] = []
         /// What the renderer added to the pages of a text and read from it.
@@ -282,7 +283,8 @@ public final class WebPaginator: NSObject {
     public func paginateWithResult(
         _ source: Source, pageSize: CGSize, margins: Margins, allowsJavaScript: Bool,
         printsBackgrounds: Bool = true, preparationScript: String? = nil, readsPageRules: Bool = false,
-        drawsBackground: Bool = true, fitsTables: Bool = false, rendersMermaid: Bool = false,
+        drawsBackground: Bool = true, blockBreaks: PageBreakRules? = nil, fitsTables: Bool = false,
+        rendersMermaid: Bool = false,
         rendersDiagrams: Bool = false,
         collectsDiagrams: Bool = false, indexesFormulas: Bool = false, exportHTMLTitle: String? = nil,
         richText: Bool = false,
@@ -294,10 +296,13 @@ public final class WebPaginator: NSObject {
         contentsHeadingIDs: [String] = [], footnotePass: FootnotePass? = nil,
         keepsHeadingsWithText: Bool = false, timeout: Duration? = nil
     ) async throws -> Result {
-        let output = try await paginateOutput(
+        try await paginateOutput(
             source, pageSize: pageSize, margins: margins, allowsJavaScript: allowsJavaScript,
             printsBackgrounds: printsBackgrounds, preparationScript: preparationScript, readsPageRules: readsPageRules,
-            drawsBackground: drawsBackground, fitsTables: fitsTables, rendersMermaid: rendersMermaid,
+            drawsBackground: drawsBackground,
+            blockBreaks: blockBreaks.map { BlockPaginationPlan(rules: $0, scope: nil, overrides: [:]) },
+            fitsTables: fitsTables,
+            rendersMermaid: rendersMermaid,
             rendersDiagrams: rendersDiagrams, collectsDiagrams: collectsDiagrams, indexesFormulas: indexesFormulas,
             exportHTMLTitle: exportHTMLTitle, richText: richText, richTextTypeface: richTextTypeface,
             htmlComposition: htmlComposition, latexPageNumbers: latexPageNumbers,
@@ -305,22 +310,27 @@ public final class WebPaginator: NSObject {
             composesLaTeXParagraphs: composesLaTeXParagraphs, latexFlow: latexFlow, latexMarginInk: latexMarginInk,
             checksVerticalLaTeXInk: checksVerticalLaTeXInk, verticalBooklet: verticalBooklet,
             verticalTextScale: verticalTextScale, flow: flow, contentsHeadingIDs: contentsHeadingIDs,
-            footnotePass: footnotePass, keepsHeadingsWithText: keepsHeadingsWithText, timeout: timeout)
-        switch output {
-        case .pdf(let result): return result
-        case .html(let result): return result.paginationResult
-        }
+            footnotePass: footnotePass, keepsHeadingsWithText: keepsHeadingsWithText, timeout: timeout
+        ).result
     }
 
     enum PaginationOutput {
         case pdf(Result)
         case html(HTMLExportResult)
+
+        @MainActor var result: Result {
+            switch self {
+            case .pdf(let result): result
+            case .html(let result): result.paginationResult
+            }
+        }
     }
 
     func paginateOutput(
         _ source: Source, pageSize: CGSize, margins: Margins, allowsJavaScript: Bool,
         printsBackgrounds: Bool = true, preparationScript: String? = nil, readsPageRules: Bool = false,
-        drawsBackground: Bool = true, fitsTables: Bool = false, rendersMermaid: Bool = false,
+        drawsBackground: Bool = true, blockBreaks: BlockPaginationPlan? = nil, fitsTables: Bool = false,
+        rendersMermaid: Bool = false,
         rendersDiagrams: Bool = false,
         collectsDiagrams: Bool = false, indexesFormulas: Bool = false, exportHTMLTitle: String? = nil,
         richText: Bool = false,
@@ -547,7 +557,7 @@ public final class WebPaginator: NSObject {
         }
         var capturesLaTeXFlow = latexFlow
         // Page references, their reflow, and the final capture share one print budget.
-        let layoutDeadline = ContinuousClock.now + printTimeout
+        var layoutDeadline = ContinuousClock.now + printTimeout
         func remaining() -> Duration { ContinuousClock.now.duration(to: layoutDeadline) }
         func recordLines(final: Bool) async throws {
             guard collectsLatinLineDiagnostics else { return }
@@ -633,17 +643,52 @@ public final class WebPaginator: NSObject {
             try Task.checkCancellation()
             // Only WebKit's own pagination leaves headings apart; the LaTeX compositor keeps them itself, and the
             // footnote measuring pass is read for its notes only.
-            var headings =
-                keepsHeadingsWithText && !capturesLaTeXFlow && footnotePass?.measuresOnly != true
-                ? HeadingKeepPasses(
+            func headingPasses() -> HeadingKeepPasses? {
+                guard keepsHeadingsWithText, !capturesLaTeXFlow, footnotePass?.measuresOnly != true else { return nil }
+                var passes = HeadingKeepPasses(
                     view: session.webView, mode: headingKeepMode,
                     textArea: CGRect(
                         x: margins.left, y: margins.bottom, width: pageSize.width - margins.left - margins.right,
                         height: pageSize.height - margins.top - margins.bottom), deadline: layoutDeadline,
                     limits: headingKeepLimits)
-                : nil
-            headings?.collectsDetails = collectsHeadingKeepDetails
-            headings?.fault = headingKeepFault
+                passes.collectsDetails = collectsHeadingKeepDetails
+                passes.fault = headingKeepFault
+                return passes
+            }
+            var blockMatches = BlockBreakMatches()
+            if let blockBreaks {
+                let started = ContinuousClock.now
+                let probeDeadline = layoutDeadline
+                blockMatches = try await LongBlockPagination.prepare(
+                    in: session, size: pageSize, margins: margins, plan: blockBreaks, latexFlow: capturesLaTeXFlow,
+                    deadline: probeDeadline
+                ) { firstProbe in
+                    func printProbe() async throws -> Data {
+                        try await session.printToPDF(checkingBelowPaper: false, deadline: probeDeadline)
+                    }
+                    // A heading moved to the following paper changes the available space for all later fragments.
+                    // Settle those original headings before measuring the first cut. The final heading pass also
+                    // sees the repeated table headers and the actual fragments returned to the reader.
+                    if firstProbe, headingKeepMode == .correct, var beforeCuts = headingPasses() {
+                        let data = try await beforeCuts.run { _ in try await printProbe() }
+                        if beforeCuts.report.failed || !beforeCuts.report.breaks.isEmpty {
+                            // Install the breaks of the selected PDF, even if a later correction failed.
+                            // The final heading pass owns a different set after the fragments change the groups.
+                            try await session.waitForPendingPrint()
+                            guard
+                                try await HeadingKeepProbe.apply(
+                                    beforeCuts.report.breaks, in: session.webView, forBlockCuts: true,
+                                    until: .now + .seconds(3))
+                            else { throw PaginationError.printFailed }
+                        }
+                        return data
+                    }
+                    return try await printProbe()
+                }
+                // Optional block probes must not spend the budget for the document itself.
+                layoutDeadline += ContinuousClock.now - started
+            }
+            var headings = headingPasses()
             defer { if let report = headings?.report { headingKeepReports.append(report) } }
             var headingsSettledWithReferences = false
             var texPages: [LaTeXPageReferences.Page] = []
@@ -828,6 +873,7 @@ public final class WebPaginator: NSObject {
                 document: document,
                 preparationResult: preparationResult, pageRules: pageRules,
                 requiredFolderAccess: session.localHandler?.requiredFolderAccess)
+            result.blockMatches = blockMatches
             if capturesLaTeXFlow {
                 result.flowAnchors = flowAnchors
                 result.flowRegions = flowRegions
@@ -903,17 +949,19 @@ public final class WebPaginator: NSObject {
             let cleanPreparation =
                 lostReferences
                 ? "{\n" + LaTeXPageReferences.prepareFields + "\n}\n" + (preparationScript ?? "") : preparationScript
-            var fallback = try await paginateWithResult(
+            var fallback = try await paginateOutput(
                 source, pageSize: pageSize, margins: margins,
                 allowsJavaScript: allowsJavaScript, printsBackgrounds: printsBackgrounds,
                 preparationScript: cleanPreparation,
-                readsPageRules: readsPageRules, drawsBackground: drawsBackground, fitsTables: fitsTables,
+                readsPageRules: readsPageRules, drawsBackground: drawsBackground, blockBreaks: blockBreaks,
+                fitsTables: fitsTables,
                 rendersMermaid: rendersMermaid,
                 rendersDiagrams: rendersDiagrams, collectsDiagrams: collectsDiagrams, indexesFormulas: indexesFormulas,
                 latexPageNumbers: lostReferences ? nil : latexPageNumbers,
                 restartsAfterTitle: restartsAfterTitle, composesLaTeXParagraphs: composesLatin,
                 latexMarginInk: latexMarginInk, contentsHeadingIDs: contentsHeadingIDs, footnotePass: footnotePass,
-                keepsHeadingsWithText: keepsHeadingsWithText, timeout: timeout)
+                keepsHeadingsWithText: keepsHeadingsWithText, timeout: timeout
+            ).result
             if lostReferences { fallback.issues.append(.unresolvedLaTeXPages) }
             if usedFlow {
                 fallback.issues.append(

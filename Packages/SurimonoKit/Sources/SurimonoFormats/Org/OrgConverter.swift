@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 public enum OrgConverter {
@@ -22,12 +23,13 @@ public enum OrgConverter {
 
     public static func convert(
         _ text: String, settings: OrgReadingSettings = .init(), fileName: String? = nil,
-        includesLeadContents: Bool = true, proposedLeadDepth: Int? = nil
+        includesLeadContents: Bool = true, proposedLeadDepth: Int? = nil, recordsBlockSources: Bool = false
     ) -> HTMLFragment {
         StackSpace.onLargeStack {
             let (fragment, reachedLimit) = StackSpace.collectingLimit {
                 var fragment = convertInPlace(
-                    text, settings: settings, fileName: fileName, includesLeadContents: includesLeadContents)
+                    text, settings: settings, fileName: fileName, includesLeadContents: includesLeadContents,
+                    recordsBlockSources: recordsBlockSources)
                 // A legacy front page need not have heading anchors. Read its proposed replacement separately
                 // so the comparison cannot change the legacy body or consume its in-text expansion budget.
                 if let proposedLeadDepth, let file = fragment.orgInstructions,
@@ -48,7 +50,8 @@ public enum OrgConverter {
     }
 
     private static func convertInPlace(
-        _ text: String, settings: OrgReadingSettings, fileName: String?, includesLeadContents: Bool
+        _ text: String, settings: OrgReadingSettings, fileName: String?, includesLeadContents: Bool,
+        recordsBlockSources: Bool = false
     ) -> HTMLFragment {
         var parser = OrgParser(
             lines: TextDecoding.normalizeNewlines(text).components(separatedBy: "\n"),
@@ -104,6 +107,8 @@ public enum OrgConverter {
             }
         }
         context.discovering = false
+        context.recordsBlockSources = recordsBlockSources
+        context.omitsSourceBlocks = false
         context.anonymous = 0
         parser.index = 0
         var titleBlock = ""
@@ -159,6 +164,9 @@ public enum OrgConverter {
             (contents.omitted ? [.orgContentsLimit] : [])
             + context.unreadDirectives.map(ReadingDiagnostic.orgUnreadDirective)
         fragment.proposedLeadContents = proposed
+        fragment.omitsSourceBlocks =
+            context.omitsSourceBlocks || !context.omissions.isEmpty
+            || (!context.reading.footnotes && !context.definitions.isEmpty)
         fragment.orgInstructions = context.options.file
         return fragment.recordingContents()
     }
@@ -366,9 +374,12 @@ struct OrgParser {
                     if case .drawer = region {
                         let name = String(trimmed.dropFirst().dropLast())
                         if name.uppercased() == "PROPERTIES" {
+                            if context.reading.properties != .all { context.omitsSourceBlocks = true }
                             output += propertyDrawer(lines[start..<end])
                         } else if context.discovering || context.drawerNames.includes(name) {
                             return Child(lines: Array(lines[start..<end]), startInParent: start, closing: "")
+                        } else {
+                            context.omitsSourceBlocks = true
                         }
                     } else if case .block(let kind, let arguments) = region {
                         let content = Array(lines[start..<end])
@@ -462,6 +473,10 @@ struct OrgParser {
                         }
                     }
                 }
+                if context.recordsBlockSources {
+                    attribute += " data-surimono-heading-level=\"\(heading.level)\""
+                    attribute += " data-surimono-heading-title=\"\(HTML.escape(heading.blockTitle(in: context)))\""
+                }
                 while let last = deepHeadings.last,
                     !low || last.level > relative || (last.level == relative && last.tag != listTag)
                 {
@@ -552,10 +567,15 @@ struct OrgParser {
                     fixed.append(value == ":" ? "" : String(value.dropFirst(2)))
                     index += 1
                 }
-                if context.reading.fixedWidth { output += "<pre>\(HTML.escape(fixed.joined(separator: "\n")))</pre>\n" }
+                if context.reading.fixedWidth {
+                    output += "<pre>\(HTML.escape(fixed.joined(separator: "\n")))</pre>\n"
+                } else {
+                    context.omitsSourceBlocks = true
+                }
             } else if trimmed.hasPrefix("|") {
                 flush()
                 guard context.discovering || context.reading.tables else {
+                    context.omitsSourceBlocks = true
                     while index < lines.count, lines[index].trimmingCharacters(in: .whitespaces).hasPrefix("|") {
                         index += 1
                     }
@@ -747,6 +767,7 @@ struct OrgParser {
     }
 
     private mutating func renderTable() -> String {
+        let start = index
         var rows: [[String]?] = []
         while index < lines.count {
             let line = lines[index].trimmingCharacters(in: .whitespaces)
@@ -803,7 +824,14 @@ struct OrgParser {
                 }.joined() + "</tr>"
             if isHead { head += html } else { body += html }
         }
-        return "<table>" + (head.isEmpty ? "" : "<thead>\(head)</thead>") + "<tbody>\(body)</tbody></table>\n"
+        var table = "<table>"
+        if context.recordsBlockSources {
+            // Reading a cell can remove emphasis markers, change scripts or hide a progress cookie.
+            let bytes = Data(lines[start..<index].joined(separator: "\n").utf8)
+            let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+            table = "<table data-surimono-org-table=\"\(digest)\">"
+        }
+        return table + (head.isEmpty ? "" : "<thead>\(head)</thead>") + "<tbody>\(body)</tbody></table>\n"
     }
 
     private struct ListItem {
