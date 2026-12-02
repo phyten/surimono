@@ -7,11 +7,15 @@ enum PaperDiagramAction: CaseIterable {
     case saveSVG, savePNG, copyPNG, copySource
 
     static func actions(for graphic: RenderedDiagram) -> [Self] {
-        graphic.formulaSource == nil ? [.saveSVG, .savePNG, .copyPNG] : allCases
+        if graphic.kind != .diagram { return [.savePNG, .copyPNG] }
+        return graphic.formulaSource == nil ? [.saveSVG, .savePNG, .copyPNG] : allCases
     }
 
     func title(for graphic: RenderedDiagram) -> String {
-        switch (self, graphic.formulaSource != nil) {
+        if graphic.kind != .diagram {
+            return self == .copyPNG ? String(localized: "Copy as PNG") : String(localized: "Save as PNG…")
+        }
+        return switch (self, graphic.formulaSource != nil) {
         case (.saveSVG, true): String(localized: "Save Formula as SVG…")
         case (.savePNG, true): String(localized: "Save Formula as PNG…")
         case (.copyPNG, true): String(localized: "Copy Formula as PNG")
@@ -33,7 +37,14 @@ extension DocumentViewModel {
             }
             return
         }
-        guard let window, beginDiagramExport() else { return }
+        guard PaperDiagramAction.actions(for: diagram).contains(action), let window else { return }
+        let document = paperDocument
+        let pieces =
+            diagram.kind == .diagram
+            ? [] : paperDiagrams.filter { $0.kind == diagram.kind && $0.number == diagram.number }
+        guard diagram.kind == .diagram || (document != nil && pieces.contains(diagram)), beginDiagramExport() else {
+            return
+        }
         let sources = protectedSourceURLs
         let name = diagram.suggestedName(documentName: readingExportName)
         additionalExportTask = Task { [weak self] in
@@ -60,6 +71,8 @@ extension DocumentViewModel {
                 let bytes: Data
                 if action == .saveSVG {
                     bytes = Data(WebPaginator.exportSVG(diagram).utf8)
+                } else if let document, diagram.kind != .diagram {
+                    bytes = try await PageImageExporter.graphicPNG(in: document, pieces: pieces)
                 } else {
                     bytes = try await WebPaginator.diagramPNG(diagram)
                 }
