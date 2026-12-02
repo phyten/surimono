@@ -300,9 +300,10 @@ private struct DocumentOpeningRows: View {
                 if model.binder != nil || option == .fitTallImage {
                     memberRow(option)
                 } else if option == .textSize {
-                    LabeledContent("Text Size") {
-                        TextSizeField(title: "Text Size", scale: model.textScale, onChange: model.setTextScale)
-                    }
+                    ReadingChoiceRow(
+                        title: Text("Text Size").font(.callout),
+                        picker: TextSizeField(title: "Text Size", scale: model.textScale, onChange: model.setTextScale)
+                    ) { EmptyView() }
                 } else {
                     ScopePicker(option.label, selection: documentValue(option)) { OpeningOptionValues(option: option) }
                 }
