@@ -20,6 +20,7 @@ struct DocumentScopePanel: View {
     let model: DocumentViewModel
     @State private var selection: DocumentFormat?
     @State private var showsOuter = false
+    @Environment(\.locale) private var locale
 
     private var selected: DocumentFormat? {
         if let selection, model.readingFormats.contains(where: { $0.format == selection }) { return selection }
@@ -94,7 +95,11 @@ struct DocumentScopePanel: View {
     @ViewBuilder private func binderReading(_ id: ReadingSettingID, format: DocumentFormat) -> some View {
         let defaults = model.documentReadingDefaults
         if let row = model.formatReading.resolve(id, for: format, defaults: defaults, allowsFileChanges: false) {
-            let inherits = model.formatReading.usesStyleForSectionNumbers(for: format, defaults: defaults)
+            let inherits =
+                id == .sectionNumbers && model.formatReading.usesStyleForSectionNumbers(for: format, defaults: defaults)
+            let presetChoosesRow =
+                model.appliedReadingPreset(for: format)?.values.reading.resolve(id, for: format)?.isChanged == true
+            let inheritedSource: LocalizedStringResource = presetChoosesRow ? "Preset" : "Format Default"
             if id == .preserveBreaks, case .toggle(let present) = row {
                 ScopePicker(
                     id.label,
@@ -102,7 +107,10 @@ struct DocumentScopePanel: View {
                         get: { present.layer == .document ? present.value : nil },
                         set: { model.formatReading.setPreserveBreaks($0, for: format) })
                 ) {
-                    Text("Use Format Default").tag(nil as Bool?)
+                    Text(
+                        verbatim: String(localized: id.toggleTitle(present.inherited)) + " · "
+                            + String(localized: inheritedSource)
+                    ).tag(nil as Bool?)
                     Text("On").tag(Optional(true))
                     Text("Off").tag(Optional(false))
                 }
@@ -117,6 +125,48 @@ struct DocumentScopePanel: View {
                     },
                     revert: { model.formatReading.revert(id, for: format) })
             }
+            let values = model.manuscriptValues(
+                for: format, specified: { $0.reading.contains(id) },
+                value: { item in
+                    let file = id == .tableOfContents ? item.contents : item.numbers
+                    let resolved = model.formatReading.resolve(
+                        id, for: format, file: file, defaults: defaults, allowsFileChanges: false)
+                    let inheritsStyle =
+                        id == .sectionNumbers
+                        && model.formatReading.usesStyleForSectionNumbers(for: format, file: file, defaults: defaults)
+                    if inheritsStyle { return String(localized: LocalizedStringResource("From Style", locale: locale)) }
+                    switch resolved {
+                    case .toggle(let present): return String(localized: id.toggleTitle(present.value))
+                    case .outline(let present, let depth):
+                        return String(
+                            localized: ReadingOutlinePicker.title(
+                                for: present.value ? depth.value : nil, locale: locale))
+                    case nil: return ""
+                    }
+                })
+            if id != .preserveBreaks && !inherits && values.isEmpty {
+                Text(row.isChanged ? "This Document" : inheritedSource).font(.caption).foregroundStyle(
+                    PrintPalette.ink2)
+            }
+            ManuscriptValuesLabel(values: values)
+        }
+    }
+}
+
+struct ManuscriptValuesLabel: View {
+    let values: [String]
+
+    var body: some View {
+        if !values.isEmpty {
+            let joined = values.joined(separator: " · ")
+            Text(
+                values.count == 1
+                    ? LocalizedStringResource("Manuscript: \(joined)")
+                    : LocalizedStringResource("Varies by manuscript: \(joined)")
+            )
+            .font(.caption).foregroundStyle(PrintPalette.ink2)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
@@ -187,6 +237,7 @@ private struct DocumentOpeningRows: View {
     let model: DocumentViewModel
     let format: DocumentFormat
     let includesOuter: Bool
+    @Environment(\.locale) private var locale
 
     private var options: [FormatDefaultOption] {
         FormatDefaultOption.allCases.filter {
@@ -212,9 +263,12 @@ private struct DocumentOpeningRows: View {
             }
             if format == .html && model.binder != nil {
                 ScopePicker("HTML Preset", selection: stored("htmlCleanup")) {
+                    let preset = model.appliedReadingPreset(for: format)?.values.htmlCleanup
+                    let cleanup = model.library.presets.first { $0.id == (preset ?? model.presetID) }
+                    let source: LocalizedStringResource = preset == nil ? "Binder" : "Preset"
                     Text(
-                        model.appliedReadingPreset(for: format)?.values.htmlCleanup != nil
-                            ? "Preset" : "Use Binder Setting"
+                        verbatim: [cleanup?.displayName(language: model.language), String(localized: source)].compactMap
+                        { $0 }.joined(separator: " · ")
                     ).tag(nil as String?)
                     Divider()
                     ForEach(model.library.presets) { preset in
@@ -227,11 +281,11 @@ private struct DocumentOpeningRows: View {
                     && model.result?.memberInstructions.values.contains(where: { $0.isSourceCode }) == true
                 {
                     ScopePicker("Line Numbers", selection: stored("sourceNumbers")) {
-                        Text(
-                            model.appliedReadingPreset(for: format)?.values.sourceNumbers != nil
-                                ? "Preset"
-                                : model.binderLineNumbers != nil ? "Use Binder Setting" : "Use Format Default"
-                        ).tag(
+                        let preset = model.appliedReadingPreset(for: format)?.values.sourceNumbers
+                        let numbers = preset ?? model.binderLineNumbers ?? model.preferences.codeLineNumbers.source
+                        let source: LocalizedStringResource =
+                            preset != nil ? "Preset" : model.binderLineNumbers != nil ? "Binder" : "Format Default"
+                        Text(verbatim: String(localized: numbers.title) + " · " + String(localized: source)).tag(
                             nil as String?)
                         Divider()
                         OpeningOptionValues(option: .blockNumbers)
@@ -275,10 +329,17 @@ private struct DocumentOpeningRows: View {
                     get: { choice.wrappedValue != nil },
                     set: { choice.wrappedValue = $0 ? String(TextScale.percent(fallback)) : nil })
             ) {
-                Text(inheritedLabel(for: option)).tag(
-                    false)
+                Text(verbatim: inheritedLabel(for: option)).tag(false)
                 Text("Custom").tag(true)
             }
+            let fallbackPercent = choice.wrappedValue.flatMap(Int.init) ?? TextScale.percent(fallback)
+            let values = model.manuscriptValues(
+                for: format, specified: { $0.hasTextSize },
+                value: {
+                    $0.textScale.map(TextScale.percent) ?? fallbackPercent
+                })
+            ManuscriptValuesLabel(
+                values: values.map { TextScale.scale(percent: $0).formatted(.percent.locale(locale)) })
             if let raw = choice.wrappedValue, let percent = Int(raw) {
                 TextSizeField(title: "Text Size", scale: TextScale.scale(percent: percent)) {
                     choice.wrappedValue = String(TextScale.percent($0))
@@ -288,17 +349,20 @@ private struct DocumentOpeningRows: View {
             ScopePicker(
                 option.label, selection: choice, reset: choice.wrappedValue == nil ? nil : { choice.wrappedValue = nil }
             ) {
-                Text(inheritedLabel(for: option)).tag(
-                    nil as String?)
+                Text(verbatim: inheritedLabel(for: option)).tag(nil as String?)
                 Divider()
                 OpeningOptionValues(option: option)
             }
         }
     }
 
-    private func inheritedLabel(for option: FormatDefaultOption) -> LocalizedStringResource {
-        if model.appliedReadingPreset(for: format)?.values.opening[option.rawValue] != nil { return "Preset" }
-        return model.inheritsBinderValue(option, for: format) ? "Use Binder Setting" : "Use Format Default"
+    private func inheritedLabel(for option: FormatDefaultOption) -> String {
+        let raw = model.fallbackMemberValue(option, for: format)
+        let origin: LocalizedStringResource =
+            if model.appliedReadingPreset(for: format)?.values.opening[option.rawValue] != nil {
+                "Preset"
+            } else if model.inheritsBinderValue(option, for: format) { "Binder" } else { "Format Default" }
+        return option.valueTitle(raw, locale: locale) + " · " + String(localized: origin)
     }
 
     private func documentValue(_ option: FormatDefaultOption) -> Binding<String?> {

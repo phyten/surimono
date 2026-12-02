@@ -67,22 +67,53 @@ extension DocumentViewModel {
         return preferences.formatDefault(option, for: format)
     }
 
+    func inheritedMemberValue(_ option: FormatDefaultOption, for format: DocumentFormat) -> String? {
+        guard option.applies(to: format) else { return nil }
+        if let value = appliedReadingPreset(for: format)?.values.opening[option.rawValue], option.accepts(value) {
+            return value
+        }
+        if inheritsBinderValue(option, for: format) {
+            return option == .blockNumbers ? binderLineNumbers?.rawValue : nil
+        }
+        return preferredMemberValue(option, for: format)
+    }
+
+    /// Same fallback as the child's logical pages when no member-specific selection is active.
+    func fallbackMemberValue(_ option: FormatDefaultOption, for format: DocumentFormat) -> String {
+        if let value = inheritedMemberValue(option, for: format) { return value }
+        switch option {
+        case .textSize: return String(TextScale.percent(textScale))
+        case .blockNumbers: return codeBlock.lineNumbers.rawValue
+        case .keepHeadings: return String(PrintFinish().breaks.keepsHeadingsWithText)
+        case .keepTables: return String(PrintFinish().breaks.keepsTablesWhole)
+        case .fitTallImage: return String(preferences.fitsTallImagesOnOnePage)
+        case .pageTurn, .printLayout: return preferences.inheritedValue(option, for: format)
+        }
+    }
+
+    /// The distinct final values of rendered members, in document order. Omit a repeated status where no manuscript intervenes.
+    func manuscriptValues<Value: Equatable>(
+        for format: DocumentFormat, specified: (MemberInstructions) -> Bool,
+        value: (MemberInstructions) -> Value
+    ) -> [Value] {
+        let members =
+            binder?.items.filter { $0.format == format }.compactMap { result?.memberInstructions[$0.url] } ?? []
+        guard members.contains(where: specified) else { return [] }
+        var values: [Value] = []
+        for member in members {
+            let resolved = value(member)
+            if !values.contains(resolved) { values.append(resolved) }
+        }
+        return values
+    }
+
     /// Keep missing fields absent so that the binder's own style and previously saved choices still apply.
     var resolvedMemberOpening: [DocumentFormat: MemberOpening] {
         var result: [DocumentFormat: MemberOpening] = [:]
         for scope in readingFormats {
             let format = scope.format
             func value(_ option: FormatDefaultOption) -> String? {
-                guard option.applies(to: format) else { return nil }
-                if let local = localOpening(option, for: format) { return local }
-                if let value = appliedReadingPreset(for: format)?.values.opening[option.rawValue], option.accepts(value)
-                {
-                    return value
-                }
-                if inheritsBinderValue(option) {
-                    return option == .blockNumbers ? binderLineNumbers?.rawValue : nil
-                }
-                return preferredMemberValue(option, for: format)
+                localOpening(option, for: format) ?? inheritedMemberValue(option, for: format)
             }
             var opening = MemberOpening()
             opening.textScale = value(.textSize).flatMap(Int.init).map(TextScale.scale(percent:))

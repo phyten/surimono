@@ -125,7 +125,7 @@ struct BinderRenderingTests {
         #expect(try #require(enlarged.pages.first.map { enlarged.bounds(for: $0).width }) > oldWidth * 1.3)
         #expect(before.binderDocuments[fixedURL] === after.binderDocuments[fixedURL])
         #expect(before.binderDocuments[pdfURL] === after.binderDocuments[pdfURL])
-        #expect(after.memberInstructions[fixedURL]?.hasTextSize == true)
+        #expect(after.memberInstructions[fixedURL]?.textScale == 1)
         #expect(after.memberInstructions[freeURL]?.count == 0)
     }
 
