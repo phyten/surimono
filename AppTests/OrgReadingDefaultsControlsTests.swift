@@ -6,6 +6,18 @@ import Testing
 
 @MainActor
 struct OrgReadingDefaultsControlsTests {
+    @Test("装飾の変更一覧に種類と現在値を示し、出荷時の値に戻すと一覧から消える")
+    func notationDifferences() {
+        var current = OrgReadingDefaults.surimono
+        current.styleDates = false
+        let changes = OrgReadingDefaultsPane.differences(from: current, to: .surimono)
+        #expect(changes.map(\.name) == [String(localized: ReadingSettingID.styleDates.label)])
+        #expect(changes.first?.current == String(localized: "Unstyled Text"))
+        #expect(changes.first?.new == String(localized: "Page Style"))
+        current.styleDates = true
+        #expect(OrgChangedSettingsFilter(isOn: true).showsEmpty(current))
+    }
+
     @Test("現在値から状態名と二つのボタンの有効状態を決める")
     func statusAndActions() {
         var custom = OrgReadingDefaults.surimono
