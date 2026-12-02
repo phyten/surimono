@@ -1,0 +1,34 @@
+\documentclass[a4paper]{article}
+\usepackage{amsmath,tikz}
+\title{The shape of a sheet}
+\author{Paper workshop}
+\date{}
+\begin{document}
+\maketitle
+\section{One fold}
+Let a rectangular sheet have long edge $a$ and short edge $b$. Fold the long edge in half. If the folded sheet is to have the same proportions, its new long edge must stand to its short edge in the original ratio:
+\[
+  \frac{a}{b} = \frac{b}{a/2}.
+\]
+\section{A ratio that survives the fold}
+Write $r=a/b$. Rearranging the equality gives
+\begin{align*}
+  a^2 &= 2b^2, \\
+  r^2 &= 2, \\
+  r &= \sqrt{2}.
+\end{align*}
+The positive root is the one we need: both edges are lengths. An A4 sheet measures $297\,\mathrm{mm}$ by $210\,\mathrm{mm}$. Its ratio, about $1.414$, is already close enough to test with a single fold.
+\section{Checking the fold}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\fill[blue!12] (0,0) rectangle (3.5,4.95);
+\draw[thick] (0,0) rectangle (7,4.95);
+\draw[dashed] (3.5,0) -- (3.5,4.95);
+\node at (1.75,2.47) {$a/2$};
+\node at (5.25,2.47) {$a/2$};
+\node[right] at (7,2.47) {$b$};
+\end{tikzpicture}
+\caption{The dashed line divides the original sheet into two equal rectangles.}
+\end{figure}
+\end{document}
