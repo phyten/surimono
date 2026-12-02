@@ -61,7 +61,10 @@ extension DocumentViewModel {
     @discardableResult
     func performReadingExport(
         _ kind: ReadingExportKind, destination: URL? = nil, dpi: Double? = nil,
-        pasteboard: NSPasteboard? = nil
+        pasteboard: NSPasteboard? = nil,
+        rasterizePNG: (Data, Int, Double) async throws -> Data = { bytes, index, dpi in
+            try await PageImageExporter.png(document: bytes, page: index, dpi: dpi)
+        }
     ) async -> Bool {
         guard kind != .share else { return false }
         let metadataTitle: String
@@ -112,24 +115,28 @@ extension DocumentViewModel {
                 guard Self.canExport(to: target, sourceURLs: originalSources) else {
                     throw CocoaError(.fileWriteNoPermission)
                 }
-                let folder = folderMode ? try ExportFiles.newFolder(in: target, name: name) : nil
-                var finished = false
-                defer { if !finished, let folder { try? FileManager.default.removeItem(at: folder) } }
-                for index in 0..<document.pageCount {
+                if folderMode {
+                    _ = try await ExportFiles.publishPNGFolder(
+                        in: target, name: name,
+                        canPublish: { Self.canExport(to: $0, sourceURLs: originalSources + protectedSourceURLs) },
+                        populate: { stage in
+                            for index in 0..<document.pageCount {
+                                try checkCurrent()
+                                let png = try await rasterizePNG(bytes, index, effective)
+                                try checkCurrent()
+                                try stage(ExportFiles.pageName(name, index: index, count: document.pageCount), png)
+                            }
+                            try checkCurrent()
+                        })
+                } else {
                     try checkCurrent()
-                    let png = try await PageImageExporter.png(document: bytes, page: index, dpi: effective)
+                    let png = try await rasterizePNG(bytes, 0, effective)
                     try checkCurrent()
-                    let file =
-                        folder?.appendingPathComponent(
-                            ExportFiles.pageName(
-                                name, index: index,
-                                count: document.pageCount)) ?? target
-                    guard Self.canExport(to: file, sourceURLs: originalSources + protectedSourceURLs) else {
+                    guard Self.canExport(to: target, sourceURLs: originalSources + protectedSourceURLs) else {
                         throw CocoaError(.fileWriteNoPermission)
                     }
-                    try png.write(to: file, options: folder == nil ? .atomic : .withoutOverwriting)
+                    try png.write(to: target, options: .atomic)
                 }
-                finished = true
                 if effective < requestedDPI {
                     showToast(
                         Toast(
