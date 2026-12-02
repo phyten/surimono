@@ -207,10 +207,9 @@ enum OrgInline {
         enum Opening { case ordinary, cjk, protected }
         var exhaustedEmphasis: [Opening: [Character: Int]] = [:]
         let relaxed = context.cjkEmphasis && characters.contains(where: CJKEmphasis.isBoundary)
-        var literalMarks =
-            relaxed ? CJKEmphasis.literalDelimiters(characters, markers: Set(tags.keys), allowLeadingItalic: true) : []
-        // Path separators and escaped slashes cannot pair with an ordinary italic span later in the paragraph.
-        let literalSlashes = literalMarks.filter { characters[$0] == "/" }
+        let delimiters =
+            relaxed ? CJKEmphasis.delimiters(characters, markers: Set(tags.keys), allowLeadingItalic: true) : .init()
+        var literalMarks = delimiters.literal
         if relaxed, text.utf8.contains(60) {
             literalMarks.formUnion(CJKEmphasis.htmlDelimiters(text, offsets: offsets, markers: Set(tags.keys)))
         }
@@ -221,7 +220,7 @@ enum OrgInline {
             relaxed && !literalMarks.contains(marker) && CJKEmphasis.isBoundary(characters[neighbor])
         }
         func opening(at position: Int) -> Opening? {
-            if literalSlashes.contains(position) { return nil }
+            if delimiters.literalSlashes.contains(position) { return nil }
             if ordinaryOpening(position) { return literalMarks.contains(position) ? .protected : .ordinary }
             // Only a star can open inside a word. The other marks also separate names, times and identifiers.
             guard characters[position] == "*" || characters[position - 1].isPunctuation else { return nil }
@@ -240,6 +239,7 @@ enum OrgInline {
             let character = characters[opener]
             let literal = tags[character] == "code"
             guard let boundary = opening(at: opener) else { return nil }
+            let startsWithPath = character == "/" && delimiters.literal.contains(opener)
             var position = opener + 1
             while position < characters.count {
                 if relaxed, !literal, characters[position] == "[", position + 1 < characters.count,
@@ -254,13 +254,21 @@ enum OrgInline {
                 }
                 if position > opener + 1, characters[position] == character,
                     !characters[position - 1].isWhitespace,
-                    !literalSlashes.contains(position),
+                    !delimiters.literalSlashes.contains(position),
                     boundary != .cjk || !literalMarks.contains(position),
                     position + 1 == characters.count || characters[position + 1].isWhitespace
                         || (boundary != .protected && relaxedBorder(at: position, beside: position + 1))
                         || "-.,;:!?'\")}[\\".contains(characters[position + 1])
                 {
                     return position
+                }
+                // A path without a closer cannot borrow one from a later slash-prefixed word.
+                // Only this opener failed; the next one can still have its own closer.
+                if startsWithPath, characters[position] == "/",
+                    characters[position - 1].isWhitespace, position + 1 < characters.count,
+                    !characters[position + 1].isWhitespace
+                {
+                    return nil
                 }
                 if !literal, tags[characters[position]] == "code", opensEmphasis(position),
                     let end = emphasisEnd(position)

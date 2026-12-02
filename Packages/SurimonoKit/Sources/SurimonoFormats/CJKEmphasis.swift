@@ -14,26 +14,60 @@ enum CJKEmphasis {
 
     /// Only relax prose. Within a path or address even a full-width character belongs to the name.
     /// Work a word at a time so a long word containing many delimiters is examined only once.
-    static func literalDelimiters(_ characters: [Character], markers: Set<Character>, allowLeadingItalic: Bool = false)
-        -> Set<Int>
-    {
+    static func literalDelimiters(_ characters: [Character], markers: Set<Character>) -> Set<Int> {
+        delimiters(characters, markers: markers, allowLeadingItalic: false).literal
+    }
+
+    struct Delimiters {
+        /// These marks cannot use a relaxed CJK boundary.
         var literal = Set<Int>()
+        /// These slashes cannot delimit italics even at an ordinary Org boundary.
+        var literalSlashes = Set<Int>()
+    }
+
+    static func delimiters(_ characters: [Character], markers: Set<Character>, allowLeadingItalic: Bool) -> Delimiters {
+        var result = Delimiters()
+        var previousPath: Range<Int>?
         var start = 0
         var slashes = 0
         for i in 0...characters.count {
             if i < characters.count {
                 let c = characters[i]
-                if markers.contains(c), !slashes.isMultiple(of: 2) { literal.insert(i) }
+                if markers.contains(c), !slashes.isMultiple(of: 2) {
+                    result.literal.insert(i)
+                    if c == "/" { result.literalSlashes.insert(i) }
+                }
                 slashes = c == "\\" ? slashes + 1 : 0
                 if !c.isWhitespace, !"[]()<>\"（）、。".contains(c) { continue }
             }
             let word = characters[start..<i]
-            if word.contains(where: markers.contains), isPathOrAddress(word, allowLeadingItalic: allowLeadingItalic) {
-                for j in word.indices where markers.contains(word[j]) { literal.insert(j) }
-            }
             start = i + 1
+            guard word.contains(where: markers.contains) else { continue }
+            let address = isAddress(word)
+            guard address || isPath(word, allowLeadingItalic: allowLeadingItalic) else { continue }
+            for j in word.indices where markers.contains(word[j]) { result.literal.insert(j) }
+            guard allowLeadingItalic else { continue }
+            // Sentence punctuation can follow a closing slash. A dot inside a component is part of the path.
+            let last = word.lastIndex { $0 == "/" || !$0.isPunctuation } ?? (i - 1)
+            for j in word.indices where word[j] == "/" && (address || (j != word.startIndex && j != last)) {
+                result.literalSlashes.insert(j)
+            }
+            // Only the edges of an isolated path-like word can be ordinary Org italic delimiters.
+            // Across adjacent absolute paths, even their edges belong to the paths themselves.
+            if !address, word.first == "/" {
+                let path = word.startIndex..<(last + 1)
+                if let previousPath, characters[previousPath.upperBound..<word.startIndex].allSatisfy(\.isWhitespace) {
+                    for adjacent in [previousPath, path] {
+                        result.literalSlashes.insert(adjacent.lowerBound)
+                        if characters[adjacent.upperBound - 1] == "/" {
+                            result.literalSlashes.insert(adjacent.upperBound - 1)
+                        }
+                    }
+                }
+                previousPath = path
+            }
         }
-        return literal
+        return result
     }
 
     static let voidElements: Set<String> = [
@@ -76,10 +110,12 @@ enum CJKEmphasis {
         return literal
     }
 
-    private static func isPathOrAddress(_ word: ArraySlice<Character>, allowLeadingItalic: Bool) -> Bool {
+    private static func isAddress(_ word: ArraySlice<Character>) -> Bool {
         let text = String(word)
-        if text.contains("://") || text.hasPrefix("www.") { return true }
-        if text.hasPrefix("\\\\") || text.contains(":\\") { return true }
+        return text.contains("://") || text.hasPrefix("www.") || text.hasPrefix("\\\\") || text.contains(":\\")
+    }
+
+    private static func isPath(_ word: ArraySlice<Character>, allowLeadingItalic: Bool) -> Bool {
         if let dot = word.lastIndex(of: "."), dot > word.startIndex {
             let suffix = word[(dot + 1)...]
             if !suffix.isEmpty, suffix.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }) { return true }
