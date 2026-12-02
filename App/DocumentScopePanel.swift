@@ -373,6 +373,7 @@ private struct DocumentOpeningRows: View {
                 case .blockNumbers: model.codeBlock.lineNumbers.rawValue
                 case .keepHeadings: String(model.printFinish.breaks.keepsHeadingsWithText)
                 case .keepTables: String(model.printFinish.breaks.keepsTablesWhole)
+                case .keepCodeBlocks: String(model.printFinish.breaks.keepsCodeBlocksWhole)
                 default: nil
                 }
             },
@@ -387,6 +388,8 @@ private struct DocumentOpeningRows: View {
                     if let keep = Bool(raw) { model.printFinish.breaks.keepsHeadingsWithText = keep }
                 case .keepTables:
                     if let keep = Bool(raw) { model.printFinish.breaks.keepsTablesWhole = keep }
+                case .keepCodeBlocks:
+                    if let keep = Bool(raw) { model.printFinish.breaks.keepsCodeBlocksWhole = keep }
                 default: break
                 }
             })

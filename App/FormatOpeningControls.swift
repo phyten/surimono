@@ -17,7 +17,7 @@ extension FormatDefaultOption {
         case .blockNumbers:
             guard let numbers = CodeBlockOptions.LineNumbers(rawValue: value) else { return value }
             title = numbers.title
-        case .keepHeadings, .keepTables, .fitTallImage: title = value == "true" ? "On" : "Off"
+        case .keepHeadings, .keepTables, .keepCodeBlocks, .fitTallImage: title = value == "true" ? "On" : "Off"
         }
         title.locale = locale
         return String(localized: title)
@@ -99,7 +99,7 @@ struct FormatOpeningControls: View {
         case .pageTurn: ViewOptions.Transition.allCases.map(\.rawValue)
         case .printLayout: PrintLayout.presets.map(\.id)
         case .blockNumbers: CodeBlockOptions.LineNumbers.allCases.map(\.rawValue)
-        case .keepHeadings, .keepTables, .fitTallImage: ["true", "false"]
+        case .keepHeadings, .keepTables, .keepCodeBlocks, .fitTallImage: ["true", "false"]
         case .textSize: []
         }
     }
@@ -140,7 +140,7 @@ struct OpeningOptionValues: View {
             ForEach(CodeBlockOptions.LineNumbers.allCases, id: \.self) {
                 Text($0.title).tag(Optional($0.rawValue))
             }
-        case .keepHeadings, .keepTables, .fitTallImage:
+        case .keepHeadings, .keepTables, .keepCodeBlocks, .fitTallImage:
             Text("On").tag(Optional("true"))
             Text("Off").tag(Optional("false"))
         }

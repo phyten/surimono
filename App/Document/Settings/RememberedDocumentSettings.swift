@@ -32,9 +32,12 @@ struct DocumentOpeningSettings {
         if let size = defaults.textScale { scale.inherited = TextScale.clamped(size) }
         guard let settings = defaults.printFinish else { return }
         if followingUnchangedBreaks, var edited = finish.choice {
-            // An edit to another part of the finish does not choose the old format's table or heading breaks.
+            // An edit to another part of the finish does not choose the old format's break rules.
             if edited.breaks.keepsTablesWhole == finish.inherited.breaks.keepsTablesWhole {
                 edited.breaks.keepsTablesWhole = settings.breaks.keepsTablesWhole
+            }
+            if edited.breaks.keepsCodeBlocksWhole == finish.inherited.breaks.keepsCodeBlocksWhole {
+                edited.breaks.keepsCodeBlocksWhole = settings.breaks.keepsCodeBlocksWhole
             }
             if edited.breaks.keepsHeadingsWithText == finish.inherited.breaks.keepsHeadingsWithText {
                 edited.breaks.keepsHeadingsWithText = settings.breaks.keepsHeadingsWithText

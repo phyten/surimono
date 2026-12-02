@@ -120,6 +120,7 @@ extension DocumentViewModel {
             opening.blockNumbers = value(.blockNumbers).flatMap(CodeBlockOptions.LineNumbers.init(rawValue:))
             opening.keepHeadings = value(.keepHeadings).flatMap(Bool.init)
             opening.keepTables = value(.keepTables).flatMap(Bool.init)
+            opening.keepCodeBlocks = value(.keepCodeBlocks).flatMap(Bool.init)
             opening.fitTallImage = value(.fitTallImage).flatMap(Bool.init)
             if format == .plainText {
                 opening.sourceNumbers =
