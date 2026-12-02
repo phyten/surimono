@@ -22,4 +22,5 @@ h2, pre, th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     --callout-plain: #555555; --callout-frame: 0.6pt; --callout-title-weight: 600;
 }
 
-.format-org h2:has(> :is(.org-todo, .org-done)) { --org-mark-paper: transparent; --org-next-fill: transparent; }
+.format-org h2:has(> :is(.org-todo, .org-done)),
+.format-org h2[data-org-task] { --org-mark-paper: transparent; --org-next-fill: transparent; }

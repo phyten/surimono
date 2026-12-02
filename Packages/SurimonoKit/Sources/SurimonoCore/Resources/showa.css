@@ -39,4 +39,5 @@ hr { border: none; border-top: 1pt dotted #7a6a58; margin: 1.3em 0; }
     --callout-plain: #2f4868; --callout-paper: #fbf8ee; --callout-tint-amount: 6%;
 }
 
-.format-org h2:has(> :is(.org-todo, .org-done)) { display: flow-root; }
+.format-org h2:has(> :is(.org-todo, .org-done)),
+.format-org h2[data-org-task] { display: flow-root; }

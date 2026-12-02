@@ -42,6 +42,11 @@ public struct OrgReadingDefaults: Codable, Equatable, Sendable {
     public var priority: Bool = false
     public var todo: Bool = true
     public var statistics: Bool = true
+    public var styleTodo: Bool = true
+    public var styleTags: Bool = true
+    public var styleDates: Bool = true
+    public var stylePriority: Bool = true
+    public var styleProgress: Bool = true
     public var tasks: Tasks = .all
     public var title: Bool = true
     public var author: Bool = true

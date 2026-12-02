@@ -72,25 +72,23 @@ extension DocumentViewModel {
     }
 
     func inheritedMemberTextScale(for format: DocumentFormat) -> Double {
-        if inheritsBinderValue(.textSize, for: format) { return textScale }
-        return preferredMemberValue(.textSize, for: format).flatMap(Int.init).map(TextScale.scale(percent:))
-            ?? textScale
-    }
-
-    private func preferredMemberValue(_ option: FormatDefaultOption, for format: DocumentFormat) -> String? {
-        if let preset = appliedReadingPreset(for: format) { return preset.values.opening[option.rawValue] }
-        return preferences.formatDefault(option, for: format)
+        inheritedMemberValue(.textSize, for: format).flatMap(Int.init).map(TextScale.scale(percent:)) ?? textScale
     }
 
     func inheritedMemberValue(_ option: FormatDefaultOption, for format: DocumentFormat) -> String? {
         guard option.applies(to: format) else { return nil }
-        if let value = appliedReadingPreset(for: format)?.values.opening[option.rawValue], option.accepts(value) {
+        let preset = appliedReadingPreset(for: format)
+        if let value = preset?.values.opening[option.rawValue], option.accepts(value) {
             return value
         }
         if inheritsBinderValue(option, for: format) {
             return option == .blockNumbers ? binderLineNumbers?.rawValue : nil
         }
-        return preferredMemberValue(option, for: format)
+        if preset == nil, let value = preferences.formatDefault(option, for: format) { return value }
+        switch option {
+        case .keepHeadings, .keepTables, .keepCodeBlocks: return preferences.inheritedValue(option, for: format)
+        default: return nil
+        }
     }
 
     /// Same fallback as the child's logical pages when no member-specific selection is active.
@@ -99,10 +97,8 @@ extension DocumentViewModel {
         switch option {
         case .textSize: return String(TextScale.percent(textScale))
         case .blockNumbers: return codeBlock.lineNumbers.rawValue
-        case .keepHeadings: return String(PrintFinish().breaks.keepsHeadingsWithText)
-        case .keepTables: return String(PrintFinish().breaks.keepsTablesWhole)
-        case .fitTallImage: return String(preferences.fitsTallImagesOnOnePage)
-        case .pageTurn, .printLayout: return preferences.inheritedValue(option, for: format)
+        case .keepHeadings, .keepTables, .keepCodeBlocks, .fitTallImage, .pageTurn, .printLayout:
+            return preferences.inheritedValue(option, for: format)
         }
     }
 
@@ -122,7 +118,7 @@ extension DocumentViewModel {
         return values
     }
 
-    /// Keep missing fields absent so that the binder's own style and previously saved choices still apply.
+    /// Resolve choices for rendering. The document stores only its explicit local choices.
     var resolvedMemberOpening: [DocumentFormat: MemberOpening] {
         var result: [DocumentFormat: MemberOpening] = [:]
         for scope in readingFormats {
@@ -136,6 +132,7 @@ extension DocumentViewModel {
             opening.blockNumbers = value(.blockNumbers).flatMap(CodeBlockOptions.LineNumbers.init(rawValue:))
             opening.keepHeadings = value(.keepHeadings).flatMap(Bool.init)
             opening.keepTables = value(.keepTables).flatMap(Bool.init)
+            opening.keepCodeBlocks = value(.keepCodeBlocks).flatMap(Bool.init)
             opening.fitTallImage = value(.fitTallImage).flatMap(Bool.init)
             if format == .plainText {
                 opening.sourceNumbers =

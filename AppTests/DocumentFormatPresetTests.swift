@@ -7,6 +7,40 @@ import Testing
 
 @MainActor
 struct DocumentFormatPresetTests {
+    @Test("単独文書と合本で形式のプリセットを選択・解除しても日本語の強調指定を保つ", arguments: [false, true])
+    func presetKeepsCJKOverride(inBinder: Bool) throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let preferences = AppPreferences(defaults: suite.defaults)
+        let url = root.appendingPathComponent("chapter.md")
+        let source = DocumentSource(data: Data("これは**「重要」**です".utf8), fileURL: url, format: .markdown)
+        let model = DocumentViewModel(
+            data: source.data, fileURL: inBinder ? nil : url, format: inBinder ? .pdf : .markdown,
+            preferences: preferences, library: UserLibrary(root: root),
+            settingsStore: DocumentSettingsStore(directory: root.appendingPathComponent("Settings")),
+            binder: inBinder ? BinderModel(orderedURLs: [url, root.appendingPathComponent("other.csv")]) : nil)
+        defer { model.stop() }
+        let preset = try #require(model.availableReadingPresets(for: .markdown).first)
+        model.setCJKEmphasis(false, for: .markdown)
+
+        func verifyOverride() throws {
+            #expect(model.cjkEmphasis(for: .markdown) == false)
+            let settings = try #require(model.renderSettings)
+            let page = inBinder ? settings.settingsForBinderChild(source) : settings
+            let html = try #require(DocumentRenderer.structureHTML(of: source, reading: page.readingSettings))
+            #expect(!html.contains("<strong>「重要」</strong>"))
+        }
+
+        model.applyReadingPreset(preset)
+        #expect(model.appliedReadingPreset(for: .markdown)?.id == preset.id)
+        try verifyOverride()
+        model.setReadingPreset(nil, for: .markdown)
+        #expect(model.appliedReadingPreset(for: .markdown) == nil)
+        try verifyOverride()
+    }
+
     @Test("設定で保存したプリセットを単独文書に適用し、削除後も文書に記録した値を復元する")
     func standaloneSnapshot() throws {
         let suite = TestDefaultsSuite()
@@ -180,5 +214,52 @@ struct DocumentFormatPresetTests {
         model.restoreClosedDocument(DocumentSettings(zoom: 1.5))
         #expect(model.appliedReadingPreset(for: .markdown) == nil && model.zoom == 1.5)
         #expect(model.textScale == 1.1 && model.layoutID == layout)
+    }
+
+    @Test("合本の Org 装飾は保存したプリセットを継承し、変更した種類だけ文書から復元する")
+    func orgNotationPreset() throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let prefs = AppPreferences(defaults: suite.defaults)
+        var defaults = OrgReadingDefaults.surimono
+        defaults.styleProgress = false
+        prefs.setOrgDefaults(defaults)
+        let preset = try #require(prefs.saveFormatPreset(named: "Checklist", for: .org))
+        prefs.setOrgDefaults(.surimono)
+        let urls = ["one.org", "two.org", "three.md"].map { root.appendingPathComponent($0) }
+        func binder() -> DocumentViewModel {
+            DocumentViewModel(
+                data: Data(), fileURL: nil, format: .pdf, preferences: prefs, library: UserLibrary(root: root),
+                binder: BinderModel(orderedURLs: urls))
+        }
+        let first = binder()
+        defer { first.stop() }
+        first.applyReadingPreset(preset)
+        first.setOrgValue(false, for: .stylePriority)
+        let saved = try JSONDecoder().decode(
+            DocumentSettings.self, from: JSONEncoder().encode(first.rememberedSettings))
+        prefs.removeFormatPreset(preset.id, for: .org)
+        let reopened = binder()
+        defer { reopened.stop() }
+        reopened.restoreClosedDocument(saved)
+        #expect(reopened.readingChangedCount == 1)
+        for mode in [ViewerMode.view, .print] {
+            let parent = try #require(reopened.renderSettings(in: mode))
+            for url in urls.prefix(2) {
+                let child = DocumentSource(data: Data(), fileURL: url, format: .org)
+                let reading = parent.settingsForBinderChild(child).orgReading
+                #expect(!reading.resolve(.styleProgress, file: .init()).value)
+                #expect(!reading.resolve(.stylePriority, file: .init()).value)
+                #expect(reading.resolve(.styleDates, file: .init()).value)
+            }
+        }
+        reopened.setOrgValue(true, for: .stylePriority)
+        #expect(reopened.readingChangedCount == 0)
+        #expect(!reopened.documentOrgDefaults.styleProgress)
+        reopened.setReadingPreset(nil, for: .org)
+        #expect(reopened.documentOrgDefaults.styleProgress)
+        #expect(prefs.orgReadingDefaults == nil)
     }
 }

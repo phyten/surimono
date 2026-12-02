@@ -30,4 +30,5 @@ th, td { border-color: #d9b46a; }
     --callout-plain: #5a4a40;
 }
 
-.format-org h2:has(> :is(.org-todo, .org-done)) { --org-mark-paper: transparent; --org-next-fill: transparent; }
+.format-org h2:has(> :is(.org-todo, .org-done)),
+.format-org h2[data-org-task] { --org-mark-paper: transparent; --org-next-fill: transparent; }

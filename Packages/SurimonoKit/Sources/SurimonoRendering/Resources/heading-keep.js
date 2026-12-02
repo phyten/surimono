@@ -58,7 +58,7 @@ const graphic = 'img,svg,canvas,video,picture,iframe,object,embed';
 // A listing's file name or caption opens its code as a heading opens its text, and a notebook's short code cell
 // opens its output.
 const keepItems = 'h1,h2,h3,h4,h5,h6,dt,.code-filename,.notebook-input.notebook-short';
-const leadIns = 'p.org-planning,pre.org-drawer';
+const leadIns = 'p.org-planning,p[data-org-planning],pre.org-drawer';
 function holdsText(element) {
     for (const child of element.childNodes) {
         if (child.nodeType === Node.TEXT_NODE) {

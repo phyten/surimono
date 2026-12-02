@@ -9,6 +9,7 @@ public struct MemberOpening: Equatable, Sendable {
     public var blockNumbers: CodeBlockOptions.LineNumbers?
     public var keepHeadings: Bool?
     public var keepTables: Bool?
+    public var keepCodeBlocks: Bool?
     public var fitTallImage: Bool?
     public init() {}
 }
@@ -78,6 +79,7 @@ extension RenderSettings {
         if let numbers = opening?.blockNumbers { childSettings.code.block.lineNumbers = numbers }
         if let keep = opening?.keepHeadings { childSettings.finish.breaks.keepsHeadingsWithText = keep }
         if let keep = opening?.keepTables { childSettings.finish.breaks.keepsTablesWhole = keep }
+        if let keep = opening?.keepCodeBlocks { childSettings.finish.breaks.keepsCodeBlocksWhole = keep }
         if let fit = opening?.fitTallImage { childSettings.splitsTallImages = !fit }
         // Inline emphasis does not opt a manuscript into the newer contents layout.
         if !childSettings.formatReadingDefaults.hasFormatSpecificChoices

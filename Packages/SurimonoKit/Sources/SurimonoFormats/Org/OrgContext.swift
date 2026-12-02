@@ -11,6 +11,16 @@ enum OrgTaskMark: String {
 
     var isDone: Bool { self == .done || self == .cancelled }
 
+    /// The heading still sets the ink, spacing and direction of its other marks when the keyword is plain.
+    var headingState: String {
+        switch self {
+        case .todo, .progress: "active"
+        case .waiting: "active waiting"
+        case .review: "active review"
+        case .done, .cancelled: "done"
+        }
+    }
+
     static func familiar(_ word: String) -> Self? {
         switch word {
         case "TODO": .todo

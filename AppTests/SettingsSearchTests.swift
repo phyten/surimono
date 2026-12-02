@@ -28,9 +28,10 @@ struct SettingsSearchTests {
     @Test("読み方の全行に表示名と区切り付きの Org キーの両方で移動できる")
     func allOrgRows() {
         let ids = OrgReadingGroup.allCases.flatMap(\.settings)
-        #expect(ids.count == 24 && Set(ids).count == ids.count)
+        #expect(ids.count == 29 && Set(ids).count == ids.count)
         for id in ids {
-            for query in [id.label.key, id.token, id.token + ":"] {
+            let queries = [id.label.key] + (id.token.map { [$0, $0 + ":"] } ?? [])
+            for query in queries {
                 let hits = SettingsCatalogue.search(query, in: SettingsCatalogue.rows)
                 #expect(hits.rows.contains { $0.format == .org && $0.anchor == id.label.key }, "query=\(query)")
             }
@@ -133,7 +134,9 @@ struct SettingsSearchTests {
             #expect(group.settings.allSatisfy { anchors.contains($0.label.key) })
         }
         #expect(
-            OrgReadingGroup.allCases == [.structure, .information, .tasksAndDates, .textAndMarkup, .printedContent])
+            OrgReadingGroup.allCases == [
+                .structure, .information, .tasksAndDates, .textAndMarkup, .notationStyling, .printedContent,
+            ])
     }
 
     @Test("アイコンと部品の表示を検索するとツールバーの配置の先頭行が見つかる", arguments: ["icon", "アイコン", "Parts", "部品の表示"])
@@ -146,8 +149,8 @@ struct SettingsSearchTests {
     @Test("一般の検索結果は画面と同じ順で、見出しで検索すると配下の各行を強調する")
     func generalGroups() {
         let documents = [
-            "When a Binder Is Down to One Document", "Reload When the File Changes", "After a File Is Saved",
-            "Changed Places", "Changed Text",
+            "When a Binder Is Down to One Document", "Emphasis Without Spaces in CJK Text",
+            "Reload When the File Changes", "After a File Is Saved", "Changed Places", "Changed Text",
         ]
         let window = ["Corners", "Float on Top", "Show on All Spaces"]
         let updates = [

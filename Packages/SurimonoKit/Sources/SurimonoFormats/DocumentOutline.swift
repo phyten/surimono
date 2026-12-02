@@ -50,7 +50,9 @@ public enum DocumentOutline {
     /// task's keyword and priority. Contents, bookmarks and the band leave them out: Surimono's choice for a title to
     /// read at a glance, which LaTeX itself makes only when the author writes a short title or uses footmisc's
     /// `stable`.
-    private static let printedExtras: Set<String> = ["footnote-ref", "org-todo", "org-done", "org-priority"]
+    private static let printedExtras: Set<String> = [
+        "footnote-ref", "org-todo", "org-done", "org-priority", "org-plain-heading-mark",
+    ]
     /// What a heading holds that the paper sets apart from its line: Org's tags, at the end of the line.
     private static let setApartExtras: Set<String> = ["org-tags"]
     /// Elements without a closing tag, which hold no text to leave out.

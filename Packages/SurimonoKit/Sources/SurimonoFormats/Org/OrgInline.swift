@@ -28,6 +28,10 @@ enum OrgInline {
         return end != text.startIndex && text[end...].allSatisfy(\.isWhitespace) ? result : nil
     }
 
+    static func plainNotation(_ source: String) -> String {
+        "<span class=\"org-plain-notation\">\(HTML.escape(source))</span>"
+    }
+
     static func timestamp(_ source: String) -> String {
         let inactive = source.hasPrefix("[") ? " org-timestamp-inactive" : ""
         return "<time class=\"org-timestamp\(inactive)\">\(HTML.escape(String(source.dropFirst().dropLast())))</time>"
@@ -47,11 +51,12 @@ enum OrgInline {
         return Int((Double(done) / Double(total) * 100).rounded())
     }
 
-    static func planning(_ text: String) -> String? {
+    static func planning(_ text: String, styled: Bool = true) -> String? {
         let entry = "(SCHEDULED|DEADLINE|CLOSED):[ \t]*(" + timestampPattern + ")(?:--(" + timestampPattern + "))?"
         guard orgCaptures("^(?:" + entry + "[ \t]*)+$", text) != nil,
             let regex = orgExpression(entry)
         else { return nil }
+        if !styled { return "<p data-org-planning>\(plainNotation(text))</p>\n" }
         let items = regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap {
             match -> String? in
             guard let labelRange = Range(match.range(at: 1), in: text),
@@ -342,12 +347,14 @@ enum OrgInline {
                     || source.dropFirst().prefix(4).allSatisfy(\.isNumber) && source.dropFirst(5).hasPrefix("-")
                 {
                     context.options.file.hasTaskOrDateElements = true
-                    html = timestamp(source)
+                    html = context.reading.styleDates ? timestamp(source) : plainNotation(source)
                 } else {
                     context.options.file.hasTaskOrDateElements = true
                     if !context.reading.statistics {
                         html = ""
-                    } else if cookies == .all || cookies == .edges && (index == 0 || token.end == characters.count) {
+                    } else if context.reading.styleProgress,
+                        cookies == .all || cookies == .edges && (index == 0 || token.end == characters.count)
+                    {
                         let measure = progressPercent(source).map { " style=\"--org-completion: \($0)%\"" } ?? ""
                         html = "<span\(measure) class=\"org-cookie\">\(HTML.escape(source))</span>"
                     }
