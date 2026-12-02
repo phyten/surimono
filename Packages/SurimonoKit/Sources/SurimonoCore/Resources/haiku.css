@@ -24,3 +24,5 @@ a { color: inherit; }
 }
 .callout { --callout-tag-fill: var(--callout-paper); --callout-tag-ink: var(--callout-color); }
 .callout { text-align: start; letter-spacing: normal; }
+
+.format-org :is(h1, h2, h3, h4, h5, h6):has(> :is(.org-todo, .org-done)) { text-align: start; }

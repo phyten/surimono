@@ -22,3 +22,8 @@ th { background: #eef3fa; -webkit-print-color-adjust: exact; print-color-adjust:
 blockquote { color: #3d4652; border-inline-start-color: #9fb3cf; }
 hr { border: none; border-top: 1pt solid #c7d2e0; margin: 1.4em 0; }
 :root { --callout-frame: 1pt; --callout-radius: 3pt; --callout-tag-radius: 2pt; }
+
+.format-org h2 > .org-progress { background: var(--org-accent); color: var(--callout-paper); border: 0; }
+
+/* Keep the hanging task box inside the printed column. */
+.format-org :is(ul, ol):has(> li.task-list-item) { padding-inline-start: 1.8em; }

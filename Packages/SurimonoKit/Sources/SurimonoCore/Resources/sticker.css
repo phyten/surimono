@@ -33,3 +33,5 @@ th { background: #fff3a8; -webkit-print-color-adjust: exact; print-color-adjust:
 .callout { transform: rotate(-0.6deg); margin-inline: 0.4em; }
 .callout::before { box-shadow: 0 0 0 3pt #fff, 3pt 4pt 0 3pt #e4e4e4; }
 .callout-quote::before { box-shadow: none; }
+
+.format-org :is(h1, h2, h3):has(> :is(.org-todo, .org-done)) { --org-mark-paper: transparent; }

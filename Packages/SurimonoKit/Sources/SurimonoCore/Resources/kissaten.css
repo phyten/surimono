@@ -49,3 +49,5 @@ hr::after { content: "\2615   \2766   \2615"; letter-spacing: 0.3em; }
     --callout-info: #6b3a22; --callout-success: #6b3a22; --callout-warning: #6b3a22; --callout-danger: #6b3a22;
     --callout-plain: #6b3a22; --callout-paper: #fbf4e6; --callout-tint-amount: 9%;
 }
+
+.format-org h2:has(> :is(.org-todo, .org-done)) { text-align: start; }

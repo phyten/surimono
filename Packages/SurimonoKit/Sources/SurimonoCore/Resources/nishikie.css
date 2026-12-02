@@ -24,3 +24,5 @@ pre, th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     --callout-info: #27476b; --callout-success: #3f6044; --callout-warning: #8a6418; --callout-danger: #a8322a;
     --callout-plain: #5a5a5a; --callout-paper: #fdfbf6; --callout-frame: 0.75pt; --callout-title-weight: 600;
 }
+
+.format-org h2:has(> :is(.org-review, .org-waiting)) { padding-block-end: 0.42em; }

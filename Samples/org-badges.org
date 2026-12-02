@@ -3,6 +3,9 @@
 #+AUTHOR: 見本 太郎
 #+DATE: 2026-11-26
 #+TODO: TODO NEXT WAITING | DONE CANCELLED
+#+SEQ_TODO: STARTED(s) HOLD(h@/!) REVIEW(r) | KILL(k!)
+#+TYP_TODO: 校正中 | 校了
+#+FILETAGS: :くらし:
 #+OPTIONS: num:t toc:2 pri:t p:t
 
 * TODO 引っ越しの準備
@@ -74,3 +77,32 @@ def pack(box):
 CLOSED: [2026-11-20 Fri]
 
 [fn:1] 脚注の本文。A footnote.
+
+* 町内交換会
+** 受付台の準備
+*** TO-DO [#C] 受付票をそろえる                                  :受付:
+*** STARTED [#10] 案内図を描く [1/4]                             :@home:地図:
+*** HOLD 会場の返事を待つ
+*** REVIEW 配布前に案内図を読み合わせる
+SCHEDULED: <2026-12-10 Thu 09:00-10:00> DEADLINE: <2026-12-11 Fri ++1w --2d>
+*** DONE [#0] 受付番号を振る
+CLOSED: [2026-12-09 Wed 16:00]
+*** KILL 屋外受付の案を取り下げる
+
+次の受付は <2026-12-12 Sat>--<2026-12-13 Sun>。前回の記録は [2026-12-05 Sat]。
+
+*** 校正中 番号札の説明を確認する [50%]
+- [X] 見本を刷る
+- [-] 説明文を読む
+- [ ] 封筒に入れる
+
+*** 校了 番号札を配布箱に入れる
+:LOGBOOK:
+CLOCK: [2026-12-09 Wed 15:30]--[2026-12-09 Wed 16:00] => 0:30
+:END:
+
+*** 昨年の受付台                                                  :ARCHIVE:
+受付札は青い箱に保管した。
+
+*** 受付係の下書き                                               :noexport:
+試し刷り用の仮番号。

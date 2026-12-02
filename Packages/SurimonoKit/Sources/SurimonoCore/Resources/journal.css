@@ -24,3 +24,5 @@ hr { border: none; border-top: 0.4pt solid #666; margin: 0.9em 30%; }
     --callout-plain: #555555; --callout-frame: 0.6pt; --callout-title-weight: 600;
 }
 .callout { padding: 0 0.8em 0.5em; margin-block: 0.7em; }
+
+.format-org h2:has(> :is(.org-todo, .org-done)) > :is(.org-todo, .org-done, .org-priority, .org-cookie) { font-size: 0.85em; }

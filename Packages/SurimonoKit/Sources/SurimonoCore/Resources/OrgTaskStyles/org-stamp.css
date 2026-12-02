@@ -1,0 +1,10 @@
+/* Letterpress furniture: tracked square stamps, an inked action and a countersigned review. */
+.format-org { --org-badge-radius: 0; --org-frame: 1pt; --org-check-radius: 0; }
+.format-org .org-todo, .format-org .org-tag { letter-spacing: 0.1em; }
+.format-org .org-review { border: 2.25pt double currentColor; }
+.format-org .org-done:not(.org-cancelled)::before { border: 0.7pt solid currentColor; border-radius: 50%; padding-inline-start: 0.12em; }
+.format-org .org-deadline > .org-planning-label { text-decoration-thickness: 1pt; }
+
+.format-org :is(h1, h2, h3, h4, h5, h6) > .org-done:not(.org-cancelled)::before {
+    content: "\2713"; box-sizing: content-box; inline-size: 1em; line-height: 1; text-align: center; padding: 0;
+}

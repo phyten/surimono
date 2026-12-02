@@ -29,3 +29,5 @@ th, td { border-color: #d9b46a; }
     --callout-info: #8a6200; --callout-success: #2f6b4a; --callout-warning: #b05a0a; --callout-danger: #b5172b;
     --callout-plain: #5a4a40;
 }
+
+.format-org h2:has(> :is(.org-todo, .org-done)) { --org-mark-paper: transparent; --org-next-fill: transparent; }

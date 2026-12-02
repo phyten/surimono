@@ -1,5 +1,29 @@
 import Foundation
 
+/// Printed shapes share the base classes used by themes and the document outline.
+enum OrgTaskMark: String {
+    case todo = "org-todo"
+    case progress = "org-todo org-progress"
+    case waiting = "org-todo org-waiting"
+    case review = "org-todo org-review"
+    case done = "org-done"
+    case cancelled = "org-done org-cancelled"
+
+    var isDone: Bool { self == .done || self == .cancelled }
+
+    static func familiar(_ word: String) -> Self? {
+        switch word {
+        case "TODO", "TO-DO": .todo
+        case "NEXT", "STARTED", "INPROGRESS", "STRT": .progress
+        case "WAIT", "WAITING", "HOLD": .waiting
+        case "REVIEW", "FEEDBACK", "VERIFY": .review
+        case "DONE": .done
+        case "CANCELED", "CANCELLED", "KILL": .cancelled
+        default: nil
+        }
+    }
+}
+
 struct OrgTaskKeywords: Equatable {
     static let directives: Set<String> = ["TODO", "SEQ_TODO", "TYP_TODO"]
     private(set) var active: Set<String> = ["TODO"]
@@ -19,17 +43,25 @@ struct OrgTaskKeywords: Equatable {
     }
 
     func contains(_ word: String) -> Bool { active.contains(word) || done.contains(word) }
+
+    /// Only the printed mark accepts familiar spellings. Subtree selection and COMMENT use the source vocabulary.
+    func mark(for keyword: String, styleUndeclared: Bool) -> OrgTaskMark? {
+        let word = styleUndeclared && keyword == "TO-DO" && !contains(keyword) ? "TODO" : keyword
+        let familiar = OrgTaskMark.familiar(word)
+        if done.contains(word) { return familiar == .cancelled ? .cancelled : .done }
+        if active.contains(word) {
+            if let familiar, !familiar.isDone { return familiar }
+            return .todo
+        }
+        return styleUndeclared && !declared ? familiar : nil
+    }
 }
 
 // A conversion owns this state; nested parsers share numbering without sharing it across documents.
 final class OrgContext {
     var metadata: [String: String] = [:]
     var taskKeywords = OrgTaskKeywords()
-    // Additional familiar states are styled in files without a workflow declaration.
-    static let styledActive: Set<String> = ["TODO", "NEXT", "WAITING", "WAIT", "HOLD"]
-    static let styledDone: Set<String> = ["DONE", "CANCELLED", "CANCELED"]
-    var active: Set<String> { taskKeywords.declared ? taskKeywords.active : Self.styledActive }
-    var done: Set<String> { taskKeywords.declared ? taskKeywords.done : Self.styledDone }
+    private(set) var hasDeclaredPriorities = false
     var discovering = false
     /// The files `#+SETUPFILE` and `#+INCLUDE` named in the printed pass, which Surimono does not read.
     var unreadDirectives: [String] = []
@@ -120,6 +152,7 @@ final class OrgContext {
                 mathDefinitions.app.appendHeader(value, unsupported: true)
             }
         }
+        if key == "PRIORITIES" { hasDeclaredPriorities = true }
         if OrgTaskKeywords.directives.contains(key) { taskKeywords.declare(value) }
     }
 

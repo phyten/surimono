@@ -7,7 +7,7 @@ struct OrgConverterTests {
         let body = OrgConverter.convert("#+OPTIONS: H:7 pri:t\n* TODO [#A] 見出し :work:print:\n******* DONE 深い").body
         #expect(body.contains("<h1>"))
         #expect(body.contains("class=\"org-todo\">TODO"))
-        #expect(body.contains("class=\"org-priority\">#A"))
+        #expect(body.contains("class=\"org-priority\">[#A]"))
         #expect(body.contains("class=\"org-tag\">work"))
         #expect(body.contains("class=\"org-tag\">print"))
         #expect(body.contains("<h6 class=\"org-done-heading\"><span class=\"org-done\">DONE"))

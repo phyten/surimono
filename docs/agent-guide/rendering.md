@@ -47,16 +47,15 @@
   - 型のないテキストは、書類の種類に `public.data` を宣言すると Mac 上のすべてのファイルに名乗ることになるので宣言せず、`makeDocument(withContentsOf:ofType:)` でテキストとして開く。「開く…」のパネルでは隠しファイルの表示をシステムに任せ、⇧⌘. で表示した `.gitignore` や `.env.example` も選べる。一覧では名前と型だけを見て候補を残し、選択後とドロップ時にルーターで先頭を確かめる。Finder 向けにはプレーンテキスト・ソースコード・スクリプトの型を宣言し、RTF などを含む `public.text` 全体は登録しない。`public.unix-executable` のみの拡張子なしスクリプトは、パネルとドロップで開く。Finder の候補はシステムが付けた型で決まり、型のないファイルは対象外。`Makefile` や `LICENSE` などの拡張子のない原稿は、先頭を確かめたら、OS が汎用型とテキスト型のどちらを返してもテキストとして開く。
   - 言語を足すときは `SyntaxLanguage` の定義、`SourceLanguage` の表、`DocumentFormat.sourceCodeExtensions`、型がなければ Info.plist の `app.surimono.source-code` の拡張子に足す。ソースコードの紙面では既定で行番号を表示する。
 - Markdown と Org のコードは SurimonoFormats の `SyntaxHighlighter` で色付けする（JavaScript は使わない）。Markdown の `:::` と `> [!note]` は囲み（`callout-*`）にする。
-- Org は文書の `#+OPTIONS:` のうち `num`（見出しの番号）・`toc`（先頭の目次）・`^`（下付きと上付き）に従う（`OrgExportOptions`）。保証するのはこの 3 つで、ほかのキーは読まない。`H` は目次の深さの上限にだけ使い、深い見出しは見出しのまま出す（Emacs はリストにする）。`#+TOC: headlines`（深さ・`local`）、`:UNNUMBERED:`、`:CUSTOM_ID:` も読む。キーの大文字と小文字は区別せず、値は Emacs と同じ切り方で読む。文書が書いていない項目は `OrgReadingDefaults` が決め、既定の `.surimono` は番号なし・目次なし・中括弧のある下付きと上付きだけ。空の `a^{}`・`b_{}` は原文のまま残す。期待値は Emacs の ox-html の出力に合わせる（Org は GPL なので、ソースやテストは写さない）。原文の目次は `nav.toc` で、複数置ける。目次の題は `#+LANGUAGE` に従い、書いていなければ原稿のかなの有無で「目次」か「Table of Contents」にする（Emacs の既定は英語だが、ほかの形式の目次の題にそろえる）。目次全体で 50,000 項目・HTML 8 MB を上限とし、収まらない目次を省いたときは印刷前の確認で知らせる。 見出しのページ照合では各目次の項目が原稿順に連続する最初の箇所を除くため、本文に同じ並びが先にある場合、PDF の読み取り順が原稿と異なる場合、複数の見出しの折り返し候補が重なる場合は、見出しのページがずれたり見つからなかったりする。
+- Org は文書の `#+OPTIONS:` のうち `num`（見出しの番号）・`toc`（先頭の目次）・`^`（下付きと上付き）に従う（`OrgExportOptions`）。タスクや印刷範囲の指定も読む。`H` を超える深さの見出しはリストにする。`#+TOC: headlines`（深さ・`local`）、`:UNNUMBERED:`、`:CUSTOM_ID:` も読む。キーの大文字と小文字は区別せず、値は Emacs と同じ切り方で読む。文書が書いていない項目は `OrgReadingDefaults` が決め、既定の `.surimono` は番号なし・目次なし・中括弧のある下付きと上付きだけ。空の `a^{}`・`b_{}` は原文のまま残す。期待値は Emacs の ox-html の出力に合わせる（Org は GPL なので、ソースやテストは写さない）。原文の目次は `nav.toc` で、複数置ける。目次の題は `#+LANGUAGE` に従い、書いていなければ原稿のかなの有無で「目次」か「Table of Contents」にする（Emacs の既定は英語だが、ほかの形式の目次の題にそろえる）。目次全体で 50,000 項目・HTML 8 MB を上限とし、収まらない目次を省いたときは印刷前の確認で知らせる。 見出しのページ照合では各目次の項目が原稿順に連続する最初の箇所を除くため、本文に同じ並びが先にある場合、PDF の読み取り順が原稿と異なる場合、複数の見出しの折り返し候補が重なる場合は、見出しのページがずれたり見つからなかったりする。
 - Org（`OrgConverter`・`OrgInline`・`OrgContext`、SurimonoFormats）は、紙で読むための形にして出す。原文の記号（`[fn:1]`・`SCHEDULED: <…>`・`#+begin_note`）を紙に残さない。
   - `#+TITLE` があるときは表題だけが h1 で、`*` は h2 から（org-export と同じ。テーマは h1 を文書の表題として作ってある）。表題がなければ `*` が h1 のまま。表題ブロックは表題・副題（`#+SUBTITLE`）・著者・日付の順。
-  - 見出しの TODO の語は大文字小文字を区別し、`#+TODO`・`#+SEQ_TODO`・`#+TYP_TODO` の宣言に従う（既定は TODO・NEXT・WAITING・WAIT・HOLD と DONE・CANCELLED・CANCELED）。進行中は `.org-todo`、完了は `.org-done`（見出しに `.org-done-heading`）。優先度 `.org-priority`、進み具合 `[2/4]` は `.org-cookie`、タグは `.org-tags > .org-tag`。
-  - 予定の行（SCHEDULED・DEADLINE・CLOSED）は `p.org-planning`、日付は `time.org-timestamp`（角括弧の方は `.org-timestamp-inactive`）。
+  - 見出しの状態語・優先度・タグ、予定行と日時の表記は[Org のタスクと日時](#org-のタスクと日時)を参照。
   - チェックボックス・脚注・囲みは Markdown と同じ HTML にする（`li.task-list-item`、`section.footnotes`、`callout-*`）。テーマのタスクや囲みの見た目と、ページ下の脚注がそのまま効く。途中（`[-]`）の箱は `input.org-partial`。囲みの名前でない特殊ブロックは `.org-block`、`comment` と `export` のブロックは刷らない。
   - `#+CAPTION` は直後の表か画像の `figure.org-figure` の見出しにする。表は、`|-` で始まる行を（`|---+---|--|` のように途中に `|` があっても、Org と同じく）横罫にし、数の列を右に寄せ（Org と同じく半分以上が数のとき）、`<r>` などの行に従う。
-  - 見た目は `common.css` の Org の部分が受け持つ。書体と色は見出しや本文から受け継ぎ（明朝のテーマで印だけゴシックにしない）、見出しの字間・大文字・縁取りは印に持ち込まない。進行中は枠、完了は「✓」で分け、白黒でも見分けられる。タグは見出しの 1 行目の右端。色を変えたいテーマは `--org-todo-ink`・`--org-done-ink` だけを決める（`OrgThemeStyleTests`）。
+  - 見た目は `common.css` の Org の部分が受け持つ。書体と色は見出しや本文から受け継ぎ（明朝のテーマで印だけゴシックにしない）、見出しの字間・大文字・縁取りは印に持ち込まない。タグは見出しの 1 行目の右端。組み込みスタイルは `themes.json` の `org.design` で `Resources/OrgTaskStyles/` の意匠を選び、`org.ink` に紙色（`--callout-paper`）と組み合わせるインクを指定する。利用者 CSS でも `--org-todo-ink`・`--org-done-ink` を使える。
   - 数式（`OrgMath`）: `$…$`・`\(…\)`・`\[…\]`・`$$…$$` と、行頭の `\begin{equation}`・`align`・`gather` などの環境を、Markdown・LaTeX と同じ `MathRenderer`（SwaTex）で SVG にする。式は強調より先に取り出すので、`*` や `_` が式を崩さない。`$` は式に接していて、前後が半角の英数字でないときだけ（`$5 と $10`・`$HOME` は文字のまま。和文に続けて書いた式は読む）。段落がまるごと別行の式なら `div.math-block`、環境の番号は LaTeX と同じ振り方（星なしの equation は右端、align は行ごと）。`#+LATEX_HEADER` の `\newcommand`・`\DeclareMathOperator` は式に定義として渡す。式の番号への参照と、数式でない環境（tabular など）は読まない。式を描くのと番号を進めるのは、2 回目（描く回）だけ。
-  - `#+INCLUDE`・表計算の式・`:noexport:` は読まない（`#+INCLUDE`・`#+SETUPFILE` の行は原文のまま紙に残し、印刷前の確認に出す）。コードは実行しない（`:exports` も見ず、ファイルにある `#+RESULTS:` はそのまま刷る）。
+  - `#+INCLUDE`・表計算の式は読まない（`#+INCLUDE`・`#+SETUPFILE` の行は原文のまま紙に残し、印刷前の確認に出す）。コードは実行しない（`:exports` も見ず、ファイルにある `#+RESULTS:` はそのまま刷る）。
 - 柱の `{章}` は紙の目次と同じ章レベルを使い、本文までに始まった最後の章を表示する（目次・白紙・ノート・合本は空）。`PageChapters` が本文のページを仕上げ後のページへ対応づける。
 - `PrintFinish.links` はテーマを使う文書の外部リンクを末尾の番号付き一覧または文字の後ろへ添える。`PaperLinks` が HTML 断片を後処理し、コード・数式・目次・見出し（紙の上の文字が変わると、目次や柱の章がページを見つけられない）・内部リンク・自動リンク・画像だけのリンクを除く。既定の `asIs` は保存キーも出力も変えない。
 - 囲み（`MarkdownCallouts`）: 表題を札にし、名前を意味の 4 群へ畳む。情報（note・info・todo・example）は `callout-note`、成功（tip・success）は `callout-tip`、注意（important・warning・question）は `callout-warning`、危険（danger・bug）は `callout-danger`（クラス名は以前のもので、ユーザー CSS のために変えない）。important と example には、以前のクラス `callout-important` を群のクラスの前に併記する。手書きの HTML の `callout callout-important` は注意の見た目になる。ほかに `callout-quote` と無地の `callout-neutral`（neutral・details）。`data-callout` には書いた名前がそのまま残る。
@@ -83,6 +82,29 @@
 - Notebook（`.ipynb`、`NotebookConverter`、SurimonoFormats）は nbformat 4 の Markdown・コード・raw セルと保存済み出力を読み、印刷テーマで刷る。コードは実行しない。第3版と未知の版は第4版への保存を案内するエラーにする。
   - Markdown の記法・数式・添付画像を読み、セルごとに見出しと脚注の ID を分け、目次は文書全体で作る。コードは既存の色付けと枠の設定を使う。画像・HTML の表・Markdown・数式・文字の MIME 表現から優先順に一つを選ぶ。HTML は静的な要素だけ残し、スクリプト・イベント属性・スタイルを除く。
   - 対話型など紙に出せない出力は `.notebook-note` の枠で知らせる。remove/hide タグと Jupyter の非表示設定に従う。端末の制御文字を処理し、400 行または約200 KB を超える文字出力は先頭200行・末尾50行を上限に残し、省略を示す。画像は切らない。
+
+### Org のタスクと日時
+
+紙面のテーマは、未完了の `.org-todo` と完了の `.org-done` を基準にする。進行中は `.org-progress`、待機は `.org-waiting`、レビューは `.org-review`、取消は `.org-cancelled` を併用する。完了側の見出しには `.org-done-heading` が付く。優先度は `.org-priority`、進捗は `.org-cookie`、タグは `.org-tags > .org-tag`。予定行は `p.org-planning` にまとめ、各項目の `.org-scheduled`・`.org-deadline`・`.org-closed` と `.org-planning-label` で区別する。日時は `time.org-timestamp` で、角括弧の日時には `.org-timestamp-inactive` が付く。
+
+見出しの状態は、未完了の枠、進行中の反転札または太い印、待機の破線、レビューの二重線、完了の ✓、取消の × と打ち消し線で区別する。和文では括弧、帳票では幅をそろえた欄、学習用では鉛筆で記入しやすい大きめのチェック欄を使う。期限には下線と太字を、閉じた日時には細いラベルを使う。手帳・チェックリスト・学習用の紙面では、有効な割合のクッキーにだけ進捗バーを添える。原稿の日付・状態・進捗の文字列と表示条件は Formats が受け持つ。
+
+見出しの先頭では状態語の大文字・小文字を区別し、原稿の綴りを印に残す。配色と書体は選んだ印刷スタイルに従う。Surimono の初期設定で予定行と優先度を紙に出すには、原稿に `#+OPTIONS: p:t pri:t` と書く。
+
+| 用途 | 原稿の例 | 紙面 |
+| --- | --- | --- |
+| 未着手 | `TODO`、`TO-DO` | 細い実線の枠または〔〕 |
+| 次の作業・進行中 | `NEXT`、`STARTED`、`INPROGRESS`、`STRT` | 反転札と矢印、太い罫と矢印、または【】 |
+| 待機・確認 | `WAIT`、`WAITING`、`HOLD` ／ `REVIEW`、`FEEDBACK`、`VERIFY` | 待機は破線の枠、確認は二重下線または二重の角枠 |
+| 完了・取消 | `DONE` ／ `CANCELED`、`CANCELLED`、`KILL` | 完了は ✓、取消は × と打ち消し線 |
+| 優先度・タグ | `[#A]`、`[#B]`、`[#C]`、`[#0]`〜`[#64]` ／ `:受付:@home:` | タスク見出しでは優先度を角括弧ごと文字として残す。`#+PRIORITIES:` の宣言がある原稿と数値の札は同じ太さで組む。宣言がなければ `[#A]` は太く、`[#C]` は細く組む。タグは書かれた順で行末に並べる |
+| 進捗・チェック | `[2/5]`、`[40%]` ／ `[ ]`、`[-]`、`[X]` | 数字は原稿どおり。チェック欄は空・横棒・チェックで区別する |
+| 計画・履歴 | 見出し直後の `SCHEDULED:`、`DEADLINE:`、`CLOSED:` ／ `CLOCK:`、`:LOGBOOK:` | 予定は太字、期限は太字に下線、完了日は通常の太さ。同じ行の順序を保つ。作業時間とドロワーは各表示指定に従う |
+| 日時 | `<2026-12-10 Thu>`、`[2026-12-09 Wed]`、時刻・日付範囲、`+1w`・`++1w`・`.+1w`・`-3d` | 角括弧の記録には点線の下線を引く。範囲の両端と反復・警告指定を残す |
+
+`#+TODO:`・`#+SEQ_TODO:`・`#+TYP_TODO:` があれば、各宣言の `|` の右側を完了として扱う。区切りを省くと最後の語が完了になる。`WAIT(w@/!)` の括弧内は印に出さない。`YES`・`NO`・`PROJECT`・`IDEA` なども宣言すれば使え、未知の語には未完了の枠か完了の ✓ が付く。[Org の状態宣言](https://orgmode.org/manual/Workflow-states.html)・[ログ修飾](https://orgmode.org/manual/Tracking-TODO-state-changes.html)・[優先度](https://orgmode.org/manual/Priorities.html)
+
+宣言がない原稿では表の状態語を組み分ける。`TO-DO` だけは、`TODO` を宣言した原稿でも同じ印を使う。`TO-DO` 自体の宣言があればそちらを優先する。`tasks:` の絞り込みや `COMMENT` の判定に使う語は、Org 標準の `TODO`・`DONE` または原稿の宣言どおり。`FILETAGS`、選択・除外タグ（既定の `:noexport:` を含む）、`:ARCHIVE:` は部分木の出力指定に従う。
 
 ### LaTeX の読み取りと組版
 

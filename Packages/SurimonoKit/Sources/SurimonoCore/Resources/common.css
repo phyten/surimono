@@ -77,15 +77,10 @@ li.task-list-item > p:first-child > input[type="checkbox"].org-partial:not(:chec
    what the heading is dressed in (letter spacing, capitals, outlines, shadows), which would make a keyword or a tag
    hard to read. Open and done differ by shape, a frame or a tick, so they stay apart in black and white. */
 :root {
-    /* How much of the body text's ink the planning lines and inactive dates keep. Only text in the body's own ink is
-       made lighter: in a quote or a callout the ink is light already. A heading's cookie and tags keep the heading's
-       full ink for the same reason. */
+    /* Only inactive dates in ordinary prose use a quieter ink. Planning and history retain full contrast. */
     --org-quiet: 72%;
     /* Near the body's size rather than the heading's, yet not below a small print size in a large heading. */
     --org-tag-size: max(0.55em, 0.72rem);
-    /* The keywords' ink; a theme with an accent may give open and done their own. */
-    --org-todo-ink: currentColor;
-    --org-done-ink: currentColor;
 }
 .org-todo, .org-done, .org-priority, .org-cookie, .org-tags {
     font-family: inherit;
@@ -99,11 +94,14 @@ li.task-list-item > p:first-child > input[type="checkbox"].org-partial:not(:chec
 }
 .org-todo, .org-done, .org-priority { font-size: 0.78em; vertical-align: 0.08em; }
 .org-todo {
-    color: var(--org-todo-ink);
-    font-weight: 700;
+    color: var(--org-todo-ink, var(--org-accent, currentColor));
+    background-color: var(--org-mark-paper, transparent);
+    font-weight: 600;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
     padding: 0 0.25em;
-    border: 0.75pt solid currentColor;
-    border-radius: 0.12em;
+    border: var(--org-frame, 0.75pt) solid currentColor;
+    border-radius: var(--org-badge-radius, 0.12em);
 }
 /* An inline frame is as tall as its font's ascent and descent, so the capitals sat high in some typefaces and the
    frame grew tall in others. Trim the box to the cap height and the baseline, then give it the same room above and
@@ -117,24 +115,51 @@ li.task-list-item > p:first-child > input[type="checkbox"].org-partial:not(:chec
         text-box-edge: cap alphabetic;
         padding-block: 0.22em;
         padding-inline: 0.42em;
-        border-radius: 0.15em;
         vertical-align: 0.06em;
         margin-inline-end: 0.14em;
     }
     .org-priority { margin-inline-end: 0.08em; }
 }
-.org-done { color: var(--org-done-ink); font-weight: 600; }
-.org-done::before { content: "\2713\2009"; }
-.org-priority { font-weight: 700; }
+.org-progress {
+    border: 0;
+    font-weight: 800;
+    outline: 0.75pt solid var(--org-mark-paper, transparent);
+    background-color: var(--org-next-fill, var(--org-accent, transparent));
+}
+/* Keep reversed ink on dark heading bands, including themes that tune a heading's small marks. */
+.org-todo.org-progress { color: var(--org-next-ink, var(--org-todo-ink, currentColor)); }
+.org-progress::before { content: "\25B8\2009"; }
+.org-done-heading { font-weight: var(--org-finished-weight, 500); }
+.org-waiting { border-style: dashed; }
+.org-review { border: 0; border-radius: 0; border-block-end: max(2.25pt, 0.16em) double currentColor; }
+.org-done { color: var(--org-done-ink, var(--org-accent, currentColor)); font-weight: 600; }
+.org-cancelled { text-decoration-line: line-through; text-decoration-thickness: 0.075em; }
+.org-cancelled::before { content: "\00D7\2009"; }
+.org-done:not(.org-cancelled)::before { content: "\2713\2009"; }
+.org-done, .org-priority, .org-cookie, .org-tag {
+    background-color: var(--org-mark-paper, transparent);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+.org-priority, .org-cookie, .org-tag { color: var(--org-accent, inherit); }
+.org-priority { font-variant-numeric: tabular-nums; font-weight: 600; }
+.org-priority[data-org-priority="A"] { font-weight: 800; }
+.org-priority[data-org-priority="C"] { font-weight: 400; }
 .org-cookie {
     font-size: 0.78em;
     font-weight: 400;
     font-variant-numeric: tabular-nums;
 }
+/* An atomic mark stays outside the cancellation stroke. Its gap does not depend on the font's thin space. */
+.format-org :is(h1, h2, h3, h4, h5, h6) > .org-done::before { display: inline-block; margin-inline-end: 0.18em; }
+.format-org :is(h1, h2, h3, h4, h5, h6):has(> .org-todo) > .org-cookie {
+    font-variant-numeric: lining-nums tabular-nums;
+    font-weight: 600;
+}
 /* Tags go to the end of the heading's first line, at the heading's own line height so they sit on its baseline; a
    heading too long for one line wraps beside them. Their size follows the text, not the heading. The small right
    margin keeps the last tag's frame inside the text width, where the edge of the page would clip it. */
-.org-tags { float: inline-end; margin-block: 0; margin-inline: 1em 0.75pt; font-weight: 400; }
+.org-tags { white-space: normal; max-inline-size: 100%; float: inline-end; margin-block: 0; margin-inline: 1em 0.75pt; font-weight: 400; }
 /* The heading holds its tags, so tags pushed down a line stay above the heading's rule and ground instead of reaching
    into what follows. No specificity, so a theme that lays its headings out itself keeps its display. */
 :where(:is(h1, h2, h3, h4, h5, h6):has(> .org-tags)) { display: flow-root; }
@@ -143,8 +168,11 @@ li.task-list-item > p:first-child > input[type="checkbox"].org-partial:not(:chec
     font-size: var(--org-tag-size);
     line-height: 1.3;
     padding: 0 0.35em;
-    border: 0.5pt solid color-mix(in srgb, currentColor 45%, transparent);
-    border-radius: 0.3em;
+    max-inline-size: 100%;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+    border: 0.5pt solid currentColor;
+    border-radius: var(--org-badge-radius, 0.3em);
 }
 .org-tag + .org-tag { margin-inline-start: 0.15em; }
 /* Tags hold lower-case and Japanese words, which rise above the cap height and hang below the baseline: trim to the
@@ -163,15 +191,41 @@ p.org-planning {
     font-size: 0.85em;
     text-indent: 0;
 }
-body > p.org-planning { color: color-mix(in srgb, currentColor var(--org-quiet), transparent); }
-.org-planning-item { white-space: nowrap; }
+/* Keep recorded dates in full body ink. Only the deadline needs a second, stronger cue. */
+body > p.org-planning .org-deadline { color: var(--org-accent, inherit); }
+.org-deadline { font-weight: 700; }
+.org-scheduled > .org-planning-label { font-weight: 600; }
+.org-planning-item { display: inline-block; max-inline-size: 100%; }
 /* A #+INCLUDE or #+SETUPFILE line Surimono did not read, printed as written: its spaces show, and it still wraps. */
 .org-unread-directive { white-space: pre-wrap; }
 .org-planning-item + .org-planning-item { margin-inline-start: 1.4em; }
 .org-planning-label { font-size: 0.86em; font-weight: 700; letter-spacing: 0.04em; margin-inline-end: 0.15em; }
+.org-deadline > .org-planning-label { text-decoration-line: underline; text-underline-offset: 0.12em; }
+.org-closed > .org-planning-label { font-weight: 400; }
 time.org-timestamp { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.org-closed > time.org-timestamp, time.org-timestamp-inactive { text-decoration-line: underline; text-decoration-style: dotted; text-underline-offset: 0.14em; }
 body > p:not(.org-planning) > time.org-timestamp-inactive {
     color: color-mix(in srgb, currentColor var(--org-quiet), transparent);
+}
+/* Org supplies the default geometry. A theme that positions its own boxes keeps its size and margins. */
+:where(.format-org) li.task-list-item > input[type="checkbox"],
+:where(.format-org) li.task-list-item > p:first-child > input[type="checkbox"] {
+    color: var(--org-accent, inherit);
+    inline-size: var(--org-check-size, 0.9em);
+    block-size: var(--org-check-size, 0.9em);
+    margin-inline-start: calc(-0.6em - var(--org-check-size, 0.9em));
+    border-radius: var(--org-check-radius, 0.12em);
+}
+/* Empty and out-of-range cookies carry no measure. Other themes print just the author's numbers. */
+.org-cookie[style]::after {
+    content: var(--org-meter, none);
+    display: inline-block;
+    inline-size: 1.6em;
+    block-size: 0.32em;
+    vertical-align: middle;
+    margin-inline-start: 0.2em;
+    border: 0.6pt solid currentColor;
+    background: linear-gradient(to right, currentColor var(--org-completion), transparent var(--org-completion));
 }
 .org-title-block { text-align: center; margin-bottom: 1.8em; }
 .org-title-block > h1:not(:last-child) { margin-bottom: 0.45em; }

@@ -34,3 +34,5 @@ th, td { border-color: #d9bb93; }
     --callout-plain: #635a52; --callout-frame: 1.1pt; --callout-radius: 10.5pt; --callout-tag-radius: 7pt;
     --callout-title-weight: 600;
 }
+
+.format-org h2:has(> :is(.org-todo, .org-done)) { text-align: start; }
