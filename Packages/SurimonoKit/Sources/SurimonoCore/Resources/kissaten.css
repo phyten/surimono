@@ -52,3 +52,7 @@ hr::after { content: "\2615   \2766   \2615"; letter-spacing: 0.3em; }
 
 .format-org h2:has(> :is(.org-todo, .org-done)),
 .format-org h2[data-org-task] { text-align: start; }
+
+/* Copperplate's short capitals and the Mincho face share a baseline. Use a center between their
+   cap heights for labels beside Japanese headings, which can also contain Latin titles. */
+.format-org :is(h1, h2, h3, h4, h5, h6):lang(ja) { --org-heading-cap: calc((1cap + 0.75em) / 2); }
