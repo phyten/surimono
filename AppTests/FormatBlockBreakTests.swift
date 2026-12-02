@@ -1,9 +1,9 @@
 import PDFKit
 import SurimonoCore
-import SurimonoRendering
 import Testing
 
 @testable import Surimono
+@testable import SurimonoRendering
 
 @MainActor
 struct FormatBlockBreakTests {
@@ -49,6 +49,42 @@ struct FormatBlockBreakTests {
         #expect(chosen.keepsTablesWhole && !chosen.keepsCodeBlocksWhole)
         let csv = try #require(FormatPreset.builtIns(for: .csv).first { $0.values.opening["keepTables"] == "true" })
         #expect(try FormatPreset.read(FormatPreset.archive(csv), for: .csv).values.opening["keepCodeBlocks"] == nil)
+    }
+
+    @Test("合本のLaTeX見出しは全体仕上げの選択を表示し、同じ指定で本文を印刷して局所値だけを保存する")
+    func boundHeadingsFollowFinish() async throws {
+        let suite = TestDefaultsSuite()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer {
+            suite.remove()
+            try? FileManager.default.removeItem(at: root)
+        }
+        let prefs = AppPreferences(defaults: suite.defaults)
+        prefs.layoutID = PrintLayout.a4Single.id
+        let url = root.appendingPathComponent("coast.tex")
+        let bytes = Data(#"\documentclass{article}\begin{document}\section{Coast}Tide Journal.\end{document}"#.utf8)
+        let binder = BinderModel(orderedURLs: [url], read: { _, _ in bytes })
+        let model = DocumentViewModel(
+            data: Data(), fileURL: nil, format: .pdf, preferences: prefs, library: UserLibrary(root: root),
+            binder: binder)
+        defer { model.stop() }
+        let source = try await binder.source()
+        var observed: [Bool] = []
+        let renderer = DocumentRenderer(paginateWithResult: { request in
+            observed.append(request.keepsHeadingsWithText)
+            return try await WebPaginator().paginate(request)
+        })
+        for keep in [true, false, true] {
+            var finish = prefs.printFinish
+            finish.breaks.keepsHeadingsWithText = keep
+            prefs.setFinishDefaults(options: prefs.printOptions, finish: finish)
+            #expect(model.fallbackMemberValue(.keepHeadings, for: .latex) == String(keep))
+            observed = []
+            let printed = try await renderer.render(source, settings: #require(model.renderSettings(in: .print)))
+            #expect(observed.contains(keep))
+            #expect(printed.sheetDocument.string?.contains("Tide Journal") == true)
+            #expect(model.rememberedSettings.localOpening.isEmpty)
+        }
     }
 
     private func fixture(table: Bool) throws -> Data {

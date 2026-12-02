@@ -57,27 +57,21 @@ extension DocumentViewModel {
     }
 
     func inheritedMemberTextScale(for format: DocumentFormat) -> Double {
-        if inheritsBinderValue(.textSize, for: format) { return textScale }
-        return preferredMemberValue(.textSize, for: format).flatMap(Int.init).map(TextScale.scale(percent:))
-            ?? textScale
-    }
-
-    private func preferredMemberValue(_ option: FormatDefaultOption, for format: DocumentFormat) -> String? {
-        if let preset = appliedReadingPreset(for: format) { return preset.values.opening[option.rawValue] }
-        return preferences.formatDefault(option, for: format)
+        inheritedMemberValue(.textSize, for: format).flatMap(Int.init).map(TextScale.scale(percent:)) ?? textScale
     }
 
     func inheritedMemberValue(_ option: FormatDefaultOption, for format: DocumentFormat) -> String? {
         guard option.applies(to: format) else { return nil }
-        if let value = appliedReadingPreset(for: format)?.values.opening[option.rawValue], option.accepts(value) {
+        let preset = appliedReadingPreset(for: format)
+        if let value = preset?.values.opening[option.rawValue], option.accepts(value) {
             return value
         }
         if inheritsBinderValue(option, for: format) {
             return option == .blockNumbers ? binderLineNumbers?.rawValue : nil
         }
-        if let value = preferredMemberValue(option, for: format) { return value }
+        if preset == nil, let value = preferences.formatDefault(option, for: format) { return value }
         switch option {
-        case .keepTables, .keepCodeBlocks: return preferences.inheritedValue(option, for: format)
+        case .keepHeadings, .keepTables, .keepCodeBlocks: return preferences.inheritedValue(option, for: format)
         default: return nil
         }
     }
@@ -88,11 +82,8 @@ extension DocumentViewModel {
         switch option {
         case .textSize: return String(TextScale.percent(textScale))
         case .blockNumbers: return codeBlock.lineNumbers.rawValue
-        case .keepHeadings: return String(PrintFinish().breaks.keepsHeadingsWithText)
-        case .keepTables: return String(preferences.keepsTablesWhole)
-        case .keepCodeBlocks: return String(preferences.keepsCodeBlocksWhole)
-        case .fitTallImage: return String(preferences.fitsTallImagesOnOnePage)
-        case .pageTurn, .printLayout: return preferences.inheritedValue(option, for: format)
+        case .keepHeadings, .keepTables, .keepCodeBlocks, .fitTallImage, .pageTurn, .printLayout:
+            return preferences.inheritedValue(option, for: format)
         }
     }
 
