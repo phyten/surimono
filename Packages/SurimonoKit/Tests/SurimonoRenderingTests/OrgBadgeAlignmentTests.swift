@@ -14,7 +14,7 @@ struct OrgBadgeAlignmentTests {
             ("standard", 1, "NEXT", "API"), ("standard", 2, "WAITING", "図表"),
             ("labnote", 3, "TODO", "図表"), ("labnote", 4, "TODO", "API"),
             ("standard", 5, "TODO", "図表"), ("standard", 6, "TODO", "API"),
-            ("tategaki", 2, "WAITING", "図表"),
+            ("tategaki", 2, "WAITING", "図表"), ("telegram", 2, "REVIEW", "校正刷りを見る"),
         ])
     func firstLine(themeID: String, level: Int, keyword: String, title: String) async throws {
         let paper = try #require(PrintThemeLibrary.load().first { $0.id == themeID })
