@@ -41,6 +41,59 @@ struct DocumentFormatPresetTests {
         try verifyOverride()
     }
 
+    @Test("単独文書のプリセットは保存済みの仕上げから対応する改ページ設定だけを置き換える", arguments: [DocumentFormat.markdown, .csv, .latex, .plainText])
+    func restoresPresetPagination(format: DocumentFormat) throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let preferences = AppPreferences(defaults: suite.defaults)
+        let formatDefaults = preferences.formatPresetValues(for: format)
+        var values = formatDefaults
+        for option in [FormatDefaultOption.keepHeadings, .keepTables, .keepCodeBlocks] where option.applies(to: format)
+        {
+            values.opening[option.rawValue] = "false"
+        }
+        let preset = try #require(preferences.saveFormatPreset(named: "Flow", for: format, values: values))
+        let model = DocumentViewModel(
+            data: Data("Paper".utf8), fileURL: nil, format: format, preferences: preferences,
+            library: UserLibrary(root: root))
+        defer { model.stop() }
+        var saved = model.rememberedSettings
+        var finish = PrintFinish()
+        finish.breaks.keepsHeadingsWithText = true
+        finish.breaks.keepsTablesWhole = true
+        finish.breaks.keepsCodeBlocksWhole = true
+        finish.breaks.customLine = "%%new-page%%"
+        saved.printFinish = finish
+        model.restoreClosedDocument(saved)
+        #expect(model.printFinish == finish)
+
+        model.applyReadingPreset(preset)
+
+        #expect(model.appliedReadingPreset(for: format)?.id == preset.id)
+        if format == .latex { finish.breaks.keepsHeadingsWithText = false }
+        if format != .plainText { finish.breaks.keepsTablesWhole = false }
+        if format == .markdown || format == .latex { finish.breaks.keepsCodeBlocksWhole = false }
+        #expect(model.printFinish == finish)
+        #expect(model.rememberedSettings.printFinish == finish)
+        #expect(model.renderSettings?.finish.breaks == finish.breaks)
+        #expect(preferences.formatPresetValues(for: format) == formatDefaults)
+
+        if format == .markdown {
+            model.printFinish.breaks.keepsCodeBlocksWhole = true
+            let record = model.rememberedSettings
+            let reopened = DocumentViewModel(
+                data: Data("Paper".utf8), fileURL: nil, format: format, preferences: preferences,
+                library: UserLibrary(root: root))
+            defer { reopened.stop() }
+            reopened.restoreClosedDocument(record)
+            #expect(reopened.appliedReadingPreset(for: format)?.id == preset.id)
+            #expect(reopened.printFinish.breaks.keepsCodeBlocksWhole)
+            #expect(!reopened.printFinish.breaks.keepsTablesWhole)
+        }
+    }
+
     @Test("設定で保存したプリセットを単独文書に適用し、削除後も文書に記録した値を復元する")
     func standaloneSnapshot() throws {
         let suite = TestDefaultsSuite()

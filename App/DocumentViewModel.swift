@@ -2734,7 +2734,7 @@ final class DocumentViewModel {
     func increaseTextSize() { setTextScale(TextScale.larger(than: textScale)) }
     func decreaseTextSize() { setTextScale(TextScale.smaller(than: textScale)) }
 
-    func applySingleReadingPreset(for format: DocumentFormat) {
+    func applySingleReadingPreset(for format: DocumentFormat, replacingBreakChoices: Bool) {
         guard format == openingFormat else { return }
         let defaults = openingDefaults
         documentDirectives = currentDirectives
@@ -2742,14 +2742,17 @@ final class DocumentViewModel {
         openingViewDefaults = defaults.view
         openingSettings.layout.choice = nil
         openingSettings.scale.choice = nil
-        let previousFinish = openingSettings.finish.choice
         openingSettings.inherit(defaultSettings)
-        if var finish = previousFinish {
-            if format == .latex {
-                finish.breaks.keepsHeadingsWithText = openingSettings.finish.inherited.breaks.keepsHeadingsWithText
+        if replacingBreakChoices, var finish = openingSettings.finish.choice {
+            let inherited = openingSettings.finish.inherited.breaks
+            if FormatDefaultOption.keepHeadings.applies(to: format) {
+                finish.breaks.keepsHeadingsWithText = inherited.keepsHeadingsWithText
             }
-            if format == .csv {
-                finish.breaks.keepsTablesWhole = openingSettings.finish.inherited.breaks.keepsTablesWhole
+            if FormatDefaultOption.keepTables.applies(to: format) {
+                finish.breaks.keepsTablesWhole = inherited.keepsTablesWhole
+            }
+            if FormatDefaultOption.keepCodeBlocks.applies(to: format) {
+                finish.breaks.keepsCodeBlocksWhole = inherited.keepsCodeBlocksWhole
             }
             openingSettings.finish.choice = finish
         }
@@ -4040,7 +4043,7 @@ final class DocumentViewModel {
                 && DocumentFormat(rawValue: key).map { preset.values.isValid(for: $0) } == true
         }
         if binder == nil, hadReadingPreset || appliedReadingPreset(for: format) != nil {
-            applySingleReadingPreset(for: format)
+            applySingleReadingPreset(for: format, replacingBreakChoices: false)
         }
         localOpeningChoices = saved.localOpening
         formatReading = saved.formatReading
