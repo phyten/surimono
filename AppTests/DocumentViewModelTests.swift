@@ -44,7 +44,7 @@ struct DocumentViewModelTests {
             #expect(model.paperOrientation == .portrait)
             #expect(model.loneCoverWidth == .twoPages)
             #expect(model.textScale == (model.usesPrintTheme ? 1.5 : 1))
-            #expect(model.rememberedSettings.textScale == (model.usesPrintTheme ? 1.5 : nil))
+            #expect(model.rememberedSettings.textScale == (model.usesPrintTheme && model.binder == nil ? 1.5 : nil))
         }
         let freshPreferences = AppPreferences(defaults: suite.defaults)
         freshPreferences.defaultAlwaysOnTop = false

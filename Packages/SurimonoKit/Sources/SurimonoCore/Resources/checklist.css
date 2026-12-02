@@ -58,3 +58,7 @@ hr { border: none; border-top: 1pt solid #1a1a1a; margin: 1em 0; }
 }
 
 .format-org { --org-meter: ""; }
+/* Leave paper between the REVIEW double underline and the heading rule, keeping the text baseline. */
+@supports (text-box-trim: trim-both) and (text-box-edge: cap alphabetic) {
+    .format-org h2 > .org-review { padding-block-end: 0.10em; margin-block-end: 0.12em; }
+}

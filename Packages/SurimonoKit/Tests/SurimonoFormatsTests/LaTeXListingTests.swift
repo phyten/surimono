@@ -6,8 +6,7 @@ import Testing
 struct LaTeXListingTests {
     @Test("複数行の listing だけに分割の印を付け、浮動指定と verbatim はそのまま組む")
     func splitOnlyFlowingListings() {
-        let body = LaTeXConverter.convert(
-            #"""
+        let source = #"""
             \begin{lstlisting}
             one
             two
@@ -21,7 +20,12 @@ struct LaTeXListingTests {
             six
             \end{verbatim}
             """#
-        ).body
+        let body = LaTeXConverter.convert(source, marksListingsForPagination: true).body
+        let fragment = LaTeXConverter.convert(source).body
+        #expect(fragment.contains("<code>one\ntwo</code>"))
+        #expect(fragment.contains("<code>three\nfour</code>"))
+        #expect(!fragment.contains("data-latex-listing"))
+        #expect(!fragment.contains("data-latex-floating-listing"))
         #expect(body.ranges(of: "data-latex-listing").count == 1)
         #expect(body.contains("<code data-latex-floating-listing>three\nfour</code>"))
         #expect(body.contains("<code data-latex-listing>one\ntwo</code>"))

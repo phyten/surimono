@@ -30,13 +30,37 @@ public enum LaTeXConverter {
         fileIdentity: @escaping @Sendable (URL) -> URL = { $0.standardizedFileURL },
         grantedFolders: [URL] = []
     ) -> HTMLFragment {
+        convert(
+            text, composition: composition, fontIndex: fontIndex, directory: directory, documentURL: documentURL,
+            textWidthPoints: textWidthPoints, imageExists: imageExists, fileExists: fileExists,
+            canProbePictureFallback: canProbePictureFallback, imageSizeInPoints: imageSizeInPoints,
+            readFile: readFile, readFileUpTo: readFileUpTo, modificationDate: modificationDate,
+            fileIdentity: fileIdentity, grantedFolders: grantedFolders, marksListingsForPagination: false)
+    }
+
+    /// The paginator distinguishes flowing listings from floats without changing the public HTML fragment.
+    package static func convert(
+        _ text: String, composition: LaTeXComposition = .document, fontIndex: InstalledFontIndex = .system,
+        directory: URL? = nil,
+        documentURL: URL? = nil, textWidthPoints: Double? = nil,
+        imageExists: @escaping @Sendable (URL) -> Bool = { _ in false },
+        fileExists: @escaping @Sendable (URL) -> Bool = { _ in false },
+        canProbePictureFallback: @escaping @Sendable (URL) -> Bool = { _ in true },
+        imageSizeInPoints: @escaping @Sendable (URL) -> CGSize? = { _ in nil },
+        readFile: @escaping @Sendable (URL) -> Data? = { _ in nil },
+        readFileUpTo: (@Sendable (URL, Int) -> Data?)? = nil,
+        modificationDate: @escaping @Sendable (URL) -> Date? = { _ in nil },
+        fileIdentity: @escaping @Sendable (URL) -> URL = { $0.standardizedFileURL },
+        grantedFolders: [URL] = [], marksListingsForPagination: Bool
+    ) -> HTMLFragment {
         StackSpace.onLargeStack {
             convertInPlace(
                 text, composition: composition, fontIndex: fontIndex, directory: directory, documentURL: documentURL,
                 textWidthPoints: textWidthPoints, imageExists: imageExists, fileExists: fileExists,
                 canProbePictureFallback: canProbePictureFallback, imageSizeInPoints: imageSizeInPoints,
                 readFile: readFile, readFileUpTo: readFileUpTo, modificationDate: modificationDate,
-                fileIdentity: fileIdentity, grantedFolders: grantedFolders, reports: false
+                fileIdentity: fileIdentity, grantedFolders: grantedFolders,
+                marksListingsForPagination: marksListingsForPagination, reports: false
             ).fragment
         }
     }
@@ -74,11 +98,12 @@ public enum LaTeXConverter {
         imageSizeInPoints: @escaping (URL) -> CGSize?,
         readFile: @escaping (URL) -> Data?, readFileUpTo: ((URL, Int) -> Data?)?,
         modificationDate: @escaping (URL) -> Date?, fileIdentity: @escaping (URL) -> URL, grantedFolders: [URL],
-        reports: Bool
+        marksListingsForPagination: Bool = false, reports: Bool
     ) -> (fragment: HTMLFragment, report: LaTeXConversionReport) {
         let source = TextDecoding.normalizeNewlines(text)
         func makeReader(_ choice: LaTeXComposition) -> LaTeXReader {
             let document = LaTeXDocument(fontIndex: fontIndex)
+            document.marksListingsForPagination = marksListingsForPagination
             document.requestedComposition = choice
             document.directory = directory ?? documentURL?.deletingLastPathComponent()
             document.mainURL = documentURL
@@ -266,6 +291,7 @@ final class LaTeXDocument {
         let after: String?
     }
 
+    var marksListingsForPagination = false
     var requestedComposition = LaTeXComposition.document
     var classOffersComposition = false
     var hasAuthoredColumns = false

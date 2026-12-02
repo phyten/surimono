@@ -7,7 +7,7 @@ public enum ComputationalMarkdown {
     public static func convert(
         _ text: String, format: DocumentFormat = .quarto, reading: FormatReadingSettings = .init(),
         pageBreakLine: String = "", proof: ProofMarks = .shown, contentsDepth: Int? = nil,
-        proposedLeadDepth: Int? = nil
+        proposedLeadDepth: Int? = nil, recordsBlockSources: Bool = false
     ) -> HTMLFragment {
         var lines = TextDecoding.normalizeNewlines(text).components(separatedBy: "\n")
         var metadata = ComputationalMetadata(lines: &lines, format: format)
@@ -24,7 +24,8 @@ public enum ComputationalMarkdown {
         let rendered = MarkdownConverter.embeddedBody(
             source, pageBreakLine: pageBreakLine, proof: proof,
             options: .init(
-                cjkEmphasis: reading.cjkEmphasis, numberDepth: options.numbers, unnumbered: document.unnumbered))
+                cjkEmphasis: reading.cjkEmphasis, numberDepth: options.numbers, unnumbered: document.unnumbered,
+                recordsBlockSources: recordsBlockSources))
         let fragment = rendered.fragment
         if options.numbers != nil || options.lead != nil || proposedLeadDepth != nil || !document.labels.isEmpty
             || !document.bookdownTargets.isEmpty
