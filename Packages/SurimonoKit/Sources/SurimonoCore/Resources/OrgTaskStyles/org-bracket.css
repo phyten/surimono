@@ -18,7 +18,9 @@
 /* The corner brackets already mark NEXT. Read a whole bracketed rank sideways and keep the tick upright. */
 .format-org .surimono-vertical :is(h1, h2, h3, h4, h5, h6) > .org-progress { border-block-start: 0; }
 .format-org .surimono-vertical :is(h1, h2, h3, h4, h5, h6):has(> :is(.org-todo, .org-done)) > .org-priority,
-.format-org .surimono-vertical :is(h1, h2, h3, h4, h5, h6):has(> :is(.org-todo, .org-done)) > .org-priority :is(.upright-digit, .tcy) {
+.format-org .surimono-vertical :is(h1, h2, h3, h4, h5, h6)[data-org-task] > .org-priority,
+.format-org .surimono-vertical :is(h1, h2, h3, h4, h5, h6):has(> :is(.org-todo, .org-done)) > .org-priority :is(.upright-digit, .tcy),
+.format-org .surimono-vertical :is(h1, h2, h3, h4, h5, h6)[data-org-task] > .org-priority :is(.upright-digit, .tcy) {
     text-orientation: sideways; text-combine-upright: none;
 }
 .format-org .surimono-vertical :is(h1, h2, h3, h4, h5, h6) > .org-done::before { text-orientation: upright; }

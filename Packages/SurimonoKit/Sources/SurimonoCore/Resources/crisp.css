@@ -19,5 +19,7 @@ hr { border: none; border-top: 2pt solid #000; margin: 1.4em 0; }
 a { color: #000; text-decoration-thickness: 1pt; }
 th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
-.format-org h2:has(> .org-review) { padding-block-end: 0.3em; }
-.format-org .org-done-heading:has(> .org-done) { font-weight: 500; }
+.format-org h2:has(> .org-review),
+.format-org h2[data-org-task~="review"] { padding-block-end: 0.3em; }
+.format-org .org-done-heading:has(> .org-done),
+.format-org [data-org-task="done"] { font-weight: 500; }

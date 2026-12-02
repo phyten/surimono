@@ -25,5 +25,7 @@ hr::after { content: "◇"; color: #999; font-size: 0.8em; }
 .callout { --callout-tag-fill: var(--callout-paper); --callout-tag-ink: var(--callout-color); }
 .callout { margin-inline: 3em; }
 
-.format-org :is(h1, h2, h3, h4, h5, h6):has(> :is(.org-todo, .org-done)) { text-align: start; }
-.format-org h2:has(> :is(.org-todo, .org-done))::after { content: none; }
+.format-org :is(h1, h2, h3, h4, h5, h6):has(> :is(.org-todo, .org-done)),
+.format-org :is(h1, h2, h3, h4, h5, h6)[data-org-task] { text-align: start; }
+.format-org h2:has(> :is(.org-todo, .org-done))::after,
+.format-org h2[data-org-task]::after { content: none; }

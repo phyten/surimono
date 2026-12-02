@@ -41,4 +41,5 @@ hr::after { content: "\2014\2014  STOP  \2014\2014"; letter-spacing: 0.3em; font
     --callout-plain: #4a4a4a;
 }
 
-.format-org :is(h2, h3):has(> :is(.org-todo, .org-done)) { --org-mark-paper: transparent; }
+.format-org :is(h2, h3):has(> :is(.org-todo, .org-done)),
+.format-org :is(h2, h3)[data-org-task] { --org-mark-paper: transparent; }

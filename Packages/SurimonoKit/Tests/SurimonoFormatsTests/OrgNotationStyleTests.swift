@@ -69,6 +69,30 @@ struct OrgNotationStyleTests {
         }
     }
 
+    @Test("通常の状態語も見出しへ状態を伝え、非表示の状態語は伝えない")
+    func plainTaskHeadings() {
+        var defaults = OrgReadingDefaults.surimono
+        defaults.styleTodo = false
+        let source = """
+            #+TODO: Plan WAIT REVIEW | Filed
+            * Plan 一
+            * WAIT 二
+            * REVIEW 三
+            * Filed 四
+            * 通常の見出し
+            """
+        let html = OrgConverter.convert(source, defaults: defaults).body
+        for (word, state) in [
+            ("Plan", "active"), ("WAIT", "active waiting"), ("REVIEW", "active review"), ("Filed", "done"),
+        ] {
+            #expect(
+                html.contains(#"<h1 data-org-task="\#(state)"><span class="org-plain-heading-mark">\#(word)</span>"#))
+        }
+        #expect(html.contains("<h1>通常の見出し</h1>"))
+        let hidden = OrgConverter.convert("#+OPTIONS: todo:nil\n" + source, defaults: defaults).body
+        #expect(!hidden.contains("data-org-task") && !hidden.contains("org-plain-heading-mark"))
+    }
+
     @Test("装飾を外しても非表示の語・日時・進捗と除外する木は戻らない")
     func visibilityWins() throws {
         let settings = OrgReadingSettings(

@@ -430,6 +430,9 @@ struct OrgParser {
                     6, heading.level + (context.metadata["TITLE"] == nil || !context.reading.title ? 0 : 1))
                 let mark = context.taskKeywords.mark(for: heading.keyword, styleUndeclared: context.reading.todo)
                 var attribute = context.reading.styleTodo && mark?.isDone == true ? " class=\"org-done-heading\"" : ""
+                if !context.reading.styleTodo, context.reading.todo, let mark {
+                    attribute = " data-org-task=\"\(mark.headingState)\""
+                }
                 let parts = renderHeading(heading, mark: mark)
                 var number = ""
                 var listTag = "ul"

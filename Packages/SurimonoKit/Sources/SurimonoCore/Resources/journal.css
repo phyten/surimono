@@ -25,4 +25,5 @@ hr { border: none; border-top: 0.4pt solid #666; margin: 0.9em 30%; }
 }
 .callout { padding: 0 0.8em 0.5em; margin-block: 0.7em; }
 
-.format-org h2:has(> :is(.org-todo, .org-done)) > :is(.org-todo, .org-done, .org-priority, .org-cookie) { font-size: 0.85em; }
+.format-org h2:has(> :is(.org-todo, .org-done)) > :is(.org-todo, .org-done, .org-priority, .org-cookie),
+.format-org h2[data-org-task] > :is(.org-todo, .org-done, .org-priority, .org-cookie) { font-size: 0.85em; }

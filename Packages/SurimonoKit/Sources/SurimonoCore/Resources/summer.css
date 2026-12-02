@@ -28,4 +28,5 @@ th, td { border-color: #9cc9de; }
     --callout-plain: #4a6272; --callout-radius: 4pt; --callout-tag-radius: 2.5pt;
 }
 
-.format-org h2:has(> :is(.org-todo, .org-done)) { --org-mark-paper: transparent; }
+.format-org h2:has(> :is(.org-todo, .org-done)),
+.format-org h2[data-org-task] { --org-mark-paper: transparent; }
