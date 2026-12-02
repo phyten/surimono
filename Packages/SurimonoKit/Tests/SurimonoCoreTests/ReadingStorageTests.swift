@@ -3,6 +3,27 @@ import SurimonoCore
 import Testing
 
 struct ReadingStorageTests {
+    @Test("文書を開き直したとき、選んだプリセットの装飾を継承し、別の個別指定を復元する")
+    func reopensOrgNotationAndPreset() throws {
+        var defaults = OrgReadingDefaults.surimono
+        defaults.styleDates = false
+        var preset = FormatPresetValues()
+        preset.org = defaults
+        var reading = OrgReadingSettings(defaults: defaults)
+        reading.set(false, for: .styleTags, file: .init())
+        var saved = DocumentSettings(orgReading: reading.document)
+        saved.documentFormatPresets["org"] = .init(id: "paper", name: "Paper", values: preset)
+        let reopened = try JSONDecoder().decode(DocumentSettings.self, from: JSONEncoder().encode(saved))
+        let settings = OrgReadingSettings(
+            defaults: try #require(reopened.documentFormatPresets["org"]?.values.org),
+            document: try #require(reopened.orgReading))
+        #expect(settings.resolve(.styleTags, file: .init()).layer == .document)
+        #expect(!settings.resolve(.styleTags, file: .init()).value)
+        #expect(settings.resolve(.styleDates, file: .init()).layer == .app)
+        #expect(!settings.resolve(.styleDates, file: .init()).value)
+        #expect(settings.resolve(.styleTodo, file: .init()).value)
+    }
+
     @Test("旧 Org の文書は同じ平らな JSON に戻り、他形式の欄は増えない")
     func legacy() throws {
         let json = #"{"orgReading":{"allowsFileChanges":true,"tableOfContents":{"levels":{"_0":2}},"emphasis":false}}"#
