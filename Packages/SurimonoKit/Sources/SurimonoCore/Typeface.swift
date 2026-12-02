@@ -12,9 +12,10 @@ public enum Typeface: String, Codable, CaseIterable, Sendable {
 
     // Zero specificity supplies the browser defaults only where the style has no family of its own.
     // The prefix is inherited separately so a rule shared by headings and code keeps the right face for each.
+    // A replacement face supplies its own cap height for papers that calibrate their default face.
     static let overlay = """
 
-        :root { --surimono-western: "Surimono Computer Modern",; }
+        :root { --surimono-western: "Surimono Computer Modern",; --surimono-typeface-cap: 1cap; }
         :where(svg, math) { --surimono-western: ; }
         :where(html) { font-family: var(--surimono-western) var(--surimono-style-family, serif); }
         :where(code, pre:not(.surimono-plain), kbd, samp) {

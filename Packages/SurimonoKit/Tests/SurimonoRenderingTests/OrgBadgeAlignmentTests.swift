@@ -1,6 +1,7 @@
 import CoreGraphics
 import PDFKit
 import SurimonoCore
+import SurimonoFormats
 import Testing
 
 @testable import SurimonoRendering
@@ -33,7 +34,13 @@ struct OrgBadgeAlignmentTests {
         let page = try #require(result.logicalDocument.page(at: 0))
         if paper.flow == .horizontal {
             let text = try #require(page.string)
-            #expect(text.contains("\(keyword) \(title)"), "PDF text: \(text.debugDescription)")
+            // PDFKit can insert spaces between the widely tracked Japanese glyphs on the Telegram paper.
+            // Keep the word, the following space and the whole title together on one extracted line.
+            let trackedTitle = title.map(String.init).joined(separator: " ")
+            let sameLine =
+                text.contains("\(keyword) \(title)")
+                || (themeID == "telegram" && text.contains("\(keyword) \(trackedTitle)"))
+            #expect(sameLine, "PDF text: \(text.debugDescription)")
         }
         // Vertical PDF extraction can expose one rotated character per text run.
         let locator = paper.flow == .vertical ? String(keyword.prefix(1)) : keyword
@@ -44,6 +51,29 @@ struct OrgBadgeAlignmentTests {
         let centers = try inkCenters(on: page, in: region, vertical: paper.flow == .vertical)
         #expect(abs(centers.frame - centers.title) <= 0.8, "frame − title: \(centers.frame - centers.title) pt")
         #expect(abs(centers.letters - centers.frame) <= 0.8, "letters − frame: \(centers.letters - centers.frame) pt")
+    }
+
+    @Test("標準の見出しでLaTeX書体を選ぶと、その書体の大文字高と均等な札余白を使う")
+    func latexUsesOwnCapHeight() async throws {
+        let standard = try #require(try PrintThemeLibrary.load().first { $0.id == "standard" })
+        let html = HTMLDocumentBuilder.build(
+            fragment: OrgConverter.convert("* NEXT API"), format: .org, theme: standard, typeface: .latex)
+        let probe = """
+            await document.fonts.ready;
+            const word = document.querySelector('h1 > .org-progress');
+            const heading = word.parentElement;
+            const cap = document.createElement('span');
+            cap.style.cssText = 'position:absolute;display:block;font:inherit;width:1cap';
+            heading.append(cap);
+            const assignedCap = parseFloat(getComputedStyle(heading).getPropertyValue('--org-heading-cap'));
+            const padding = getComputedStyle(word);
+            return String(Math.abs(cap.getBoundingClientRect().width - assignedCap) < 0.03
+                && padding.paddingBlockStart === padding.paddingBlockEnd);
+            """
+        let result = try await WebPaginator().paginateWithResult(
+            .html(html, baseURL: nil), pageSize: CGSize(width: 595, height: 842), margins: .uniform(millimeters: 15),
+            allowsJavaScript: false, preparationScript: probe)
+        #expect(result.preparationResult == "true")
     }
 
     private func inkCenters(on page: PDFPage, in region: CGRect, vertical: Bool) throws

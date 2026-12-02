@@ -44,5 +44,8 @@ hr::after { content: "\2014\2014  STOP  \2014\2014"; letter-spacing: 0.3em; font
 .format-org :is(h2, h3):has(> :is(.org-todo, .org-done)),
 .format-org :is(h2, h3)[data-org-task] { --org-mark-paper: transparent; }
 
-/* Center the double review stamp beside the Japanese chapter face while keeping room for Courier capitals. */
-.format-org h2:lang(ja) > .org-review { --org-badge-rise: calc(var(--org-cap-rise) + 0.04em); }
+/* The stamp uses Courier and Japanese headings fall back to Osaka or Hiragino. Align their tops instead of
+   deriving the stamp's baseline from two different faces. Opposite margins keep the heading's line height. */
+@supports (text-box-trim: trim-both) and (text-box-edge: cap alphabetic) {
+    .format-org h2:lang(ja) > .org-review { vertical-align: text-top; margin-block: -0.08em 0.08em; }
+}
