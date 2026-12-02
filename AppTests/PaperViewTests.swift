@@ -649,6 +649,57 @@ struct PaperViewTests {
         withExtendedLifetime(window) {}
     }
 
+    @Test("単ページの縦スクロールでページをつなぐ設定をオフにしたときだけ紙間を空ける")
+    func separatedPageEdges() throws {
+        let source = try #require(PDFDocument(data: TestFixtures.pdf("edges", pages: 3)))
+        let (view, window) = try makeSinglePagePaper(document: source)
+        let originalBackground = view.backgroundColor
+        var options = ViewOptions(layout: .single, scrollAxis: .vertical, transition: .scroll, showsCoverAlone: false)
+        func configure(margin: CGFloat? = 42) {
+            view.configure(source, at: 0, options: options, logicalMargin: margin, showsPageNumbers: false)
+            view.layoutDocumentView()
+        }
+        func pageRect(_ index: Int) throws -> CGRect {
+            let page = try #require(view.document?.page(at: index))
+            return view.convert(page.bounds(for: .cropBox), from: page)
+        }
+        options.joinsPages = false
+        configure()
+        let first = try pageRect(0)
+        let second = try pageRect(1)
+        let gap = first.minY - second.maxY
+        #expect(gap > 1 && gap < 10)
+        #expect(abs(first.minX - view.bounds.minX) < 1)
+        #expect(abs(first.maxX - view.bounds.maxX) < 1)
+
+        configure(margin: nil)
+        #expect(view.backgroundColor == originalBackground)
+        #expect(abs(try pageRect(0).minY - pageRect(1).maxY) < 1)
+        options.joinsPages = true
+        configure()
+        #expect(abs(try pageRect(0).minY - pageRect(1).maxY) < 1)
+
+        options.joinsPages = false
+        options.scrollAxis = .horizontal
+        configure()
+        #expect(abs(try pageRect(0).maxX - pageRect(1).minX) < 1)
+        options.scrollAxis = .vertical
+        options.layout = .spread
+        configure()
+        #expect(!view.displaysPageBreaks)
+        options.layout = .single
+        options.transition = .instant
+        configure()
+        #expect(!view.displaysPageBreaks)
+
+        options.transition = .scroll
+        configure()
+        let single = try #require(PDFDocument(data: TestFixtures.pdf("alone", pages: 1)))
+        view.configure(single, at: 0, options: options, logicalMargin: 42, showsPageNumbers: false)
+        #expect(!view.displaysPageBreaks)
+        withExtendedLifetime(window) {}
+    }
+
     @Test("結合と番号の切り替えは読み位置と倍率を保ち原本を変更しない")
     func presentationChanges() throws {
         let source = try #require(PDFDocument(data: TestFixtures.pdf("joined", pages: 4)))

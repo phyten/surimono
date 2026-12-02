@@ -4,7 +4,7 @@ import SurimonoCore
 import SurimonoRendering
 import SwiftUI
 
-/// The logical pages of the view mode: no margins, no page shadows, laid out by `ViewOptions`.
+/// The logical pages of the reading view, laid out by `ViewOptions`.
 struct PaperView: NSViewRepresentable {
     let document: PDFDocument
     /// The reading position, which the model keeps in step with the page shown (`onPageChange`). A new paper view
