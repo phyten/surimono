@@ -34,6 +34,7 @@ enum DiagramGeometry {
         func diagrams(transform: ((PDFDocument) throws -> PDFDocument)?) throws -> [RenderedDiagram] {
             let measured = try transform?(document) ?? document
             var diagrams: [RenderedDiagram] = []
+            var fragmentedGraphics: Set<Int> = []
             let prefix = "surimono-diagram:\(token)/"
             for pageIndex in 0..<measured.pageCount {
                 guard let page = measured.page(at: pageIndex) else { continue }
@@ -48,6 +49,13 @@ enum DiagramGeometry {
                     if !rect.isEmpty, !rect.isNull {
                         let source = sources[index]
                         if source.kind != nil {
+                            // Row probes span the table's outer width. A different horizontal extent on the
+                            // same sheet means their bounding box would also include content in another column.
+                            if let prior = graphicRects[index],
+                                abs(prior.minX - rect.minX) > 1 || abs(prior.maxX - rect.maxX) > 1
+                            {
+                                fragmentedGraphics.insert(index)
+                            }
                             graphicRects[index] = (graphicRects[index] ?? .null).union(rect)
                             continue
                         }
@@ -72,6 +80,7 @@ enum DiagramGeometry {
                     }
                 }
             }
+            diagrams.removeAll { fragmentedGraphics.contains($0.number - 1) }
             return diagrams.sorted { ($0.number, $0.pageIndex) < ($1.number, $1.pageIndex) }
         }
     }
