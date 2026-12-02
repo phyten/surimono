@@ -2164,7 +2164,7 @@ final class DocumentViewModel {
                                 input.matchesContent(dataGeneration),
                                 settings == renderSettings, currentPageIndex < preview.document.pageCount
                             else { return }
-                            applyRenderUpdate(.leading(preview))
+                            applyRenderUpdate(.leading(preview), for: identity)
                         }
                     } else {
                         prepared = try await renderer.prepare(source, settings: settings)
@@ -2175,18 +2175,22 @@ final class DocumentViewModel {
                     }
                     // The paper can show the logical pages before any sheets are needed.
                     settings.options.rotatesBackSides = mode == .print && printerRotation(for: prepared.layout)
-                    applyRenderUpdate(.logical(prepared, source: source, input: input, settings: settings))
+                    applyRenderUpdate(
+                        .logical(prepared, source: source, input: input, settings: settings), for: identity)
                 }
                 if self?.mode == .print || self?.waitingOutput.requiresUnoutlinedSheets == true {
                     guard let renderer = self?.renderer else { return }
                     self?.composingSheets = true
                     let output = try await renderer.composeSheet(
                         for: prepared, rotatesBackSides: settings.options.rotatesBackSides)
-                    guard let self, renderSession.accepts(identity) else { return }
-                    applyRenderUpdate(.sheets(output, urls: input.urls, settings: settings))
+                    guard
+                        self?.applyRenderUpdate(.sheets(output, urls: input.urls, settings: settings), for: identity)
+                            == true
+                    else { return }
                 }
-                guard let self else { return }
-                completeRender(prepared, reusingPages: currentPages != nil, settings: settings)
+                self?.applyRenderUpdate(
+                    .finished(prepared, reusingPages: currentPages != nil, settings: settings),
+                    for: identity)
             } catch is CancellationError {
                 // A superseding request owns the progress indicator.
             } catch DocumentRenderer.RenderingError.imageChanged
@@ -2199,22 +2203,24 @@ final class DocumentViewModel {
                 imageBundle?.clearCache()
                 render()
             } catch {
-                guard let self, renderSession.accepts(identity) else { return }
-                applyRenderUpdate(.failed(error, binder: binder))
+                self?.applyRenderUpdate(.failed(error, binder: binder), for: identity)
             }
         }
         renderSession.install(task, as: identity)
     }
 
-    /// Distinct results of an accepted request. Each is applied where its existing validity checks are made.
+    /// Distinct results from one request. The slot authorizes their application, not the async producer.
     private enum RenderUpdate {
         case leading(DocumentRenderer.ReadingPreview)
         case logical(PreparedRender, source: DocumentSource, input: RenderRequestSource, settings: RenderSettings)
         case sheets(RenderResult, urls: [URL], settings: RenderSettings)
+        case finished(PreparedRender, reusingPages: Bool, settings: RenderSettings)
         case failed(any Error, binder: BinderModel?)
     }
 
-    private func applyRenderUpdate(_ update: RenderUpdate) {
+    @discardableResult
+    private func applyRenderUpdate(_ update: RenderUpdate, for identity: RenderTaskSlot.Identity) -> Bool {
+        guard renderSession.accepts(identity) else { return false }
         switch update {
         case .leading(let preview):
             applyLeadingPages(preview)
@@ -2222,9 +2228,12 @@ final class DocumentViewModel {
             applyPreparedRender(prepared, source: source, input: input, settings: settings)
         case .sheets(let output, let urls, let settings):
             applySheetResult(output, urls: urls, settings: settings)
+        case .finished(let prepared, let reusingPages, let settings):
+            completeRender(prepared, reusingPages: reusingPages, settings: settings)
         case .failed(let error, let binder):
             applyRenderFailure(error, binder: binder)
         }
+        return true
     }
 
     private func applyLeadingPages(_ preview: DocumentRenderer.ReadingPreview) {
