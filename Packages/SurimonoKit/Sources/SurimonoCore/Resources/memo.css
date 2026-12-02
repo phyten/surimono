@@ -21,4 +21,5 @@ hr { border: none; border-top: 0.5pt solid #999; margin: 0.9em 0; }
 }
 .callout { margin-block: 0.6em; padding: 0 0.8em 0.45em; }
 
-.format-org h2:has(> :is(.org-todo, .org-done))::before { content: none; }
+.format-org h2:has(> :is(.org-todo, .org-done))::before,
+.format-org h2[data-org-task]::before { content: none; }

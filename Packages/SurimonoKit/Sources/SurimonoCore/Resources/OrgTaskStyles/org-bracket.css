@@ -13,17 +13,21 @@
 .format-org .org-progress::after { content: "】"; }
 .format-org .org-tag { border: 0; padding-inline: 0.1em; }
 /* A wrapping flex line ignores the HTML space between tags. Its zero-width strut retains the heading baseline. */
-.format-org .org-tags:has(> .org-tag + .org-tag) { display: flex; flex-wrap: wrap; align-items: baseline; }
-.format-org .org-tags:has(> .org-tag + .org-tag)::before { content: "\200B" / ""; }
-.format-org .org-tag:has(+ .org-tag) { padding-inline-end: 0; }
-.format-org .org-tag + .org-tag { margin-inline-start: 0; padding-inline-start: 0; }
-.format-org .org-tag + .org-tag::before { content: "・"; }
+.format-org .org-tags:has(> .org-tag ~ .org-tag) { display: flex; flex-wrap: wrap; align-items: baseline; }
+.format-org .org-tags:has(> .org-tag ~ .org-tag)::before { content: "\200B" / ""; }
+.format-org .org-tag:has(~ .org-tag) { padding-inline-end: 0; }
+.format-org .org-tag ~ .org-tag { margin-inline-start: 0; padding-inline-start: 0; }
+.format-org .org-tag ~ .org-tag::before { content: "・"; }
+/* Vertical text wraps the space between Japanese and Latin tags in .aki. The dot supplies that spacing. */
+.format-org .surimono-vertical .org-tags > .org-tag + .aki:has(+ .org-tag) { display: none; }
 .format-org .surimono-vertical .org-progress { border-block-start: 0.18em solid currentColor; }
 .format-org .surimono-vertical .org-priority { text-combine-upright: all; }
 /* The corner brackets already mark NEXT. Read a whole bracketed rank sideways and keep the tick upright. */
 .format-org .surimono-vertical :is(h1, h2, h3, h4, h5, h6) > .org-progress { border-block-start: 0; }
 .format-org .surimono-vertical :is(h1, h2, h3, h4, h5, h6):has(> :is(.org-todo, .org-done)) > .org-priority,
-.format-org .surimono-vertical :is(h1, h2, h3, h4, h5, h6):has(> :is(.org-todo, .org-done)) > .org-priority :is(.upright-digit, .tcy) {
+.format-org .surimono-vertical :is(h1, h2, h3, h4, h5, h6)[data-org-task] > .org-priority,
+.format-org .surimono-vertical :is(h1, h2, h3, h4, h5, h6):has(> :is(.org-todo, .org-done)) > .org-priority :is(.upright-digit, .tcy),
+.format-org .surimono-vertical :is(h1, h2, h3, h4, h5, h6)[data-org-task] > .org-priority :is(.upright-digit, .tcy) {
     text-orientation: sideways; text-combine-upright: none;
 }
 .format-org .surimono-vertical :is(h1, h2, h3, h4, h5, h6) > .org-done::before { text-orientation: upright; }

@@ -67,6 +67,19 @@ struct OrgHeadingLayoutTests {
         #expect(abs(baselineShift) < 1)
     }
 
+    @Test("縦組みで和文タグと横倒しの英字タグの間に中黒を一つ刷る")
+    func separatesMixedTags() async throws {
+        let document = try await render("#+TITLE: 見本市\n* 刷りを見る :校正:print:", themeID: "tategaki")
+        let page = try #require(document.page(at: 0))
+        let text = try #require(page.string)
+        #expect(text.filter { $0 == "・" }.count == 1)
+        let first = try #require(document.findString("正", withOptions: []).first).bounds(for: page)
+        let dot = try #require(document.findString("・", withOptions: []).first).bounds(for: page)
+        let second = try #require(document.findString("p", withOptions: []).first).bounds(for: page)
+        #expect(abs(dot.midX - first.midX) < 1)
+        #expect(second.maxY < dot.midY && dot.midY < first.minY)
+    }
+
     @Test("括弧意匠で一行を超えるタグ列は各タグを順に折り返す")
     func wrapsTagList() async throws {
         let tags = (1...24).map { String(format: "label%02d", $0) }

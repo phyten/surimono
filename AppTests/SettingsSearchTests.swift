@@ -28,9 +28,10 @@ struct SettingsSearchTests {
     @Test("読み方の全行に表示名と区切り付きの Org キーの両方で移動できる")
     func allOrgRows() {
         let ids = OrgReadingGroup.allCases.flatMap(\.settings)
-        #expect(ids.count == 24 && Set(ids).count == ids.count)
+        #expect(ids.count == 29 && Set(ids).count == ids.count)
         for id in ids {
-            for query in [id.label.key, id.token, id.token + ":"] {
+            let queries = [id.label.key] + (id.token.map { [$0, $0 + ":"] } ?? [])
+            for query in queries {
                 let hits = SettingsCatalogue.search(query, in: SettingsCatalogue.rows)
                 #expect(hits.rows.contains { $0.format == .org && $0.anchor == id.label.key }, "query=\(query)")
             }
@@ -133,7 +134,9 @@ struct SettingsSearchTests {
             #expect(group.settings.allSatisfy { anchors.contains($0.label.key) })
         }
         #expect(
-            OrgReadingGroup.allCases == [.structure, .information, .tasksAndDates, .textAndMarkup, .printedContent])
+            OrgReadingGroup.allCases == [
+                .structure, .information, .tasksAndDates, .textAndMarkup, .notationStyling, .printedContent,
+            ])
     }
 
     @Test("アイコンと部品の表示を検索するとツールバーの配置の先頭行が見つかる", arguments: ["icon", "アイコン", "Parts", "部品の表示"])

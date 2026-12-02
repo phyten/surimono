@@ -52,4 +52,5 @@ hr { border: none; height: 21pt; margin: 0; }
 .callout-quote { margin-block: 21pt 0; padding: 0; padding-inline-start: 0.9em; }
 .callout-quote::before { inset: 0; outline: none; }
 
-.format-org :is(h1, h2, h3, h4, h5, h6):has(> :is(.org-todo, .org-done)) { background-color: var(--callout-paper); background-clip: content-box; }
+.format-org :is(h1, h2, h3, h4, h5, h6):has(> :is(.org-todo, .org-done)),
+.format-org :is(h1, h2, h3, h4, h5, h6)[data-org-task] { background-color: var(--callout-paper); background-clip: content-box; }

@@ -462,6 +462,54 @@ struct DocumentSettingsFlowTests {
         #expect(model.orgDocumentReading.changedCount == 0)
     }
 
+    @Test("状態語の装飾を変えると表示中の紙面を組み直し、原稿で隠したタグは復元後も現れない", .timeLimit(.minutes(1)))
+    func orgNotationEdits() async throws {
+        let fixture = try environment()
+        defer { fixture.cleanUp() }
+        let data = Data("#+OPTIONS: tags:nil\n* TODO Fold the paper :privateTag:".utf8)
+        let page = pdf("Fold", pages: 1)
+        var styled: Bool?
+        let model = DocumentViewModel(
+            data: data, fileURL: try fixture.file(data, named: "fold.org"), format: .org,
+            preferences: fixture.preferences, library: fixture.library,
+            renderer: DocumentRenderer(paginate: { request in
+                if case .html(let html, _) = request.source {
+                    #expect(html.contains("TODO") && !html.contains("privateTag"))
+                    styled = html.contains(#"class="org-todo">TODO"#)
+                }
+                return PDFDocument(data: page)!
+            }), settingsStore: fixture.store)
+        let window = NSWindow(
+            contentRect: NSRect(x: 40, y: 40, width: 900, height: 640),
+            styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer {
+            window.close()
+            model.stop()
+        }
+        window.contentView = NSHostingView(rootView: DocumentContent(model: model))
+        window.orderBack(nil)
+        try await waitUntil { model.orgFileInstructions != nil && styled == true && !model.isRendering }
+        #expect(!model.orgDocumentReading.allowsFileChanges)
+        model.setOrgValue(false, for: .styleTodo)
+        model.setOrgValue(false, for: .styleTags)
+        try await waitUntil { styled == false && !model.isRendering }
+        #expect(model.orgDocumentReading.changedCount == 2)
+        #expect(model.orgDocumentReading.optionsLine == nil)
+        let record = try JSONDecoder().decode(
+            DocumentSettings.self, from: JSONEncoder().encode(model.rememberedSettings))
+        model.resetOrgValues()
+        try await waitUntil { styled == true && !model.isRendering }
+        model.restoreClosedDocument(record)
+        try await waitUntil { styled == false && !model.isRendering }
+        model.makeOrgDefaults()
+        #expect(fixture.preferences.orgReadingDefaults?.styleTags == false)
+        model.resetOrgValues()
+        #expect(model.orgDocumentReading.changedCount == 0)
+        fixture.preferences.setOrgDefaults(.surimono)
+        try await waitUntil { styled == true && !model.isRendering }
+    }
+
     @Test("タスクと日時・印刷に含める内容の初期表示を原稿から決め、開閉は同じ窓だけで覚える", .timeLimit(.minutes(1)), arguments: [true, false])
     func orgPanelGroups(hasTasks: Bool) async throws {
         let fixture = try environment()

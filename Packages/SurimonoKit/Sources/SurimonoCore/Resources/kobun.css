@@ -25,4 +25,5 @@ a { color: inherit; }
     --callout-plain: #555555; --callout-frame: 0.6pt; --callout-title-weight: 600;
 }
 
-.format-org h2:has(> .org-review)::after { content: none; }
+.format-org h2:has(> .org-review)::after,
+.format-org h2[data-org-task~="review"]::after { content: none; }

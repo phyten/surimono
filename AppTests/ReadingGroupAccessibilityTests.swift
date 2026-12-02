@@ -7,6 +7,46 @@ import Testing
 
 @MainActor
 struct ReadingGroupAccessibilityTests {
+    @Test("装飾の開閉と五つの現在値を読み上げ、装飾だけを出荷時の値へ戻せる")
+    func notationControls() async throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let preferences = AppPreferences(defaults: suite.defaults)
+        var defaults = OrgReadingDefaults.surimono
+        defaults.styleTodo = false
+        defaults.author = false
+        preferences.setOrgDefaults(defaults)
+        let screen = OrgReadingTestWindow(width: 500, height: 2200) {
+            OrgReadingRows(preferences: preferences)
+        }
+        defer { screen.window.close() }
+
+        func element(_ identifier: String) -> AnyObject? {
+            nodes(of: screen.host).first { $0.accessibilityIdentifier?() == identifier }
+        }
+        let section = String(localized: OrgReadingGroup.notationStyling.title)
+        func disclosure() -> AnyObject? {
+            nodes(of: screen.host).first {
+                $0.accessibilityRole?() == .disclosureTriangle && spokenName($0).contains(section)
+            }
+        }
+        try await screen.wait("notation disclosure") { disclosure() != nil }
+        #expect(element("org.notation.reset") == nil)
+        try #require(disclosure()?.accessibilityPerformPress?() == true)
+        try await screen.wait("five notation menus") { element("org.notation.reset") != nil }
+        for id in OrgReadingGroup.notationStyling.settings {
+            let node = try #require(element(id.rawValue), "\(id)\n\(screen.diagnostic())")
+            let expected = id == .styleTodo ? String(localized: "Unstyled Text") : String(localized: "Page Style")
+            #expect(node.accessibilityRole?() == .popUpButton)
+            #expect(node.isAccessibilityEnabled?() == true)
+            #expect(spokenName(node).contains(String(localized: id.label)))
+            #expect(spokenName(node).contains(expected))
+        }
+        try #require(element("org.notation.reset")?.accessibilityPerformPress?() == true)
+        try await screen.wait("inherited notation") { element("org.notation.reset") == nil }
+        #expect(preferences.orgReadingDefaults?.changedIDs(from: .surimono) == [.author])
+    }
+
     @Test("暗い読み方パネルの固定値は設定名と値を持つ一つの無効な要素になる")
     func lockedValue() throws {
         let id = ReadingSettingID.sectionNumbers
