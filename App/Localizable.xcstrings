@@ -84,7 +84,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Imprimer ce document ?"
+            "value": "Imprimer ce document ?"
           }
         },
         "ko": {
@@ -96,7 +96,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打印此文稿？"
+            "value": "打印此文档？"
           }
         },
         "zh-Hant": {
@@ -137,7 +137,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Imprimer le recto des feuilles ?"
+            "value": "Imprimer le recto des feuilles ?"
           }
         },
         "ko": {
@@ -225,7 +225,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "印刷設定を確認して、もう一度印刷してください。"
+            "value": "印刷の設定を確認して、もう一度印刷してください。"
           }
         },
         "de": {
@@ -8935,7 +8935,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "示例文稿"
+            "value": "示例文档"
           }
         },
         "zh-Hant": {
@@ -83321,7 +83321,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ sichern oder kopieren…"
+            "value": "%@ sichern oder kopieren …"
           }
         },
         "es": {
@@ -83427,7 +83427,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als PNG sichern…"
+            "value": "Als PNG sichern …"
           }
         },
         "es": {
@@ -83769,7 +83769,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Einstellungen für %@ zurücksetzen…"
+            "value": "Einstellungen für %@ zurücksetzen …"
           }
         },
         "es": {
@@ -83916,7 +83916,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "À l’écran : %@"
+            "value": "À l’écran : %@"
           }
         },
         "ko": {
@@ -83969,7 +83969,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ · documents : %2$lld"
+            "value": "%1$@ · documents : %2$lld"
           }
         },
         "ko": {
@@ -84022,7 +84022,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "S’applique à : %@"
+            "value": "S’applique à : %@"
           }
         },
         "ko": {
@@ -84169,7 +84169,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formatstandards bearbeiten…"
+            "value": "Formatstandards bearbeiten …"
           }
         },
         "es": {
@@ -84287,7 +84287,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instructions : %1$lld dans %2$lld documents"
+            "value": "Instructions : %1$lld dans %2$lld documents"
           }
         },
         "ko": {
@@ -84858,7 +84858,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voreinstellung sichern unter…"
+            "value": "Voreinstellung sichern unter …"
           }
         },
         "es": {
@@ -85259,7 +85259,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "回復 HTML 預設集與 JavaScript 的預設值，開啟與列印 HTML 時使用 App 預設值。"
+            "value": "回復 HTML 預設集與 JavaScript 的預設值，打開與列印 HTML 時使用 App 預設值。"
           }
         }
       }
@@ -85418,7 +85418,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "套用於新開啟的此格式文件。優先使用原稿指定的值及為文件儲存的設定。"
+            "value": "套用於新打開的此格式文件。優先使用原稿指定的值及為文件儲存的設定。"
           }
         }
       }
@@ -85718,7 +85718,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Manuscrit : %@"
+            "value": "Manuscrit : %@"
           }
         },
         "ko": {
@@ -85771,7 +85771,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Selon le manuscrit : %@"
+            "value": "Selon le manuscrit : %@"
           }
         },
         "ko": {
