@@ -36,3 +36,5 @@ a { color: inherit; }
 .callout-quote { margin-inline: 0; padding-inline-start: 2em; }
 .callout-quote::before { border-inline-start: none; }
 .callout-quote > .callout-title { border-bottom: none; }
+
+.format-org h2:lang(ja) > .org-todo:not(.org-review) { --org-badge-rise: calc(var(--org-cap-rise) + 0.02em); }
