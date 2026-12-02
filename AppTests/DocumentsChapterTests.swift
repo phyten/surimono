@@ -8,13 +8,11 @@ import Testing
 
 @MainActor
 struct DocumentsChapterTests {
-    @Test("文書の章には設定できる九形式を決めた順に並べる")
+    @Test("文書の章ですべての対応形式を一つずつ選べる")
     func formats() {
         #expect(SettingsGroup.opening.sections == [.clipboard, .documents])
-        #expect(
-            DocumentsChapter.formats == [
-                .markdown, .quarto, .rMarkdown, .rst, .asciidoc, .mediawiki, .org, .html, .plainText,
-            ])
+        #expect(Set(DocumentsChapter.formats) == Set(DocumentFormat.allCases))
+        #expect(DocumentsChapter.formats.count == DocumentFormat.allCases.count)
         #expect(
             DocumentsChapter.rows(for: .markdown).map(\.id) == [.sectionNumbers, .tableOfContents, .preserveBreaks])
         for format in [DocumentFormat.quarto, .rMarkdown, .rst, .asciidoc] {
@@ -22,6 +20,211 @@ struct DocumentsChapterTests {
         }
         #expect(DocumentsChapter.rows(for: .mediawiki).map(\.id) == [.tableOfContents])
         #expect(CodeNumberRow.allCases.map(\.label.key) == ["Line Numbers", "Code Block Line Numbers"])
+    }
+
+    @Test("新しい文書の既定は形式名と拡張子で検索でき、固定紙面に本文の文字サイズを出さない")
+    func controlsByFormat() {
+        for format in DocumentFormat.allCases {
+            let rows = SettingsCatalogue.rows.filter { $0.section == .documents && $0.format == format }
+            #expect(rows.contains { $0.label == "Print Layout" }, "\(format)")
+            #expect(rows.contains { $0.label == "Page Turn" }, "\(format)")
+            let textSize = rows.contains { $0.label == "Text Size" }
+            #expect(textSize == (format.usesPrintTheme && format != .graphviz && format != .plantuml), "\(format)")
+        }
+        for (suffix, format): (String, DocumentFormat) in [
+            (".pdf", .pdf), (".jpg", .image), (".zip", .zipArchive), (".tex", .latex), (".tsv", .csv),
+            (".ipynb", .notebook), (".docx", .docx), (".txt", .plainText), (".puml", .plantuml),
+        ] {
+            #expect(SettingsCatalogue.search(suffix, in: SettingsCatalogue.rows).formats.contains(format), "\(suffix)")
+        }
+    }
+
+    @Test("形式ごとの明示値は全体と同じ値でも残り、継承に戻すとその形式だけ新しい全体値を使う")
+    func formatOverridesSurviveReopening() {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let prefs = AppPreferences(defaults: suite.defaults)
+        prefs.layoutID = PrintLayout.a4Single.id
+        prefs.setFormatDefault(.printLayout, for: .pdf, to: PrintLayout.a4Single.id)
+        prefs.setFormatDefault(.printLayout, for: .csv, to: PrintLayout.a3TwoUp.id)
+        prefs.layoutID = PrintLayout.a4Duplex.id
+        let loaded = AppPreferences(defaults: suite.defaults)
+        #expect(loaded.openingDefaults(for: .pdf).layoutID == PrintLayout.a4Single.id)
+        #expect(loaded.openingDefaults(for: .image).layoutID == PrintLayout.a4Duplex.id)
+        #expect(loaded.openingDefaults(for: .csv).layoutID == PrintLayout.a3TwoUp.id)
+        loaded.setFormatDefault(.printLayout, for: .pdf, to: nil)
+        #expect(loaded.openingDefaults(for: .pdf).layoutID == PrintLayout.a4Duplex.id)
+        #expect(loaded.openingDefaults(for: .csv).layoutID == PrintLayout.a3TwoUp.id)
+    }
+
+    @Test("文書の設定とショートカット出力が新規文書の形式別既定を使い、保存済みの値と出力時の指定を優先する")
+    func formatDefaultsReachPaperAndExport() throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let prefs = AppPreferences(defaults: suite.defaults)
+        let library = UserLibrary(root: root)
+        prefs.setFormatDefault(.printLayout, for: .csv, to: PrintLayout.a3TwoUp.id)
+        prefs.setFormatDefault(.textSize, for: .csv, to: "125")
+        prefs.setFormatDefault(.pageTurn, for: .csv, to: ViewOptions.Transition.fade.rawValue)
+        prefs.setFormatDefault(.keepTables, for: .csv, to: "true")
+        let model = DocumentViewModel(
+            data: Data("name,count\nApple,4".utf8), fileURL: nil, format: .csv,
+            preferences: prefs, library: library)
+        defer { model.stop() }
+        #expect(model.viewOptions.transition == .fade)
+        let paper = try #require(model.renderSettings)
+        #expect(
+            paper.layout.id == PrintLayout.a3TwoUp.id && paper.textScale == 1.25 && paper.finish.breaks.keepsTablesWhole
+        )
+        let shortcut = HeadlessExport(preferences: prefs, library: library)
+        let output = try shortcut.settings(format: .csv, name: "counts", layoutID: nil, style: nil)
+        #expect(
+            output.layout.id == paper.layout.id && output.textScale == 1.25 && output.finish.breaks.keepsTablesWhole)
+        #expect(
+            try shortcut.settings(format: .csv, name: "counts", layoutID: PrintLayout.b5Single.id, style: nil).layout.id
+                == PrintLayout.b5Single.id)
+        model.restoreClosedDocument(.init(layoutID: PrintLayout.b5Single.id, textScale: 1.5))
+        #expect(model.layoutID == PrintLayout.b5Single.id && model.textScale == 1.5)
+    }
+
+    @Test("未知の形式や壊れた形式の既定を読み飛ばし、別形式の有効な値を使う")
+    func malformedFormatDefaults() {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        suite.defaults.set(
+            [
+                "futureFormat": ["futureOption": "1"], "pdf": ["printLayout": "unknown", "textSize": "200"],
+                "csv": ["textSize": "150", "futureOption": "1"], "image": 7,
+            ] as [String: Any],
+            forKey: "formatOpeningChoices")
+        let prefs = AppPreferences(defaults: suite.defaults)
+        #expect(prefs.formatDefault(.printLayout, for: .pdf) == nil)
+        #expect(prefs.formatDefault(.textSize, for: .pdf) == nil)
+        #expect(prefs.openingDefaults(for: .csv).textScale == 1.5)
+        #expect(prefs.openingDefaults(for: .image).layoutID == prefs.layoutID)
+    }
+
+    @Test("再組版する文書・PDF・画像の実際の出力用紙が形式別の既定に従う", .timeLimit(.minutes(1)))
+    func exportedSheetDimensions() async throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let prefs = AppPreferences(defaults: suite.defaults)
+        prefs.defaultPaperOrientation = .portrait
+        let export = HeadlessExport(preferences: prefs, library: UserLibrary(root: root))
+        for (format, bytes): (DocumentFormat, Data) in [
+            (.csv, Data("name,count\nApple,4".utf8)), (.pdf, TestFixtures.pdf("notes", pages: 1)),
+            (.image, TestFixtures.png(red: 0.5)),
+        ] {
+            prefs.setFormatDefault(.printLayout, for: format, to: PrintLayout.b5Single.id)
+            let output = try await export.export(bytes, fileURL: nil, format: format, name: "notes")
+            let page = try #require(PDFDocument(data: output.data)?.page(at: 0))
+            let size = page.bounds(for: .mediaBox).size
+            #expect(abs(size.width - PaperSize.b5.size.width) < 1 && abs(size.height - PaperSize.b5.size.height) < 1)
+        }
+    }
+
+    @Test("文書形式の再判定では既定値を新しい形式に合わせ、手動で選んだレイアウトを保つ")
+    func reinterpretingFormat() {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let prefs = AppPreferences(defaults: suite.defaults)
+        prefs.setFormatDefault(.textSize, for: .csv, to: "125")
+        prefs.setFormatDefault(.textSize, for: .markdown, to: "150")
+        prefs.setFormatDefault(.printLayout, for: .markdown, to: PrintLayout.b5Single.id)
+        let model = DocumentViewModel(
+            data: Data("a,b".utf8), fileURL: nil, format: .csv,
+            preferences: prefs, library: UserLibrary(root: root))
+        defer { model.stop() }
+        model.layoutID = PrintLayout.a4Duplex.id
+        model.updateViewOptions { $0.transition = .wipe }
+        model.replaceContent(Data("# Notes".utf8), format: .markdown)
+        #expect(
+            model.textScale == 1.5 && model.layoutID == PrintLayout.a4Duplex.id && model.viewOptions.transition == .wipe
+        )
+        model.reopenAsText()
+        #expect(model.textScale == prefs.defaultTextScale && model.layoutID == PrintLayout.a4Duplex.id)
+    }
+
+    @Test("再組版しない形式からテキストに読み直すと新しい文字サイズを使い、再解釈だけでは保存しない", .timeLimit(.minutes(1)))
+    func reinterpretingFixedPaperKeepsInheritance() async throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let prefs = AppPreferences(defaults: suite.defaults)
+        prefs.defaultTextScale = 1.25
+        prefs.setFormatDefault(.textSize, for: .plainText, to: "137")
+        let bytes = Data("<p>Shoreline</p>".utf8)
+        let url = root.appendingPathComponent("notes.html")
+        try bytes.write(to: url)
+        let store = DocumentSettingsStore(directory: root.appendingPathComponent("records"))
+        let model = DocumentViewModel(
+            data: bytes, fileURL: url, format: .html, preferences: prefs,
+            library: UserLibrary(root: root.appendingPathComponent("library")), settingsStore: store)
+        defer { model.stop() }
+        model.start()
+        let deadline = ContinuousClock.now + .seconds(5)
+        while model.contentHash == nil && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(15))
+        }
+        let hash = try #require(model.contentHash)
+        #expect(model.textScale == 1)
+        model.reopenAsText()
+        model.rememberedSettingsDidChange()
+        model.flushPendingSettings()
+        #expect(model.textScale == 1.37)
+        #expect(!model.hasSavedSettings && store.record(for: hash.hex) == nil)
+    }
+
+    @Test("HTML の形式別既定だけ変更してもリセットでき、他形式の設定を保つ")
+    func resetHTMLFormat() {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let prefs = AppPreferences(defaults: suite.defaults)
+        prefs.setFormatDefault(.printLayout, for: .csv, to: PrintLayout.b5Single.id)
+        prefs.setFormatDefault(.printLayout, for: .html, to: PrintLayout.a4Duplex.id)
+        #expect(!prefs.usesDefaultHTMLSettings)
+        prefs.resetHTMLDefaults()
+        #expect(prefs.usesDefaultHTMLSettings && prefs.formatDefault(.printLayout, for: .html) == nil)
+        #expect(prefs.formatDefault(.printLayout, for: .csv) == PrintLayout.b5Single.id)
+    }
+
+    @Test("LaTeX スライドの送り方は原稿の種類に従い、LaTeX の改ページと画像の分割は画面と出力に反映される")
+    func manuscriptAndFormatSpecificDefaults() throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let prefs = AppPreferences(defaults: suite.defaults)
+        let library = UserLibrary(root: root)
+        prefs.setFormatDefault(.pageTurn, for: .latex, to: ViewOptions.Transition.fade.rawValue)
+        prefs.setFormatDefault(.keepHeadings, for: .latex, to: "false")
+        prefs.setFormatDefault(.fitTallImage, for: .image, to: "true")
+        let tex = DocumentViewModel(
+            data: Data(#"\documentclass{beamer}\begin{document}\begin{frame}Talk\end{frame}\end{document}"#.utf8),
+            fileURL: nil, format: .latex, preferences: prefs, library: library)
+        let image = DocumentViewModel(
+            data: TestFixtures.png(red: 0.7), fileURL: nil, format: .image,
+            preferences: prefs, library: library)
+        defer {
+            tex.stop()
+            image.stop()
+        }
+        #expect(tex.viewOptions.transition == .slide)
+        #expect(tex.renderSettings?.finish.breaks.keepsHeadingsWithText == false)
+        #expect(image.renderSettings?.splitsTallImages == false)
+        let shortcut = HeadlessExport(preferences: prefs, library: library)
+        #expect(
+            try !shortcut.settings(format: .latex, name: "slides", layoutID: nil, style: nil).finish.breaks
+                .keepsHeadingsWithText)
+        #expect(try !shortcut.settings(format: .image, name: "scan", layoutID: nil, style: nil).splitsTallImages)
     }
 
     @Test("先頭の目次を変えた成分だけ覚え、形式ごとに初期値に戻す")
@@ -207,7 +410,7 @@ struct DocumentsChapterTests {
             ("toc_depth", .rMarkdown, contents), ("__NOTOC__", .mediawiki, contents),
             (":toclevels:", .asciidoc, contents),
             (":sectnums:", .asciidoc, "Heading Numbers"),
-            ("Code Block Line Numbers", .plainText, "Code Block Line Numbers"), ("num:", .org, "Heading Numbers"),
+            ("Code Block Line Numbers", .markdown, "Code Block Line Numbers"), ("num:", .org, "Heading Numbers"),
         ]
         for (query, format, row) in cases {
             let results = SettingsCatalogue.search(query, in: SettingsCatalogue.rows, localize: { $0 })
@@ -358,24 +561,28 @@ struct DocumentsChapterTests {
         }
         screen.window.alphaValue = 0
         screen.window.orderFront(nil)
-        try await screen.wait("format list") { table(in: screen.host)?.numberOfRows == 10 }
+        try await screen.wait("format list") {
+            table(in: screen.host)?.numberOfRows == DocumentFormat.allCases.count + 1
+        }
         let list = try #require(table(in: screen.host))
         let column = try #require(list.enclosingScrollView)
         #expect((176...180).contains(column.frame.width))
-        let rects = (0..<10).map(list.rect(ofRow:))
-        let ordinary = Array(rects.prefix(8)) + [rects[9]]
+        let last = list.numberOfRows - 1
+        let separator = last - 1
+        let rects = (0...last).map(list.rect(ofRow:))
+        let ordinary = rects.enumerated().filter { $0.offset != separator }.map(\.element)
         #expect(ordinary.allSatisfy { (30...32).contains($0.height) }, "\(rects)")
-        #expect((10...12).contains(rects[9].minY - rects[7].maxY), "\(rects)")
+        #expect((10...12).contains(rects[last].minY - rects[separator - 1].maxY), "\(rects)")
         let url = try #require(Bundle.main.url(forResource: language, withExtension: "lproj"))
         let strings = try #require(Bundle(url: url))
         screen.window.layoutIfNeeded()
         let clip = column.contentView
-        let titles: [String?] = [
-            "Markdown", "Quarto", "R Markdown", "reStructuredText", "AsciiDoc", "MediaWiki", "Org", "HTML", nil,
-            "Source Code",
-        ]
+        var titles = DocumentsChapter.formats.map { Optional(DocumentsChapter.title($0)) }
+        titles.insert(nil, at: separator)
         for (row, title) in titles.enumerated() {
             guard let title else { continue }
+            list.scrollRowToVisible(row)
+            list.layoutSubtreeIfNeeded()
             let cell = try #require(list.view(atColumn: 0, row: row, makeIfNecessary: false) as? NSTableCellView)
             let text = try #require(cell.textField)
             #expect(text.stringValue == strings.localizedString(forKey: title, value: title, table: nil))
@@ -389,8 +596,8 @@ struct DocumentsChapterTests {
             }
         }
         #expect(list.effectiveStyle == .sourceList && list.selectedRow == 3)
-        #expect(list.delegate?.tableView?(list, shouldSelectRow: 8) == false)
-        list.selectRowIndexes(IndexSet(integer: 9), byExtendingSelection: false)
+        #expect(list.delegate?.tableView?(list, shouldSelectRow: separator) == false)
+        list.selectRowIndexes(IndexSet(integer: last), byExtendingSelection: false)
         #expect(selected == .plainText)
     }
 
@@ -438,7 +645,8 @@ struct DocumentsChapterTests {
                 case .plainText: ["Line Numbers", "Code Block Line Numbers", "Reset to Defaults…"]
                 case .quarto, .rMarkdown, .rst, .asciidoc:
                     ["Heading Numbers", "Table of Contents at the Top", "Reset to Defaults…"]
-                default: ["Table of Contents at the Top", "Reset to Defaults…"]
+                case .markdown, .mediawiki: ["Table of Contents at the Top", "Reset to Defaults…"]
+                default: ["Page Turn", "Print Layout", "Reset to Defaults…"]
                 }
             try await screen.wait("\(language), \(width), \(format), header labels=\(labels.count), \(frames.rows)") {
                 !viewport.isNull && labels.count == 2 && keys.allSatisfy { frames.rows[$0] != nil }
@@ -446,7 +654,10 @@ struct DocumentsChapterTests {
             #expect(viewport.size == CGSize(width: width, height: height))
             for key in keys {
                 let frame = try #require(frames.rows[key])
-                #expect(!frame.isEmpty && viewport.contains(frame), "\(key) \(frame), viewport=\(viewport)")
+                // Longer sets of options scroll vertically; every label must still fit the available width.
+                #expect(
+                    !frame.isEmpty && viewport.minX <= frame.minX && frame.maxX <= viewport.maxX,
+                    "\(key) \(frame), viewport=\(viewport)")
                 #expect(frame.minX >= (width >= 720 ? viewport.minX + 178 : viewport.minX))
             }
             let left = try #require(frames.rows["Defaults for New Documents"])

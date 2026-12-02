@@ -4,11 +4,12 @@ import SwiftUI
 enum DocumentsChapter {
     // Plain text is the renderer's format for recognized source files.
     static let formats: [DocumentFormat] = [
-        .markdown, .quarto, .rMarkdown, .rst, .asciidoc, .mediawiki, .org, .html, .plainText,
+        .markdown, .quarto, .rMarkdown, .rst, .asciidoc, .mediawiki, .org, .html, .djot, .textile, .latex,
+        .docx, .notebook, .csv, .graphviz, .plantuml, .pdf, .image, .zipArchive, .plainText,
     ]
 
     static func title(_ format: DocumentFormat) -> String {
-        format == .plainText ? "Source Code" : format.displayName
+        format == .plainText ? "Text and Code" : format.displayName
     }
 
     static func resetQuestion(for format: DocumentFormat) -> LocalizedStringResource {
@@ -18,15 +19,10 @@ enum DocumentsChapter {
     }
 
     static func extensions(for format: DocumentFormat) -> [String] {
-        switch format {
-        case .markdown: [".md", ".markdown"]
-        case .quarto: [".qmd"]
-        case .rMarkdown: [".rmd"]
-        case .rst: [".rst"]
-        case .asciidoc: [".adoc", ".asciidoc"]
-        case .mediawiki: [".wiki", ".mediawiki"]
-        default: []
-        }
+        let extensions =
+            format == .plainText
+            ? format.filenameExtensions + DocumentFormat.sourceCodeExtensions.sorted() : format.filenameExtensions
+        return extensions.map { "." + $0 }
     }
 
     /// ReadingSyntax.readToday describes manuscript instructions, not app preferences.
@@ -284,7 +280,8 @@ struct FormatDefaultsPane: View {
 
     var body: some View {
         ReadingDefaultsControls(
-            defaults: defaults, format: format, differences: differences, apply: { _ in reset() },
+            defaults: defaults, format: format, preferences: preferences, differences: differences,
+            apply: { _ in reset() },
             rows: {
                 ForEach(rows, id: \.id) { entry in
                     if let row = preferences.formatReadingDefaults.resolve(entry.id, for: format) {
@@ -334,7 +331,7 @@ struct CodeNumberDefaultsPane: View {
         ReadingDefaultsControls(
             defaults: ReadingDefaults(
                 builtIn: CodeLineNumberDefaults(), alternatives: [], current: preferences.codeLineNumbers),
-            format: .plainText,
+            format: .plainText, preferences: preferences,
             differences: { current, target in
                 CodeNumberRow.allCases.compactMap { row in
                     let from = current[keyPath: row.keyPath]
@@ -349,6 +346,8 @@ struct CodeNumberDefaultsPane: View {
                         ForEach(CodeBlockOptions.LineNumbers.allCases, id: \.self) { Text($0.title).tag($0) }
                     }.settingSearchRow(row.label.key)
                 }
+                SettingsFootnote(
+                    "Line numbers for code blocks apply to all formats unless a format has its own setting.")
             })
     }
 }

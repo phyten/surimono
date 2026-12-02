@@ -207,7 +207,18 @@ enum SettingsCatalogue {
             .init(.toolbarArrangement, $0.editorNameResource.key, anchor: $0.rawValue)
         }
         for format in DocumentsChapter.formats {
+            rows += FormatDefaultOption.allCases.filter { $0.applies(to: format) }.map {
+                .init(.documents, $0.label.key, format: format)
+            }
             let controls = DocumentsChapter.rows(for: format)
+            if controls.isEmpty && format != .org && format != .html {
+                rows.append(
+                    .init(
+                        .documents, DocumentsChapter.title(format), format: format,
+                        anchor: "Defaults for New Documents",
+                        words: format == .plainText ? ["Plain Text", "Source Code"] : [],
+                        identifiers: DocumentsChapter.extensions(for: format)))
+            }
             if !controls.isEmpty {
                 rows += controls.map { row in
                     .init(
@@ -227,7 +238,7 @@ enum SettingsCatalogue {
             if format == .plainText {
                 rows += CodeNumberRow.allCases.map { .init(.documents, $0.label.key, format: format) }
             }
-            if format != .org && format != .html {
+            if format != .org {
                 rows.append(.init(.documents, "Reset to Defaults…", format: format))
             }
         }

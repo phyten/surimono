@@ -48,7 +48,8 @@ struct HeadlessExport {
     ) throws
         -> RenderSettings
     {
-        let layoutID = layoutID ?? UserLibrary.classLayout(for: source, renderer: renderer)?.id ?? preferences.layoutID
+        let defaults = preferences.openingDefaults(for: format)
+        let layoutID = layoutID ?? UserLibrary.classLayout(for: source, renderer: renderer)?.id ?? defaults.layoutID
         let layout = PrintLayout.presets.first { $0.id == layoutID } ?? .a4Single
         let standard = library.themes.first { $0.id == "standard" }
         let classStyle = UserLibrary.classStyle(
@@ -75,19 +76,19 @@ struct HeadlessExport {
             layout: theme.flow == .vertical ? layout.bound(.right) : layout, theme: theme, preset: preset,
             options: preferences.printOptions.defaults(for: format),
             allowsJavaScriptInHTML: preferences.allowsJavaScript,
-            textScale: format.usesPrintTheme ? preferences.defaultTextScale : 1,
+            textScale: format.usesPrintTheme ? defaults.textScale : 1,
             typeface: format.usesPrintTheme ? preferences.defaultTypeface : .style,
             paperOrientation: preferences.defaultPaperOrientation)
         if format == .org { settings.orgReading.defaults = preferences.orgReadingDefaults ?? .surimono }
         settings.documentName = name
         settings.pageLanguage = language
-        settings.splitsTallImages = !preferences.fitsTallImagesOnOnePage
+        settings.splitsTallImages = !defaults.fitsTallImages
         if format.usesPrintTheme {
-            settings.finish = preferences.headlessPrintFinish(for: format)
+            settings.finish = defaults.applying(to: preferences.headlessPrintFinish(for: format))
             settings.formatReadingDefaults = preferences.formatReadingDefaults
             let palette = library.codePalette(preferences.defaultCodePaletteID)
             settings.code = CodeStyle(
-                palette: palette, lineNumbers: preferences.codeLineNumbers,
+                palette: palette, lineNumbers: defaults.lineNumbers,
                 cutFormat: String(localized: "+%d characters"))
             settings.restrictReadingDefaults(to: [format])
         }

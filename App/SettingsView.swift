@@ -595,6 +595,17 @@ struct SettingsView: View {
                 }
             case .html:
                 Section {
+                    FormatOpeningControls(format: .html, preferences: preferences)
+                } header: {
+                    DocumentDefaultsHeader(
+                        format: .html,
+                        status: preferences.usesDefaultHTMLSettings ? "Surimono defaults" : "Custom")
+                } footer: {
+                    SettingsFootnote(
+                        "Defaults for new documents of this format. Manuscript instructions and saved document choices take precedence."
+                    )
+                }
+                Section {
                     Picker("Default HTML Preset", selection: $preferences.presetID) {
                         ForEach(library.presets) { preset in
                             Text(verbatim: preset.displayName(language: language)).tag(preset.id)
@@ -603,11 +614,11 @@ struct SettingsView: View {
                     .settingSearchRow("Default HTML Preset")
                     Toggle("Allow JavaScript in HTML", isOn: $preferences.allowsJavaScript)
                         .settingSearchRow("Allow JavaScript in HTML")
-                } header: {
-                    DocumentDefaultsHeader(
-                        format: .html, status: preferences.usesDefaultHTMLSettings ? "Surimono defaults" : "Custom")
                 } footer: {
                     defaultsNote
+                }
+                Section {
+                    HTMLFormatReset(preferences: preferences)
                 }
                 Section {
                     HStack {

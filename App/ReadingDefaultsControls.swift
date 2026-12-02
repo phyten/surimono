@@ -65,6 +65,8 @@ enum ReadingDefaultsConfirmation {
 struct ReadingDefaultsControls<Value: Equatable, Rows: View>: View {
     let defaults: ReadingDefaults<Value>
     let format: DocumentFormat
+    let preferences: AppPreferences
+    var changedOnly = false
     let differences: (Value, Value) -> [ReadingSettingChange]
     let apply: (Value) -> Void
     @ViewBuilder let rows: Rows
@@ -78,9 +80,18 @@ struct ReadingDefaultsControls<Value: Equatable, Rows: View>: View {
             ScrollViewReader { proxy in
                 Form {
                     Section {
-                        rows
+                        FormatOpeningControls(format: format, preferences: preferences, changedOnly: changedOnly)
                     } header: {
-                        DocumentDefaultsHeader(format: format, status: defaults.status)
+                        DocumentDefaultsHeader(format: format, status: hasOpeningChanges ? "Custom" : defaults.status)
+                    } footer: {
+                        if !changedOnly {
+                            SettingsFootnote(
+                                "Defaults for new documents of this format. Manuscript instructions and saved document choices take precedence."
+                            )
+                        }
+                    }
+                    Section {
+                        rows
                     }
                 }
                 .formStyle(.grouped)
@@ -102,6 +113,7 @@ struct ReadingDefaultsControls<Value: Equatable, Rows: View>: View {
         ) { target in
             if target.values == defaults.builtIn {
                 Button(role: .destructive) {
+                    preferences.clearOpeningOptions(for: format)
                     apply(target.values)
                 } label: {
                     Text(target.confirmation)
@@ -118,7 +130,12 @@ struct ReadingDefaultsControls<Value: Equatable, Rows: View>: View {
                 Button("Cancel", role: .cancel) {}
             }
         } message: { target in
-            let changes = differences(defaults.current, target.values)
+            let changes =
+                differences(defaults.current, target.values)
+                + (target.values == defaults.builtIn
+                    ? preferences.changedOpeningOptions(for: format).map {
+                        (String(localized: $0.label), String(localized: "Custom"), String(localized: "Use App Default"))
+                    } : [])
             Text(
                 verbatim: ReadingDefaultsConfirmation.message(
                     resetting: target.values == defaults.builtIn, changes: changes))
@@ -133,6 +150,8 @@ struct ReadingDefaultsControls<Value: Equatable, Rows: View>: View {
             }
         #endif
     }
+
+    private var hasOpeningChanges: Bool { !preferences.changedOpeningOptions(for: format).isEmpty }
 
     private var reset: ReadingDefaults<Value>.Alternative {
         defaults.reset(question: DocumentsChapter.resetQuestion(for: format))
@@ -157,6 +176,6 @@ struct ReadingDefaultsControls<Value: Equatable, Rows: View>: View {
         } label: {
             Text(target.action)
         }
-        .disabled(!defaults.canApply(target.values))
+        .disabled(!defaults.canApply(target.values) && !(target.values == defaults.builtIn && hasOpeningChanges))
     }
 }

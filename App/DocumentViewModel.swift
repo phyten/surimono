@@ -122,6 +122,13 @@ final class DocumentViewModel {
     private(set) var detectedSourceLanguage: SourceLanguage?
     private(set) var classStyle: String?
     private(set) var classLayout: PrintLayout?
+    /// Loose image collections and binders have no single file format. An image ZIP does.
+    private var openingFormat: DocumentFormat? {
+        binder == nil && (imageBundle == nil || format == .zipArchive) ? format : nil
+    }
+
+    private var openingDefaults: FormatOpeningDefaults { preferences.openingDefaults(for: openingFormat) }
+
     var themeFormat: DocumentFormat? { binder == nil && imageBundle == nil ? format : nil }
     var availableThemes: [PrintTheme] {
         library.themes.filter { $0.isAvailable(for: themeFormat, classStyle: classStyle) }
@@ -175,7 +182,7 @@ final class DocumentViewModel {
     var codePaletteID: String
     private var chosenCodeBlock: CodeBlockOptions?
     private var defaultCodeBlock: CodeBlockOptions {
-        preferences.codeLineNumbers.options(sourcePage: sourceLanguage != nil)
+        openingDefaults.lineNumbers.options(sourcePage: sourceLanguage != nil)
     }
     var codeBlock: CodeBlockOptions {
         get { chosenCodeBlock ?? defaultCodeBlock }
@@ -895,12 +902,14 @@ final class DocumentViewModel {
         self.title = title
         self.format = format
         self.preferences = preferences
-        openingViewDefaults = preferences.viewDefaults
+        let defaults = preferences.openingDefaults(
+            for: binder == nil && (imageBundle == nil || format == .zipArchive) ? format : nil)
+        openingViewDefaults = defaults.view
         defaultTypeface = preferences.defaultTypeface
-        defaultTextScale = preferences.defaultTextScale
+        defaultTextScale = defaults.textScale
         defaultPaperOrientation = preferences.defaultPaperOrientation
         typeface = (binder?.usesPrintTheme ?? format.usesPrintTheme) ? preferences.defaultTypeface : .style
-        textScale = (binder?.usesPrintTheme ?? format.usesPrintTheme) ? preferences.defaultTextScale : 1
+        textScale = (binder?.usesPrintTheme ?? format.usesPrintTheme) ? defaults.textScale : 1
         paperOrientation = preferences.defaultPaperOrientation
         isAlwaysOnTop = preferences.defaultAlwaysOnTop
         showsOnAllSpaces = preferences.defaultShowsOnAllSpaces
@@ -913,7 +922,7 @@ final class DocumentViewModel {
         let source = themeFormat.map { DocumentSource(data: data, fileURL: fileURL, format: $0).named(sourceFileName) }
         let inferredLayout = UserLibrary.classLayout(for: source, renderer: renderer)
         classLayout = inferredLayout
-        layoutID = inferredLayout?.id ?? Self.defaultLayoutID(preferences)
+        layoutID = inferredLayout?.id ?? defaults.layoutID
         let inferredStyle = UserLibrary.classStyle(for: source, renderer: renderer)
         classStyle = inferredStyle
         let initialTheme = library.defaultThemeID(
@@ -922,7 +931,7 @@ final class DocumentViewModel {
         codePaletteID = Self.defaultCodePaletteID(preferences, library)
         presetID = Self.defaultPresetID(preferences, library)
         printOptions = preferences.printOptions.defaults(for: themeFormat)
-        printFinish = preferences.printFinish
+        printFinish = defaults.applying(to: preferences.printFinish)
         // A guess until the pages are known; most documents have more than two pages. A beamer deck is known from its
         // class already: a choice made during the first layout keeps the guess's page turn, which must be the deck's.
         let isSlideDeck =
@@ -932,10 +941,10 @@ final class DocumentViewModel {
         transitionFollows = kind
         let guess = ViewOptions.resolved(
             for: ViewDefaultsContext(kind: kind, pageCount: 3, firstPageSize: PaperSize.a4.size),
-            preferences: preferences.viewDefaults)
+            preferences: defaults.view)
         viewOptions = guess.following(
             library.theme(initialTheme, for: themeFormat, classStyle: inferredStyle)?.flow ?? .horizontal,
-            preferredScrollAxis: preferences.viewDefaults.scrollAxis)
+            preferredScrollAxis: defaults.view.scrollAxis)
         initialViewOptions = guess
         if format == .html, htmlBaseURL != nil { htmlPresentation = .paper }
         themeSamples.inputs = { [weak self] in (self?.themedSource, self?.renderSettings) }
@@ -1143,7 +1152,7 @@ final class DocumentViewModel {
             settings.latexComposition = latexComposition
         }
         settings.binderStartsOnFront = binder != nil && binderStartsOnFront && settings.layout.hasFacingPages
-        settings.splitsTallImages = !preferences.fitsTallImagesOnOnePage
+        settings.splitsTallImages = !openingDefaults.fitsTallImages
         if finishAppliesToText {
             settings.finish = printFinish
             settings.formatReading = formatReading
@@ -1157,7 +1166,7 @@ final class DocumentViewModel {
             settings.formatReadingDefaults = preferences.formatReadingDefaults
             settings.code = CodeStyle(
                 palette: library.codePalette(codePaletteID), block: chosenCodeBlock,
-                lineNumbers: preferences.codeLineNumbers,
+                lineNumbers: openingDefaults.lineNumbers,
                 cutFormat: String(localized: "+%d characters"))
             settings.restrictReadingDefaults(to: binder.map { Set($0.items.map(\.format)) } ?? [format])
         }
@@ -1923,7 +1932,7 @@ final class DocumentViewModel {
         guard fileURL == nil, binder == nil, imageBundle == nil, bytes != data || format != self.format else { return }
         cancelAdditionalExport()
         data = bytes
-        self.format = format
+        reinterpret(as: format)
         // A live feed has no watched file. Keep its existing output intent as its pages are updated.
         applyReload(reloadsWeb: false, preservesWaitingOutput: true)
     }
@@ -1994,8 +2003,40 @@ final class DocumentViewModel {
         reload(reloadsWeb: false)
     }
 
+    private func reinterpret(as newFormat: DocumentFormat) {
+        guard newFormat != format else { return }
+        let oldLayout = classLayout?.id ?? openingDefaults.layoutID
+        let oldFinish = openingDefaults.applying(to: preferences.printFinish)
+        let wasAtBaseline = !hasSavedSettings && settingsBaseline == rememberedSettings
+        let followedScale = !hasSavedSettings && textScale == (usesPrintTheme ? defaultTextScale : 1)
+        let followedLayout = !hasSavedSettings && layoutID == oldLayout
+        format = newFormat
+        let defaults = openingDefaults
+        openingViewDefaults = defaults.view
+        defaultTextScale = defaults.textScale
+        if followedScale { textScale = usesPrintTheme ? defaultTextScale : 1 }
+        if followedLayout {
+            layoutID = UserLibrary.classLayout(for: themedSource, renderer: renderer)?.id ?? defaults.layoutID
+        }
+        if !hasSavedSettings {
+            let finish = defaults.applying(to: preferences.printFinish)
+            if printFinish.breaks.keepsTablesWhole == oldFinish.breaks.keepsTablesWhole {
+                printFinish.breaks.keepsTablesWhole = finish.breaks.keepsTablesWhole
+            }
+            if printFinish.breaks.keepsHeadingsWithText == oldFinish.breaks.keepsHeadingsWithText {
+                printFinish.breaks.keepsHeadingsWithText = finish.breaks.keepsHeadingsWithText
+            }
+        }
+        let kind = Self.viewKind(format: newFormat, isBundle: false)
+        let context = ViewDefaultsContext(kind: kind, pageCount: 3, firstPageSize: PaperSize.a4.size)
+        let view = ViewOptions.resolved(for: context, preferences: defaults.view)
+        documentKindDidChange(kind, transition: view.transition)
+        // A reinterpretation alone must not turn inherited fields into saved document choices.
+        if wasAtBaseline { settingsBaseline = rememberedSettings }
+    }
+
     func reopenAsText() {
-        format = .plainText
+        reinterpret(as: .plainText)
         classStyle = nil
         classLayout = nil
         if theme(themeID) == nil { themeID = defaultThemeID }
@@ -3560,7 +3601,7 @@ final class DocumentViewModel {
     private var appDefaultSettings: DocumentSettings {
         DocumentSettings(
             view: viewDefaults(forTheme: defaultThemeID), zoom: 1,
-            layoutID: classLayout?.id ?? Self.defaultLayoutID(preferences),
+            layoutID: classLayout?.id ?? openingDefaults.layoutID,
             themeID: usesPrintTheme ? defaultThemeID : nil,
             textScale: usesPrintTheme ? defaultTextScale : nil,
             typeface: usesPrintTheme && defaultTypeface != .style ? defaultTypeface : nil,
@@ -3569,7 +3610,7 @@ final class DocumentViewModel {
             paperOrientation: defaultPaperOrientation,
             htmlPresentation: usesHTMLPresentation ? .web : nil,
             binderStartsOnFront: binder != nil ? false : nil,
-            printFinish: finishAppliesToText ? preferences.printFinish : nil,
+            printFinish: finishAppliesToText ? openingDefaults.applying(to: preferences.printFinish) : nil,
             codePaletteID: usesPrintTheme ? Self.defaultCodePaletteID(preferences, library) : nil,
             transitionFollowsKind: documentKind)
     }
@@ -3646,11 +3687,6 @@ final class DocumentViewModel {
     private var currentDirectives: DocumentDirectives {
         guard format == .markdown, binder == nil, imageBundle == nil else { return DocumentDirectives() }
         return DocumentDirectives.read(fromMarkdown: TextDecoding.decode(data).text)
-    }
-
-    private static func defaultLayoutID(_ preferences: AppPreferences) -> String {
-        PrintLayout.presets.contains(where: { $0.id == preferences.layoutID })
-            ? preferences.layoutID : PrintLayout.a4Single.id
     }
 
     private static func defaultCodePaletteID(_ preferences: AppPreferences, _ library: UserLibrary) -> String {
@@ -3992,7 +4028,7 @@ final class DocumentViewModel {
         restoredPaperSize = nil
         returnsToRestoredPaperSize = false
         defaultTypeface = preferences.defaultTypeface
-        defaultTextScale = preferences.defaultTextScale
+        defaultTextScale = openingDefaults.textScale
         defaultPaperOrientation = preferences.defaultPaperOrientation
         defaultBandVisibility = preferences.defaultBandVisibility
         bandVisibility = defaultBandVisibility
@@ -4002,14 +4038,14 @@ final class DocumentViewModel {
         typeface = usesPrintTheme ? defaultTypeface : .style
         textScale = usesPrintTheme ? defaultTextScale : 1
         paperOrientation = defaultPaperOrientation
-        layoutID = classLayout?.id ?? Self.defaultLayoutID(preferences)
+        layoutID = classLayout?.id ?? openingDefaults.layoutID
         bookletBinding = nil
         themeID = defaultThemeID
         codePaletteID = Self.defaultCodePaletteID(preferences, library)
         chosenCodeBlock = nil
         presetID = Self.defaultPresetID(preferences, library)
         printOptions = preferences.printOptions.defaults(for: themeFormat)
-        printFinish = preferences.printFinish
+        printFinish = openingDefaults.applying(to: preferences.printFinish)
         notes = NotePages()
         setPageRange(.all)
         isWritingFurniture = false
@@ -4024,7 +4060,7 @@ final class DocumentViewModel {
         imageBundle?.sortByName()
         binder?.resetOrder()
         binderStartsOnFront = false
-        openingViewDefaults = preferences.viewDefaults
+        openingViewDefaults = openingDefaults.view
         if let document = result?.viewDocument {
             defaultViewOptions = ViewOptions.resolved(
                 for: viewDefaultsContext(for: document), preferences: openingViewDefaults)
@@ -4355,11 +4391,11 @@ final class DocumentViewModel {
         // A newly readable preamble can set the document class. Change only an untouched default and
         // its baseline, so granting permission alone creates no settings record.
         let followsClass = !hasSavedSettings && !didCustomizeSinceLoad && themeID == classStyle
-        let followedTrim = layoutID == (classLayout?.id ?? Self.defaultLayoutID(preferences))
+        let followedTrim = layoutID == (classLayout?.id ?? openingDefaults.layoutID)
         classStyle = UserLibrary.classStyle(for: themedSource, renderer: renderer)
         classLayout = UserLibrary.classLayout(for: themedSource, renderer: renderer)
         if followedTrim && !hasSavedSettings && !didCustomizeSinceLoad {
-            layoutID = classLayout?.id ?? Self.defaultLayoutID(preferences)
+            layoutID = classLayout?.id ?? openingDefaults.layoutID
             settingsBaseline?.layoutID = layoutID
         }
         if followsClass {

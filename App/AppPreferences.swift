@@ -248,6 +248,16 @@ final class AppPreferences {
     var changeFollowing: ChangeFollowing {
         didSet { defaults.set(changeFollowing.rawValue, forKey: "changeFollowing") }
     }
+    var formatOpeningChoices: [String: [String: String]] {
+        didSet {
+            if formatOpeningChoices.isEmpty {
+                defaults.removeObject(forKey: "formatOpeningChoices")
+            } else {
+                defaults.set(formatOpeningChoices, forKey: "formatOpeningChoices")
+            }
+        }
+    }
+
     // Org keeps its original, flat UserDefaults record. Other formats share the sparse, format-keyed schema.
     var formatReadingDefaults: FormatReadingChoices {
         didSet {
@@ -363,6 +373,13 @@ final class AppPreferences {
 
     var usesDefaultHTMLSettings: Bool {
         presetID == Self.shippedHTMLPreset && allowsJavaScript == Self.shippedHTMLJavaScript
+            && changedOpeningOptions(for: .html).isEmpty
+    }
+
+    func resetHTMLDefaults() {
+        clearOpeningOptions(for: .html)
+        presetID = Self.shippedHTMLPreset
+        allowsJavaScript = Self.shippedHTMLJavaScript
     }
 
     var presetID: String { didSet { defaults.set(presetID, forKey: "preset") } }
@@ -661,6 +678,10 @@ final class AppPreferences {
         changeFollowing =
             Self.screenshotChoice("SurimonoChanges")
             ?? ChangeFollowing(rawValue: defaults.string(forKey: "changeFollowing") ?? "") ?? .jump
+        formatOpeningChoices =
+            defaults.dictionary(forKey: "formatOpeningChoices")?.compactMapValues { record in
+                (record as? [String: Any])?.compactMapValues { $0 as? String }
+            } ?? [:]
         formatReadingDefaults =
             defaults.data(forKey: "formatReadingDefaults").flatMap {
                 try? JSONDecoder().decode(FormatReadingChoices.self, from: $0)

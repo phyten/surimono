@@ -1,6 +1,271 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Line numbers for code blocks apply to all formats unless a format has its own setting.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line numbers for code blocks apply to all formats unless a format has its own setting."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コードブロックの行番号は、形式ごとに指定した場合を除き、すべての形式に適用します。"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zeilennummern für Codeblöcke gelten für alle Formate ohne eigene Einstellung."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La numeración de los bloques de código se aplica a todos los formatos que no tengan un ajuste propio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La numérotation des blocs de code s’applique à tous les formats sans réglage spécifique."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "코드 블록 줄 번호는 형식별 설정이 없는 모든 형식에 적용됩니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代码块行号适用于所有未单独设置的格式。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "程式碼區塊行號會套用於所有未另外設定的格式。"
+          }
+        }
+      }
+    },
+    "Restore the HTML preset and JavaScript setting to their defaults, and use app defaults for opening and printing HTML.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore the HTML preset and JavaScript setting to their defaults, and use app defaults for opening and printing HTML."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML プリセットと JavaScript を初期値に戻し、HTML を開くときと印刷するときは全体の設定に従います。"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das HTML-Profil und JavaScript werden zurückgesetzt. Für das Öffnen und Drucken von HTML gelten wieder die App-Vorgaben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se restablecerán el preajuste HTML y JavaScript. Para abrir e imprimir HTML se usarán los ajustes generales."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le préréglage HTML et JavaScript seront réinitialisés. L’ouverture et l’impression du HTML suivront les réglages de l’app."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTML 프리셋과 JavaScript 설정을 초기화하고, HTML을 열거나 인쇄할 때 앱 기본값을 사용합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复 HTML 预设和 JavaScript 设置的默认值，打开和打印 HTML 时使用应用默认值。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回復 HTML 預設集與 JavaScript 的預設值，開啟與列印 HTML 時使用 App 預設值。"
+          }
+        }
+      }
+    },
+    "Text and Code": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text and Code"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テキスト・コード"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text und Code"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texto y código"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texte et code"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "텍스트와 코드"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文本和代码"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字與程式碼"
+          }
+        }
+      }
+    },
+    "Use App Default": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use App Default"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全体の設定に従う"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App-Vorgabe"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar ajuste general"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglage de l’app"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 기본값 사용"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用应用默认值"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 App 預設值"
+          }
+        }
+      }
+    },
+    "Defaults for new documents of this format. Manuscript instructions and saved document choices take precedence.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Defaults for new documents of this format. Manuscript instructions and saved document choices take precedence."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この形式で新しく開く文書に適用します。原稿で指定された値や、文書ごとに保存した設定が優先されます。"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für neue Dokumente dieses Formats. Vorgaben im Manuskript und gespeicherte Dokumenteinstellungen haben Vorrang."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se aplica a los documentos nuevos de este formato. Tienen prioridad las instrucciones del original y los ajustes guardados para el documento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour les nouveaux documents de ce format. Les instructions du manuscrit et les réglages enregistrés pour le document sont prioritaires."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 형식의 문서를 새로 열 때 적용합니다. 원고의 지정값과 문서별로 저장한 설정이 우선합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "适用于新打开的此格式文档。优先使用原稿指定的值和为文档保存的设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "套用於新開啟的此格式文件。優先使用原稿指定的值及為文件儲存的設定。"
+          }
+        }
+      }
+    },
     "File not found: check its name and location in the source document.": {
       "extractionState": "manual",
       "localizations": {
