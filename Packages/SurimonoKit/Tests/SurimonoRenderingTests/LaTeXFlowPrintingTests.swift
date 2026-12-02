@@ -1314,9 +1314,10 @@ extension LaTeXFlowPrintingTests {
         var positions: [[CGFloat]] = []
         var preShrinks: [[CGFloat]] = []
         for grouped in [false, true] {
+            var measurements: [[CGFloat]] = []
             let paginator = WebPaginator()
             paginator.inspectFlowPlan = { measurement, _ in
-                preShrinks.append(measurement.segments.flatMap(\.items).compactMap(\.tablePreShrink))
+                measurements.append(measurement.segments.flatMap(\.items).compactMap(\.tablePreShrink))
             }
             let renderer = DocumentRenderer(paginateWithResult: { request in
                 var request = request
@@ -1327,6 +1328,10 @@ extension LaTeXFlowPrintingTests {
                 DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings
             )
             .logicalDocument
+            // Both the paper and its graphic-action geometry can run the compositor.
+            let first = try #require(measurements.first)
+            #expect(measurements.allSatisfy { $0 == first })
+            preShrinks.append(first)
             try #require(pdf.pageCount == 1)
             let page = try #require(pdf.page(at: 0))
             positions.append(
