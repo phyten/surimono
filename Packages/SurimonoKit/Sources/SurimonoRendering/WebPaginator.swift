@@ -949,7 +949,7 @@ public final class WebPaginator: NSObject {
             let cleanPreparation =
                 lostReferences
                 ? "{\n" + LaTeXPageReferences.prepareFields + "\n}\n" + (preparationScript ?? "") : preparationScript
-            var fallback = try await paginateWithResult(
+            var fallback = try await paginateOutput(
                 source, pageSize: pageSize, margins: margins,
                 allowsJavaScript: allowsJavaScript, printsBackgrounds: printsBackgrounds,
                 preparationScript: cleanPreparation,
@@ -960,7 +960,8 @@ public final class WebPaginator: NSObject {
                 latexPageNumbers: lostReferences ? nil : latexPageNumbers,
                 restartsAfterTitle: restartsAfterTitle, composesLaTeXParagraphs: composesLatin,
                 latexMarginInk: latexMarginInk, contentsHeadingIDs: contentsHeadingIDs, footnotePass: footnotePass,
-                keepsHeadingsWithText: keepsHeadingsWithText, timeout: timeout)
+                keepsHeadingsWithText: keepsHeadingsWithText, timeout: timeout
+            ).result
             if lostReferences { fallback.issues.append(.unresolvedLaTeXPages) }
             if usedFlow {
                 fallback.issues.append(
