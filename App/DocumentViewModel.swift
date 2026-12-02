@@ -2597,7 +2597,7 @@ final class DocumentViewModel {
     func takeOver(from source: DocumentViewModel) {
         keepsSettingsOverSaved = true
         if binder != nil {
-            let formats = Set(readingFormats.map(\.format))
+            let formats = Set(readingFormats.map(\.format)).intersection(source.readingFormats.map(\.format))
             for format in formats {
                 documentFormatPresets[format.rawValue] = source.appliedReadingPreset(for: format)
                 localOpeningChoices[format.rawValue] = source.localOpeningChoices[format.rawValue]
@@ -2607,6 +2607,9 @@ final class DocumentViewModel {
                 var settings = source.orgReading
                 settings.setAllowsFileChanges(false, file: .init())
                 orgDocumentReading = settings.document
+            }
+            if source.binder == nil {
+                setCJKEmphasis(source.cjkEmphasis(for: source.format), for: source.format)
             }
         }
         if source.usesPrintTheme {
@@ -2627,18 +2630,6 @@ final class DocumentViewModel {
                     ? source.binderLineNumbers
                     : (source.codeBlock.lineNumbers != source.defaultCodeBlock.lineNumbers
                         ? source.codeBlock.lineNumbers : nil)
-            }
-        }
-        if binder != nil {
-            // The source document's reading choices become choices for its format when its window becomes a binder.
-            formatReading = source.formatReading
-            formatReading.cjkEmphasis = nil
-            orgDocumentReading = source.orgDocumentReading
-            localOpeningChoices = source.localOpeningChoices
-            if source.binder == nil {
-                formatReading = formatReading.restricted(to: [source.format])
-                formatReading.setAllowsFileChanges(false, for: source.format)
-                setCJKEmphasis(source.cjkEmphasis(for: source.format), for: source.format)
             }
         }
         if source.usesHTMLPreset { presetID = source.presetID }

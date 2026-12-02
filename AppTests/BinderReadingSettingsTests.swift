@@ -211,6 +211,34 @@ struct BinderReadingSettingsTests {
         #expect(try readsEmphasis())
     }
 
+    @Test("Org文書を合本にすると表示の選択を引き継ぎ、原稿指定を書き換える許可は持ち込まない")
+    func binderPreservesChoicesAndLocksInstructions() throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let preferences = AppPreferences(defaults: suite.defaults)
+        let library = UserLibrary(root: root)
+        let url = root.appendingPathComponent("source.org")
+        let source = DocumentViewModel(
+            data: Data("#+TITLE: Workshop".utf8), fileURL: url, format: .org, preferences: preferences,
+            library: library)
+        defer { source.stop() }
+        var settings = source.orgReading
+        settings.setAllowsFileChanges(true, file: .init())
+        settings.set(false, for: .author, file: .init())
+        source.orgDocumentReading = settings.document
+        let model = DocumentViewModel(
+            data: Data(), fileURL: nil, format: .pdf, preferences: preferences, library: library,
+            binder: BinderModel(orderedURLs: [url, root.appendingPathComponent("extra.md")]))
+        defer { model.stop() }
+
+        model.takeOver(from: source)
+        #expect(source.orgDocumentReading.allowsFileChanges)
+        #expect(!model.orgDocumentReading.allowsFileChanges)
+        #expect(!model.orgReading.resolve(.author, file: .init()).value)
+    }
+
     @Test("単独文書の形式既定やサイズと無関係な保存は合本の明示サイズにならない")
     func takeOverTextScale() throws {
         let suite = TestDefaultsSuite()
