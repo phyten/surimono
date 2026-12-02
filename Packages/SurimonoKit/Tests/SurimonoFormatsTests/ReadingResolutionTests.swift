@@ -222,12 +222,13 @@ struct ReadingResolutionTests {
         let expected: [[ReadingSettingID]] = [
             [.sectionNumbers, .tableOfContents, .headlineLevels, .tags, .todo], [.title, .author, .date],
             [.planning, .clocks, .priority, .statistics, .timestamps], [.preserveBreaks, .scripts, .emphasis, .math],
+            [.styleTodo, .styleTags, .styleDates, .stylePriority, .styleProgress],
             [.tasks, .drawers, .properties, .footnotes, .tables, .fixedWidth, .archived],
         ]
         #expect(OrgReadingGroup.allCases.map(\.settings) == expected)
         let ids = ReadingCatalogue.rows(for: .org).map(\.id)
         #expect(ids == expected.flatMap { $0 })
-        #expect(ids.count == 24 && Set(ids) == Set(OrgSettingID.allCases))
+        #expect(ids.count == 29 && Set(ids) == Set(OrgSettingID.allCases))
         #expect(OrgSettingID.sectionNumbers.rawValue == "org.num" && OrgSettingID.tableOfContents.rawValue == "org.toc")
         for format in DocumentFormat.allCases where format != .org {
             let ids: [ReadingSettingID] =

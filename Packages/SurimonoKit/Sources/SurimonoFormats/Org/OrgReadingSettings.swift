@@ -4,7 +4,8 @@ import OSLog
 public typealias OrgSettingID = ReadingSettingID
 
 extension OrgSettingID {
-    public var token: String {
+    /// A document option token, when the Org file format can express this setting.
+    public var token: String? {
         switch self {
         case .sectionNumbers: "num"
         case .tableOfContents: "toc"
@@ -30,6 +31,7 @@ extension OrgSettingID {
         case .tables: "|"
         case .fixedWidth: ":"
         case .archived: "arch"
+        case .styleTodo, .styleTags, .styleDates, .stylePriority, .styleProgress: nil
         }
     }
 }
@@ -150,6 +152,11 @@ extension OrgSetting where Value == Bool {
     public static let priority = Self(id: .priority, choice: \.priority, fallback: \.priority)
     public static let todo = Self(id: .todo, choice: \.todo, fallback: \.todo)
     public static let statistics = Self(id: .statistics, choice: \.statistics, fallback: \.statistics)
+    public static let styleTodo = Self(id: .styleTodo, choice: \.styleTodo, fallback: \.styleTodo)
+    public static let styleTags = Self(id: .styleTags, choice: \.styleTags, fallback: \.styleTags)
+    public static let styleDates = Self(id: .styleDates, choice: \.styleDates, fallback: \.styleDates)
+    public static let stylePriority = Self(id: .stylePriority, choice: \.stylePriority, fallback: \.stylePriority)
+    public static let styleProgress = Self(id: .styleProgress, choice: \.styleProgress, fallback: \.styleProgress)
     public static let title = Self(id: .title, choice: \.title, fallback: \.title)
     public static let author = Self(id: .author, choice: \.author, fallback: \.author)
     public static let date = Self(id: .date, choice: \.date, fallback: \.date)
@@ -217,6 +224,7 @@ public struct OrgFileInstructions: Equatable, Sendable {
     }
 
     public mutating func record<Value>(_ value: Value, for key: OrgSetting<Value>, source: OrgInstructionSource) {
+        guard key.id.token != nil else { return }
         values[keyPath: key.choice] = value
         sources[key.id] = source
     }
@@ -431,7 +439,8 @@ extension OrgSetting: OrgSettingOperations where Value: OrgOptionToken {
     }
     fileprivate func hasChoice(in values: OrgReadingValues) -> Bool { values[keyPath: choice] != nil }
     fileprivate func token(in values: OrgReadingValues) -> String? {
-        values[keyPath: choice].map { id.token + ":" + $0.token }
+        guard let option = id.token, let value = values[keyPath: choice] else { return nil }
+        return option + ":" + value.token
     }
     fileprivate func moveChoice(from source: inout OrgReadingValues, to target: inout OrgReadingValues) {
         swap(&source[keyPath: choice], &target[keyPath: choice])
@@ -467,6 +476,11 @@ private enum OrgSettingRegistry {
         OrgSetting.priority,
         OrgSetting.todo,
         OrgSetting.statistics,
+        OrgSetting.styleTodo,
+        OrgSetting.styleTags,
+        OrgSetting.styleDates,
+        OrgSetting.stylePriority,
+        OrgSetting.styleProgress,
         OrgSetting.tasks,
         OrgSetting.title,
         OrgSetting.author,
@@ -494,11 +508,6 @@ extension OrgReadingDefaults {
     public init(from decoder: any Decoder) throws {
         let stored = try OrgReadingValues(from: decoder)
         self = .surimono
-        styleTodo = stored.styleTodo ?? true
-        styleTags = stored.styleTags ?? true
-        styleDates = stored.styleDates ?? true
-        stylePriority = stored.stylePriority ?? true
-        styleProgress = stored.styleProgress ?? true
         for row in OrgSettingRegistry.rows { row.restore(stored, to: &self) }
     }
 
