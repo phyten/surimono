@@ -1264,6 +1264,28 @@ struct PaperViewTests {
         withExtendedLifetime(window) {}
     }
 
+    @Test("本文の右クリック・Controlクリックは文字選択モードでだけ単語を選ぶ", arguments: [false, true], [false, true])
+    func contextClickFollowsSelectionMode(selecting: Bool, controlClick: Bool) throws {
+        let (view, window) = try makeSinglePagePaper(document: Self.textDocument())
+        view.selectsText = selecting
+        let page = try #require(view.document?.page(at: 0))
+        let text = try #require(page.string)
+        let location = try windowPoint(of: "selection", at: .start, in: text, page: page, view: view)
+        let event = try #require(
+            NSEvent.mouseEvent(
+                with: controlClick ? .leftMouseDown : .rightMouseDown, location: location,
+                modifierFlags: controlClick ? [.control] : [], timestamp: 0, windowNumber: window.windowNumber,
+                context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        let menu = view.menu(for: event)
+        #expect((menu != nil) == selecting)
+        if let menu {
+            // PDFKit selects the word as the menu opens, after constructing its items.
+            menu.delegate?.menuWillOpen?(menu)
+        }
+        #expect((view.currentSelection?.string ?? "") == (selecting ? "selection" : ""))
+        withExtendedLifetime(window) {}
+    }
+
     private enum Edge { case start, end }
 
     /// The window point at the first or last character of `word`, a little inside the glyph.
