@@ -63,6 +63,35 @@ struct OrgThemeStyleTests {
         }
     }
 
+    @Test("状態の違いは墨一色でも枠と印に残り、取消には完了印を付けない")
+    func taskShapes() throws {
+        let all = try rules(common())
+        func value(_ selector: String, _ property: String) -> String? {
+            all.first { $0.selectors.contains(selector) }?.value(of: property)
+        }
+        #expect(value(".org-progress", "border") == "0")
+        #expect(value(".org-progress::before", "content") == #""\25B8\2009""#)
+        #expect(value(".org-review", "border") == "0")
+        #expect(value(".org-cancelled", "text-decoration-line") == "line-through")
+        #expect(value(".org-waiting", "border-style") == "dashed")
+        #expect(value(".org-review", "border-block-end")?.contains("double") == true)
+        #expect(value(".org-done:not(.org-cancelled)::before", "content") == #""\2713\2009""#)
+        #expect(value(".org-cancelled::before", "content") == #""\00D7\2009""#)
+        #expect(value(".org-done::before", "content") == nil)
+    }
+
+    @Test("期限には下線を付け、完了記録は予定より細く、非アクティブな日時は点線で示す")
+    func dateShapes() throws {
+        let all = try rules(common())
+        func value(_ selector: String, _ property: String) -> String? {
+            all.first { $0.selectors.contains(selector) }?.value(of: property)
+        }
+        #expect(value(".org-deadline > .org-planning-label", "text-decoration-line") == "underline")
+        #expect(value(".org-planning-label", "font-weight") == "700")
+        #expect(value(".org-closed > .org-planning-label", "font-weight") == "400")
+        #expect(value("time.org-timestamp-inactive", "text-decoration-style") == "dotted")
+    }
+
     @Test("読まなかった指示の行は、空白をそのまま見せて折り返す")
     func unreadDirectiveKeepsSpaces() throws {
         let rule = try #require(try rules(common()).first { $0.selectors.contains(".org-unread-directive") })
@@ -100,7 +129,7 @@ struct OrgThemeStyleTests {
         #expect(rule.value(of: "display") == "flow-root")
     }
 
-    @Test("予定の行と角括弧の日付を薄めるのは本文の地の文だけで、引用や囲みの中では薄めない")
+    @Test("角括弧の日付は本文だけ少し薄め、予定行・引用・囲みでは濃さを保つ")
     func onlyBodyTextIsMadeQuieter() throws {
         let quieter = try rules(common()).filter { $0.body.contains("--org-quiet)") }
         #expect(!quieter.isEmpty)
@@ -212,6 +241,76 @@ struct OrgThemeStyleTests {
         #expect(checked > 0)
     }
 
+    @Test("Org を選べる全スタイルは紙に合うインクと札の形を持ち、TeX 専用には加えない")
+    func catalogTaskDesigns() throws {
+        let commonCSS = try common()
+        let commonPaper = try #require(
+            rules(commonCSS).filter { $0.selectors.contains(":root") }.compactMap { $0.value(of: "--callout-paper") }
+                .last)
+        let themes = try PrintThemeLibrary.load()
+        let selectable = themes.filter { $0.supports(.org) }
+        #expect(!selectable.isEmpty)
+        for theme in themes {
+            let sheet = String(theme.css.dropFirst(commonCSS.count))
+            let own = rules(sheet)
+            let tokens = own.filter { $0.selectors == [".format-org"] }
+            if !theme.supports(.org) {
+                #expect(tokens.isEmpty, "\(theme.id)")
+                continue
+            }
+            let accent = try #require(tokens.compactMap { $0.value(of: "--org-accent") }.last, "\(theme.id)")
+            let ink = try #require(Ink(hex: accent), "\(theme.id) \(accent)")
+            let paperHex =
+                own.filter { $0.selectors.contains(":root") }.compactMap { $0.value(of: "--callout-paper") }.last
+                ?? commonPaper
+            let paper = try #require(Ink(hex: paperHex), "\(theme.id) \(paperHex)")
+            #expect(ink.contrast(with: paper) >= 4.5, "\(theme.id) \(accent) / \(paperHex)")
+            #expect(tokens.contains { $0.value(of: "--org-badge-radius") != nil }, "\(theme.id)")
+        }
+    }
+
+    @Test("代表的な紙面では色を消しても状態・タグ・記入欄の形が異なる")
+    func familyShapes() throws {
+        let themes = try PrintThemeLibrary.load()
+        func value(_ id: String, _ selector: String, _ property: String) -> String? {
+            themes.first { $0.id == id }.flatMap { theme in
+                rules(theme.css).filter { $0.selectors.contains(selector) }.compactMap { $0.value(of: property) }.last
+            }
+        }
+        #expect(value("ledger", ".format-org h2:has(> :is(.org-todo, .org-done))", "display") == "flow-root")
+        #expect(
+            value("mincho", ".format-org :is(h1, h2, h3, h4, h5, h6):has(> :is(.org-todo, .org-done))", "text-align")
+                == "start")
+        #expect(value("manual", ".format-org h2:has(> :is(.org-todo, .org-done))", "--org-mark-paper") == "transparent")
+        #expect(
+            value(
+                "tategaki",
+                ".format-org .surimono-vertical :is(h1, h2, h3, h4, h5, h6):has(> :is(.org-todo, .org-done)) > .org-priority",
+                "text-orientation"
+            ) == "sideways")
+        #expect(
+            value("minimal", ".format-org :is(h1, h2, h3, h4, h5, h6) > .org-progress", "border")?.contains("solid")
+                == true)
+        #expect(value("mincho", ".format-org .org-progress::before", "content") == #""【""#)
+        #expect(value("ledger", ".format-org .org-todo", "min-inline-size") != nil)
+        #expect(value("hiragana", ".format-org", "--org-check-size") == "1.2em")
+        #expect(value("inksaver", ".format-org", "--org-next-fill") == "transparent")
+        #expect(value("manga", ".format-org", "--org-badge-radius") == "0")
+        #expect(value("standard", ".format-org", "--org-badge-radius") == "0.18em")
+        #expect(value("candy", ".format-org", "--org-badge-radius") == "1em")
+        #expect(value("terminal", ".format-org .org-progress::before", "content") == #"">\2009""#)
+        #expect(value("planner", ".format-org .org-progress", "border-inline-start") != nil)
+        #expect(value("planner", ".format-org", "--org-meter") == #""""#)
+        #expect(value("kappan", ".format-org .org-review", "border")?.contains("double") == true)
+    }
+
+    @Test("虹色の見出しでもタスクの印は透明な文字塗りを受け継がない")
+    func rainbowMarksKeepTheirInk() throws {
+        let sheet = try String(contentsOf: CoreResources.url("rainbow", extension: "css"), encoding: .utf8)
+        let marks = try #require(rules(sheet).first { $0.selectors.contains { $0.contains(".org-priority") } })
+        #expect(marks.value(of: "-webkit-text-fill-color") == "currentColor")
+    }
+
     private struct Ink {
         static let white = Ink(r: 255, g: 255, b: 255)
         let r: Double
@@ -225,7 +324,10 @@ struct OrgThemeStyleTests {
         }
 
         init?(hex: String) {
-            guard hex.count == 7, hex.hasPrefix("#"), let value = Int(hex.dropFirst(), radix: 16) else { return nil }
+            guard hex.hasPrefix("#") else { return nil }
+            let digits = hex.dropFirst()
+            let rgb = digits.count == 3 ? digits.map { "\($0)\($0)" }.joined() : String(digits)
+            guard rgb.count == 6, let value = Int(rgb, radix: 16) else { return nil }
             self.init(r: Double(value >> 16 & 255), g: Double(value >> 8 & 255), b: Double(value & 255))
         }
 

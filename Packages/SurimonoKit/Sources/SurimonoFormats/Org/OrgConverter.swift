@@ -70,7 +70,9 @@ public enum OrgConverter {
                 let title = $0.headline.title
                 let word = title.prefix { !$0.isWhitespace }
                 if OrgHeadline.isPriority(word) { return true }
-                guard context.taskKeywords.contains(String(word)) else { return false }
+                guard context.taskKeywords.mark(for: String(word), styleUndeclared: context.reading.todo) != nil else {
+                    return false
+                }
                 let rest = title[word.endIndex...].drop(while: \.isWhitespace)
                 return OrgHeadline.isPriority(rest.prefix { !$0.isWhitespace })
             }
@@ -424,11 +426,9 @@ struct OrgParser {
                 planningLine = index + 1
                 let level = min(
                     6, heading.level + (context.metadata["TITLE"] == nil || !context.reading.title ? 0 : 1))
-                let done =
-                    context.done.contains(heading.keyword)
-                    && (context.reading.todo || context.taskKeywords.contains(heading.keyword))
-                var attribute = done ? " class=\"org-done-heading\"" : ""
-                let parts = renderHeading(heading)
+                let mark = context.taskKeywords.mark(for: heading.keyword, styleUndeclared: context.reading.todo)
+                var attribute = mark?.isDone == true ? " class=\"org-done-heading\"" : ""
+                let parts = renderHeading(heading, mark: mark)
                 var number = ""
                 var listTag = "ul"
                 let relative = heading.level - (context.outline.shallowest ?? 1) + 1
@@ -732,23 +732,27 @@ struct OrgParser {
         html.replacingOccurrences(of: #"<[^>]*>"#, with: "", options: .regularExpression)
     }
 
-    private func renderHeading(_ headline: OrgHeadline) -> (html: String, title: String, contents: String) {
+    private func renderHeading(_ headline: OrgHeadline, mark: OrgTaskMark?) -> (
+        html: String, title: String, contents: String
+    ) {
         var text = headline.title
         var prefix = ""
         var tags = ""
         let keyword = headline.keyword
-        let isTask = context.taskKeywords.contains(keyword)
-        if isTask || context.reading.todo && (context.active.contains(keyword) || context.done.contains(keyword)) {
+        if let mark {
             if context.reading.todo {
-                prefix +=
-                    "<span class=\"org-\(context.done.contains(keyword) ? "done" : "todo")\">\(HTML.escape(keyword))</span> "
+                prefix += "<span class=\"\(mark.rawValue)\">\(HTML.escape(keyword))</span> "
             }
             text = text.dropFirst(keyword.count).drop(while: \.isWhitespace)
         }
         let cookie = text.prefix { !$0.isWhitespace }
         if OrgHeadline.isPriority(cookie) {
             if context.reading.priority {
-                prefix += "<span class=\"org-priority\">\(HTML.escape(String(cookie.dropFirst().dropLast())))</span> "
+                let rank = cookie.dropFirst(2).dropLast()
+                let defaultEndpoint = !context.hasDeclaredPriorities && (rank == "A" || rank == "C")
+                let weight = defaultEndpoint ? " data-org-priority=\"\(rank)\"" : ""
+                let printed = mark == nil ? "#\(rank)" : String(cookie)
+                prefix += "<span\(weight) class=\"org-priority\">\(HTML.escape(printed))</span> "
             }
             text = text[cookie.endIndex...].drop(while: \.isWhitespace)
         }

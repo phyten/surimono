@@ -107,12 +107,12 @@ struct OrgExportSelectionTests {
 
     @Test("数字の優先度は零から六十四までを表示設定に従って組む")
     func numericPriorities() {
-        let headings = "* [#0] Zero\n* TODO [#10] Ten\n* [#64] Max\n* [#65] Overflow\n* [#a] Lowercase"
+        let headings = "* [#0] Zero\n* NEXT [#2] Two\n* TODO [#10] Ten\n* [#64] Max\n* [#65] Overflow\n* [#a] Lowercase"
         let hidden = OrgConverter.convert(headings).body
         #expect(!hidden.contains("#0") && !hidden.contains("#10") && !hidden.contains("#64"))
         #expect(hidden.contains("[#65] Overflow") && hidden.contains("[#a] Lowercase"))
         let shown = OrgConverter.convert("#+OPTIONS: pri:t\n" + headings).body
-        for value in ["#0", "#10", "#64"] {
+        for value in ["#0", "[#2]", "[#10]", "#64"] {
             #expect(shown.contains("<span class=\"org-priority\">\(value)</span>"))
         }
     }

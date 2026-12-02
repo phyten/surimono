@@ -29,9 +29,15 @@ td:empty { min-width: 4em; }
 input[type="checkbox"] { transform: scale(1.25); margin-inline-end: 0.4em; }
 /* The scale grows the task box from its centre, so it hangs a little further out to keep its gap to the text. */
 li.task-list-item > input[type="checkbox"],
-li.task-list-item > p:first-child > input[type="checkbox"] { margin-block: 0; margin-inline: -1.6em 0.7em; }
+li.task-list-item > p:first-child > input[type="checkbox"] { margin-block: 0; margin-inline: calc(-0.7em - var(--org-check-size, 0.9em)) 0.7em; }
 :root {
     --callout-info: #2a6390; --callout-success: #3a6b2e; --callout-warning: #85560c; --callout-danger: #b53a32;
     --callout-plain: #635a52; --callout-frame: 1.1pt; --callout-radius: 10.5pt; --callout-tag-radius: 7pt;
     --callout-title-weight: 600;
 }
+
+.format-org { --org-meter: ""; --org-check-size: 1.2em; }
+
+.format-org h2:has(> :is(.org-todo, .org-done)) { --org-mark-paper: transparent; }
+
+.format-org ol:has(> li.task-list-item) { padding-inline-start: 2.1em; }

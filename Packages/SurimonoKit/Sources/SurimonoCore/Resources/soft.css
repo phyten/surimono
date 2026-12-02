@@ -19,3 +19,5 @@ hr { border: none; border-top: 1.5pt dotted #e2a48f; margin: 1.6em 0; }
 a { color: #a2533d; }
 h2, pre, th, :not(pre) > code { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 :root { --callout-radius: 8pt; --callout-tag-radius: 5pt; }
+
+.format-org h2:has(> :is(.org-todo, .org-done)) { --org-mark-paper: transparent; }

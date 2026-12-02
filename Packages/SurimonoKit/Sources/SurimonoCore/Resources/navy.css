@@ -23,3 +23,16 @@ h1, pre, th, tbody tr:nth-child(even) td { -webkit-print-color-adjust: exact; pr
     --callout-info: #1f3a5f; --callout-success: #2f5b4a; --callout-warning: #6e5317; --callout-danger: #8f2424;
     --callout-plain: #4d5460;
 }
+
+.format-org h1:has(> :is(.org-todo, .org-done)) {
+    --org-mark-paper: transparent;
+    --org-accent: #fff;
+    --org-next-fill: #fff;
+    --org-next-ink: #13294b;
+}
+.format-org h1.org-done-heading:has(> .org-done) {
+    color: #13294b;
+    background: transparent;
+    --org-accent: #13294b;
+    border-block-end: 0.75pt solid currentColor;
+}

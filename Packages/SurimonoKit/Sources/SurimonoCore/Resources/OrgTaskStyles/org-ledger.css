@@ -1,0 +1,8 @@
+/* A short status column lines up successive tasks. Longer manuscript keywords can grow past the measure. */
+.format-org { --org-badge-radius: 0; --org-check-radius: 0; }
+.format-org .org-todo, .format-org .org-done {
+    display: inline-block; box-sizing: border-box; min-inline-size: 7ch; text-align: center;
+}
+.format-org .org-tag { border: 0; border-inline-start: 1pt solid currentColor; }
+.format-org .org-planning-label { display: inline-block; min-inline-size: 8ch; }
+.format-org .org-cookie { border-block-end: 0.6pt solid currentColor; }

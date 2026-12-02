@@ -22,3 +22,5 @@ th { background: #e6f4ea; font-family: "Hiragino Maru Gothic ProN", sans-serif; 
 blockquote { border-inline-start: 3pt solid #9fd0b0; color: #333; }
 hr { border: none; border-top: 1pt dashed #8fbfa0; margin: 1.4em 0; }
 :root { --callout-frame: 1pt; --callout-radius: 8pt; --callout-tag-radius: 5pt; }
+
+.format-org h2:has(> :is(.org-todo, .org-done)) { --org-mark-paper: transparent; }
