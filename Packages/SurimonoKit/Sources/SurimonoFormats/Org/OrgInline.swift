@@ -3,6 +3,7 @@ import Foundation
 enum OrgInline {
     enum Cookies { case none, all, edges }
 
+    static let statisticsPattern = #"\[(?:[0-9]*/[0-9]*|[0-9]*%)\]"#
     static let inactiveTimestampPattern = #"\[[0-9]{4}-[0-9]{2}-[0-9]{2}(?: [^<>\[\]\n]*)?\]"#
     static let timestampPattern =
         #"(?:<[0-9]{4}-[0-9]{2}-[0-9]{2}(?: [^<>\[\]\n]*)?>|"# + inactiveTimestampPattern + ")"
@@ -32,8 +33,22 @@ enum OrgInline {
         return "<time class=\"org-timestamp\(inactive)\">\(HTML.escape(String(source.dropFirst().dropLast())))</time>"
     }
 
+    /// The literal cookie always prints. Only a complete, in-range measure gets an optional progress bar.
+    private static func progressPercent(_ source: String) -> Int? {
+        let value = source.dropFirst().dropLast()
+        if value.last == "%" {
+            guard let percent = Int(value.dropLast()), (0...100).contains(percent) else { return nil }
+            return percent
+        }
+        let parts = value.split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count == 2, let done = Int(parts[0]), let total = Int(parts[1]),
+            total > 0, (0...total).contains(done)
+        else { return nil }
+        return Int((Double(done) / Double(total) * 100).rounded())
+    }
+
     static func planning(_ text: String) -> String? {
-        let entry = "(SCHEDULED|DEADLINE|CLOSED):[ \t]*(" + timestampPattern + "(?:--" + timestampPattern + ")?)"
+        let entry = "(SCHEDULED|DEADLINE|CLOSED):[ \t]*(" + timestampPattern + ")(?:--(" + timestampPattern + "))?"
         guard orgCaptures("^(?:" + entry + "[ \t]*)+$", text) != nil,
             let regex = orgExpression(entry)
         else { return nil }
@@ -43,7 +58,8 @@ enum OrgInline {
                 let timeRange = Range(match.range(at: 2), in: text)
             else { return nil }
             let label = String(text[labelRange]).uppercased()
-            let times = text[timeRange].components(separatedBy: "--").map(timestamp).joined(separator: "–")
+            var times = timestamp(String(text[timeRange]))
+            if let end = Range(match.range(at: 3), in: text) { times += "–" + timestamp(String(text[end])) }
             return
                 "<span class=\"org-planning-item org-\(label.lowercased())\"><span class=\"org-planning-label\">\(label)</span> \(times)</span>"
         }
@@ -92,7 +108,7 @@ enum OrgInline {
             return HTML.escape(text)
         }
         // Index tokens once, so a run of unmatched openers never rescans the remaining suffix.
-        let pattern = timestampPattern + #"|\[(?:[0-9]*/[0-9]*|[0-9]*%)\]"#
+        let pattern = timestampPattern + "|" + statisticsPattern
         let nsText = text as NSString
         let matches =
             orgExpression(pattern)?.matches(in: text, range: NSRange(location: 0, length: nsText.length)) ?? []
@@ -332,7 +348,8 @@ enum OrgInline {
                     if !context.reading.statistics {
                         html = ""
                     } else if cookies == .all || cookies == .edges && (index == 0 || token.end == characters.count) {
-                        html = "<span class=\"org-cookie\">\(HTML.escape(source))</span>"
+                        let measure = progressPercent(source).map { " style=\"--org-completion: \($0)%\"" } ?? ""
+                        html = "<span\(measure) class=\"org-cookie\">\(HTML.escape(source))</span>"
                     }
                 }
                 output += html ?? HTML.escape(source)

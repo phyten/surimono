@@ -408,6 +408,10 @@ public enum MarkdownConverter {
             if context.nextAnchor < context.anchors.count {
                 attributes = " id=\"\(HTML.escape(context.anchors[context.nextAnchor].id))\""
                 number = context.anchors[context.nextAnchor].number
+                if !number.isEmpty {
+                    // Keep generated ASCII ordinals distinguishable from digits in the manuscript title.
+                    attributes = " data-surimono-heading-prefix=\"\(number.utf8.count)\"" + attributes
+                }
                 context.nextAnchor += 1
             }
             let content = MarkdownExtensions.splitCustomID(children()).text

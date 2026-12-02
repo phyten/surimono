@@ -1,0 +1,18 @@
+/* A pen stroke and an arrow replace the solid field. Checked boxes use an ink tick on bare paper. */
+.format-org {
+    --org-badge-radius: 0;
+    --org-check-radius: 0;
+    --org-mark-paper: transparent;
+    --org-next-fill: transparent;
+    --org-next-ink: var(--org-accent);
+}
+.format-org .org-progress { border-inline-start: max(2pt, 0.22em) solid currentColor; }
+.format-org .org-tag { border: 0; border-block-end: 0.6pt solid currentColor; }
+.format-org li.task-list-item > input[type="checkbox"]:checked,
+.format-org li.task-list-item > p:first-child > input[type="checkbox"]:checked {
+    background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8l3.5 3.5L13 4' fill='none' stroke='%23111' stroke-width='2.4'/%3E%3C/svg%3E") center / 100% no-repeat;
+}
+
+.format-org :is(h1, h2, h3, h4, h5, h6) > .org-progress { border: 1pt solid currentColor; border-inline-start-width: 2.5pt; }
+
+.format-org h2:has(> :is(.org-todo, .org-done)) { padding-block-end: 0.28em; }

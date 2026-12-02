@@ -3,24 +3,7 @@ import SurimonoCore
 
 /// A copy of one format's opening and reading choices. Document-specific manuscript permissions stay local.
 struct FormatPreset: Identifiable, Equatable {
-    struct Values: Codable, Equatable {
-        var opening: [String: String] = [:]
-        var reading = FormatReadingChoices()
-        var org: OrgReadingDefaults?
-        var sourceNumbers: CodeBlockOptions.LineNumbers?
-        var htmlCleanup: String?
-
-        func isValid(for format: DocumentFormat) -> Bool {
-            opening.allSatisfy { key, value in
-                guard let option = FormatDefaultOption(rawValue: key) else { return false }
-                return option.applies(to: format) && option.accepts(value)
-            } && reading.cjkEmphasis == nil && reading.restricted(to: [format]) == reading
-                && !reading.allowsFileChanges(for: format)
-                && (format.usesFormatReadingSettings || reading.isEmpty)
-                && (format == .org) == (org != nil) && (format == .plainText) == (sourceNumbers != nil)
-                && (format == .html) == (htmlCleanup != nil)
-        }
-    }
+    typealias Values = FormatPresetValues
 
     struct Saved: Codable, Equatable {
         let id: UUID
@@ -125,5 +108,18 @@ struct FormatPreset: Identifiable, Equatable {
         else { throw CocoaError(.fileReadCorruptFile) }
         guard archive.format == format else { throw WrongFormat(actual: archive.format) }
         return Saved(id: UUID(), format: format, name: name, values: archive.values)
+    }
+}
+
+extension FormatPresetValues {
+    func isValid(for format: DocumentFormat) -> Bool {
+        opening.allSatisfy { key, value in
+            guard let option = FormatDefaultOption(rawValue: key) else { return false }
+            return option.applies(to: format) && option.accepts(value)
+        } && reading.cjkEmphasis == nil && reading.restricted(to: [format]) == reading
+            && !reading.allowsFileChanges(for: format)
+            && (format.usesFormatReadingSettings || reading.isEmpty)
+            && (format == .org) == (org != nil) && (format == .plainText) == (sourceNumbers != nil)
+            && (format == .html) == (htmlCleanup != nil)
     }
 }

@@ -95,6 +95,11 @@ public enum PrintThemeLibrary {
             let formats: Set<DocumentFormat>?
         }
         struct Theme: Decodable {
+            struct OrgStyle: Decodable {
+                let design: String
+                let ink: String
+            }
+
             let id: String
             let name: String
             let ja: String?
@@ -103,6 +108,7 @@ public enum PrintThemeLibrary {
             let category: String
             let flow: PrintFlow?
             let script: String?
+            let org: OrgStyle?
         }
         let categories: [Category]
         let featured: [String]
@@ -139,6 +145,7 @@ public enum PrintThemeLibrary {
         let common = try String(contentsOf: CoreResources.url("common", extension: "css"), encoding: .utf8)
         let catalog = try catalog()
         var scripts: [String: String] = [:]
+        var orgDesigns: [String: String] = [:]
         let tex = try String(contentsOf: CoreResources.url("latex-typesetting", extension: "css"), encoding: .utf8)
         let books = try String(contentsOf: CoreResources.url("latex-books", extension: "css"), encoding: .utf8)
         let journals = try String(contentsOf: CoreResources.url("latex-journals", extension: "css"), encoding: .utf8)
@@ -159,6 +166,21 @@ public enum PrintThemeLibrary {
                 scripts[name] = loaded
                 return loaded
             }
+            let orgCSS =
+                try entry.org.map { org in
+                    let design =
+                        try orgDesigns[org.design]
+                        ?? String(contentsOf: CoreResources.url("org-\(org.design)", extension: "css"), encoding: .utf8)
+                    orgDesigns[org.design] = design
+                    return """
+                        .format-org {
+                            --org-accent: \(org.ink);
+                            --org-mark-paper: var(--callout-paper);
+                            --org-next-ink: var(--callout-paper);
+                        }
+                        \(design)
+                        """ + "\n"
+                } ?? ""
             return PrintTheme(
                 id: entry.id, name: entry.name,
                 localizedNames: UILanguage.names(
@@ -166,7 +188,7 @@ public enum PrintThemeLibrary {
                 css: common + "\n"
                     + (entry.category == "latex"
                         ? tex + "\n" + books + "\n" + journals + "\n" + conferences + "\n" + societies + "\n" : "")
-                    + css, isBuiltIn: true,
+                    + orgCSS + css, isBuiltIn: true,
                 category: entry.category, formats: formats,
                 featuredRank: catalog.featured.firstIndex(of: entry.id), script: script, flow: entry.flow ?? .horizontal
             )

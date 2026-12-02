@@ -61,6 +61,7 @@ struct PrintFinishSheet: View {
         }
         .foregroundStyle(PrintPalette.ink)
         // The view mode's standard controls draw white text on their fill, which needs the darker night indigo.
+        // Menu labels use ai locally so their text remains legible on the dark panel.
         .tint(PrintPalette.aiControl)
         .environment(\.printAccent, PrintPalette.ai)
         .environment(\.printAccentInk, PrintPalette.raised)
@@ -120,6 +121,7 @@ struct PrintFinishSheet: View {
                             Text("Print as Original").tag(ProofMarks.original)
                         }
                         .labelsHidden()
+                        .tint(PrintPalette.ai)
                         #if DEBUG
                             .reportPrintFinishFrame(.picker("Proof Marks"))
                         #endif
@@ -131,6 +133,7 @@ struct PrintFinishSheet: View {
                         Text("At the Bottom of the Page (Beta)").tag(FootnotePlacement.pageBottom)
                     }
                     .labelsHidden()
+                    .tint(PrintPalette.ai)
                     #if DEBUG
                         .reportPrintFinishFrame(.picker("Footnotes"))
                     #endif
@@ -142,6 +145,7 @@ struct PrintFinishSheet: View {
                         Text("After the Text").tag(PaperLinks.inline)
                     }
                     .labelsHidden()
+                    .tint(PrintPalette.ai)
                     #if DEBUG
                         .reportPrintFinishFrame(.picker("Links on Paper"))
                     #endif
@@ -327,6 +331,7 @@ struct PrintFinishSheet: View {
                         Text("Write Your Own").tag("")
                     }
                     .labelsHidden()
+                    .tint(PrintPalette.ai)
                     #if DEBUG
                         .reportPrintFinishFrame(.picker("Date Format"))
                     #endif
@@ -453,8 +458,13 @@ struct PrintFinishSheet: View {
             subheading("Paper Rules")
             switchRow(
                 "Keep Headings with Their Text", isOn: model.controlBinding(\.printFinish.breaks.keepsHeadingsWithText))
-            switchRow("Do Not Split Tables", isOn: model.controlBinding(\.printFinish.breaks.keepsTablesWhole))
-            switchRow("Do Not Split Code Blocks", isOn: model.controlBinding(\.printFinish.breaks.keepsCodeBlocksWhole))
+            if FormatDefaultOption.keepTables.applies(to: model.format) {
+                switchRow("Do Not Split Tables", isOn: model.controlBinding(\.printFinish.breaks.keepsTablesWhole))
+            }
+            if FormatDefaultOption.keepCodeBlocks.applies(to: model.format) {
+                switchRow(
+                    "Do Not Split Code Blocks", isOn: model.controlBinding(\.printFinish.breaks.keepsCodeBlocksWhole))
+            }
         }
     }
 
@@ -529,6 +539,7 @@ struct PrintFinishSheet: View {
                                     !row.allowsOutline(present: value != .off, depth: value.readingDepth ?? .all))
                         }
                     }.labelsHidden()
+                        .tint(PrintPalette.ai)
                         #if DEBUG
                             .reportPrintFinishFrame(.picker(title))
                         #endif
@@ -839,7 +850,7 @@ struct PrintPrinterOptions: View {
                 #if DEBUG
                     .reportPrintFinishFrame(.row("Output Order"))
                 #endif
-            picker.pickerStyle(.menu)
+            picker.pickerStyle(.menu).tint(PrintPalette.ai)
                 #if DEBUG
                     .reportPrintFinishFrame(.menu("Output Order"))
                 #endif

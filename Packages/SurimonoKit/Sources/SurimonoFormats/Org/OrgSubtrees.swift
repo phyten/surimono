@@ -30,6 +30,21 @@ struct OrgHeadline {
         tags = []
     }
 
+    /// An authored heading path ignores its workflow state and progress, whichever parts the reading view prints.
+    func blockTitle(in context: OrgContext) -> String {
+        var text = title
+        if context.taskKeywords.mark(for: keyword, styleUndeclared: true) != nil {
+            text = text.dropFirst(keyword.count).drop(while: \.isWhitespace)
+        }
+        let priority = text.prefix { !$0.isWhitespace }
+        if Self.isPriority(priority) { text = text.dropFirst(priority.count).drop(while: \.isWhitespace) }
+        let raw = String(text)
+        let stripped =
+            raw.contains("[")
+            ? raw.replacingOccurrences(of: OrgInline.statisticsPattern, with: "", options: .regularExpression) : raw
+        return stripped.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
     private static func isTag(_ name: Substring) -> Bool {
         name.allSatisfy {
             $0.isLetter || $0.unicodeScalars.first?.properties.generalCategory == .decimalNumber || "_@#%".contains($0)

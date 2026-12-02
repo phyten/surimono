@@ -30,3 +30,8 @@ li.task-list-item > input[type="checkbox"] { font-size: inherit; }
     --callout-plain: #635a52; --callout-frame: 1.1pt; --callout-radius: 10.5pt; --callout-tag-radius: 7pt;
     --callout-title-weight: 600;
 }
+
+.format-org h2:has(> :is(.org-todo, .org-done)) { display: flow-root; --org-mark-paper: transparent; }
+
+/* Keep the hanging task box inside the printed column. */
+.format-org :is(ul, ol):has(> li.task-list-item) { padding-inline-start: 1.9em; }

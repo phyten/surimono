@@ -40,3 +40,5 @@ hr::after { content: "\2014\2014  STOP  \2014\2014"; letter-spacing: 0.3em; font
     --callout-info: #1d1d1d; --callout-success: #1d1d1d; --callout-warning: #8b1e1e; --callout-danger: #8b1e1e;
     --callout-plain: #4a4a4a;
 }
+
+.format-org :is(h2, h3):has(> :is(.org-todo, .org-done)) { --org-mark-paper: transparent; }

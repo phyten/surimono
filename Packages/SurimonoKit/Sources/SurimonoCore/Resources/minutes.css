@@ -26,3 +26,7 @@ h2, pre, th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     --callout-plain: #4d5460;
 }
 .callout { margin-block: 0.6em; padding: 0 0.8em 0.5em; }
+
+.format-org h2:has(> :is(.org-todo, .org-done)) { --org-mark-paper: transparent; }
+
+.format-org h2.org-done-heading:has(> .org-done) { border-inline-start-width: 1pt; }

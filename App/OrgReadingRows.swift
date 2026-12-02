@@ -282,6 +282,21 @@ struct OrgReadingRows: View {
                 ) {
                     current.control(label, selection: Binding(get: { current }, set: set), key: key.id)
                 }
+                if let model, model.binder != nil {
+                    let values = model.manuscriptValues(
+                        for: .org, specified: { $0.reading.contains(key.id) },
+                        value: {
+                            model.orgReading.resolve(key, file: $0.org ?? .init()).value.title
+                        })
+                    if values.isEmpty {
+                        let source: LocalizedStringResource =
+                            changed
+                            ? "This Document"
+                            : model.appliedReadingPreset(for: .org) == nil ? "Format Default" : "Preset"
+                        Text(source).font(.caption).foregroundStyle(PrintPalette.ink2)
+                    }
+                    ManuscriptValuesLabel(values: values)
+                }
                 if key.id == .headlineLevels {
                     Text("Deeper headings become list items.")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

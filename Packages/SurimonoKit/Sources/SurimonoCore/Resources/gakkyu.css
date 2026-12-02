@@ -40,3 +40,5 @@ a { color: #1f5f8b; }
 }
 .callout-quote { margin-bottom: 1em; }
 .callout-quote::after { content: none; }
+
+.format-org { --org-meter: ""; --org-check-size: 1.2em; }

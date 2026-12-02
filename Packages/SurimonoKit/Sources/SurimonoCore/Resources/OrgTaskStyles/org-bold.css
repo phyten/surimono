@@ -1,0 +1,4 @@
+/* Broad strokes and a full-weight finished heading for outlined display type and high-contrast printing. */
+.format-org { --org-badge-radius: 0; --org-frame: max(1.25pt, 0.1em); --org-check-size: 1em; --org-finished-weight: 700; }
+.format-org .org-tag { border-width: 1pt; }
+.format-org .org-done::before { font-weight: 800; }

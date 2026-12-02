@@ -28,6 +28,8 @@ struct LogicalRenderCacheKey: Equatable {
     let splitsTallImages: Bool
     let binderOrientation: PaperOrientation?
     let binderLayout: PrintLayout?
+    let blockBreakOverrides: [String: BlockBreakChoice]
+    let blockScope: String?
     let finish: PrintFinish?
     let usesRightPages: Bool
     let mirrorsMargins: Bool
@@ -74,6 +76,8 @@ struct LogicalRenderCacheKey: Equatable {
             splitsTallImages: settings.splitsTallImages && documentFormats().contains(.image),
             binderOrientation: source.children == nil ? nil : settings.paperOrientation,
             binderLayout: source.children == nil ? nil : settings.layout,
+            blockBreakOverrides: isThemed || source.children != nil ? settings.blockBreakOverrides : [:],
+            blockScope: isThemed ? settings.blockScope : nil,
             finish: isThemed ? settings.finish : nil,
             usesRightPages: isThemed && settings.layout.hasFacingPages && settings.finish.breaks.usesRightPages,
             mirrorsMargins: !isPlainPDF && source.children == nil

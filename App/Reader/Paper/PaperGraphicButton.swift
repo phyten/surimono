@@ -11,7 +11,18 @@ final class PaperGraphicButton: NSButton {
         isBordered = false
         appearance = NSAppearance(named: .aqua)
         contentTintColor = NSColor(white: 0.22, alpha: 1)
-        let symbol = NSImage(systemSymbolName: "square.and.arrow.down", accessibilityDescription: nil)
+        configureSymbol("square.and.arrow.down")
+        imagePosition = .imageOnly
+        wantsLayer = true
+        setAccessibilityIdentifier("paper.graphic.export")
+    }
+
+    private var currentSymbol: String?
+
+    func configureSymbol(_ name: String) {
+        guard currentSymbol != name else { return }
+        currentSymbol = name
+        let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil)
         let chevron = NSImage(systemSymbolName: "chevron.down", accessibilityDescription: nil)
         let icon = NSImage(size: NSSize(width: 26, height: 16), flipped: false) { _ in
             symbol?.draw(in: CGRect(x: 0, y: 0, width: 15, height: 16))
@@ -20,9 +31,6 @@ final class PaperGraphicButton: NSButton {
         }
         icon.isTemplate = true
         image = icon
-        imagePosition = .imageOnly
-        wantsLayer = true
-        setAccessibilityIdentifier("paper.graphic.export")
     }
 
     required init?(coder: NSCoder) { nil }
@@ -54,6 +62,7 @@ final class PaperGraphicButton: NSButton {
 extension RenderedDiagram {
     var exportLabel: String {
         switch kind {
+        case .code: String(localized: "Code block \(number)")
         case .table: String(localized: "Table \(number)")
         case .image, .illustration: String(localized: "Image \(number)")
         case .diagram: String(localized: "Diagram \(number)")

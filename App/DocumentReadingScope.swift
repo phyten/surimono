@@ -66,15 +66,61 @@ extension DocumentViewModel {
         localOpeningChoices[format.rawValue] = choices.isEmpty ? nil : choices
     }
 
-    func inheritsBinderValue(_ option: FormatDefaultOption) -> Bool {
-        binder != nil
+    func inheritsBinderValue(_ option: FormatDefaultOption, for format: DocumentFormat? = nil) -> Bool {
+        binder != nil && format.flatMap { appliedReadingPreset(for: $0)?.values.opening[option.rawValue] } == nil
             && (option == .textSize && hasBinderTextSize || option == .blockNumbers && binderLineNumbers != nil)
     }
 
     func inheritedMemberTextScale(for format: DocumentFormat) -> Double {
-        if inheritsBinderValue(.textSize) { return textScale }
-        return preferences.formatDefault(.textSize, for: format).flatMap(Int.init).map(TextScale.scale(percent:))
+        if inheritsBinderValue(.textSize, for: format) { return textScale }
+        return preferredMemberValue(.textSize, for: format).flatMap(Int.init).map(TextScale.scale(percent:))
             ?? textScale
+    }
+
+    private func preferredMemberValue(_ option: FormatDefaultOption, for format: DocumentFormat) -> String? {
+        if let preset = appliedReadingPreset(for: format) { return preset.values.opening[option.rawValue] }
+        return preferences.formatDefault(option, for: format)
+    }
+
+    func inheritedMemberValue(_ option: FormatDefaultOption, for format: DocumentFormat) -> String? {
+        guard option.applies(to: format) else { return nil }
+        if let value = appliedReadingPreset(for: format)?.values.opening[option.rawValue], option.accepts(value) {
+            return value
+        }
+        if inheritsBinderValue(option, for: format) {
+            return option == .blockNumbers ? binderLineNumbers?.rawValue : nil
+        }
+        return preferredMemberValue(option, for: format)
+    }
+
+    /// Same fallback as the child's logical pages when no member-specific selection is active.
+    func fallbackMemberValue(_ option: FormatDefaultOption, for format: DocumentFormat) -> String {
+        if let value = inheritedMemberValue(option, for: format) { return value }
+        switch option {
+        case .textSize: return String(TextScale.percent(textScale))
+        case .blockNumbers: return codeBlock.lineNumbers.rawValue
+        case .keepHeadings: return String(PrintFinish().breaks.keepsHeadingsWithText)
+        case .keepTables: return String(preferences.keepsTablesWhole)
+        case .keepCodeBlocks: return String(preferences.keepsCodeBlocksWhole)
+        case .fitTallImage: return String(preferences.fitsTallImagesOnOnePage)
+        case .pageTurn, .printLayout: return preferences.inheritedValue(option, for: format)
+        }
+    }
+
+    /// The distinct final values of rendered members, in document order. Omit a repeated status where no manuscript intervenes.
+    func manuscriptValues<Value: Equatable>(
+        for format: DocumentFormat, specified: (MemberInstructions) -> Bool,
+        value: (MemberInstructions) -> Value
+    ) -> [Value] {
+        let members =
+            binder?.items.filter { $0.format == format }.compactMap { result?.memberInstructions[$0.url] } ?? []
+        guard members.contains(where: specified) else { return [] }
+        var values: [Value] = []
+        for member in members {
+            let resolved = value(member)
+            if !values.contains(resolved) { values.append(resolved) }
+        }
+        return values
     }
 
     /// Keep missing fields absent so that the binder's own style and previously saved choices still apply.
@@ -83,12 +129,7 @@ extension DocumentViewModel {
         for scope in readingFormats {
             let format = scope.format
             func value(_ option: FormatDefaultOption) -> String? {
-                guard option.applies(to: format) else { return nil }
-                if let local = localOpening(option, for: format) { return local }
-                if inheritsBinderValue(option) {
-                    return option == .blockNumbers ? binderLineNumbers?.rawValue : nil
-                }
-                return preferences.formatDefault(option, for: format)
+                localOpening(option, for: format) ?? inheritedMemberValue(option, for: format)
             }
             var opening = MemberOpening()
             opening.cjkEmphasis = cjkEmphasis(for: format)
@@ -96,14 +137,19 @@ extension DocumentViewModel {
             opening.blockNumbers = value(.blockNumbers).flatMap(CodeBlockOptions.LineNumbers.init(rawValue:))
             opening.keepHeadings = value(.keepHeadings).flatMap(Bool.init)
             opening.keepTables = value(.keepTables).flatMap(Bool.init)
+            opening.keepCodeBlocks = value(.keepCodeBlocks).flatMap(Bool.init)
             opening.fitTallImage = value(.fitTallImage).flatMap(Bool.init)
             if format == .plainText {
                 opening.sourceNumbers =
                     localOpeningChoices[format.rawValue]?["sourceNumbers"].flatMap(
-                        CodeBlockOptions.LineNumbers.init(rawValue:)) ?? binderLineNumbers
+                        CodeBlockOptions.LineNumbers.init(rawValue:)) ?? appliedReadingPreset(for: format)?.values
+                    .sourceNumbers ?? binderLineNumbers
                     ?? preferences.codeLineNumbers.source
             }
-            if format == .html, let id = localOpeningChoices[format.rawValue]?["htmlCleanup"] {
+            if format == .html,
+                let id = localOpeningChoices[format.rawValue]?["htmlCleanup"]
+                    ?? appliedReadingPreset(for: format)?.values.htmlCleanup
+            {
                 opening.htmlCleanup = library.presets.first { $0.id == id }
             }
             if opening != MemberOpening() { result[format] = opening }

@@ -25,7 +25,7 @@ struct OrgPrintContractTests {
     func headingDecorations() {
         #expect(
             OrgConverter.convert("#+OPTIONS: pri:t\n* TODO [#A] 作業 [2/5] :a:b:").body
-                == "<h1><span class=\"org-todo\">TODO</span> <span class=\"org-priority\">#A</span> 作業 <span class=\"org-cookie\">[2/5]</span> <span class=\"org-tags\"><span class=\"org-tag\">a</span> <span class=\"org-tag\">b</span></span></h1>\n"
+                == "<h1><span class=\"org-todo\">TODO</span> <span data-org-priority=\"A\" class=\"org-priority\">[#A]</span> 作業 <span style=\"--org-completion: 40%\" class=\"org-cookie\">[2/5]</span> <span class=\"org-tags\"><span class=\"org-tag\">a</span> <span class=\"org-tag\">b</span></span></h1>\n"
         )
     }
 
@@ -33,8 +33,20 @@ struct OrgPrintContractTests {
     func cookies() {
         #expect(
             OrgConverter.convert("- [/] 作業 [%]\n- [40%]\n- 文 [2/5] 中").body
-                == "<ul><li><p><span class=\"org-cookie\">[/]</span> 作業 <span class=\"org-cookie\">[%]</span></p>\n</li><li><p><span class=\"org-cookie\">[40%]</span></p>\n</li><li><p>文 [2/5] 中</p>\n</li></ul>\n"
+                == "<ul><li><p><span class=\"org-cookie\">[/]</span> 作業 <span class=\"org-cookie\">[%]</span></p>\n</li><li><p><span style=\"--org-completion: 40%\" class=\"org-cookie\">[40%]</span></p>\n</li><li><p>文 [2/5] 中</p>\n</li></ul>\n"
         )
+    }
+
+    @Test("進捗バーは原稿の有効な割合だけを使い、未記入や範囲外の表記も残す")
+    func progressMeasure() {
+        let body = OrgConverter.convert("* 作業 [2/3] [100%] [0/3] [1/0] [120%] [4/3] [%] [/]").body
+        for (literal, percent) in [("[2/3]", 67), ("[100%]", 100), ("[0/3]", 0)] {
+            #expect(
+                body.contains("<span style=\"--org-completion: \(percent)%\" class=\"org-cookie\">\(literal)</span>"))
+        }
+        for literal in ["[1/0]", "[120%]", "[4/3]", "[%]", "[/]"] {
+            #expect(body.contains("<span class=\"org-cookie\">\(literal)</span>"))
+        }
     }
 
     @Test("日時と繰り返しと期間をtimeに変え普通の角括弧を保持する")

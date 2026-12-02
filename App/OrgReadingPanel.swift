@@ -98,6 +98,7 @@ struct OrgReadingPanel: View {
         ) {
             actionsMenu
         } rows: {
+            DocumentFormatPresetPicker(model: model, format: model.format)
             DocumentOpeningDisclosure(model: model)
             CJKEmphasisControl(model: model, format: .org)
             OrgReadingRows(model: model, preferences: model.preferences)

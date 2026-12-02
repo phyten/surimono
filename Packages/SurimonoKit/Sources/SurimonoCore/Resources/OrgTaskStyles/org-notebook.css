@@ -1,0 +1,11 @@
+/* Ruled paper: an action in the margin, a planning rule and a writable box. */
+.format-org {
+    --org-badge-radius: 0.1em;
+    --org-check-size: 1.1em;
+    --org-check-radius: 0;
+    --org-next-fill: var(--org-mark-paper);
+    --org-next-ink: var(--org-accent);
+}
+.format-org .org-progress { border-inline-start: 0.26em solid currentColor; }
+.format-org .org-tag { border: 0; border-block-end: 0.7pt solid currentColor; }
+.format-org p.org-planning { padding-inline-start: 0.55em; border-inline-start: 1pt solid var(--org-accent); }

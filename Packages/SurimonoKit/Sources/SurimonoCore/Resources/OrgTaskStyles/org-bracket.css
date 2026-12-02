@@ -1,0 +1,25 @@
+/* Literary faces keep their own glyphs. Corner brackets follow the inline axis in vertical type. */
+.format-org {
+    --org-badge-radius: 0;
+    --org-next-fill: var(--org-mark-paper);
+    --org-next-ink: var(--org-accent);
+    --org-check-radius: 0;
+}
+.format-org .org-todo:not(.org-progress, .org-waiting, .org-review) { border: 0; padding-inline: 0; }
+.format-org .org-todo:not(.org-progress, .org-waiting, .org-review)::before { content: "〔"; }
+.format-org .org-todo:not(.org-progress, .org-waiting, .org-review)::after { content: "〕"; }
+.format-org .org-progress { padding-inline: 0; }
+.format-org .org-progress::before { content: "【"; }
+.format-org .org-progress::after { content: "】"; }
+.format-org .org-tag { border: 0; padding-inline: 0.1em; }
+.format-org .org-tag + .org-tag::before { content: "・"; }
+.format-org .surimono-vertical .org-progress { border-block-start: 0.18em solid currentColor; }
+.format-org .surimono-vertical .org-priority { text-combine-upright: all; }
+/* The corner brackets already mark NEXT. Read a whole bracketed rank sideways and keep the tick upright. */
+.format-org .surimono-vertical :is(h1, h2, h3, h4, h5, h6) > .org-progress { border-block-start: 0; }
+.format-org .surimono-vertical :is(h1, h2, h3, h4, h5, h6):has(> :is(.org-todo, .org-done)) > .org-priority,
+.format-org .surimono-vertical :is(h1, h2, h3, h4, h5, h6):has(> :is(.org-todo, .org-done)) > .org-priority :is(.upright-digit, .tcy) {
+    text-orientation: sideways; text-combine-upright: none;
+}
+.format-org .surimono-vertical :is(h1, h2, h3, h4, h5, h6) > .org-done::before { text-orientation: upright; }
+.format-org .surimono-vertical time.org-timestamp { text-orientation: sideways; }

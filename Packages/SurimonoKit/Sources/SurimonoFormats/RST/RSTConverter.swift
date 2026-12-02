@@ -17,23 +17,24 @@ public enum RSTConverter {
 
     package static func convert(
         _ source: String, directory: URL?, readsIncludes: Bool, reading: FormatReadingSettings = .init(),
-        permitsFile: @escaping @Sendable (URL) -> Bool = { _ in true }
+        recordsBlockSources: Bool = false, permitsFile: @escaping @Sendable (URL) -> Bool = { _ in true }
     ) -> HTMLFragment {
         // On a stack of known size, so a document reads the same on every thread.
         StackSpace.onLargeStack {
             convertInPlace(
                 source, directory: directory, readsIncludes: readsIncludes, reading: reading,
-                permitsFile: permitsFile)
+                recordsBlockSources: recordsBlockSources, permitsFile: permitsFile)
         }
     }
 
     private static func convertInPlace(
         _ source: String, directory: URL?, readsIncludes: Bool, reading: FormatReadingSettings,
-        permitsFile: @escaping (URL) -> Bool
+        recordsBlockSources: Bool, permitsFile: @escaping (URL) -> Bool
     )
         -> HTMLFragment
     {
         let document = RSTDocument(directory: directory, readsIncludes: readsIncludes, permitsFile: permitsFile)
+        document.recordsBlockSources = recordsBlockSources
         var normalized = TextDecoding.normalizeNewlines(source)
         if normalized.first == "\u{feff}" { normalized.removeFirst() }
         var lines: [String] = []
@@ -82,6 +83,7 @@ final class RSTDocument {
     var anchors: [MarkdownExtensions.HeadingAnchor] = []
     var title: String?
     var promotedHeadingIDs: Set<String> = []
+    var recordsBlockSources = false
     var issueCount = 0
     /// Files named by a directive that could not be read, missing or outside the permitted folder.
     var unreadableFiles: [String] = []
@@ -174,13 +176,18 @@ final class RSTDocument {
                 let level = anchor.level
                 let visible = min(6, max(1, level - promotion + 1))
                 let id = HTML.escape(anchor.id)
+                // A sole second-level section can be promoted to a subtitle. Its manuscript ancestry is the same.
+                let sourceHeading =
+                    recordsBlockSources
+                    ? " data-surimono-heading-level=\"\(level)\" data-surimono-heading-title=\"\(HTML.escape(anchor.text))\""
+                    : ""
                 var heading: String
                 if level <= promotion {
                     promotedHeadingIDs.insert(anchor.id)
                     heading =
                         level == 1
-                        ? "<h1 class=\"title\" id=\"\(id)\">\(content)</h1>"
-                        : "<p class=\"subtitle\" id=\"\(id)\">\(content)</p>"
+                        ? "<h1\(sourceHeading) class=\"title\" id=\"\(id)\">\(content)</h1>"
+                        : "<p\(sourceHeading) class=\"subtitle\" id=\"\(id)\">\(content)</p>"
                 } else {
                     beforeSections = false
                     front = false
@@ -190,7 +197,7 @@ final class RSTDocument {
                     }
                     open.append(level)
                     output += "<section>"
-                    heading = "<h\(visible) id=\"\(id)\">\(content)</h\(visible)>"
+                    heading = "<h\(visible)\(sourceHeading) id=\"\(id)\">\(content)</h\(visible)>"
                 }
                 anchors[index] = .init(level: level <= promotion ? level : visible, id: anchor.id, text: anchor.text)
                 for target in attributes.targets {

@@ -53,7 +53,7 @@ final class ResetOrigin {
 /// A short message near the bottom of the window, optionally with one action.
 struct Toast: Equatable, Identifiable {
     enum Action: Equatable {
-        case retryWebCapture, allowFolderAccess, nextChange, openIncludes, undoBinder, undoReset
+        case retryWebCapture, allowFolderAccess, nextChange, openIncludes, undoBinder, undoReset, undoBlockBreak
     }
 
     let id = UUID()
@@ -113,6 +113,7 @@ final class DocumentViewModel {
         didSet {
             previewPageCountForBand = nil
             dataGeneration += 1
+            if data != oldValue { validatesMissingBlockRules = true }
             orgFileInstructions = nil
             contentsFacts = nil
         }
@@ -126,7 +127,7 @@ final class DocumentViewModel {
     private(set) var classStyle: String?
     private(set) var classLayout: PrintLayout?
     /// Loose image collections and binders have no single file format. An image ZIP does.
-    private var openingFormat: DocumentFormat? {
+    var openingFormat: DocumentFormat? {
         Self.openingFormat(format, imageBundle: imageBundle, binder: binder)
     }
 
@@ -136,7 +137,10 @@ final class DocumentViewModel {
         binder == nil && (imageBundle == nil || format == .zipArchive) ? format : nil
     }
 
-    private var openingDefaults: FormatOpeningDefaults { preferences.openingDefaults(for: openingFormat) }
+    private var openingDefaults: FormatOpeningDefaults {
+        preferences.openingDefaults(
+            for: openingFormat, preset: openingFormat.flatMap { appliedReadingPreset(for: $0)?.values })
+    }
 
     var themeFormat: DocumentFormat? { binder == nil && imageBundle == nil ? format : nil }
     var availableThemes: [PrintTheme] {
@@ -224,6 +228,7 @@ final class DocumentViewModel {
     }
 
     private(set) var typeface: Typeface
+    var documentFormatPresets: [String: AppliedFormatPreset] = [:]
     var localOpeningChoices: [String: [String: String]] = [:]
     var isReadingPanelOpen = false {
         didSet { if isReadingPanelOpen && !oldValue { cancelReservedPrint() } }
@@ -282,7 +287,7 @@ final class DocumentViewModel {
 
     var orgReading: OrgReadingSettings {
         var settings = OrgReadingSettings(
-            defaults: preferences.orgReadingDefaults ?? .surimono,
+            defaults: documentOrgDefaults,
             document: offersOrgReading || binder != nil ? orgDocumentReading : .init())
         if binder != nil { settings.setAllowsFileChanges(false, file: .init()) }
         return settings
@@ -305,6 +310,9 @@ final class DocumentViewModel {
     var textScale: Double { usesPrintTheme ? openingSettings.scale.value : 1 }
     var presetID: String
     var printOptions: PrintOptions
+    @ObservationIgnored private var validatesMissingBlockRules = false
+    @ObservationIgnored private var undoBlockChange: (() -> Void)?
+    var blockBreakOverrides: [String: BlockBreakChoice] = [:]
     /// Where a text breaks and how it shows its contents; only texts have any.
     var printFinish: PrintFinish {
         get { openingSettings.finish.value }
@@ -1218,6 +1226,7 @@ final class DocumentViewModel {
         }
         settings.binderStartsOnFront = binder != nil && binderStartsOnFront && settings.layout.hasFacingPages
         settings.splitsTallImages = !openingDefaults.fitsTallImages
+        settings.blockBreakOverrides = blockBreakOverrides
         if finishAppliesToText {
             settings.finish = printFinish
             settings.formatReading = formatReading
@@ -1228,7 +1237,7 @@ final class DocumentViewModel {
         settings.documentName = displayName
         settings.pageLanguage = language
         if usesPrintTheme {
-            settings.formatReadingDefaults = preferences.formatReadingDefaults
+            settings.formatReadingDefaults = documentReadingDefaults
             settings.code = CodeStyle(
                 palette: library.codePalette(codePaletteID), block: chosenCodeBlock == nil ? nil : codeBlock,
                 lineNumbers: openingDefaults.lineNumbers,
@@ -1236,6 +1245,8 @@ final class DocumentViewModel {
             settings.restrictReadingDefaults(to: binder.map { Set($0.items.map(\.format)) } ?? [format])
         }
         if binder != nil {
+            settings.finish.breaks.keepsTablesWhole = preferences.keepsTablesWhole
+            settings.finish.breaks.keepsCodeBlocksWhole = preferences.keepsCodeBlocksWhole
             settings.memberOpening = resolvedMemberOpening
             settings.memberReading = formatReading.restricted(to: Set(readingFormats.map(\.format)))
         } else if let fit = localOpening(.fitTallImage, for: format).flatMap(Bool.init) {
@@ -2411,6 +2422,20 @@ final class DocumentViewModel {
             readingPreview = nil
         }
         result = prepared
+        // An ambiguous identity cannot move to the other copy after another edit. A temporarily hidden
+        // source block, on the other hand, keeps its rule across changes in reading or printing settings.
+        if input.matchesContent(dataGeneration), input.matchesFiles(sourceURLs), !input.isLiveSnapshot,
+            prepared.requiredFolderAccess == nil, prepared.unreadableDocumentURLs.isEmpty,
+            settings.blockBreakOverrides == blockBreakOverrides
+        {
+            let absent = validatesMissingBlockRules ? prepared.blockMatches.missing : []
+            let obsolete = prepared.blockMatches.ambiguous.union(absent)
+            validatesMissingBlockRules = false
+            if !obsolete.isEmpty {
+                blockBreakOverrides = blockBreakOverrides.filter { !obsolete.contains($0.key) }
+                rememberedSettingsDidChange()
+            }
+        }
         if finishAppliesToText, source.format == format, input.matchesContent(dataGeneration),
             !input.isLiveSnapshot,
             settings.finish == printFinish, settings.orgReading == (format == .org ? orgReading : .init()),
@@ -2573,6 +2598,19 @@ final class DocumentViewModel {
     /// Carries on from the window this one replaces, with the look the reader has and the place being read.
     func takeOver(from source: DocumentViewModel) {
         keepsSettingsOverSaved = true
+        if binder != nil {
+            let formats = Set(readingFormats.map(\.format))
+            for format in formats {
+                documentFormatPresets[format.rawValue] = source.appliedReadingPreset(for: format)
+                localOpeningChoices[format.rawValue] = source.localOpeningChoices[format.rawValue]
+                formatReading.replaceDefaults(for: format, with: source.formatReading)
+            }
+            if formats.contains(.org) {
+                var settings = source.orgReading
+                settings.setAllowsFileChanges(false, file: .init())
+                orgDocumentReading = settings.document
+            }
+        }
         if source.usesPrintTheme {
             themeID = theme(source.themeID)?.id ?? defaultThemeID
             setTypeface(source.typeface)
@@ -2706,6 +2744,43 @@ final class DocumentViewModel {
 
     func increaseTextSize() { setTextScale(TextScale.larger(than: textScale)) }
     func decreaseTextSize() { setTextScale(TextScale.smaller(than: textScale)) }
+
+    func applySingleReadingPreset(for format: DocumentFormat) {
+        guard format == openingFormat else { return }
+        let defaults = openingDefaults
+        documentDirectives = currentDirectives
+        defaultTextScale = defaults.textScale
+        openingViewDefaults = defaults.view
+        openingSettings.layout.choice = nil
+        openingSettings.scale.choice = nil
+        let previousFinish = openingSettings.finish.choice
+        openingSettings.inherit(defaultSettings)
+        if var finish = previousFinish {
+            if format == .latex {
+                finish.breaks.keepsHeadingsWithText = openingSettings.finish.inherited.breaks.keepsHeadingsWithText
+            }
+            if format == .csv {
+                finish.breaks.keepsTablesWhole = openingSettings.finish.inherited.breaks.keepsTablesWhole
+            }
+            openingSettings.finish.choice = finish
+        }
+        let context =
+            result.map { viewDefaultsContext(for: $0.viewDocument) }
+            ?? ViewDefaultsContext(kind: documentKind, pageCount: 3, firstPageSize: PaperSize.a4.size)
+        let view = ViewOptions.resolved(for: context, preferences: defaults.view)
+        if result != nil { defaultViewOptions = view } else { defaultViewOptions = nil }
+        followKind(documentKind, transition: view.transition)
+        openingSettings.hasStoredView = false
+        if var block = chosenCodeBlock, FormatDefaultOption.blockNumbers.applies(to: format) || sourceLanguage != nil {
+            block.lineNumbers = defaultCodeBlock.lineNumbers
+            codeBlock = block
+        }
+        if format == .html {
+            let id = appliedReadingPreset(for: .html)?.values.htmlCleanup ?? preferences.presetID
+            if library.presets.contains(where: { $0.id == id }) { presetID = id }
+        }
+    }
+
     func resetTextSize() { setTextScale(1) }
 
     /// Only themed text guarantees blank margins. HTML may override them with @page rules, and the
@@ -3595,7 +3670,9 @@ final class DocumentViewModel {
                 values.binderUsesFormatNumbers = binderLineNumbers == nil
             }
         }
+        values.documentFormatPresets = documentFormatPresets
         values.localOpening = localOpeningChoices
+        values.blockBreakOverrides = blockBreakOverrides
         return RememberedDocumentSettings.project(values, context: rememberedContext)
     }
 
@@ -3664,8 +3741,8 @@ final class DocumentViewModel {
             var document = rememberedSettings
             document.printFinish = legacyFinish
             if document.migrateContents(
-                format: format, facts: contentsFacts, defaults: preferences.formatReadingDefaults,
-                orgDefaults: preferences.orgReadingDefaults ?? .surimono)
+                format: format, facts: contentsFacts, defaults: documentReadingDefaults,
+                orgDefaults: documentOrgDefaults)
             {
                 applicable.finish = document.printFinish
                 if document.orgReading != rememberedSettings.orgReading || document.formatReading != formatReading {
@@ -3759,8 +3836,8 @@ final class DocumentViewModel {
                 resolved.printFinish = finish
                 if let value = set.leadContents {
                     resolved.setLeadContents(
-                        value, format: format, facts: contentsFacts, defaults: preferences.formatReadingDefaults,
-                        orgDefaults: preferences.orgReadingDefaults ?? .surimono)
+                        value, format: format, facts: contentsFacts, defaults: documentReadingDefaults,
+                        orgDefaults: documentOrgDefaults)
                 }
             }
             if let notes = set.notes { resolved.notes = notes == NotePages() ? nil : notes }
@@ -3845,6 +3922,7 @@ final class DocumentViewModel {
         contentHash = hash
         hashedSourceURLs = Set(sourceURLs)
         if let previous {
+            if binder != nil { validatesMissingBlockRules = true }
             validatesMigratedContent = false
             // Saved in an editor while open: the settings on screen carry over to the new content.
             guard hasSavedSettings, saveSettings() else { return }
@@ -3888,7 +3966,7 @@ final class DocumentViewModel {
     private func migrateReadContents(_ rendered: RenderSettings?) {
         guard contentHash != nil, printFinish.originalPresetContents != nil, let rendered, let contentsFacts,
             rendered.finish == printFinish, rendered.formatReading == formatReading,
-            rendered.formatReadingDefaults == preferences.formatReadingDefaults.restricted(to: [format]),
+            rendered.formatReadingDefaults == documentReadingDefaults.restricted(to: [format]),
             rendered.orgReading == (format == .org ? orgReading : .init())
         else { return }
         let usesDefault = !hasSavedSettings && !didCustomizeSinceLoad && settingsBaseline?.printFinish == printFinish
@@ -3901,7 +3979,7 @@ final class DocumentViewModel {
         if usesDefault {
             settingsBaseline?.migrateContents(
                 format: format, facts: contentsFacts,
-                defaults: preferences.formatReadingDefaults, orgDefaults: preferences.orgReadingDefaults ?? .surimono)
+                defaults: documentReadingDefaults, orgDefaults: documentOrgDefaults)
         }
     }
 
@@ -3909,6 +3987,7 @@ final class DocumentViewModel {
         guard let loaded = settingsSession.readSettings(for: hash, allowsLocationFallback: openFailure == nil)
         else { return nil }
         if loaded.migratedFromLocation {
+            validatesMissingBlockRules = !loaded.settings.blockBreakOverrides.isEmpty
             let saved = loaded.settings
             validatesMigratedContent = saved.imageOrder != nil || saved.smartRemoval?.keptIDs.isEmpty == false
         }
@@ -3961,10 +4040,19 @@ final class DocumentViewModel {
     }
 
     private func apply(_ saved: DocumentSettings) {
+        blockBreakOverrides = saved.blockBreakOverrides
         restoreContentsPanel(saved.contentsPanel)
         binderStartsOnFront = saved.binderStartsOnFront ?? false
         bandVisibility = saved.bandVisibility ?? defaultBandVisibility
         if let order = saved.binderOrder { binder?.applyOrder(order) }
+        let hadReadingPreset = appliedReadingPreset(for: format) != nil
+        documentFormatPresets = saved.documentFormatPresets.filter { key, preset in
+            (binder != nil || openingFormat != nil)
+                && DocumentFormat(rawValue: key).map { preset.values.isValid(for: $0) } == true
+        }
+        if binder == nil, hadReadingPreset || appliedReadingPreset(for: format) != nil {
+            applySingleReadingPreset(for: format)
+        }
         localOpeningChoices = saved.localOpening
         formatReading = saved.formatReading
         orgDocumentReading = saved.orgReading ?? .init()
@@ -4150,8 +4238,54 @@ final class DocumentViewModel {
         }
     }
 
-    /// The history of a window the app opened itself. A file's own window keeps its history with the document, where
-    /// a step would mark the file as edited, and this app never writes one.
+    func setBlockBreak(_ graphic: RenderedDiagram, to value: BlockBreakChoice?) {
+        guard !isWindowClosed, mode == .view, !showsWeb, !isRendering, readingPreview == nil,
+            renderedSettings == renderSettings, let id = graphic.blockID,
+            paperDiagrams.contains(graphic), blockBreakOverrides[id] != value
+        else { return }
+        var updated = blockBreakOverrides
+        updated[id] = value
+        replaceBlockBreaks(updated)
+    }
+
+    func clearBlockBreaks() {
+        guard !isWindowClosed, !blockBreakOverrides.isEmpty else { return }
+        replaceBlockBreaks([:])
+    }
+
+    private func replaceBlockBreaks(_ values: [String: BlockBreakChoice]) {
+        let previous = blockBreakOverrides
+        let generation = dataGeneration
+        let files = sourceURLs
+        let restore: (DocumentViewModel) -> Void = { model in
+            guard !model.isWindowClosed, model.dataGeneration == generation, model.sourceURLs == files,
+                model.blockBreakOverrides == values
+            else { return }
+            model.replaceBlockBreaks(previous)
+        }
+        if let history = settingsHistory {
+            history.registerUndo(withTarget: self, handler: restore)
+            history.setActionName(String(localized: "Page Breaks for Printing"))
+        } else {
+            // A file window's document undo manager would mark the manuscript as edited.
+            undoBlockChange = { [weak self] in if let self { restore(self) } }
+            showToast(
+                Toast(
+                    systemImage: "rectangle.split.1x2", title: String(localized: "Page Breaks for Printing"),
+                    action: .undoBlockBreak), dismissAfter: Self.undoNoticeDuration)
+        }
+        blockBreakOverrides = values
+        rememberedSettingsDidChange()
+    }
+
+    func undoLastBlockBreak() {
+        let undo = undoBlockChange
+        undoBlockChange = nil
+        undo?()
+        dismissToast()
+    }
+
+    /// The history of a window the app opened itself. A file's own undo manager would mark the manuscript as edited.
     private var settingsHistory: UndoManager? {
         window?.windowController?.document == nil ? window?.undoManager : nil
     }
@@ -4171,6 +4305,7 @@ final class DocumentViewModel {
         pendingImageOrder = nil
         restoredPaperSize = nil
         returnsToRestoredPaperSize = false
+        documentFormatPresets = [:]
         defaultTypeface = preferences.defaultTypeface
         defaultTextScale = openingDefaults.textScale
         defaultPaperOrientation = preferences.defaultPaperOrientation
@@ -4192,6 +4327,7 @@ final class DocumentViewModel {
         chosenCodeBlock = nil
         presetID = Self.defaultPresetID(preferences, library)
         printOptions = preferences.printOptions.defaults(for: themeFormat)
+        blockBreakOverrides = [:]
         notes = NotePages()
         setPageRange(.all)
         isWritingFurniture = false
