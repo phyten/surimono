@@ -43,9 +43,20 @@ public enum PaperCleanupScript {
           for (const element of Array.from(document.querySelectorAll('[style]'))) fix(element.style);
           // A loaded PNG can have its natural size before WebKit can paint its pixels into a PDF.
           // Decode the selected image in place, after cleanup, without assigning a URL or retrying a failed load.
-          for (const image of Array.from(document.images)) {
-            if (image.complete && image.naturalWidth && /^data:image\/png[;,]/i.test(image.currentSrc)) {
-              try { await image.decode(); } catch (_) {}
+          // Give all PNGs one second in total. Start one decode at a time, even if a large image is repeated.
+          const deadline = performance.now() + 1000;
+          for (const image of document.images) {
+            const remaining = deadline - performance.now();
+            if (remaining <= 0) break;
+            if (!image.complete || !image.naturalWidth || !/^data:image\/png[;,]/i.test(image.currentSrc)) continue;
+            let timer;
+            try {
+              const timeout = new Promise(resolve => { timer = setTimeout(() => resolve('timeout'), remaining); });
+              if (await Promise.race([image.decode(), timeout]) === 'timeout') break;
+            } catch (_) {
+              // The rest of the page can still print if this PNG fails to decode.
+            } finally {
+              clearTimeout(timer);
             }
           }
         }
