@@ -75,7 +75,11 @@ extension DocumentViewModel {
         if inheritsBinderValue(option, for: format) {
             return option == .blockNumbers ? binderLineNumbers?.rawValue : nil
         }
-        return preferredMemberValue(option, for: format)
+        if let value = preferredMemberValue(option, for: format) { return value }
+        switch option {
+        case .keepTables, .keepCodeBlocks: return preferences.inheritedValue(option, for: format)
+        default: return nil
+        }
     }
 
     /// Same fallback as the child's logical pages when no member-specific selection is active.
@@ -108,7 +112,7 @@ extension DocumentViewModel {
         return values
     }
 
-    /// Keep missing fields absent so that the binder's own style and previously saved choices still apply.
+    /// Resolve choices for rendering. The document stores only its explicit local choices.
     var resolvedMemberOpening: [DocumentFormat: MemberOpening] {
         var result: [DocumentFormat: MemberOpening] = [:]
         for scope in readingFormats {
