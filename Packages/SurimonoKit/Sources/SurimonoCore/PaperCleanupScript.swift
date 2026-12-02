@@ -1,4 +1,4 @@
-/// Prepares a web page for paper before the cleanup preset runs. On paper, WebKit repeats fixed elements on every
+/// Prepares the remaining web page for paper after the cleanup preset runs. On paper, WebKit repeats fixed elements on every
 /// page over the text, and a section as tall as the viewport fills a page of its own. A document's own print rules
 /// already say what it wants on paper, so rules inside `@media print` and `@page` stay as written.
 public enum PaperCleanupScript {
@@ -41,6 +41,13 @@ public enum PaperCleanupScript {
             try { walk(sheet.cssRules); } catch (_) {}
           }
           for (const element of Array.from(document.querySelectorAll('[style]'))) fix(element.style);
+          // A loaded PNG can have its natural size before WebKit can paint its pixels into a PDF.
+          // Decode the selected image in place, after cleanup, without assigning a URL or retrying a failed load.
+          for (const image of Array.from(document.images)) {
+            if (image.complete && image.naturalWidth && /^data:image\/png[;,]/i.test(image.currentSrc)) {
+              try { await image.decode(); } catch (_) {}
+            }
+          }
         }
         """#
 }

@@ -43,6 +43,34 @@ struct PageScriptsWebTests {
         #expect(result == #"["static","auto","static","100vh"]"#)
     }
 
+    @Test("ノイズ除去後に残った有効な埋め込みPNGだけのデコードを待つ")
+    func decodesSurvivingPNG() async throws {
+        let png =
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+        let html = """
+            <img id="kept" src="\(png)"><aside><img id="removed" src="\(png)"></aside>
+            <img id="broken" src="data:image/png;base64,AA==">
+            """
+        let preset = try #require(try HTMLCleanupPresetLibrary.load().presets.first { $0.id == "clean" })
+        // Observe completion in the paginator's isolated world, even on hosts fast enough to print without waiting.
+        let observe = """
+            const calls = [];
+            const decode = HTMLImageElement.prototype.decode;
+            HTMLImageElement.prototype.decode = async function () {
+              calls.push("start " + this.id);
+              await decode.call(this);
+              calls.push("end " + this.id);
+            };
+            """
+        let result = try await preparationResult(
+            of: html,
+            script: [
+                observe, HTMLCleanupScript.javaScript(for: preset), PaperCleanupScript.javaScript,
+                "return JSON.stringify(calls);",
+            ].joined(separator: "\n"))
+        #expect(result == #"["start kept","end kept"]"#)
+    }
+
     @Test("今の状態の写しは入力と開いた折りたたみを写しの属性に残し、元の文書の既定値は変えない")
     func snapshotKeepsTheState() async throws {
         let html = """
