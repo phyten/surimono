@@ -4,6 +4,7 @@ import Foundation
 struct OrgHeadline {
     let level: Int
     let title: Substring
+    let tagSource: Substring?
     let tags: [Substring]
     var keyword: String { String(title.prefix { !$0.isWhitespace }) }
 
@@ -22,11 +23,13 @@ struct OrgHeadline {
             if word.first == ":", !names.isEmpty, names.allSatisfy(Self.isTag) {
                 let before = source[..<start]
                 title = before.lastIndex(where: { !$0.isWhitespace }).map { before[...$0] } ?? ""
+                tagSource = word
                 tags = names
                 return
             }
         }
         title = source
+        tagSource = nil
         tags = []
     }
 

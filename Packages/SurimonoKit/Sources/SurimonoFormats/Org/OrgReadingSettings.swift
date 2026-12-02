@@ -50,6 +50,11 @@ private struct OrgReadingValues: Codable, Equatable, Sendable {
     var priority: Bool?
     var todo: Bool?
     var statistics: Bool?
+    var styleTodo: Bool?
+    var styleTags: Bool?
+    var styleDates: Bool?
+    var stylePriority: Bool?
+    var styleProgress: Bool?
     var tasks: OrgReadingDefaults.Tasks?
     var title: Bool?
     var author: Bool?
@@ -79,6 +84,11 @@ private struct OrgReadingValues: Codable, Equatable, Sendable {
         priority = fields.orgValue(for: .priority)
         todo = fields.orgValue(for: .todo)
         statistics = fields.orgValue(for: .statistics)
+        styleTodo = fields.orgValue(for: .styleTodo)
+        styleTags = fields.orgValue(for: .styleTags)
+        styleDates = fields.orgValue(for: .styleDates)
+        stylePriority = fields.orgValue(for: .stylePriority)
+        styleProgress = fields.orgValue(for: .styleProgress)
         tasks = fields.orgValue(for: .tasks)
         title = fields.orgValue(for: .title)
         author = fields.orgValue(for: .author)
@@ -484,6 +494,11 @@ extension OrgReadingDefaults {
     public init(from decoder: any Decoder) throws {
         let stored = try OrgReadingValues(from: decoder)
         self = .surimono
+        styleTodo = stored.styleTodo ?? true
+        styleTags = stored.styleTags ?? true
+        styleDates = stored.styleDates ?? true
+        stylePriority = stored.stylePriority ?? true
+        styleProgress = stored.styleProgress ?? true
         for row in OrgSettingRegistry.rows { row.restore(stored, to: &self) }
     }
 

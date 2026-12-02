@@ -429,7 +429,7 @@ struct OrgParser {
                 let level = min(
                     6, heading.level + (context.metadata["TITLE"] == nil || !context.reading.title ? 0 : 1))
                 let mark = context.taskKeywords.mark(for: heading.keyword, styleUndeclared: context.reading.todo)
-                var attribute = mark?.isDone == true ? " class=\"org-done-heading\"" : ""
+                var attribute = context.reading.styleTodo && mark?.isDone == true ? " class=\"org-done-heading\"" : ""
                 let parts = renderHeading(heading, mark: mark)
                 var number = ""
                 var listTag = "ul"
@@ -553,7 +553,9 @@ struct OrgParser {
                 context.options.file.hasTaskOrDateElements = true
                 if context.reading.clocks { paragraph.append(line) }
                 index += 1
-            } else if index == planningLine, let planning = OrgInline.planning(trimmed) {
+            } else if index == planningLine,
+                let planning = OrgInline.planning(trimmed, styled: context.reading.styleDates)
+            {
                 context.options.file.hasTaskOrDateElements = true
                 flush()
                 caption = nil
@@ -743,13 +745,16 @@ struct OrgParser {
         let keyword = headline.keyword
         if let mark {
             if context.reading.todo {
-                prefix += "<span class=\"\(mark.rawValue)\">\(HTML.escape(keyword))</span> "
+                let role = context.reading.styleTodo ? mark.rawValue : "org-plain-heading-mark"
+                prefix += "<span class=\"\(role)\">\(HTML.escape(keyword))</span> "
             }
             text = text.dropFirst(keyword.count).drop(while: \.isWhitespace)
         }
         let cookie = text.prefix { !$0.isWhitespace }
         if OrgHeadline.isPriority(cookie) {
-            if context.reading.priority {
+            if context.reading.priority && !context.reading.stylePriority {
+                prefix += "<span class=\"org-plain-heading-mark\">\(HTML.escape(String(cookie)))</span> "
+            } else if context.reading.priority {
                 let rank = cookie.dropFirst(2).dropLast()
                 let defaultEndpoint = !context.hasDeclaredPriorities && (rank == "A" || rank == "C")
                 let weight = defaultEndpoint ? " data-org-priority=\"\(rank)\"" : ""
@@ -758,7 +763,9 @@ struct OrgParser {
             }
             text = text[cookie.endIndex...].drop(while: \.isWhitespace)
         }
-        if !headline.tags.isEmpty {
+        if let source = headline.tagSource, !context.reading.styleTags {
+            tags = " <span class=\"org-plain-heading-mark\">\(HTML.escape(String(source)))</span>"
+        } else if !headline.tags.isEmpty {
             tags =
                 " <span class=\"org-tags\">"
                 + headline.tags.map { "<span class=\"org-tag\">\(HTML.escape(String($0)))</span>" }
@@ -866,7 +873,7 @@ struct OrgParser {
             output += "<dt>\(term)</dt><dd>"
             return Child(lines: content, startInParent: start, closing: "</dd>")
         }
-        let task = orgCaptures(#"^\[([ Xx-])\]\s*([\s\S]*)$"#, firstLine) != nil
+        let task = context.reading.styleProgress && orgCaptures(#"^\[([ Xx-])\]\s*([\s\S]*)$"#, firstLine) != nil
         output += task ? "<li class=\"task-list-item\">" : "<li>"
         return Child(lines: content, startInParent: start, isListItem: true, closing: "</li>")
     }
@@ -971,7 +978,7 @@ struct OrgParser {
     }
 
     private func renderListContent(_ content: String) -> String {
-        if let checkbox = orgCaptures(#"^\[([ Xx-])\]\s*([\s\S]*)$"#, content) {
+        if context.reading.styleProgress, let checkbox = orgCaptures(#"^\[([ Xx-])\]\s*([\s\S]*)$"#, content) {
             let attribute = checkbox[0] == "-" ? " class=\"org-partial\"" : (checkbox[0] == " " ? "" : " checked")
             return "<input type=\"checkbox\" disabled\(attribute)>\(inline(checkbox[1], cookies: .edges))"
         }
