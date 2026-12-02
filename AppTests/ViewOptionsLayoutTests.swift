@@ -99,27 +99,31 @@ struct ViewOptionsLayoutTests {
         var previous: Layout?
         while true {
             // Forcing host layout before SwiftUI applies activation can preserve the first measurement.
-            let current =
-                panel.active == active && panel.window === window
-                ? sample(in: host, window: window, panel: panel, titles: titles) : nil
+            let elements =
+                panel.active == active && panel.window === window ? OrgReadingTestWindow.elements(in: host) : []
+            // The measurement copy has the same titles. Count distinct, visible native controls before sampling.
+            let pickers = elements.compactMap { $0 as? NSSegmentedControl }.filter {
+                $0.window === window && $0.isEnabled && !$0.visibleRect.isEmpty
+                    && (0..<$0.segmentCount).map($0.label(forSegment:)) == titles
+            }
+            let current: Layout?
+            if pickers.count == 1, let picker = pickers.first {
+                current = sample(picker: picker, window: window, panel: panel, titles: titles)
+            } else {
+                current = nil
+            }
             if let current, current == previous { return current }
             try #require(
                 ContinuousClock.now < deadline,
-                "No stable toolbar layout for \(titles), active=\(active): \(String(describing: current))")
+                "No stable toolbar layout for \(titles), active=\(active), visible pickers=\(pickers.count): \(String(describing: current))"
+            )
             previous = current
             try await Task.sleep(for: .milliseconds(20))
         }
     }
 
-    private func sample(in host: NSView, window: NSWindow, panel: Panel, titles: [String]) -> Layout? {
-        let controls = OrgReadingTestWindow.elements(in: host).compactMap { $0 as? NSSegmentedControl }
-        guard
-            let picker = controls.first(where: { picker in
-                picker.window === window && picker.isEnabled
-                    && (0..<picker.segmentCount).map(picker.label(forSegment:)) == titles
-            }), let font = picker.font
-        else { return nil }
-
+    private func sample(picker: NSSegmentedControl, window: NSWindow, panel: Panel, titles: [String]) -> Layout? {
+        guard let font = picker.font else { return nil }
         let nodes = OrgReadingTestWindow.elements(in: picker)
         let segments = titles.compactMap { title in
             nodes.first {
