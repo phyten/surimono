@@ -56,7 +56,7 @@ enum Imaging {
         }
     }
 
-    static func save(_ raster: Raster, _ url: URL) throws {
+    static func save(_ raster: Raster, _ url: URL, options: Data.WritingOptions = .atomic) throws {
         guard let space, let provider = CGDataProvider(data: Data(raster.bytes) as CFData),
             let image = CGImage(
                 width: raster.width, height: raster.height, bitsPerComponent: 8, bitsPerPixel: 32,
@@ -64,10 +64,12 @@ enum Imaging {
                 provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
         else { throw ShowcaseError("Cannot encode \(url.lastPathComponent)") }
         try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)
+        let png = NSMutableData()
+        guard let dest = CGImageDestinationCreateWithData(png, UTType.png.identifier as CFString, 1, nil)
         else { throw ShowcaseError("Cannot create \(url.lastPathComponent)") }
         CGImageDestinationAddImage(dest, image, nil)
         guard CGImageDestinationFinalize(dest) else { throw ShowcaseError("Cannot write \(url.lastPathComponent)") }
+        try (png as Data).write(to: url, options: options)
     }
 }
 
@@ -104,27 +106,45 @@ struct ReadingPDF {
         return PDFFacts(pages: pages, textSHA256: digest(Data(pageTexts().joined(separator: "\u{0C}").utf8)))
     }
 
-    /// The page at `dpi`, white behind.
-    func raster(_ index: Int, dpi: Double) throws -> Raster {
-        guard let page = document.page(at: index), let ref = page.pageRef else {
+    func drawingPage(_ index: Int) throws -> DrawingPage {
+        guard index >= 0, index < pageCount, let ref = document.page(at: index)?.pageRef else {
             throw ShowcaseError("Missing PDF page \(index + 1)")
         }
-        let crop = ref.getBoxRect(.cropBox)
-        let rotated = abs(Int(ref.rotationAngle)) % 180 == 90
-        let rect = CGRect(origin: .zero, size: rotated ? CGSize(width: crop.height, height: crop.width) : crop.size)
-        guard rect.width > 0, rect.height > 0, rect.width <= 14400, rect.height <= 14400 else {
-            throw ShowcaseError("Unsupported PDF page size on page \(index + 1)")
-        }
+        return try DrawingPage(ref)
+    }
+
+    /// The page at `dpi`, white behind.
+    func raster(_ index: Int, dpi: Double) throws -> Raster {
+        let page = try drawingPage(index)
         let scale = dpi / 72
-        let transform = ref.getDrawingTransform(.cropBox, rect: rect, rotate: 0, preserveAspectRatio: true)
-        let width = max(1, Int(ceil(rect.width * scale)))
-        let height = max(1, Int(ceil(rect.height * scale)))
+        let width = max(1, Int(ceil(page.bounds.width * scale)))
+        let height = max(1, Int(ceil(page.bounds.height * scale)))
         return try Imaging.draw(width, height) { ctx in
             ctx.scaleBy(x: scale, y: scale)
-            ctx.clip(to: rect)
-            ctx.concatenate(transform)
-            ctx.drawPDFPage(ref)
+            page.draw(in: ctx)
         }
+    }
+}
+
+/// A CropBox in displayed orientation, with its lower-left corner at zero.
+struct DrawingPage {
+    private let ref: CGPDFPage
+    let bounds: CGRect
+
+    init(_ ref: CGPDFPage) throws {
+        self.ref = ref
+        let crop = ref.getBoxRect(.cropBox)
+        let rotated = abs(Int(ref.rotationAngle)) % 180 == 90
+        bounds = CGRect(origin: .zero, size: rotated ? CGSize(width: crop.height, height: crop.width) : crop.size)
+        guard bounds.width > 0, bounds.height > 0, bounds.width <= 14400, bounds.height <= 14400 else {
+            throw ShowcaseError("Unsupported PDF page size")
+        }
+    }
+
+    func draw(in ctx: CGContext) {
+        ctx.clip(to: bounds)
+        ctx.concatenate(ref.getDrawingTransform(.cropBox, rect: bounds, rotate: 0, preserveAspectRatio: true))
+        ctx.drawPDFPage(ref)
     }
 }
 
