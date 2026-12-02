@@ -248,6 +248,15 @@ final class AppPreferences {
     var changeFollowing: ChangeFollowing {
         didSet { defaults.set(changeFollowing.rawValue, forKey: "changeFollowing") }
     }
+    var savedFormatPresets: [FormatPreset.Saved] {
+        didSet {
+            defaults.set(try? JSONEncoder().encode(savedFormatPresets), forKey: "savedFormatPresets")
+        }
+    }
+    var formatPresetSelection: [String: String] {
+        didSet { defaults.set(formatPresetSelection, forKey: "formatPresetSelection") }
+    }
+
     var formatOpeningChoices: [String: [String: String]] {
         didSet {
             if formatOpeningChoices.isEmpty {
@@ -368,7 +377,7 @@ final class AppPreferences {
         return true
     }
 
-    private static let shippedHTMLPreset = "none"
+    static let shippedHTMLPreset = "none"
     private static let shippedHTMLJavaScript = true
 
     var usesDefaultHTMLSettings: Bool {
@@ -377,6 +386,7 @@ final class AppPreferences {
     }
 
     func resetHTMLDefaults() {
+        formatPresetSelection[DocumentFormat.html.rawValue] = nil
         clearOpeningOptions(for: .html)
         presetID = Self.shippedHTMLPreset
         allowsJavaScript = Self.shippedHTMLJavaScript
@@ -678,6 +688,11 @@ final class AppPreferences {
         changeFollowing =
             Self.screenshotChoice("SurimonoChanges")
             ?? ChangeFollowing(rawValue: defaults.string(forKey: "changeFollowing") ?? "") ?? .jump
+        savedFormatPresets =
+            defaults.data(forKey: "savedFormatPresets")
+            .flatMap { try? JSONDecoder().decode([StoredFormatPreset].self, from: $0) }?
+            .compactMap(\.value).filter { $0.values.isValid(for: $0.format) } ?? []
+        formatPresetSelection = defaults.dictionary(forKey: "formatPresetSelection") as? [String: String] ?? [:]
         formatOpeningChoices =
             defaults.dictionary(forKey: "formatOpeningChoices")?.compactMapValues { record in
                 (record as? [String: Any])?.compactMapValues { $0 as? String }
@@ -923,6 +938,13 @@ final class AppPreferences {
         let value: NoteUserPreset?
         init(from decoder: any Decoder) throws {
             value = try? NoteUserPreset(from: decoder)
+        }
+    }
+
+    private struct StoredFormatPreset: Decodable {
+        let value: FormatPreset.Saved?
+        init(from decoder: any Decoder) {
+            value = try? FormatPreset.Saved(from: decoder)
         }
     }
 

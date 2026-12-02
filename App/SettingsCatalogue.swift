@@ -207,6 +207,7 @@ enum SettingsCatalogue {
             .init(.toolbarArrangement, $0.editorNameResource.key, anchor: $0.rawValue)
         }
         for format in DocumentsChapter.formats {
+            rows.append(.init(.documents, "Preset", format: format, words: ["Preset Actions", "Import…", "Export…"]))
             rows += FormatDefaultOption.allCases.filter { $0.applies(to: format) }.map {
                 .init(.documents, $0.label.key, format: format)
             }

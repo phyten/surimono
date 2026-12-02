@@ -595,11 +595,13 @@ struct SettingsView: View {
                 }
             case .html:
                 Section {
+                    FormatPresetControls(
+                        format: .html, preferences: preferences, htmlPresetIDs: Set(library.presets.map(\.id)))
                     FormatOpeningControls(format: .html, preferences: preferences)
                 } header: {
                     DocumentDefaultsHeader(
                         format: .html,
-                        status: preferences.usesDefaultHTMLSettings ? "Surimono defaults" : "Custom")
+                        status: preferences.selectedFormatPreset(for: .html).originLabel)
                 } footer: {
                     SettingsFootnote(
                         "Defaults for new documents of this format. Manuscript instructions and saved document choices take precedence."

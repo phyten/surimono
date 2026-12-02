@@ -80,9 +80,11 @@ struct ReadingDefaultsControls<Value: Equatable, Rows: View>: View {
             ScrollViewReader { proxy in
                 Form {
                     Section {
+                        FormatPresetControls(format: format, preferences: preferences)
                         FormatOpeningControls(format: format, preferences: preferences, changedOnly: changedOnly)
                     } header: {
-                        DocumentDefaultsHeader(format: format, status: hasOpeningChanges ? "Custom" : defaults.status)
+                        DocumentDefaultsHeader(
+                            format: format, status: preferences.selectedFormatPreset(for: format).originLabel)
                     } footer: {
                         if !changedOnly {
                             SettingsFootnote(
@@ -115,6 +117,7 @@ struct ReadingDefaultsControls<Value: Equatable, Rows: View>: View {
                 Button(role: .destructive) {
                     preferences.clearOpeningOptions(for: format)
                     apply(target.values)
+                    preferences.formatPresetSelection[format.rawValue] = nil
                 } label: {
                     Text(target.confirmation)
                 }
@@ -122,6 +125,7 @@ struct ReadingDefaultsControls<Value: Equatable, Rows: View>: View {
             } else {
                 Button {
                     apply(target.values)
+                    preferences.formatPresetSelection[format.rawValue] = nil
                 } label: {
                     Text(target.confirmation)
                 }

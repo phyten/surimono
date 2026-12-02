@@ -620,6 +620,7 @@ struct DocumentsChapterTests {
                 var custom = OrgReadingDefaults.surimono
                 custom.headlineLevels = 5
                 prefs.setOrgDefaults(custom)
+                _ = prefs.saveFormatPreset(named: "編集用", for: .org)
             }
             let frames = SettingsRowFrames()
             var viewport = CGRect.null
@@ -661,7 +662,7 @@ struct DocumentsChapterTests {
                 #expect(frame.minX >= (width >= 720 ? viewport.minX + 178 : viewport.minX))
             }
             let left = try #require(frames.rows["Defaults for New Documents"])
-            let right = try #require(frames.rows[status])
+            let right = try #require(frames.rows[status == "Custom" ? "Your Preset" : "Built-in Preset"])
             #expect(!left.isEmpty && !right.isEmpty && left.maxX < right.minX)
             #expect(abs(left.midY - right.midY) <= 1)
             let header = "\(language) \(width) \(format) \(status) title=\(left) status=\(right)"

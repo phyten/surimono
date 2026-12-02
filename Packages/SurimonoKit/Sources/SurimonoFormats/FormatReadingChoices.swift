@@ -67,6 +67,11 @@ public struct FormatReadingChoices: Codable, Equatable, Sendable {
         return result
     }
 
+    /// Copy only the reading choices of one format. Permissions belong to the destination document or app.
+    public mutating func replaceDefaults(for format: DocumentFormat, with source: Self) {
+        formats[format.rawValue] = source.formats[format.rawValue]
+    }
+
     public func resolve(
         _ id: ReadingSettingID, for format: DocumentFormat, file: ReadingFileInstructions = .init(),
         defaults: Self = .init(), allowsFileChanges: Bool? = nil
