@@ -67,6 +67,7 @@ extension DocumentViewModel {
         }
     ) async -> Bool {
         guard kind != .share else { return false }
+        let initialSources = protectedSourceURLs
         let metadataTitle: String
         if kind.needsTheme {
             guard let title = await beginThemedExport() else { return false }
@@ -79,12 +80,11 @@ extension DocumentViewModel {
             exportPanel = nil
             endReadingExport()
         }
-        let originalData = data
-        let originalSources = protectedSourceURLs
+        let revision = readingExportRevision
+        let originalSources = initialSources + exportingSourceURLs + protectedSourceURLs
         let name = String(readingExportName.dropLast(4))
         func checkCurrent() throws {
-            try Task.checkCancellation()
-            guard data == originalData, protectedSourceURLs == originalSources else { throw CancellationError() }
+            guard acceptsReadingExport(revision) else { throw CancellationError() }
         }
         do {
             if kind == .png {
@@ -100,6 +100,7 @@ extension DocumentViewModel {
                 }
                 guard let (target, requestedDPI) = choice else { return false }
                 try checkCurrent()
+                let selectedTargetSources = originalSources + protectedSourceURLs
                 var effective = requestedDPI
                 for index in 0..<document.pageCount {
                     guard let page = document.page(at: index) else { throw CocoaError(.fileReadCorruptFile) }
@@ -112,13 +113,13 @@ extension DocumentViewModel {
                 guard effective > 0 else { throw CocoaError(.fileWriteInvalidFileName) }
                 let access = target.startAccessingSecurityScopedResource()
                 defer { if access { target.stopAccessingSecurityScopedResource() } }
-                guard Self.canExport(to: target, sourceURLs: originalSources) else {
+                guard Self.canExport(to: target, sourceURLs: selectedTargetSources) else {
                     throw CocoaError(.fileWriteNoPermission)
                 }
                 if folderMode {
                     _ = try await ExportFiles.publishPNGFolder(
                         in: target, name: name,
-                        canPublish: { Self.canExport(to: $0, sourceURLs: originalSources + protectedSourceURLs) },
+                        canPublish: { Self.canExport(to: $0, sourceURLs: selectedTargetSources + protectedSourceURLs) },
                         populate: { stage in
                             for index in 0..<document.pageCount {
                                 try checkCurrent()
@@ -132,7 +133,7 @@ extension DocumentViewModel {
                     try checkCurrent()
                     let png = try await rasterizePNG(bytes, 0, effective)
                     try checkCurrent()
-                    guard Self.canExport(to: target, sourceURLs: originalSources + protectedSourceURLs) else {
+                    guard Self.canExport(to: target, sourceURLs: selectedTargetSources + protectedSourceURLs) else {
                         throw CocoaError(.fileWriteNoPermission)
                     }
                     try png.write(to: target, options: .atomic)
@@ -152,7 +153,7 @@ extension DocumentViewModel {
                 let rich = try await HTMLExporter.richText(source: source, settings: settings, title: metadataTitle)
                 try checkCurrent()
                 if let destination {
-                    try writeRichText(rich, to: destination, name: name)
+                    try writeRichText(rich, to: destination, name: name, originalSources: originalSources)
                 } else {
                     guard let pasteboard else { return false }
                     try rich.write(to: pasteboard)
@@ -164,11 +165,13 @@ extension DocumentViewModel {
                 source: source, settings: settings, title: metadataTitle)
             try checkCurrent()
             if kind == .html {
+                let sourcesBeforePanel = protectedSourceURLs
                 let target: URL?
                 if let destination { target = destination } else { target = await htmlDestination(name: name) }
                 guard let target else { return false }
                 try checkCurrent()
-                guard Self.canExport(to: target, sourceURLs: originalSources + protectedSourceURLs) else {
+                let protected = originalSources + sourcesBeforePanel + protectedSourceURLs
+                guard Self.canExport(to: target, sourceURLs: protected) else {
                     throw CocoaError(.fileWriteNoPermission)
                 }
                 let access = target.startAccessingSecurityScopedResource()
@@ -190,7 +193,9 @@ extension DocumentViewModel {
         }
     }
 
-    private func writeRichText(_ export: RichTextExport, to folder: URL, name: String) throws {
+    private func writeRichText(
+        _ export: RichTextExport, to folder: URL, name: String, originalSources: [URL]
+    ) throws {
         let fm = FileManager.default
         guard try folder.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true else {
             throw CocoaError(.fileNoSuchFile)
@@ -198,7 +203,8 @@ extension DocumentViewModel {
         let base = folder.appendingPathComponent(name)
         let package = base.appendingPathExtension("rtfd")
         let files = [base.appendingPathExtension("rtf"), base.appendingPathExtension("html"), package]
-        guard files.allSatisfy({ Self.canExport(to: $0, sourceURLs: protectedSourceURLs) }) else {
+        let protected = protectedSourceURLs + originalSources
+        guard files.allSatisfy({ Self.canExport(to: $0, sourceURLs: protected) }) else {
             throw CocoaError(.fileWriteNoPermission)
         }
         // Stage the package privately. Moving into place and exclusive file writes never replace an existing export.

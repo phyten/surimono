@@ -76,6 +76,79 @@ struct AdditionalExportTests {
         #expect(!FileManager.default.fileExists(atPath: file.path))
     }
 
+    @Test("遅延共有中に別の文書が開閉しても、元の窓のPDFを返す", arguments: [true, false])
+    func lateShareIgnoresChangesInOtherWindows(otherRemainsOpen: Bool) async throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let firstURL = root.appendingPathComponent("First.pdf")
+        let original = TestFixtures.pdf("First window", pages: 2)
+        try original.write(to: firstURL)
+        let secondURL = root.appendingPathComponent("Other.pdf")
+        try TestFixtures.pdf("Another window").write(to: secondURL)
+        let model = DocumentViewModel(
+            data: original, fileURL: firstURL, format: .pdf,
+            preferences: AppPreferences(defaults: suite.defaults), library: UserLibrary(root: root))
+        defer { model.stop() }
+        model.render()
+        try await ShortcutMenuBaselineTests.waitForMenu { model.canExportReadingPDF }
+
+        let other = NSDocument()
+        other.fileURL = secondURL
+        let registry = NSDocumentController.shared
+        if !otherRemainsOpen { registry.addDocument(other) }
+        defer { if registry.documents.contains(other) { registry.removeDocument(other) } }
+        let share = try #require(model.makeReadingShare())
+        model.readingShare = share
+        if otherRemainsOpen { registry.addDocument(other) } else { registry.removeDocument(other) }
+        #expect(model.protectedSourceURLs.contains(secondURL) == otherRemainsOpen)
+        let output = await withCheckedContinuation { continuation in
+            share.load(Progress(totalUnitCount: 1)) { continuation.resume(returning: $0) }
+        }
+        #expect(PDFDocument(url: try output.get())?.pageCount == 2)
+    }
+
+    @Test("PDF準備から保存までに開閉した別窓の原本は、別名であっても上書きしない", arguments: [true, false])
+    func readingPDFProtectsSourceThatClosesAroundPreparation(openAtStart: Bool) async throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: root) }
+        let protecting = root.appendingPathComponent("Original.pdf")
+        let destination = root.appendingPathComponent("Alternate.pdf")
+        let original = TestFixtures.pdf("Other window")
+        try original.write(to: protecting)
+        try fm.linkItem(at: protecting, to: destination)
+        let output = TestFixtures.pdf("Prepared output", pages: 2)
+        let model = DocumentViewModel(
+            data: output, fileURL: nil, format: .pdf,
+            preferences: AppPreferences(defaults: suite.defaults), library: UserLibrary(root: root))
+        defer { model.stop() }
+        model.render()
+        try await ShortcutMenuBaselineTests.waitForMenu { model.canExportReadingPDF }
+        let other = NSDocument()
+        other.fileURL = protecting
+        let registry = NSDocumentController.shared
+        if openAtStart { registry.addDocument(other) }
+        defer { if registry.documents.contains(other) { registry.removeDocument(other) } }
+        let didPrepare = await model.beginReadingPDFExport { _, _ in
+            await Task.yield()
+            if openAtStart { registry.removeDocument(other) } else { registry.addDocument(other) }
+            return output
+        }
+        try #require(didPrepare)
+        if !openAtStart { registry.removeDocument(other) }
+        #expect(!model.protectedSourceURLs.contains(protecting))
+        model.completePDFExport(to: destination)
+        #expect(model.outputError != nil)
+        #expect(try Data(contentsOf: destination) == original)
+        #expect(try Data(contentsOf: protecting) == original)
+    }
+
     @Test("遅れて共有用PDFを求められても、閉じた文書のモデルを保持せずデータを渡さない")
     func lateShareRequestAfterClose() async throws {
         let suite = TestDefaultsSuite()
