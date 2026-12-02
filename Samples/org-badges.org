@@ -3,7 +3,7 @@
 #+AUTHOR: 見本 太郎
 #+DATE: 2026-11-26
 #+TODO: TODO NEXT WAITING | DONE CANCELLED
-#+SEQ_TODO: STARTED(s) HOLD(h@/!) REVIEW(r) | KILL(k!)
+#+SEQ_TODO: STARTED(s) IN-PROGRESS(i) HOLD(h@/!) SOMEDAY(m) REVIEW(r) | DELEGATED(d@) KILL(k!)
 #+TYP_TODO: 校正中 | 校了
 #+FILETAGS: :くらし:
 #+OPTIONS: num:t toc:2 pri:t p:t
@@ -80,9 +80,12 @@ CLOSED: [2026-11-20 Fri]
 
 * 町内交換会
 ** 受付台の準備
-*** TO-DO [#C] 受付票をそろえる                                  :受付:
+*** TODO [#C] 受付票をそろえる                                  :受付:
 *** STARTED [#10] 案内図を描く [1/4]                             :@home:地図:
+*** IN-PROGRESS 案内板の文字を整える
 *** HOLD 会場の返事を待つ
+*** SOMEDAY 冬の交換会を企画する
+*** DELEGATED 会場の施錠を管理人に引き継ぐ
 *** REVIEW 配布前に案内図を読み合わせる
 SCHEDULED: <2026-12-10 Thu 09:00-10:00> DEADLINE: <2026-12-11 Fri ++1w --2d>
 *** DONE [#0] 受付番号を振る

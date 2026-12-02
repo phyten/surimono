@@ -93,18 +93,18 @@
 
 | 用途 | 原稿の例 | 紙面 |
 | --- | --- | --- |
-| 未着手 | `TODO`、`TO-DO` | 細い実線の枠または〔〕 |
-| 次の作業・進行中 | `NEXT`、`STARTED`、`INPROGRESS`、`STRT` | 反転札と矢印、太い罫と矢印、または【】 |
-| 待機・確認 | `WAIT`、`WAITING`、`HOLD` ／ `REVIEW`、`FEEDBACK`、`VERIFY` | 待機は破線の枠、確認は二重下線または二重の角枠 |
+| 未着手 | `TODO` | 細い実線の枠または〔〕 |
+| 次の作業・進行中 | `NEXT`、`STARTED`、`INPROGRESS`、`IN-PROGRESS`、`STRT`、`DOING`、`WIP` | 反転札と矢印、太い罫と矢印、または【】 |
+| 待機・確認 | `WAIT`、`WAITING`、`HOLD`、`SOMEDAY`、`DELEGATED` ／ `REVIEW`、`FEEDBACK`、`VERIFY` | 待機は破線の枠、確認は二重下線または二重の角枠 |
 | 完了・取消 | `DONE` ／ `CANCELED`、`CANCELLED`、`KILL` | 完了は ✓、取消は × と打ち消し線 |
 | 優先度・タグ | `[#A]`、`[#B]`、`[#C]`、`[#0]`〜`[#64]` ／ `:受付:@home:` | タスク見出しでは優先度を角括弧ごと文字として残す。`#+PRIORITIES:` の宣言がある原稿と数値の札は同じ太さで組む。宣言がなければ `[#A]` は太く、`[#C]` は細く組む。タグは書かれた順で行末に並べる |
 | 進捗・チェック | `[2/5]`、`[40%]` ／ `[ ]`、`[-]`、`[X]` | 数字は原稿どおり。チェック欄は空・横棒・チェックで区別する |
 | 計画・履歴 | 見出し直後の `SCHEDULED:`、`DEADLINE:`、`CLOSED:` ／ `CLOCK:`、`:LOGBOOK:` | 予定は太字、期限は太字に下線、完了日は通常の太さ。同じ行の順序を保つ。作業時間とドロワーは各表示指定に従う |
 | 日時 | `<2026-12-10 Thu>`、`[2026-12-09 Wed]`、時刻・日付範囲、`+1w`・`++1w`・`.+1w`・`-3d` | 角括弧の記録には点線の下線を引く。範囲の両端と反復・警告指定を残す |
 
-`#+TODO:`・`#+SEQ_TODO:`・`#+TYP_TODO:` があれば、各宣言の `|` の右側を完了として扱う。区切りを省くと最後の語が完了になる。`WAIT(w@/!)` の括弧内は印に出さない。`YES`・`NO`・`PROJECT`・`IDEA` なども宣言すれば使え、未知の語には未完了の枠か完了の ✓ が付く。[Org の状態宣言](https://orgmode.org/manual/Workflow-states.html)・[ログ修飾](https://orgmode.org/manual/Tracking-TODO-state-changes.html)・[優先度](https://orgmode.org/manual/Priorities.html)
+`#+TODO:`・`#+SEQ_TODO:`・`#+TYP_TODO:` があれば、各宣言の `|` の右側を完了として扱う。区切りを省くと最後の語が完了になる。`WAIT(w@/!)` の括弧内は印に出さない。`TO-DO`・`YES`・`NO`・`PROJ`・`PROJECT`・`IDEA` なども宣言すれば使え、未知の語には未完了の枠か完了の ✓ が付く。[Org の状態宣言](https://orgmode.org/manual/Workflow-states.html)・[ログ修飾](https://orgmode.org/manual/Tracking-TODO-state-changes.html)・[優先度](https://orgmode.org/manual/Priorities.html)
 
-宣言がない原稿では表の状態語を組み分ける。`TO-DO` だけは、`TODO` を宣言した原稿でも同じ印を使う。`TO-DO` 自体の宣言があればそちらを優先する。`tasks:` の絞り込みや `COMMENT` の判定に使う語は、Org 標準の `TODO`・`DONE` または原稿の宣言どおり。`FILETAGS`、選択・除外タグ（既定の `:noexport:` を含む）、`:ARCHIVE:` は部分木の出力指定に従う。
+宣言がない原稿では、表にある公開ワークフローの状態語にも印を付ける。`TO-DO` は `TODO` と別の語として扱い、宣言がなければ通常の見出しに残す。`DELEGATED` は、担当を渡した時点で完了とする運用と、作業の完了を待つ運用がある。無宣言では待機の印を使い、完了側に宣言した原稿では ✓ を付ける。`tasks:` の絞り込みや `COMMENT` の判定に使う語は、Org 標準の `TODO`・`DONE` または原稿の宣言どおり。`FILETAGS`、選択・除外タグ（既定の `:noexport:` を含む）、`:ARCHIVE:` は部分木の出力指定に従う。[Worg の状態語の例](https://orgmode.org/worg/org-tutorials/org4beginners.html)・[委任を完了とする設定](https://arnesonium.com/2024/10/todo-lists-in-org-mode)・[委任後も完了を待つ設定](https://sachachua.com/dotemacs/)・[DOING と WIP の対応例](https://github.com/anegg0/linear-emacs#status-mapping)
 
 ### LaTeX の読み取りと組版
 

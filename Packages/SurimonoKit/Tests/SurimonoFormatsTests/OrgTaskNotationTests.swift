@@ -6,9 +6,9 @@ struct OrgTaskNotationTests {
     @Test("見出し先頭の状態語を用途で組み分け、本文には印を付けない")
     func familiarStates() {
         for (style, words) in [
-            ("org-todo", ["TODO", "TO-DO"]),
-            ("org-todo org-progress", ["NEXT", "STARTED", "INPROGRESS", "STRT"]),
-            ("org-todo org-waiting", ["WAIT", "WAITING", "HOLD"]),
+            ("org-todo", ["TODO"]),
+            ("org-todo org-progress", ["NEXT", "STARTED", "INPROGRESS", "IN-PROGRESS", "STRT", "DOING", "WIP"]),
+            ("org-todo org-waiting", ["WAIT", "WAITING", "HOLD", "SOMEDAY", "DELEGATED"]),
             ("org-todo org-review", ["REVIEW", "FEEDBACK", "VERIFY"]),
             ("org-done", ["DONE"]),
             ("org-done org-cancelled", ["CANCELED", "CANCELLED", "KILL"]),
@@ -19,7 +19,7 @@ struct OrgTaskNotationTests {
                 #expect(html.contains("<p>\(word) は本文の語。</p>"))
             }
         }
-        for word in ["YES", "NO", "PROJECT", "PROJ", "IDEA", "started"] {
+        for word in ["YES", "NO", "PROJECT", "PROJ", "IDEA", "TO-DO", "started"] {
             #expect(OrgConverter.convert("* \(word) 展示").body == "<h1>\(word) 展示</h1>\n")
         }
     }
@@ -46,17 +46,30 @@ struct OrgTaskNotationTests {
         #expect(html.contains("<h1>REVIEW 普通の見出し</h1>"))
     }
 
-    @Test("TO-DO の見た目を TODO に合わせても部分木の選別には原稿の語だけを使う")
+    @Test("TO-DO は独立した綴りとして扱い、未宣言なら TODO の設定や部分木の選別に影響されない")
     func spellingAndFilters() {
-        let source = "* TO-DO [#64] 会場\n* TODO 受付\n#+TODO: TODO | DONE"
-        let visible = OrgConverter.convert("#+OPTIONS: pri:t tasks:nil\n" + source).body
-        #expect(visible.contains("<span class=\"org-todo\">TO-DO</span> <span class=\"org-priority\">[#64]</span> 会場"))
-        #expect(!visible.contains("受付"))
+        let source = "* TO-DO 会場\n* TODO 受付\n#+TODO: TODO | DONE"
+        let selected = OrgConverter.convert("#+OPTIONS: tasks:nil\n" + source).body
+        #expect(selected == "<h1>TO-DO 会場</h1>\n")
         let hidden = OrgConverter.convert("#+OPTIONS: todo:nil\n" + source).body
-        #expect(hidden.contains("TO-DO [#64] 会場") && !hidden.contains(">TODO"))
-        #expect(OrgConverter.convert("#+TODO: OPEN | FIN\n* TO-DO 会場").body == "<h1>TO-DO 会場</h1>\n")
-        let explicit = OrgConverter.convert("#+TODO: TODO | TO-DO\n* TO-DO 会場").body
-        #expect(explicit.contains("<span class=\"org-done\">TO-DO</span>"))
+        #expect(hidden.contains("<h1>TO-DO 会場</h1>") && !hidden.contains(">TODO"))
+    }
+
+    @Test(
+        "状態語の綴りを保ち、同じ語でも宣言の区切りに応じて未完了・完了を切り替える",
+        arguments: ["TO-DO", "To-do", "DELEGATED", "PROJ", "IDEA", "SOMEDAY", "WIP"])
+    func declaredPlacement(word: String) {
+        let heading = "* " + word + " 引き継ぎ"
+        let active = OrgConverter.convert("#+TODO: " + word + "(a@/!) | FIN\n" + heading).body
+        let done = OrgConverter.convert("#+TODO: OPEN | " + word + "(d!)\n" + heading).body
+        let activeMark: String
+        switch word {
+        case "DELEGATED", "SOMEDAY": activeMark = "org-todo org-waiting"
+        case "WIP": activeMark = "org-todo org-progress"
+        default: activeMark = "org-todo"
+        }
+        #expect(active.contains("<h1><span class=\"\(activeMark)\">\(word)</span> 引き継ぎ</h1>"))
+        #expect(done.contains("<h1 class=\"org-done-heading\"><span class=\"org-done\">\(word)</span> 引き継ぎ</h1>"))
     }
 
     @Test("独自の優先度宣言と数値には既定の強弱を付けず、札に原稿の綴りを残す")
@@ -84,7 +97,8 @@ struct OrgTaskNotationTests {
         let body = OrgConverter.convert(source).body
         #expect(body.contains("受付台の準備"))
         for mark in [
-            "org-todo\">TO-DO", "org-progress\">STARTED", "org-waiting\">HOLD", "org-review\">REVIEW",
+            "org-todo\">TODO", "org-progress\">IN-PROGRESS", "org-waiting\">SOMEDAY", "org-done\">DELEGATED",
+            "org-progress\">STARTED", "org-waiting\">HOLD", "org-review\">REVIEW",
             "org-done\">DONE", "org-cancelled\">KILL", "org-todo\">校正中", "org-done\">校了",
         ] {
             #expect(body.contains(mark))

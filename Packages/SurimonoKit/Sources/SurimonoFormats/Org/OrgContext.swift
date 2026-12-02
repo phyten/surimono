@@ -13,9 +13,9 @@ enum OrgTaskMark: String {
 
     static func familiar(_ word: String) -> Self? {
         switch word {
-        case "TODO", "TO-DO": .todo
-        case "NEXT", "STARTED", "INPROGRESS", "STRT": .progress
-        case "WAIT", "WAITING", "HOLD": .waiting
+        case "TODO": .todo
+        case "NEXT", "STARTED", "INPROGRESS", "IN-PROGRESS", "STRT", "DOING", "WIP": .progress
+        case "WAIT", "WAITING", "HOLD", "SOMEDAY", "DELEGATED": .waiting
         case "REVIEW", "FEEDBACK", "VERIFY": .review
         case "DONE": .done
         case "CANCELED", "CANCELLED", "KILL": .cancelled
@@ -45,8 +45,7 @@ struct OrgTaskKeywords: Equatable {
     func contains(_ word: String) -> Bool { active.contains(word) || done.contains(word) }
 
     /// Only the printed mark accepts familiar spellings. Subtree selection and COMMENT use the source vocabulary.
-    func mark(for keyword: String, styleUndeclared: Bool) -> OrgTaskMark? {
-        let word = styleUndeclared && keyword == "TO-DO" && !contains(keyword) ? "TODO" : keyword
+    func mark(for word: String, styleUndeclared: Bool) -> OrgTaskMark? {
         let familiar = OrgTaskMark.familiar(word)
         if done.contains(word) { return familiar == .cancelled ? .cancelled : .done }
         if active.contains(word) {
