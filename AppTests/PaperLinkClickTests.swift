@@ -170,6 +170,57 @@ struct PaperLinkClickTests {
         withExtendedLifetime(window) {}
     }
 
+    @Test("保存ボタンと重なるリンクをクリックするとリンク先へ移れる")
+    func linkBesideGraphic() throws {
+        let (view, window, _) = try paper()
+        let page = try #require(view.document?.page(at: 0))
+        let table = RenderedDiagram(
+            number: 1, pageIndex: 0, rect: CGRect(x: 140, y: 400, width: 100, height: 50), kind: .table)
+        view.diagrams = [table]
+        let inside = view.convert(CGPoint(x: 190, y: 425), from: page)
+        view.updateGraphicHover(at: inside)
+        #expect(view.hoveredGraphic == nil)
+        #expect(view.menu(for: event(.rightMouseDown, view, window, at: inside))?.items.count == 2)
+        let link = view.convert(CGPoint(x: 265, y: 435), from: page)
+        #expect(!(view.hitTest(link) is PaperGraphicButton))
+        click(view, window, at: link)
+        #expect(view.currentPageIndex == 1)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test("保存ボタンへの隙間に別の図があれば、その図へホバーを移せる")
+    func graphicInButtonGap() throws {
+        let (view, window, _) = try paper()
+        let page = try #require(view.document?.page(at: 0))
+        let first = RenderedDiagram(
+            number: 1, pageIndex: 0, rect: CGRect(x: 70, y: 400, width: 80, height: 50), kind: .table)
+        let next = RenderedDiagram(
+            number: 2, pageIndex: 0, rect: CGRect(x: 152, y: 425, width: 4, height: 25), kind: .image)
+        view.diagrams = [first, next]
+        view.updateGraphicHover(at: view.convert(CGPoint(x: 100, y: 425), from: page))
+        #expect(view.hoveredGraphic == nil)
+        view.updateGraphicHover(at: view.convert(CGPoint(x: 154, y: 435), from: page))
+        #expect(view.hoveredGraphic == next)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test("保存ボタンの位置に本文があれば文字を覆わない")
+    func textBesideGraphic() throws {
+        let (view, window, _) = try paper()
+        let document = try #require(PDFDocument(data: TestFixtures.textPDF(["Text"])))
+        view.show(document, at: 0)
+        view.layoutSubtreeIfNeeded()
+        let page = try #require(view.document?.page(at: 0))
+        let text = try #require(page.selection(for: NSRange(location: 0, length: 4))).bounds(for: page)
+        let table = RenderedDiagram(
+            number: 1, pageIndex: 0,
+            rect: CGRect(x: text.minX - 55, y: text.maxY - 45, width: 40, height: 45), kind: .table)
+        view.diagrams = [table]
+        view.updateGraphicHover(at: view.convert(CGPoint(x: table.rect.midX, y: table.rect.midY), from: page))
+        #expect(view.hoveredGraphic == nil)
+        withExtendedLifetime(window) {}
+    }
+
     @Test("同じ座標の表が次の原稿にあっても前のメニューから書き出さない")
     func staleGraphicMenu() throws {
         let (view, window, _) = try paper()

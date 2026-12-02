@@ -94,6 +94,49 @@ struct DiagramGeometryTests {
         #expect(page.annotations.allSatisfy { $0.url?.scheme != "surimono-diagram" })
     }
 
+    @Test("横組みの同じ紙面で二段に分かれた表を本文ごと切り出さない", .timeLimit(.minutes(1)))
+    func tableAcrossColumns() async throws {
+        _ = NSApplication.shared
+        let rows = (0..<8).map { "<tr><td>Cell\($0)</td></tr>" }.joined()
+        let html = """
+            <!doctype html><html><head><style>
+            .columns { width: 420px; column-count: 2; column-gap: 48px; height: 220px; column-fill: auto }
+            .before { height: 100px }
+            .columns table { break-inside: auto !important; border-collapse: collapse }
+            td { height: 24px; padding: 0 }
+            </style></head><body><p>Leading</p>
+            <div class="columns"><div class="before">BeforeTable</div>
+            <table>\(rows)</table><div>AfterTable</div></div>
+            <div><img width="32" height="20"
+            src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='20'%3E%3Crect width='32' height='20' fill='blue'/%3E%3C/svg%3E"></div></body></html>
+            """
+        let result = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(html.utf8), format: .html),
+            settings: RenderSettings(
+                layout: .a4Single, theme: PrintTheme(id: "test", name: "Test", css: ""),
+                preset: HTMLCleanupPreset(id: "none", name: "None")))
+        let page = try #require(result.viewDocument.page(at: 0))
+        func bounds(_ label: String) throws -> CGRect {
+            let selection = try #require(result.viewDocument.findString(label).first, "\(label)")
+            try #require(selection.pages.first === page)
+            return selection.bounds(for: page)
+        }
+        let first = try bounds("Cell0")
+        let last = try bounds("Cell7")
+        try #require(last.minX > first.maxX)
+        try #require(result.diagrams.contains { $0.kind == .image })
+        let pieces = result.diagrams.filter { $0.kind == .table }
+        for label in ["BeforeTable", "AfterTable"] {
+            let body = try bounds(label)
+            let hit = RenderedDiagram.hitTest(CGPoint(x: body.midX, y: body.midY), pageIndex: 0, in: result.diagrams)
+            #expect(hit == nil, "\(label) at \(body)")
+            for piece in pieces where piece.pageIndex == 0 {
+                #expect(page.selection(for: piece.rect)?.string?.contains(label) != true, "\(piece.rect): \(label)")
+            }
+        }
+        #expect(pieces.isEmpty)
+    }
+
     @Test("表の保存PNGは外枠と外側のセル間隔を四辺まで含む", arguments: ["separate", "collapse"])
     func tableBorderBox(collapse: String) async throws {
         let html = """
