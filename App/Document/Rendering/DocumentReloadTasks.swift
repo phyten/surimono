@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 
 /// Owns the reload and watcher reconciliation work for a single document window.
@@ -5,7 +6,30 @@ import Observation
 final class DocumentReloadTasks {
     private(set) var generation = 0
     var reload: Task<Void, Never>?
-    var reconciliation: Task<Void, Never>?
+    var reconciliation: Task<Void, Never>? {
+        didSet { releaseReconciliationWaiters() }
+    }
+    @ObservationIgnored private var reconciliationWaiters: [UUID: AsyncStream<Void>.Continuation] = [:]
+
+    isolated deinit { releaseReconciliationWaiters() }
+
+    /// Wait for the current slot to change, not for cancelled file I/O to return.
+    func reconciliationChange() -> AsyncStream<Void>? {
+        guard reconciliation != nil else { return nil }
+        let id = UUID()
+        let (stream, continuation) = AsyncStream<Void>.makeStream()
+        continuation.onTermination = { [weak self] _ in
+            Task { @MainActor in self?.reconciliationWaiters[id] = nil }
+        }
+        reconciliationWaiters[id] = continuation
+        return stream
+    }
+
+    private func releaseReconciliationWaiters() {
+        let waiters = reconciliationWaiters
+        reconciliationWaiters.removeAll()
+        for waiter in waiters.values { waiter.finish() }
+    }
 
     /// The next read supersedes the previous one even if no new file task is needed.
     func beginReload() -> Int {

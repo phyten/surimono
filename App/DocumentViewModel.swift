@@ -1646,16 +1646,19 @@ final class DocumentViewModel {
                 // Initial registration is not evidence of a change: leave an in-flight layout alone.
                 let bytes = try? await reader(fileURL, readFormat)
                 guard let self, !Task.isCancelled, generation == reloadTasks.generation else { return }
-                reloadTasks.clearReconciliation()
+                // Release this task's slot without cancelling the work that resumes output below.
+                reloadTasks.reconciliation = nil
                 if bytes == data {
                     resumeOutputAfterSourceCheck(restartsLayout: false)
                 } else {
-                    discardOutputWaitingForSource(preservingCaptureFailure: bytes == nil)
+                    let waiting = discardOutputWaitingForSource(preservingCaptureFailure: bytes == nil)
                     if preferences.reloadsChangedFiles, bytes != nil {
                         reload(reloadsWeb: true, onlyIfChanged: true)
                     } else {
-                        // Neither a failed read nor a changed manuscript authorizes an older export.
+                        // Do not fulfill the earlier request from unverified pages. The last preview
+                        // remains viewable, and readers can explicitly choose to output it afterwards.
                         reloadTasks.invalidateReload()
+                        if waiting { showSourceOutputRetryNotice() }
                     }
                 }
             }
@@ -1701,15 +1704,18 @@ final class DocumentViewModel {
         }
         reloadRequiresRefresh = reloadRequiresRefresh || !onlyIfChanged
         reloadRequiresWebRefresh = reloadRequiresWebRefresh || reloadsWeb
+        let supersedesSourceCheck = isCheckingSourceForOutput
         let generation = reloadTasks.beginReload()
         reloadTasks.clearReconciliation()
         previewPrintRequest.cancel()
         // Invalidate captures before yielding for I/O: an old snapshot must never win this race.
         cancelRender()
-        if reloadRequiresRefresh {
-            // A library reload can supersede a watcher check without reloading the live WebKit page.
-            // It must still clear an output/capture that was paused on behalf of that check.
-            discardOutputWaitingForSource(preservingCaptureFailure: false)
+        if !onlyIfChanged {
+            if reloadsWeb || supersedesSourceCheck {
+                // An explicit refresh supersedes the older check or page refresh, but a standalone
+                // library refresh does not cancel an unrelated live-page capture.
+                discardOutputWaitingForSource(preservingCaptureFailure: false)
+            }
         } else if reloadsWeb {
             // A watcher event is not yet proof that the manuscript changed.
             pauseWebCapture()
@@ -1735,7 +1741,11 @@ final class DocumentViewModel {
                 // reader is told, as for a file that could not be read.
                 if SourceFileOpening.refuses(bytes, at: fileURL, format: format) { throw SourceFileError.notText }
                 if bytes != data {
-                    discardOutputWaitingForSource(preservingCaptureFailure: !preferences.reloadsChangedFiles)
+                    let waiting = discardOutputWaitingForSource(
+                        preservingCaptureFailure: !preferences.reloadsChangedFiles)
+                    if waiting && !preferences.reloadsChangedFiles && !reloadRequiresRefresh {
+                        showSourceOutputRetryNotice()
+                    }
                     if preferences.reloadsChangedFiles {
                         reloadedPages = .reading
                         refreshPageUpdate()
@@ -1765,7 +1775,9 @@ final class DocumentViewModel {
                         resumeOutputAfterSourceCheck(restartsLayout: true)
                     } else {
                         // A new command might have arrived during the asynchronous change calculation.
-                        discardOutputWaitingForSource(preservingCaptureFailure: true)
+                        if discardOutputWaitingForSource(preservingCaptureFailure: true) {
+                            showSourceOutputRetryNotice()
+                        }
                         if isRendering { render() }
                     }
                     return
@@ -1774,8 +1786,13 @@ final class DocumentViewModel {
                 hasUnannouncedChanges = !changes.isEmpty
                 if toast?.action == .nextChange { dismissToast() }
                 reloadTasks.clearReload()
+                let contentIsUnchanged = bytes == data
+                if !contentIsUnchanged {
+                    // An output may have arrived while the changes were being computed.
+                    discardOutputWaitingForSource(preservingCaptureFailure: false)
+                }
                 data = bytes
-                applyReload(reloadsWeb: reloadRequiresWebRefresh)
+                applyReload(reloadsWeb: reloadRequiresWebRefresh, preservesWaitingOutput: contentIsUnchanged)
             } catch {
                 guard let self, !Task.isCancelled, reloadTasks.generation == generation else { return }
                 reloadTasks.clearReload()
@@ -1797,10 +1814,12 @@ final class DocumentViewModel {
         }
     }
 
-    private func applyReload(reloadsWeb: Bool) {
+    private func applyReload(reloadsWeb: Bool, preservesWaitingOutput: Bool = false) {
         previewPrintRequest.cancel()
-        pendingPrint = nil
-        outputAfterReview = nil
+        if !preservesWaitingOutput {
+            pendingPrint = nil
+            outputAfterReview = nil
+        }
         reloadedPages = .awaitingLayout
         // Companion files can change the headings even when the main LaTeX source is byte-for-byte identical.
         if format == .latex {
@@ -1820,7 +1839,9 @@ final class DocumentViewModel {
         binder?.clearCache()
         if reloadsWeb {
             // The page starts over from the new file, and paper follows it; a copy of the old page is not used.
-            cancelCapture()
+            // The explicit reload already dropped capture requests for the old page. When the
+            // source is unchanged, requests made during the read belong to the incoming page.
+            if !preservesWaitingOutput { cancelCapture() }
             liveSnapshot = nil
             web.reload()
             webZoom = web.zoom
@@ -1849,6 +1870,7 @@ final class DocumentViewModel {
         computeContentHash()
         refreshIncludePlan()
         render()
+        startWebCaptureIfReady()
     }
 
     /// A window without a file takes what its feed sends, as a file's window takes a change of the file.
@@ -2287,10 +2309,21 @@ final class DocumentViewModel {
     }
 
     /// A definitively changed or unreadable source must not release any request waiting for that source.
-    private func discardOutputWaitingForSource(preservingCaptureFailure: Bool) {
+    @discardableResult
+    private func discardOutputWaitingForSource(preservingCaptureFailure: Bool) -> Bool {
+        let hadWaitingOutput = outputAfterReview != nil || pendingPrint != nil || isCapturingWeb || isExporting
         sourceOutputVersion += 1
         cancelCapture(preservingFailure: preservingCaptureFailure)
         pendingPrint = nil
+        return hadWaitingOutput
+    }
+
+    private func showSourceOutputRetryNotice() {
+        showToast(
+            Toast(
+                systemImage: "doc.badge.exclamationmark",
+                title: String(localized: "The file could not be reloaded. The last preview is still available.")),
+            dismissAfter: nil)
     }
 
     func deferUntilSourceIsChecked(_ output: Output) -> Bool {
@@ -5049,8 +5082,17 @@ final class DocumentViewModel {
 
     /// Exports already in preparation may meet the watcher's first read while awaiting their pages.
     /// A later real reload still invalidates them through the existing revision checks.
+    private static func waitForInitialSourceCheck(
+        _ nextChange: @MainActor () -> AsyncStream<Void>?
+    ) async {
+        while !Task.isCancelled, let changes = nextChange() {
+            var events = changes.makeAsyncIterator()
+            _ = await events.next()
+        }
+    }
+
     private func waitForInitialSourceCheck() async {
-        while !Task.isCancelled, let check = reloadTasks.reconciliation { await check.value }
+        await Self.waitForInitialSourceCheck { reloadTasks.reconciliationChange() }
     }
 
     func beginThemedExport() async -> String? {
@@ -5130,13 +5172,13 @@ final class DocumentViewModel {
         return ReadingPDFShare(name: readingExportName, protectedURLs: originalURLs) {
             [weak self, structureTask = readingOutline.task] in
             await structureTask?.value
-            await self?.waitForInitialSourceCheck()
+            await Self.waitForInitialSourceCheck { [weak self] in self?.reloadTasks.reconciliationChange() }
             guard isCurrent(), let produce = self?.readingPDFProducer(from: current, settings: settings)
             else {
                 throw CancellationError()
             }
             let bytes = try await prepare(produce)
-            await self?.waitForInitialSourceCheck()
+            await Self.waitForInitialSourceCheck { [weak self] in self?.reloadTasks.reconciliationChange() }
             guard isCurrent() else { throw CancellationError() }
             return bytes
         }

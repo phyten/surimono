@@ -182,10 +182,11 @@ struct FileWatcherTests {
 
     @Test(
         "監視通知は本文の比較まで出力を保留し、同じ内容のときだけ一度再開する",
-        .timeLimit(.minutes(1)), arguments: [0, 1, 2, 3, 4, 5])
+        .timeLimit(.minutes(1)), arguments: [0, 1, 2, 3, 4, 5, 6])
     func watcherKeepsPendingOutputUntilRead(scenario: Int) async throws {
         let initialCheck = scenario >= 2
         let changed = [1, 3, 4, 5].contains(scenario)
+        let readFails = scenario == 6
         let disablesWatching = scenario == 5
         let revertedBeforeSecondRead = scenario == 4
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -228,16 +229,19 @@ struct FileWatcherTests {
 
         let readback = changed ? Data("Changed".utf8) : original
         if disablesWatching { preferences.reloadsChangedFiles = false }
-        release.yield(readback)
+        if !readFails { release.yield(readback) }
         if initialCheck && changed && !disablesWatching {
             release.yield(revertedBeforeSecondRead ? original : readback)
         }
         release.finish()
         try await wait { !model.isCheckingSourceForOutput && model.outputAfterReview == nil && !model.isRendering }
-        #expect(outputs == (changed ? [] : [.exportPDF]))
+        #expect(outputs == (changed || readFails ? [] : [.exportPDF]))
+        if disablesWatching || readFails {
+            #expect(model.toast?.systemImage == "doc.badge.exclamationmark")
+        }
         model.render()
         try await wait { model.canOutput }
-        #expect(outputs == (changed ? [] : [.exportPDF]))
+        #expect(outputs == (changed || readFails ? [] : [.exportPDF]))
     }
 
     @Test("手動再読み込みが先行しても初回確認は続き、後から保存した本文を読み直す", .timeLimit(.minutes(1)))
@@ -344,6 +348,64 @@ struct FileWatcherTests {
         await pending.value
         #expect(accepted == !changed)
         #expect((model.pendingPDF != nil) == !changed)
+    }
+
+    @Test("再読み込みが監視比較を置き換えると読むPDFは古いI/Oを待たずに取り消される", .timeLimit(.minutes(1)))
+    func readingPDFDoesNotWaitOnSupersededRead() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("document.pdf")
+        let original = TestFixtures.pdf("Original")
+        try original.write(to: url)
+        let suite = TestDefaultsSuite()
+        let preferences = AppPreferences(defaults: suite.defaults)
+        preferences.reloadsChangedFiles = true
+        defer { suite.remove() }
+        let model = DocumentViewModel(
+            data: original, fileURL: url, format: .pdf, preferences: preferences, library: UserLibrary(root: root))
+        defer { model.stop() }
+        model.render()
+        try await wait { model.canExportReadingPDF }
+
+        actor PausedFileRead {
+            var old: CheckedContinuation<Data, Never>?
+            var calls = 0
+            func read(_ data: Data) async -> Data {
+                calls += 1
+                if calls != 1 { return data }
+                return await withCheckedContinuation { old = $0 }
+            }
+            func release(_ data: Data) {
+                old?.resume(returning: data)
+                old = nil
+            }
+        }
+        let paused = PausedFileRead()
+        let (reads, entered) = AsyncStream<Void>.makeStream()
+        model.readReloadData = { _, _ in
+            entered.yield(())
+            return await paused.read(original)
+        }
+        var accepted: Bool?
+        let job = Task {
+            accepted = await model.beginReadingPDFExport { _, _ in
+                model.handleFileEvent(.check)
+                var read = reads.makeAsyncIterator()
+                _ = await read.next()
+                return original
+            }
+        }
+        try await wait { model.isExporting && model.isCheckingSourceForOutput }
+        try await Task.sleep(for: .milliseconds(30))
+        #expect(accepted == nil)
+        model.reload()
+        try await wait { !model.isCheckingSourceForOutput && !model.isRendering }
+        for _ in 0..<100 where accepted == nil { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(accepted == false)
+        #expect(!model.isExporting && model.pendingPDF == nil)
+        await paused.release(original)
+        await job.value
     }
 
     @Test("監視の初回確認前に保存した内容を表示し削除なら最後の表示と通知を残す", .timeLimit(.minutes(1)), arguments: [false, true])
