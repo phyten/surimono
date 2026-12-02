@@ -127,15 +127,15 @@ li.task-list-item > p:first-child > input[type="checkbox"].org-partial:not(:chec
     }
     :where(.format-org :is(h1, h2, h3, h4, h5, h6)) { --org-heading-cap: 1cap; }
     :where(.format-org :is(h1, h2, h3, h4, h5, h6)) > .org-todo {
-        /* The trimmed frame is centered on its own capitals. Move the whole mark half the cap-height
-           difference, discounting the rise already reserved in the line. Relative positioning keeps the
-           title, its wrapping, and the following line on their original baselines. */
-        --org-cap-offset: calc((var(--org-heading-cap) - 1cap) / 2 - 0.06em);
-        position: relative;
-        inset-block-end: var(--org-cap-offset);
+        /* Align the two cap centers on the same text line, so WebKit also writes the mark before the title
+           in the PDF. Opposite margins retain the ascent and descent reserved by the original 0.06em rise. */
+        --org-cap-rise: calc((var(--org-heading-cap) - 1cap) / 2);
+        --org-badge-rise: var(--org-cap-rise);
+        vertical-align: var(--org-badge-rise);
+        margin-block: calc(0.06em - var(--org-badge-rise)) calc(var(--org-badge-rise) - 0.06em);
     }
     /* Vertical lines already share a central baseline across the column. */
-    .format-org .surimono-vertical :is(.org-todo, .org-done) { vertical-align: baseline; inset-block-end: auto; }
+    .format-org .surimono-vertical :is(.org-todo, .org-done) { vertical-align: baseline; margin-block: 0; }
     .org-priority { margin-inline-end: 0.08em; }
 }
 .org-progress {
@@ -151,7 +151,7 @@ li.task-list-item > p:first-child > input[type="checkbox"].org-partial:not(:chec
 .org-done-heading:where(:has(> .org-done)) { font-weight: var(--org-finished-weight, 500); }
 .org-waiting { border-style: dashed; }
 /* A bottom rule belongs to its word. Stamp designs that enclose it opt back into frame alignment. */
-.org-review { border: 0; border-radius: 0; border-block-end: max(2.25pt, 0.16em) double currentColor; inset-block-end: auto; }
+.org-review { border: 0; border-radius: 0; border-block-end: max(2.25pt, 0.16em) double currentColor; --org-badge-rise: 0.06em; }
 .org-done { color: var(--org-done-ink, var(--org-accent, currentColor)); font-weight: 600; }
 .org-cancelled { text-decoration-line: line-through; text-decoration-thickness: 0.075em; }
 .org-cancelled::before { content: "\00D7\2009"; }

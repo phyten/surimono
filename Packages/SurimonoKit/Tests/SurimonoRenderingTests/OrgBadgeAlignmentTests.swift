@@ -31,6 +31,10 @@ struct OrgBadgeAlignmentTests {
         let result = try await DocumentRenderer().prepare(
             DocumentSource(data: Data(manuscript.utf8), format: .org), settings: settings)
         let page = try #require(result.logicalDocument.page(at: 0))
+        if paper.flow == .horizontal {
+            let text = try #require(page.string)
+            #expect(text.contains("\(keyword) \(title)"), "PDF text: \(text.debugDescription)")
+        }
         // Vertical PDF extraction can expose one rotated character per text run.
         let locator = paper.flow == .vertical ? String(keyword.prefix(1)) : keyword
         let word = try RenderingFixtures.searchBounds(locator, on: page, in: result.logicalDocument, stage: "badge")

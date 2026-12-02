@@ -1,7 +1,7 @@
 /* Letterpress furniture: tracked square stamps, an inked action and a countersigned review. */
 .format-org { --org-badge-radius: 0; --org-frame: 1pt; --org-check-radius: 0; }
 .format-org .org-todo, .format-org .org-tag { letter-spacing: 0.1em; }
-.format-org .org-review { border: 2.25pt double currentColor; inset-block-end: var(--org-cap-offset); }
+.format-org .org-review { border: 2.25pt double currentColor; --org-badge-rise: var(--org-cap-rise); }
 .format-org .org-done:not(.org-cancelled)::before { border: 0.7pt solid currentColor; border-radius: 50%; padding-inline-start: 0.12em; }
 .format-org .org-deadline > .org-planning-label { text-decoration-thickness: 1pt; }
 
