@@ -17,6 +17,16 @@ enum FormatDefaultOption: String, CaseIterable {
         }
     }
 
+    var inheritedSource: LocalizedStringResource {
+        switch self {
+        case .pageTurn: "View and Page Turn"
+        case .printLayout, .keepTables, .fitTallImage: "Printing"
+        case .textSize: "Styles"
+        case .blockNumbers: "Text and Code"
+        case .keepHeadings: "Print Settings"
+        }
+    }
+
     func applies(to format: DocumentFormat) -> Bool {
         switch self {
         case .pageTurn, .printLayout: true
@@ -98,7 +108,60 @@ extension AppPreferences {
         FormatDefaultOption.allCases.filter { formatDefault($0, for: format) != nil }
     }
 
+    /// The value used before a format makes its own choice, without document-specific instructions.
+    func inheritedValue(_ option: FormatDefaultOption, for format: DocumentFormat) -> String {
+        switch option {
+        case .pageTurn:
+            let context = ViewDefaultsContext(
+                kind: DocumentViewModel.viewKind(format: format, isBundle: false),
+                pageCount: 3, firstPageSize: PaperSize.a4.size)
+            return ViewOptions.resolved(for: context, preferences: viewDefaults).transition.rawValue
+        case .printLayout: return openingDefaults(for: nil).layoutID
+        case .textSize: return String(TextScale.percent(defaultTextScale))
+        case .blockNumbers: return codeLineNumbers.blocks.rawValue
+        case .keepHeadings: return String(printFinish.breaks.keepsHeadingsWithText)
+        case .keepTables: return String(keepsTablesWhole)
+        case .fitTallImage: return String(fitsTallImagesOnOnePage)
+        }
+    }
+
+    func pageTurnFollowsDocument(for format: DocumentFormat) -> Bool {
+        defaultPageTurn == nil && (format == .pdf || format == .latex)
+    }
+
+    func differsFromInherited(_ option: FormatDefaultOption, for format: DocumentFormat) -> Bool {
+        guard let explicit = formatDefault(option, for: format) else { return false }
+        if option == .pageTurn && pageTurnFollowsDocument(for: format) { return true }
+        let inherited = inheritedValue(option, for: format)
+        return option == .textSize ? Int(explicit) != Int(inherited) : explicit != inherited
+    }
+
+    func hasModifiedOpeningOptions(for format: DocumentFormat) -> Bool {
+        FormatDefaultOption.allCases.contains { differsFromInherited($0, for: format) }
+    }
+
+    func isFormatModified(_ format: DocumentFormat) -> Bool {
+        if hasModifiedOpeningOptions(for: format) { return true }
+        switch format {
+        case .org: return (orgReadingDefaults ?? .surimono) != .surimono
+        case .html: return htmlPresetIsModified || htmlJavaScriptIsModified
+        case .plainText: return codeLineNumbers != CodeLineNumberDefaults()
+        default:
+            return DocumentsChapter.rows(for: format).contains {
+                formatReadingDefaults.resolve($0.id, for: format)?.isChanged == true
+            }
+        }
+    }
+
+    /// A reset also clears recognized keys with obsolete values; future keys stay intact.
+    func canResetOpeningOptions(for format: DocumentFormat) -> Bool {
+        guard let choices = formatOpeningChoices[format.rawValue] else { return false }
+        return FormatDefaultOption.allCases.contains { choices[$0.rawValue] != nil }
+    }
+
     func clearOpeningOptions(for format: DocumentFormat) {
-        for option in changedOpeningOptions(for: format) { setFormatDefault(option, for: format, to: nil) }
+        guard var choices = formatOpeningChoices[format.rawValue] else { return }
+        for option in FormatDefaultOption.allCases { choices.removeValue(forKey: option.rawValue) }
+        formatOpeningChoices[format.rawValue] = choices.isEmpty ? nil : choices
     }
 }
