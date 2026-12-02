@@ -82,6 +82,11 @@ li.task-list-item > p:first-child > input[type="checkbox"].org-partial:not(:chec
     /* Near the body's size rather than the heading's, yet not below a small print size in a large heading. */
     --org-tag-size: max(0.55em, 0.72rem);
 }
+/* A literal keeps the surrounding type and ink, including on a heading band, but uses the manuscript's case. */
+.org-plain-heading-mark, .org-plain-notation {
+    text-transform: none;
+    font-variant-caps: normal;
+}
 .org-todo, .org-done, .org-priority, .org-cookie, .org-tags {
     font-family: inherit;
     letter-spacing: 0.02em;

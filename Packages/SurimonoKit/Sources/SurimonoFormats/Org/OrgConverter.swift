@@ -981,7 +981,11 @@ struct OrgParser {
     }
 
     private func renderListContent(_ content: String) -> String {
-        if context.reading.styleProgress, let checkbox = orgCaptures(#"^\[([ Xx-])\]\s*([\s\S]*)$"#, content) {
+        if let checkbox = orgCaptures(#"^\[([ Xx-])\]\s*([\s\S]*)$"#, content) {
+            if !context.reading.styleProgress {
+                return OrgInline.plainNotation(String(content.prefix(3)))
+                    + inline(String(content.dropFirst(3)), cookies: .edges)
+            }
             let attribute = checkbox[0] == "-" ? " class=\"org-partial\"" : (checkbox[0] == " " ? "" : " checked")
             return "<input type=\"checkbox\" disabled\(attribute)>\(inline(checkbox[1], cookies: .edges))"
         }

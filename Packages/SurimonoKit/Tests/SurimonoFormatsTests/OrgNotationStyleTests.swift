@@ -15,7 +15,7 @@ struct OrgNotationStyleTests {
         let source = """
             #+TODO: CHECK | FILED
             #+OPTIONS: pri:t p:t tags:not-in-toc toc:t
-            * FILED [#A] Tea & Ink [1/2] :one:two:
+            * FILED [#A] Tea & Ink [1/2] :校正:print:
             deadline: <2026-12-02 Wed +1w>--<2026-12-03 Thu> CLOSED: [2026-12-01 Tue]
             - [x] a & b
             - [-] c
@@ -29,14 +29,16 @@ struct OrgNotationStyleTests {
         let html = OrgConverter.convert(source, settings: settings).body
         let parts = html.components(separatedBy: "</nav>")
         #expect(parts.count == 2)
-        #expect(!parts[0].contains(":one:two:"))
-        #expect(html.contains(":one:two:") && html.contains("[#A]") && html.contains("[#1]") && html.contains("FILED"))
-        #expect(html.contains("Tea &amp; Ink [1/2]"))
+        #expect(!parts[0].contains(":校正:print:"))
+        #expect(html.contains(":校正:print:") && html.contains("[#A]") && html.contains("[#1]") && html.contains("FILED"))
+        // Compare the paragraph and its punctuation across the spans that keep literal case.
+        let text = html.replacing(/<span class="org-plain-notation">([^<]*)<\/span>/) { String($0.1) }
+        #expect(text.contains("Tea &amp; Ink [1/2]"))
         #expect(
-            html.contains(
+            text.contains(
                 "<p>deadline: &lt;2026-12-02 Wed +1w&gt;--&lt;2026-12-03 Thu&gt; CLOSED: [2026-12-01 Tue]</p>"))
-        #expect(html.contains("A &lt;2026-12-02 Wed&gt;--&lt;2026-12-03 Thu&gt;"))
-        for text in ["[x] a &amp; b", "[-] c", "[ ] d", "[X] e"] { #expect(html.contains(text)) }
+        #expect(text.contains("A &lt;2026-12-02 Wed&gt;--&lt;2026-12-03 Thu&gt;"))
+        for item in ["[x] a &amp; b", "[-] c", "[ ] d", "[X] e"] { #expect(text.contains(item)) }
         for marker in [
             "org-done", "org-priority", "org-tag", "org-planning", "org-timestamp", "org-cookie", "task-list-item",
             "<input", "omitted",

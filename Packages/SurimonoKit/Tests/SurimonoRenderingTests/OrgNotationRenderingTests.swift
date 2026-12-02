@@ -1,4 +1,5 @@
 import AppKit
+import PDFKit
 import SurimonoCore
 import Testing
 import WebKit
@@ -60,5 +61,41 @@ struct OrgNotationRenderingTests {
         }
         let differences = try await view.evaluateForPrinting(script, until: .now + .seconds(10)) as? String
         #expect(differences == "[]")
+    }
+
+    @Test(
+        "見出しや段落に大文字を使う紙面でも通常にした表記は原稿の綴りで刷る",
+        arguments: ["blueprint", "journal", "novel", "telegram", "typewriter"])
+    func literalNotationOnPaper(themeID: String) async throws {
+        _ = NSApplication.shared
+        let theme = try #require(PrintThemeLibrary.load().first { $0.id == themeID })
+        var settings = RenderSettings(
+            layout: .a4Single, theme: theme, preset: HTMLCleanupPreset(id: "none", name: "None"))
+        settings.orgReading.defaults.styleTodo = false
+        settings.orgReading.defaults.styleTags = false
+        settings.orgReading.defaults.styleDates = false
+        settings.orgReading.defaults.stylePriority = false
+        settings.orgReading.defaults.styleProgress = false
+        // PDFKit repeats overprinted CJK fallback glyphs in the monospace themes. Use Latin tags for the case check.
+        let source = """
+            #+TODO: Plan | Filed
+            #+OPTIONS: pri:t p:t
+            ** Plan [#A] Proof [2/3] :Proof:print:
+            SCHEDULED: <2026-12-04 Fri> DEADLINE: <2026-12-07 Mon -1d>
+            ** Filed Copy
+            参照 <2026-12-09 Wed>
+            - [x] 甲
+            - [-] 続
+            - [ ] 丙
+            """
+        let result = try await DocumentRenderer().render(
+            DocumentSource(data: Data(source.utf8), format: .org), settings: settings)
+        let text = try #require(result.logicalDocument.string).filter { !$0.isWhitespace }
+        for word in [
+            "Plan", "Filed", "[#A]", "[2/3]", ":Proof:print:", "PROOF", "SCHEDULED:<2026-12-04Fri>",
+            "DEADLINE:<2026-12-07Mon-1d>", "<2026-12-09Wed>", "[x]甲", "[-]続", "[]丙",
+        ] {
+            #expect(text.contains(word), "欠落した原稿表記 \(word): \(text)")
+        }
     }
 }
