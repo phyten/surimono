@@ -23,4 +23,5 @@ blockquote { border-inline-start: 3pt solid #9fd0b0; color: #333; }
 hr { border: none; border-top: 1pt dashed #8fbfa0; margin: 1.4em 0; }
 :root { --callout-frame: 1pt; --callout-radius: 8pt; --callout-tag-radius: 5pt; }
 
-.format-org h2:has(> :is(.org-todo, .org-done)) { --org-mark-paper: transparent; }
+.format-org h2:has(> :is(.org-todo, .org-done)),
+.format-org h2[data-org-task] { --org-mark-paper: transparent; }

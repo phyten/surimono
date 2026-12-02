@@ -25,11 +25,16 @@ public enum ReadingSettingID: String, CaseIterable, Sendable {
     case tables = "org.tables"
     case fixedWidth = "org.fixedWidth"
     case archived = "org.archived"
+    case styleTodo = "org.styleTodo"
+    case styleTags = "org.styleTags"
+    case styleDates = "org.styleDates"
+    case stylePriority = "org.stylePriority"
+    case styleProgress = "org.styleProgress"
 }
 
 /// The order of groups and rows is also the order of the existing Org panel.
 public enum OrgReadingGroup: CaseIterable, Sendable {
-    case structure, information, tasksAndDates, textAndMarkup, printedContent
+    case structure, information, tasksAndDates, textAndMarkup, notationStyling, printedContent
 
     public var isFoldable: Bool { self != .structure && self != .information }
 
@@ -39,6 +44,7 @@ public enum OrgReadingGroup: CaseIterable, Sendable {
         case .information: [.title, .author, .date]
         case .tasksAndDates: [.planning, .clocks, .priority, .statistics, .timestamps]
         case .textAndMarkup: [.preserveBreaks, .scripts, .emphasis, .math]
+        case .notationStyling: [.styleTodo, .styleTags, .styleDates, .stylePriority, .styleProgress]
         case .printedContent: [.tasks, .drawers, .properties, .footnotes, .tables, .fixedWidth, .archived]
         }
     }
@@ -203,7 +209,8 @@ public enum ReadingCatalogue {
     ]
 
     private static let org = OrgReadingGroup.allCases.flatMap(\.settings).map { id in
-        let syntax = "#+OPTIONS: " + id.token + ":{value}"
+        guard let token = id.token else { return ReadingCatalogueRow(id, orgDefault(id), [], copy: []) }
+        let syntax = "#+OPTIONS: " + token + ":{value}"
         var instructions = [ReadingSyntax(syntax, .whole)]
         switch id {
         case .sectionNumbers: instructions.append(.init(":UNNUMBERED:", .note))
@@ -240,6 +247,11 @@ public enum ReadingCatalogue {
         case .properties: return .names(defaults.properties)
         case .timestamps: return .timestamps(defaults.timestamps)
         case .archived: return .archived(defaults.archived)
+        case .styleTodo: return .toggle(defaults.styleTodo)
+        case .styleTags: return .toggle(defaults.styleTags)
+        case .styleDates: return .toggle(defaults.styleDates)
+        case .stylePriority: return .toggle(defaults.stylePriority)
+        case .styleProgress: return .toggle(defaults.styleProgress)
         }
     }
 

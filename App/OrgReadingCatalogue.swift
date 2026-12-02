@@ -8,6 +8,7 @@ extension OrgReadingGroup {
         case .textAndMarkup: "Text and Markup"
         case .tasksAndDates: "Tasks and Dates"
         case .information: "Document Information"
+        case .notationStyling: "Notation Styling"
         case .printedContent: "What Is Printed"
         }
     }
@@ -39,6 +40,11 @@ extension ReadingSettingID {
         case .footnotes: "Footnotes"
         case .tables: "Tables"
         case .fixedWidth: "Fixed-Width Sections"
+        case .styleTodo: "Task Keywords"
+        case .styleTags: "Tags on Headings"
+        case .styleDates: "Scheduled, Due, and Closed Dates"
+        case .stylePriority: "Priority Marks"
+        case .styleProgress: "Progress and Checkboxes"
         case .archived: "Archived Trees"
         }
     }

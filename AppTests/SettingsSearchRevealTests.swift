@@ -130,6 +130,12 @@ struct SettingsSearchRevealTests {
             guard let row = frames.rows[last], let scroll = frames.scroll else { return false }
             return row.height > 0 && frames.viewport.contains(row) && scroll.visibleRect.minY > (origin?.y ?? 0)
         }
+
+        let notation = ReadingSettingID.stylePriority.label.key
+        try await enter(notation, canReveal: true)
+        try await screen.wait("Expected the search to expand notation styling and reveal the priority row") {
+            frames.fullyShows(notation)
+        }
     }
 
     @MainActor @Observable fileprivate final class FilterSearch {

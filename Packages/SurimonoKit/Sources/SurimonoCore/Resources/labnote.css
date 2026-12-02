@@ -34,4 +34,5 @@ pre, th, table { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .callout-quote::before { outline: none; }
 
 .format-org h2 > .org-progress { background: var(--org-accent); color: var(--callout-paper); border: 0; }
-.format-org h2:has(> :is(.org-review, .org-waiting)) { padding-block-end: 0.35em; }
+.format-org h2:has(> :is(.org-review, .org-waiting)),
+.format-org h2:is([data-org-task~="review"], [data-org-task~="waiting"]) { padding-block-end: 0.35em; }

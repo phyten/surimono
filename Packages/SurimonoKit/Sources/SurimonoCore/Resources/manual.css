@@ -27,13 +27,15 @@ pre, th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .callout-warning { --callout-line-width: 2pt; }
 .callout-danger { --callout-line-width: 4.5pt; }
 
-.format-org h2:has(> :is(.org-todo, .org-done)) {
+.format-org h2:has(> :is(.org-todo, .org-done)),
+.format-org h2[data-org-task] {
     --org-mark-paper: transparent;
     --org-accent: #fff;
     --org-next-fill: #fff;
     --org-next-ink: #17466b;
 }
-.format-org h2.org-done-heading:has(> .org-done) {
+.format-org h2.org-done-heading:has(> .org-done),
+.format-org h2[data-org-task="done"] {
     color: #17466b;
     background: transparent;
     --org-accent: #17466b;

@@ -249,11 +249,11 @@ enum SettingsCatalogue {
         }
         for group in OrgReadingGroup.allCases {
             rows += group.settings.map { id in
-                let token = id.token.lowercased()
+                let tokens = id.token.map { [$0.lowercased(), $0.lowercased() + ":"] } ?? []
                 let aliases = orgSearchWords(for: id) + (group == .textAndMarkup ? formerOrgTextHeadings : [])
                 return .init(
                     .documents, id.label.key, format: .org, words: aliases,
-                    identifiers: [token, token + ":", ".org"]
+                    identifiers: tokens + [".org"]
                         + (ReadingCatalogue.rows(for: .org).first { $0.id == id }?.instructions.map {
                             $0.syntax.lowercased()
                         } ?? []),
