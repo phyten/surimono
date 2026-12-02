@@ -165,7 +165,7 @@ struct BlockBreakOverrideTests {
 
     @Test(
         "節番号を表示して前の節を挿入しても原稿の数字から生成番号を区別し、コードの指定を保つ",
-        arguments: [DocumentFormat.markdown, .asciidoc, .rst])
+        arguments: [DocumentFormat.markdown, .quarto, .rMarkdown, .asciidoc, .rst])
     func numberedManuscriptHeadings(format: DocumentFormat) async throws {
         let title: String
         let prelude: String
@@ -192,9 +192,14 @@ struct BlockBreakOverrideTests {
         options.blockBreakOverrides[id] = .keep
         for numbered in [true, false] {
             options.formatReadingDefaults.set(
-                .outline(present: numbered, depth: .all), for: .sectionNumbers, format: format)
+                format == .rMarkdown ? .toggle(numbered) : .outline(present: numbered, depth: .all),
+                for: .sectionNumbers, format: format)
             let moved = DocumentSource(data: Data((title + prelude + section).utf8), format: format)
             let result = try await renderer.prepare(moved, settings: options)
+            if format == .quarto || format == .rMarkdown {
+                let text = try #require(result.logicalDocument.string)
+                #expect(text.contains("1.2 2 Coast") == numbered)
+            }
             #expect(result.diagrams.contains { $0.blockID == id && $0.blockRule == .keep })
             #expect(result.blockMatches.ambiguous.isEmpty && result.blockMatches.missing.isEmpty)
         }

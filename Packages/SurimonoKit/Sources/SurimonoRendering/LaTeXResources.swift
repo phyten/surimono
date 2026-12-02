@@ -32,7 +32,8 @@ extension DocumentRenderer {
                 guard resources.permits(url) else { return nil }
                 return try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
             },
-            fileIdentity: { resources.identity($0) }, grantedFolders: source.allowedResourceFolders)
+            fileIdentity: { resources.identity($0) }, grantedFolders: source.allowedResourceFolders,
+            marksListingsForPagination: true)
         resources.markRefusedFiles(in: &fragment)
         return fragment
     }
@@ -79,13 +80,11 @@ extension DocumentRenderer {
             mapsSource
             ? MarkdownConverter.convertWithSourceMap(
                 text, pageBreakLine: pageBreakLine, proof: proof, contentsDepth: contentsDepth, reading: reading,
-                directory: directory,
-                readFile: readBibliography
+                directory: directory, recordsBlockSources: true, readFile: readBibliography
             ).fragment
             : MarkdownConverter.convert(
                 text, pageBreakLine: pageBreakLine, proof: proof, contentsDepth: contentsDepth, reading: reading,
-                directory: directory,
-                readFile: readBibliography)
+                directory: directory, recordsBlockSources: true, readFile: readBibliography)
         resources.value?.markRefusedFiles(in: &fragment)
         return fragment
     }

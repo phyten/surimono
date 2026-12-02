@@ -8,6 +8,7 @@ import Foundation
 /// - `compare --set S [--dir D] [--run NAME] [--against NAME] [--ref REF]`
 /// - `import --set S --from <old capture folder> --name NAME [--dir D]`
 /// - `select --set S [--dir D] [--only "…"]` prints the documents (no GUI)
+/// - `crop --before A.pdf --after B.pdf --page N --rect x,y,w,h (--scale S | --dpi D) --out new.png`
 /// - `list --set S` prints the stored runs
 @main
 enum CLI {
@@ -57,9 +58,14 @@ enum CLI {
 
     static func execute(_ args: [String]) throws -> Int32 {
         guard let command = args.first else {
-            throw ShowcaseError("usage: surimono-showcase run|compare|import|select|list")
+            throw ShowcaseError("usage: surimono-showcase run|compare|crop|import|select|list")
         }
         let opts = try options(args.dropFirst())
+        if command == "crop" {
+            guard opts.count * 2 == args.count - 1 else { throw ShowcaseError("Duplicate crop option") }
+            try compareCrop(opts)
+            return 0
+        }
         func value(_ key: String) -> String? { opts[key].flatMap { $0.isEmpty ? nil : $0 } }
         let root = URL(fileURLWithPath: fm.currentDirectoryPath, isDirectory: true)
         guard let setValue = value("set") else { throw ShowcaseError("Pass SET=1, SET=2 or SET=arxiv") }

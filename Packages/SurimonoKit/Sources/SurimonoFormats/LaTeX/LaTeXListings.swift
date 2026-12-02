@@ -238,7 +238,7 @@ extension LaTeXReader {
             }
         }
         let pagination: String
-        if verbatim || !code.contains("\n") {
+        if !document.marksListingsForPagination || verbatim || !code.contains("\n") {
             pagination = ""
         } else {
             pagination = settings["float"] == nil ? " data-latex-listing" : " data-latex-floating-listing"

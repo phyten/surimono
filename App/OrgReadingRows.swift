@@ -36,13 +36,65 @@ extension Bool: OrgReadingChoice {
         -> some View
     {
         if OrgReadingGroup.notationStyling.settings.contains(key) {
-            ReadingMenu(label: label, selection: selection, valueLabel: Text(verbatim: title(for: key))) {
-                Text("Page Style").tag(true)
-                Text("Unstyled Text").tag(false)
-            }
+            OrgNotationMenu(id: key, selection: selection)
         } else {
             Toggle(isOn: selection) { Text(label) }.labelsHidden().toggleStyle(.checkbox)
         }
+    }
+}
+
+private struct OrgNotationMenu: View {
+    let id: OrgSettingID
+    @Binding var selection: Bool
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        if #unavailable(macOS 27), isEnabled {
+            // Older SwiftUI menu pickers drop the label and identifier on the accessible pop-up cell.
+            NativeNotationMenu(id: id, selection: $selection)
+        } else {
+            ReadingMenu(label: id.label, selection: $selection, valueLabel: Text(verbatim: selection.title(for: id))) {
+                Text("Page Style").tag(true)
+                Text("Unstyled Text").tag(false)
+            }
+        }
+    }
+}
+
+private struct NativeNotationMenu: NSViewRepresentable {
+    let id: OrgSettingID
+    @Binding var selection: Bool
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeNSView(context: Context) -> NSPopUpButton {
+        let button = NSPopUpButton(frame: .zero, pullsDown: false)
+        button.target = context.coordinator
+        button.action = #selector(Coordinator.choose)
+        return button
+    }
+
+    func updateNSView(_ button: NSPopUpButton, context: Context) {
+        let locale = context.environment.locale
+        let titles = [
+            String(localized: "Page Style", locale: locale), String(localized: "Unstyled Text", locale: locale),
+        ]
+        if button.itemTitles != titles {
+            button.removeAllItems()
+            button.addItems(withTitles: titles)
+        }
+        button.selectItem(at: selection ? 0 : 1)
+        var label = id.label
+        label.locale = locale
+        // AppKit exposes the cell, rather than its control view, as the AXPopUpButton.
+        button.cell?.setAccessibilityLabel(String(localized: label))
+        button.cell?.setAccessibilityIdentifier(id.rawValue)
+        context.coordinator.selection = $selection
+    }
+
+    final class Coordinator: NSObject {
+        var selection: Binding<Bool>?
+        @objc func choose(_ button: NSPopUpButton) { selection?.wrappedValue = button.indexOfSelectedItem == 0 }
     }
 }
 

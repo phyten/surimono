@@ -43,20 +43,26 @@ struct SettingsSearchRevealTests {
         let screen = OrgReadingTestWindow(width: 560, height: 320) { Pane(search: search, preferences: preferences) }
         defer { screen.window.close() }
 
-        // Window coordinates grow upwards. Include the same ten-point row insets as the grouped Form.
-        func clippedRow() -> String? {
-            let panelBottom = screen.host.convert(screen.host.bounds, to: nil).minY
-            return search.rows.keys.sorted().first { key in
-                guard let row = search.rows[key], row.window === screen.window, !row.bounds.isEmpty,
-                    let clip = row.enclosingScrollView?.contentView
-                else { return false }
-                let frame = row.convert(row.bounds, to: nil).insetBy(dx: 0, dy: -10)
-                let viewport = clip.convert(clip.bounds, to: nil)
-                return frame.minY >= panelBottom && frame.minY < viewport.minY && frame.maxY < viewport.maxY
-            }
+        let target = "row-12"
+        try await screen.wait("Expected the target in the Form") {
+            guard let row = search.rows[target] else { return false }
+            return row.window === screen.window && !row.bounds.isEmpty && row.enclosingScrollView != nil
         }
-        try await screen.wait("Expected a row clipped by the fixed footer") { clippedRow() != nil }
-        let target = try #require(clippedRow())
+        let row = try #require(search.rows[target])
+        let scroll = try #require(row.enclosingScrollView)
+        let clip = scroll.contentView
+        // Place the middle of the target on the actual lower edge, independent of the OS's Form spacing.
+        var origin = clip.bounds.origin
+        origin.y += clip.convert(row.bounds, from: row).midY - (clip.isFlipped ? clip.bounds.maxY : clip.bounds.minY)
+        clip.scroll(to: origin)
+        scroll.reflectScrolledClipView(clip)
+        try await screen.wait("Expected the target clipped by the fixed footer") {
+            guard let row = search.rows[target], row.window === screen.window else { return false }
+            let frame = row.convert(row.bounds, to: nil).insetBy(dx: 0, dy: -10)
+            let bottom = clip.convert(clip.bounds, to: nil).minY
+            return frame.minY >= screen.host.convert(screen.host.bounds, to: nil).minY
+                && frame.minY < bottom && bottom < frame.maxY
+        }
         search.anchor = target
         try await screen.wait("Expected the whole row (\(target)) inside the Form") {
             guard let row = search.rows[target], row.window === screen.window,
@@ -65,7 +71,6 @@ struct SettingsSearchRevealTests {
             return clip.bounds.contains(clip.convert(row.bounds, from: row).insetBy(dx: 0, dy: -10))
         }
 
-        let clip = try #require(search.rows[target]?.enclosingScrollView?.contentView)
         let position = clip.bounds.origin
         for action in ["Use Emacs Defaults…", "Reset to Defaults…"] {
             search.anchor = action

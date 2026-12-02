@@ -2337,7 +2337,7 @@ public final class DocumentRenderer {
             ComputationalMarkdown.convert(
                 try decodedText(source.data), format: source.format, reading: readingSettings,
                 pageBreakLine: pageBreakLine, proof: proof, contentsDepth: contentsDepth,
-                proposedLeadDepth: proposedLeadDepth)
+                proposedLeadDepth: proposedLeadDepth, recordsBlockSources: true)
         case .docx: try DocxConverter.convert(source.data)
         case .djot:
             try DjotConverter.convert(try decodedText(source.data))
