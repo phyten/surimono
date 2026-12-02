@@ -85,6 +85,7 @@ struct PrintSegments<Value: Hashable>: View {
                 }
             }
             .pickerStyle(.menu)
+            .tint(accent)
             .labelsHidden()
             #if DEBUG
                 .reportPrintFinishFrame(.menu(label), selected: selectedTitle)
