@@ -1,4 +1,5 @@
 import AppKit
+import Darwin
 import PDFKit
 import SurimonoCore
 import SurimonoRendering
@@ -158,16 +159,41 @@ struct AdditionalExportTests {
     }
 
     @Test("PNGの出力先は新規の連番フォルダで既存ファイルを上書きしない")
-    func folders() throws {
+    func folders() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
-        let first = try ExportFiles.newFolder(in: root, name: "Sample")
-        let second = try ExportFiles.newFolder(in: root, name: "Sample")
+        let first = try await ExportFiles.publishPNGFolder(
+            in: root, name: "Sample", canPublish: { _ in true }, populate: { _ in })
+        let second = try await ExportFiles.publishPNGFolder(
+            in: root, name: "Sample", canPublish: { _ in true }, populate: { _ in })
         #expect(first.lastPathComponent == "Sample")
         #expect(second.lastPathComponent == "Sample 2")
         #expect(ExportFiles.pageName("Sample", index: 0, count: 120) == "Sample-001.png")
         #expect(ExportFiles.pageName("Sample", index: 0, count: 2) == "Sample-01.png")
+    }
+
+    @Test("PNGの完成フォルダと各ページの権限は従来の書き出しと同じ")
+    func readingImagesPreservePermissions() async throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: root) }
+
+        let legacy = root.appendingPathComponent("Legacy")
+        #expect(Darwin.mkdir(legacy.path, 0o700) == 0)
+        let data = TestFixtures.png(red: 0.5)
+        let page = "Page-01.png"
+        try data.write(to: legacy.appendingPathComponent(page), options: .withoutOverwriting)
+        let published = try await ExportFiles.publishPNGFolder(
+            in: root, name: "New", canPublish: { _ in true },
+            populate: { write in try write(page, data) })
+        func permissions(_ url: URL) throws -> NSNumber {
+            try #require(fm.attributesOfItem(atPath: url.path)[.posixPermissions] as? NSNumber)
+        }
+        #expect(try permissions(published) == permissions(legacy))
+        #expect(
+            try permissions(published.appendingPathComponent(page)) == permissions(legacy.appendingPathComponent(page)))
     }
 
     @Test("PNGは読むページを新しいフォルダへ書き出し元ファイルを保護する", .timeLimit(.minutes(1)))
@@ -195,6 +221,175 @@ struct AdditionalExportTests {
         #expect(try Data(contentsOf: source) == original)
         #expect(!model.isExporting)
     }
+
+    @Test(
+        "PNGの途中で競合したフォルダの中身は、成功・失敗・取消のどれでも残る",
+        .timeLimit(.minutes(1)), arguments: PNGExit.allCases)
+    func stagedImages(_ outcome: PNGExit) async throws {
+        let fm = FileManager.default
+        let suite = TestDefaultsSuite()
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: root, withIntermediateDirectories: false)
+        defer {
+            suite.remove()
+            try? fm.removeItem(at: root)
+        }
+        let output = root.appendingPathComponent("Example", isDirectory: true)
+        let userFile = output.appendingPathComponent("Notes.txt")
+        let notes = Data("Keep these notes".utf8)
+        let original = TestFixtures.pdf("Example", pages: 2)
+        let source = root.appendingPathComponent("Example.pdf")
+        try original.write(to: source)
+        let model = DocumentViewModel(
+            data: original, fileURL: source, format: .pdf,
+            preferences: AppPreferences(defaults: suite.defaults), library: UserLibrary(root: root))
+        defer { model.stop() }
+        model.render()
+        while model.isRendering { try await Task.sleep(for: .milliseconds(20)) }
+        let png = TestFixtures.png(red: 0.5)
+        var visited = [Int]()
+        let task = Task {
+            await model.performReadingExport(.png, destination: root, dpi: 72) { _, index, _ in
+                visited.append(index)
+                #expect(!fm.fileExists(atPath: output.path))
+                if index == 1 {
+                    try fm.createDirectory(at: output, withIntermediateDirectories: false)
+                    try notes.write(to: userFile)
+                    if outcome == .fail { throw CocoaError(.fileWriteUnknown) }
+                    if outcome == .cancel { withUnsafeCurrentTask { $0?.cancel() } }
+                }
+                return png
+            }
+        }
+        #expect(await task.value == (outcome == .success))
+        #expect(visited == [0, 1])
+        let remaining = try fm.contentsOfDirectory(atPath: root.path)
+        #expect(!remaining.contains { $0.hasPrefix(".surimono-export-") })
+        #expect(try Data(contentsOf: userFile) == notes)
+        #expect(try Data(contentsOf: source) == original)
+        let published = root.appendingPathComponent("Example 2", isDirectory: true)
+        if outcome == .success {
+            #expect(try Data(contentsOf: published.appendingPathComponent("Example-01.png")) == png)
+            #expect(try Data(contentsOf: published.appendingPathComponent("Example-02.png")) == png)
+        } else {
+            #expect(!fm.fileExists(atPath: published.path))
+        }
+        #expect(!model.isExporting)
+    }
+
+    @Test("PNGの同名競合後に取消したら新しいフォルダは作らない")
+    func stagedImagesCancelBetweenNameCandidates() async throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: root) }
+        let existing = root.appendingPathComponent("Example", isDirectory: true)
+        try fm.createDirectory(at: existing, withIntermediateDirectories: false)
+        let existingPage = existing.appendingPathComponent("Notes.txt")
+        let bytes = Data("Keep this file".utf8)
+        try bytes.write(to: existingPage)
+        var attempts = [String]()
+        let task = Task {
+            try await ExportFiles.publishPNGFolder(
+                in: root, name: "Example", canPublish: { _ in true },
+                renameExclusively: { _, destination in
+                    attempts.append(destination.lastPathComponent)
+                    withUnsafeCurrentTask { $0?.cancel() }
+                    return EEXIST
+                },
+                populate: { write in try write("Example-01.png", TestFixtures.png(red: 0.5)) })
+        }
+        await #expect(throws: CancellationError.self) { _ = try await task.value }
+        #expect(attempts == ["Example"])
+        #expect(try Data(contentsOf: existingPage) == bytes)
+        #expect(try fm.contentsOfDirectory(atPath: root.path) == ["Example"])
+    }
+
+    @Test("安全な公開に非対応の保存先では未完の出力を作らず、既存ファイルを残す")
+    func stagedImagesWithoutExclusiveRename() async throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: root) }
+        let existing = root.appendingPathComponent("Example", isDirectory: true)
+        try fm.createDirectory(at: existing, withIntermediateDirectories: false)
+        let userFile = existing.appendingPathComponent("Example-01.png")
+        let notes = Data("An existing file".utf8)
+        try notes.write(to: userFile)
+        let data = TestFixtures.png(red: 0.6)
+        await #expect(throws: ExportFiles.PublicationError.self) {
+            _ = try await ExportFiles.publishPNGFolder(
+                in: root, name: "Example", canPublish: { _ in true },
+                renameExclusively: { _, destination in
+                    destination.lastPathComponent == "Example" ? EEXIST : ENOTSUP
+                },
+                populate: { write in
+                    try write("Example-01.png", data)
+                    try write("Example-02.png", data)
+                })
+        }
+        #expect(try Data(contentsOf: userFile) == notes)
+        #expect(try fm.contentsOfDirectory(atPath: root.path) == ["Example"])
+    }
+
+    @Test(
+        "仮フォルダでページが差し替え・移動されたら公開せず、外から入れたファイルは消さない",
+        arguments: [false, true])
+    func stagedImagesChangedBeforePublication(replace: Bool) async throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: root) }
+        let data = TestFixtures.png(red: 0.6)
+        let external = Data("Do not remove".utf8)
+        var stagedPage: URL?
+        await #expect(throws: CocoaError.self) {
+            _ = try await ExportFiles.publishPNGFolder(
+                in: root, name: "Example", canPublish: { _ in true },
+                populate: { write in
+                    try write("Example-01.png", data)
+                    let names = try fm.contentsOfDirectory(atPath: root.path)
+                    let stage = try #require(names.first { $0.hasPrefix(".surimono-export-") })
+                    let page = root.appendingPathComponent(stage).appendingPathComponent("Example-01.png")
+                    stagedPage = page
+                    try fm.moveItem(at: page, to: root.appendingPathComponent("Moved.png"))
+                    if replace { try external.write(to: page) }
+                    try write("Example-02.png", data)
+                })
+        }
+        #expect(!fm.fileExists(atPath: root.appendingPathComponent("Example").path))
+        #expect(try Data(contentsOf: root.appendingPathComponent("Moved.png")) == data)
+        if replace { #expect(try Data(contentsOf: #require(stagedPage)) == external) }
+    }
+
+    @Test("仮ページを同じ場所のまま編集した場合は公開も削除もしない")
+    func stagedImageEditedInPlace() async throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: root) }
+        let external = Data("Edited PNG".utf8)
+        var stagedPage: URL?
+        await #expect(throws: CocoaError.self) {
+            _ = try await ExportFiles.publishPNGFolder(
+                in: root, name: "Example", canPublish: { _ in true },
+                populate: { write in
+                    try write("Example-01.png", TestFixtures.png(red: 0.6))
+                    let names = try fm.contentsOfDirectory(atPath: root.path)
+                    let stage = try #require(names.first { $0.hasPrefix(".surimono-export-") })
+                    let page = root.appendingPathComponent(stage).appendingPathComponent("Example-01.png")
+                    stagedPage = page
+                    let handle = try FileHandle(forWritingTo: page)
+                    try handle.truncate(atOffset: 0)
+                    try handle.write(contentsOf: external)
+                    try handle.close()
+                })
+        }
+        #expect(!fm.fileExists(atPath: root.appendingPathComponent("Example").path))
+        #expect(try Data(contentsOf: #require(stagedPage)) == external)
+    }
+
+    enum PNGExit: CaseIterable, Sendable { case success, fail, cancel }
 
     @Test("専用ペーストボードの4形式に表・入れ子リスト・数式・図・ローカル画像をコピーする", .timeLimit(.minutes(1)))
     func copyRichText() async throws {

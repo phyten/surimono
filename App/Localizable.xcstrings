@@ -80948,6 +80948,16 @@
         }
       }
     },
+    "This location cannot safely publish a folder of PNG files. Choose a different folder.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この保存先では PNG フォルダを安全に書き出せません。別のフォルダを選んでください。"
+          }
+        }
+      }
+    },
     "The document could not be exported.": {
       "extractionState": "manual",
       "localizations": {
