@@ -1632,22 +1632,39 @@ final class DocumentViewModel {
         switch event {
         case .check:
             guard preferences.reloadsChangedFiles, let fileURL else { return }
+            let precedingReload = reloadTasks.reload
             let generation = reloadTasks.generation
             let reader = readReloadData
             let readFormat = format
             reloadTasks.cancelReconciliation()
+            pauseWebCapture()
             reloadTasks.reconciliation = Task { [weak self] in
+                // A manual reload may have already sampled an older version. Reconcile after it finishes,
+                // without cancelling its progress or releasing deferred output between reads.
+                await precedingReload?.value
+                guard !Task.isCancelled else { return }
                 // Initial registration is not evidence of a change: leave an in-flight layout alone.
-                guard let bytes = try? await reader(fileURL, readFormat), let self,
-                    !Task.isCancelled, generation == reloadTasks.generation, preferences.reloadsChangedFiles,
-                    bytes != data
-                else { return }
-                reload(reloadsWeb: true, onlyIfChanged: true)
+                let bytes = try? await reader(fileURL, readFormat)
+                guard let self, !Task.isCancelled, generation == reloadTasks.generation else { return }
+                reloadTasks.clearReconciliation()
+                if bytes == data {
+                    resumeOutputAfterSourceCheck(restartsLayout: false)
+                } else {
+                    discardOutputWaitingForSource(preservingCaptureFailure: bytes == nil)
+                    if preferences.reloadsChangedFiles, bytes != nil {
+                        reload(reloadsWeb: true, onlyIfChanged: true)
+                    } else {
+                        // Neither a failed read nor a changed manuscript authorizes an older export.
+                        reloadTasks.invalidateReload()
+                    }
+                }
             }
         case .changed:
             if preferences.reloadsChangedFiles { reload(reloadsWeb: true, onlyIfChanged: true) }
         case .removed:
             reloadTasks.invalidateReload()
+            reloadTasks.clearReconciliation()
+            discardOutputWaitingForSource(preservingCaptureFailure: true)
             reloadRequiresRefresh = false
             reloadRequiresWebRefresh = false
             if reloadOwnsProgress { isRendering = false }
@@ -1668,7 +1685,13 @@ final class DocumentViewModel {
 
     private func reload(reloadsWeb: Bool, onlyIfChanged: Bool = false) {
         if imageBundle?.archiveURL != nil, fileURL != nil {
-            // The images of a ZIP were read when it opened; its window cannot swap in another archive.
+            // An open ZIP cannot adopt new contents. Do not keep an outstanding request for its old images.
+            // A watcher notification deliberately does not reload the entire archive into memory a second time.
+            reloadTasks.invalidateReload()
+            reloadTasks.clearReconciliation()
+            previewPrintRequest.cancel()
+            outputAfterReview = nil
+            pendingPrint = nil
             showToast(
                 Toast(
                     systemImage: "arrow.triangle.2.circlepath",
@@ -1679,10 +1702,18 @@ final class DocumentViewModel {
         reloadRequiresRefresh = reloadRequiresRefresh || !onlyIfChanged
         reloadRequiresWebRefresh = reloadRequiresWebRefresh || reloadsWeb
         let generation = reloadTasks.beginReload()
+        reloadTasks.clearReconciliation()
         previewPrintRequest.cancel()
         // Invalidate captures before yielding for I/O: an old snapshot must never win this race.
         cancelRender()
-        if reloadsWeb { cancelCapture() }
+        if reloadsWeb {
+            // A watcher event is not yet proof that the manuscript changed.
+            if onlyIfChanged && !reloadRequiresRefresh {
+                pauseWebCapture()
+            } else {
+                discardOutputWaitingForSource(preservingCaptureFailure: false)
+            }
+        }
         reloadOwnsProgress = true
         if reloadRequiresRefresh {
             reloadedPages = .reading
@@ -1703,9 +1734,12 @@ final class DocumentViewModel {
                 // A `.plist` saved again as binary, or a `.ts` replaced by a video: the last pages stay, and the
                 // reader is told, as for a file that could not be read.
                 if SourceFileOpening.refuses(bytes, at: fileURL, format: format) { throw SourceFileError.notText }
-                if bytes != data && preferences.reloadsChangedFiles {
-                    reloadedPages = .reading
-                    refreshPageUpdate()
+                if bytes != data {
+                    discardOutputWaitingForSource(preservingCaptureFailure: !preferences.reloadsChangedFiles)
+                    if preferences.reloadsChangedFiles {
+                        reloadedPages = .reading
+                        refreshPageUpdate()
+                    }
                 }
                 var changes: [MarkdownMarkRequest] = []
                 if let previous = displayedChangeSource, previous.format == format, previous.data != bytes,
@@ -1727,7 +1761,13 @@ final class DocumentViewModel {
                         refreshPageUpdate()
                     }
                     // If a still-running layout was cancelled at the reload boundary, finish that same content.
-                    if isRendering { render() }
+                    if bytes == data {
+                        resumeOutputAfterSourceCheck(restartsLayout: true)
+                    } else {
+                        // A new command might have arrived during the asynchronous change calculation.
+                        discardOutputWaitingForSource(preservingCaptureFailure: true)
+                        if isRendering { render() }
+                    }
                     return
                 }
                 markdownChanges = changes
@@ -1739,6 +1779,7 @@ final class DocumentViewModel {
             } catch {
                 guard let self, !Task.isCancelled, reloadTasks.generation == generation else { return }
                 reloadTasks.clearReload()
+                discardOutputWaitingForSource(preservingCaptureFailure: true)
                 if reloadOwnsProgress { isRendering = false }
                 reloadedPages = .failed
                 refreshPageUpdate()
@@ -1758,6 +1799,8 @@ final class DocumentViewModel {
 
     private func applyReload(reloadsWeb: Bool) {
         previewPrintRequest.cancel()
+        pendingPrint = nil
+        outputAfterReview = nil
         reloadedPages = .awaitingLayout
         // Companion files can change the headings even when the main LaTeX source is byte-for-byte identical.
         if format == .latex {
@@ -2236,16 +2279,45 @@ final class DocumentViewModel {
         showVerticalWritingNoteIfNeeded()
         // A render that a later change made stale leaves the output to the render that follows it.
         if pendingPrint != nil, settings == renderSettings { resumePendingPrint() }
-        if let output = outputAfterReview, mode == .print || output.readsPages,
-            settings == renderSettings
-        {
-            outputAfterReview = nil
-            run(output)
-        }
+        resumeDeferredOutput(settings: settings)
         // Consume the reservation even if the reader has moved on; a later render must not open the tray.
         if let destination = previewPrintRequest.take(), canFulfillReservedPrint {
             enterPrintMode(destination)
         }
+    }
+
+    /// A definitively changed or unreadable source must not release any request waiting for that source.
+    private func discardOutputWaitingForSource(preservingCaptureFailure: Bool) {
+        sourceOutputVersion += 1
+        cancelCapture(preservingFailure: preservingCaptureFailure)
+        pendingPrint = nil
+    }
+
+    func deferUntilSourceIsChecked(_ output: Output) -> Bool {
+        guard isCheckingSourceForOutput else { return false }
+        outputAfterReview = output
+        return true
+    }
+
+    var isCheckingSourceForOutput: Bool { reloadTasks.reload != nil || reloadTasks.reconciliation != nil }
+
+    private func resumeOutputAfterSourceCheck(restartsLayout: Bool) {
+        startWebCaptureIfReady()
+        if isRendering {
+            if restartsLayout { render() }
+        } else if let settings = renderSettings {
+            if pendingPrint != nil { resumePendingPrint() }
+            resumeDeferredOutput(settings: settings)
+        }
+    }
+
+    private func resumeDeferredOutput(settings: RenderSettings) {
+        guard !isCheckingSourceForOutput, !isCapturingWeb, isUpToDate,
+            let output = outputAfterReview, mode == .print || output.readsPages,
+            settings == renderSettings
+        else { return }
+        outputAfterReview = nil
+        run(output)
     }
 
     private func finishFirstRender(succeeded: Bool) {
@@ -3031,8 +3103,12 @@ final class DocumentViewModel {
     /// Copies the live page and makes paper from the copy. A request while a copy is in flight waits for the same copy.
     func captureWeb(_ completion: @escaping (CaptureOutcome) -> Void) {
         captureCompletions.append(completion)
-        guard captureTask == nil else { return }
         isCapturingWeb = true
+        startWebCaptureIfReady()
+    }
+
+    private func startWebCaptureIfReady() {
+        guard captureTask == nil, !captureCompletions.isEmpty, !isCheckingSourceForOutput else { return }
         captureTask = Task { [weak self] in
             guard let snapshot = await self?.takeSnapshot(), !Task.isCancelled, let self else { return }
             captureTask = nil
@@ -3057,6 +3133,9 @@ final class DocumentViewModel {
             for completion in completions { completion(outcome) }
             // Entering the tray may already have started rendering this copy with its final settings.
             if needsRender, renderTask == taskBeforeCompletions { render() }
+            if outcome == .ready, let settings = renderedSettings {
+                resumeDeferredOutput(settings: settings)
+            }
         }
     }
 
@@ -3066,15 +3145,19 @@ final class DocumentViewModel {
     }
 
     /// A copy of a page that has since started over, or of a window that closed, must not replace what follows.
-    private func cancelCapture() {
+    private func pauseWebCapture() {
         captureTask?.cancel()
         captureTask = nil
+    }
+
+    private func cancelCapture(preservingFailure: Bool = false) {
+        pauseWebCapture()
         captureCompletions = []
         // A request waiting on this capture must not survive a reload and run on a later visit to the tray.
         outputAfterReview = nil
         isCapturingWeb = false
         captureOpensTray = false
-        webCaptureFailed = false
+        if !preservingFailure { webCaptureFailed = false }
     }
 
     /// The failure notice's Try Again: copy the page again and show paper from the new copy.
@@ -4763,6 +4846,7 @@ final class DocumentViewModel {
         guard canRequestPrint else { return }
         let output: Output = intent == .manualDuplex ? .manualDuplex : .print(quick: intent == .quick)
         guard !deferUntilPrintMode(output), !deferUntilWebIsCaptured(output), !deferUntilReviewEnds(output),
+            !deferUntilSourceIsChecked(output),
             !deferUntilDateIsCurrent(output)
         else { return }
         guard canOutput else { return }
@@ -4775,7 +4859,7 @@ final class DocumentViewModel {
     }
 
     private func resumePendingPrint() {
-        guard var pending = pendingPrint else { return }
+        guard !isCheckingSourceForOutput, var pending = pendingPrint else { return }
         guard mode == .print else {
             pendingPrint = nil
             return
@@ -4886,6 +4970,8 @@ final class DocumentViewModel {
     private var readingExportTask: Task<Void, Never>?
     @ObservationIgnored private(set) var exportingSourceURLs: [URL] = []
     @ObservationIgnored private var readingExportLifetime = 0
+    // Unlike the reload generation, this changes only when pending output has been invalidated.
+    @ObservationIgnored private var sourceOutputVersion = 0
 
     var readingExportName: String {
         let name =
@@ -4898,7 +4984,8 @@ final class DocumentViewModel {
 
     func exportReadingPDF() {
         guard canRequestReadingPDF,
-            !deferUntilWebIsCaptured(.exportReadingPDF), !deferUntilReviewEnds(.exportReadingPDF)
+            !deferUntilWebIsCaptured(.exportReadingPDF), !deferUntilReviewEnds(.exportReadingPDF),
+            !deferUntilSourceIsChecked(.exportReadingPDF)
         else { return }
         // A render already in flight owns the request until its current pages are ready.
         guard isUpToDate else {
@@ -4934,6 +5021,7 @@ final class DocumentViewModel {
     struct ReadingExportRevision {
         let lifetime: Int
         let reloadGeneration: Int
+        let sourceOutputVersion: Int
         let data: Data
         let sources: [URL]
         let settings: RenderSettings?
@@ -4942,13 +5030,15 @@ final class DocumentViewModel {
 
     var readingExportRevision: ReadingExportRevision {
         ReadingExportRevision(
-            lifetime: readingExportLifetime, reloadGeneration: reloadTasks.generation, data: data,
-            sources: sourceURLs, settings: renderSettings, resultID: result?.id)
+            lifetime: readingExportLifetime, reloadGeneration: reloadTasks.generation,
+            sourceOutputVersion: sourceOutputVersion, data: data, sources: sourceURLs, settings: renderSettings,
+            resultID: result?.id)
     }
 
     func matchesReadingExportSource(_ revision: ReadingExportRevision) -> Bool {
         !Task.isCancelled && readingExportLifetime == revision.lifetime
-            && data == revision.data && sourceURLs == revision.sources
+            && sourceOutputVersion == revision.sourceOutputVersion && data == revision.data
+            && sourceURLs == revision.sources
     }
 
     func acceptsReadingExport(_ revision: ReadingExportRevision) -> Bool {
@@ -4957,10 +5047,17 @@ final class DocumentViewModel {
             && renderSettings == revision.settings && result?.id == revision.resultID
     }
 
+    /// Exports already in preparation may meet the watcher's first read while awaiting their pages.
+    /// A later real reload still invalidates them through the existing revision checks.
+    private func waitForInitialSourceCheck() async {
+        while !Task.isCancelled, let check = reloadTasks.reconciliation { await check.value }
+    }
+
     func beginThemedExport() async -> String? {
         let revision = readingExportRevision
         let structure = readingOutline.document
         await readingOutline.task?.value
+        await waitForInitialSourceCheck()
         guard matchesReadingExportSource(revision),
             readingOutline.document === structure, canExportReadingPDF,
             format.usesPrintTheme, binder == nil, imageBundle == nil, let result
@@ -4991,6 +5088,7 @@ final class DocumentViewModel {
         let initialSources = protectedSourceURLs
         let structure = readingOutline.document
         await readingOutline.task?.value
+        await waitForInitialSourceCheck()
         guard matchesReadingExportSource(initial),
             reloadTasks.generation == initial.reloadGeneration, readingOutline.document === structure,
             canExportReadingPDF, let current = result, let settings = renderSettings(in: .view)
@@ -5002,6 +5100,7 @@ final class DocumentViewModel {
         outputError = nil
         do {
             let bytes = try await prepare(current, settings)
+            await waitForInitialSourceCheck()
             guard stillCurrent() else { throw CancellationError() }
             // The panel, share picker and PNG renderer must consume the very bytes that passed readback.
             pendingPDF = .reading(bytes)
@@ -5031,11 +5130,13 @@ final class DocumentViewModel {
         return ReadingPDFShare(name: readingExportName, protectedURLs: originalURLs) {
             [weak self, structureTask = readingOutline.task] in
             await structureTask?.value
+            await self?.waitForInitialSourceCheck()
             guard isCurrent(), let produce = self?.readingPDFProducer(from: current, settings: settings)
             else {
                 throw CancellationError()
             }
             let bytes = try await prepare(produce)
+            await self?.waitForInitialSourceCheck()
             guard isCurrent() else { throw CancellationError() }
             return bytes
         }
@@ -5109,7 +5210,7 @@ final class DocumentViewModel {
     func exportPDF() {
         guard canRequestSheetOutput, !deferUntilPrintMode(.exportPDF),
             !deferUntilWebIsCaptured(.exportPDF), !deferUntilReviewEnds(.exportPDF),
-            !deferUntilDateIsCurrent(.exportPDF)
+            !deferUntilSourceIsChecked(.exportPDF), !deferUntilDateIsCurrent(.exportPDF)
         else { return }
         guard canOutput, let result = printResult else { return }
         if let outputOverride { return outputOverride(.exportPDF, result) }

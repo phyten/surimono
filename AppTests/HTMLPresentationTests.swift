@@ -395,6 +395,57 @@ struct WebCaptureTests {
         #expect(outputs.isEmpty)
     }
 
+    @Test(
+        "監視時の同じバイトはHTMLの出力要求を保留し、新しい写しを待って一度だけ出力する",
+        .timeLimit(.minutes(1)), arguments: [false, true])
+    func unchangedWatcherReadResumesOutputWaitingForCapture(requestDuringCheck: Bool) async throws {
+        let fixture = try await fixture()
+        defer { fixture.close() }
+        let model = fixture.model
+        model.window = nil
+        model.preferences.reloadsChangedFiles = true
+        let (reads, readStarted) = AsyncStream<Void>.makeStream()
+        let (bytes, release) = AsyncStream<Data>.makeStream()
+        defer { release.finish() }
+        model.readReloadData = { _, _ in
+            readStarted.yield(())
+            for await value in bytes { return value }
+            throw CancellationError()
+        }
+        var outputs: [DocumentViewModel.Output] = []
+        model.outputOverride = { output, _ in outputs.append(output) }
+        if !requestDuringCheck {
+            model.exportPDF()
+            try await waitUntil { fixture.snapshots.requestCount == 1 }
+        }
+        model.handleFileEvent(.changed)
+        var notifications = reads.makeAsyncIterator()
+        _ = await notifications.next()
+        if requestDuringCheck {
+            model.exportPDF()
+            #expect(fixture.snapshots.requestCount == 0)
+        } else {
+            fixture.snapshots.resolve(.captured(HTMLSnapshot(html: "<p>Unverified</p>")))
+        }
+        #expect(model.isCheckingSourceForOutput)
+        #expect(model.canRequestSheetOutput)
+        #expect(!model.canOutput)
+        #expect(!model.canExportReadingPDF)
+        #expect(model.outputAfterReview == .exportPDF)
+        #expect(outputs.isEmpty)
+
+        release.yield(model.data)
+        try await waitUntil { fixture.snapshots.requestCount == (requestDuringCheck ? 1 : 2) }
+        fixture.snapshots.resolve(.captured(HTMLSnapshot(html: "<p>Ready</p>")))
+        try await waitUntil { model.canOutput && outputs.count == 1 }
+        #expect(model.mode == .print)
+        #expect(fixture.laidOut() == ["<p>Ready</p>"])
+        #expect(outputs == [.exportPDF])
+        model.render()
+        try await waitUntil { model.canOutput }
+        #expect(outputs == [.exportPDF])
+    }
+
     @Test("写しの途中の出力は同じ写しを待ち、写しに失敗したら知らせて出力しない")
     func failedCopyStopsTheOutput() async throws {
         let fixture = try await fixture()

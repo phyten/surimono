@@ -180,6 +180,172 @@ struct FileWatcherTests {
         #expect(events == [deletes ? .removed : .check])
     }
 
+    @Test(
+        "監視通知は本文の比較まで出力を保留し、同じ内容のときだけ一度再開する",
+        .timeLimit(.minutes(1)), arguments: [0, 1, 2, 3, 4, 5])
+    func watcherKeepsPendingOutputUntilRead(scenario: Int) async throws {
+        let initialCheck = scenario >= 2
+        let changed = [1, 3, 4, 5].contains(scenario)
+        let disablesWatching = scenario == 5
+        let revertedBeforeSecondRead = scenario == 4
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("document.md")
+        let original = Data("Original".utf8)
+        try original.write(to: url)
+        let suite = TestDefaultsSuite()
+        let preferences = AppPreferences(defaults: suite.defaults)
+        preferences.reloadsChangedFiles = true
+        defer { suite.remove() }
+        let model = DocumentViewModel(
+            data: original, fileURL: url, format: .markdown, preferences: preferences,
+            library: UserLibrary(root: root),
+            renderer: DocumentRenderer(paginate: { _ in PDFDocument(data: TestFixtures.pdf("Preview"))! }))
+        defer { model.stop() }
+        model.enterPrintMode()
+        model.render()
+        try await wait { model.canOutput }
+        let (results, release) = AsyncStream<Data>.makeStream()
+        let (reads, didStart) = AsyncStream<Void>.makeStream()
+        defer { release.finish() }
+        model.readReloadData = { _, _ in
+            didStart.yield(())
+            for await bytes in results { return bytes }
+            throw CancellationError()
+        }
+        var outputs: [DocumentViewModel.Output] = []
+        model.outputOverride = { output, _ in outputs.append(output) }
+        model.handleFileEvent(initialCheck ? .check : .changed)
+        var notifications = reads.makeAsyncIterator()
+        _ = await notifications.next()
+        model.render()
+        try await wait { model.isUpToDate }
+        #expect(!model.canOutput)
+        model.exportPDF()
+        #expect(model.outputAfterReview == .exportPDF)
+        #expect(outputs.isEmpty)
+
+        let readback = changed ? Data("Changed".utf8) : original
+        if disablesWatching { preferences.reloadsChangedFiles = false }
+        release.yield(readback)
+        if initialCheck && changed && !disablesWatching {
+            release.yield(revertedBeforeSecondRead ? original : readback)
+        }
+        release.finish()
+        try await wait { !model.isCheckingSourceForOutput && model.outputAfterReview == nil && !model.isRendering }
+        #expect(outputs == (changed ? [] : [.exportPDF]))
+        model.render()
+        try await wait { model.canOutput }
+        #expect(outputs == (changed ? [] : [.exportPDF]))
+    }
+
+    @Test("手動再読み込みが先行しても初回確認は続き、後から保存した本文を読み直す", .timeLimit(.minutes(1)))
+    func firstWatcherReadFollowsManualReload() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("document.md")
+        let original = Data("Original".utf8)
+        try original.write(to: url)
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let preferences = AppPreferences(defaults: suite.defaults)
+        preferences.reloadsChangedFiles = true
+        let model = DocumentViewModel(
+            data: original, fileURL: url, format: .markdown, preferences: preferences,
+            library: UserLibrary(root: root),
+            renderer: DocumentRenderer(paginate: { _ in PDFDocument(data: TestFixtures.pdf("Preview"))! }))
+        defer { model.stop() }
+        model.render()
+        try await wait { model.isUpToDate }
+
+        let (replies, release) = AsyncStream<Data>.makeStream()
+        let (reads, started) = AsyncStream<Void>.makeStream()
+        defer {
+            release.finish()
+            started.finish()
+        }
+        model.readReloadData = { _, _ in
+            started.yield(())
+            for await bytes in replies { return bytes }
+            throw CancellationError()
+        }
+        var observation = reads.makeAsyncIterator()
+        model.reload()
+        _ = await observation.next()
+        model.handleFileEvent(.check)
+        #expect(model.isCheckingSourceForOutput)
+        release.yield(original)
+        _ = await observation.next()
+        release.yield(Data("Latest saved text".utf8))
+        _ = await observation.next()
+        release.yield(Data("Latest saved text".utf8))
+        release.finish()
+        try await wait { !model.isCheckingSourceForOutput && model.isUpToDate }
+        #expect(model.data == Data("Latest saved text".utf8))
+    }
+
+    @Test("読むPDFの準備中に届いた初回比較を待ってから出力可否を決める", .timeLimit(.minutes(1)), arguments: [false, true])
+    func readingPDFWaitsForFirstRead(changed: Bool) async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("document.pdf")
+        let original = TestFixtures.pdf("Original")
+        try original.write(to: url)
+        let suite = TestDefaultsSuite()
+        let preferences = AppPreferences(defaults: suite.defaults)
+        preferences.reloadsChangedFiles = true
+        defer { suite.remove() }
+        let model = DocumentViewModel(
+            data: original, fileURL: url, format: .pdf, preferences: preferences, library: UserLibrary(root: root))
+        defer { model.stop() }
+        model.render()
+        try await wait { model.canExportReadingPDF }
+
+        let (reads, startedRead) = AsyncStream<Void>.makeStream()
+        let (readResults, releaseRead) = AsyncStream<Data>.makeStream()
+        let (preparations, startedPreparation) = AsyncStream<Void>.makeStream()
+        let (prepared, releasePreparation) = AsyncStream<Data>.makeStream()
+        defer {
+            releaseRead.finish()
+            releasePreparation.finish()
+        }
+        model.readReloadData = { _, _ in
+            startedRead.yield(())
+            for await bytes in readResults { return bytes }
+            throw CancellationError()
+        }
+        var accepted: Bool?
+        let pending = Task {
+            accepted = await model.beginReadingPDFExport { _, _ in
+                startedPreparation.yield(())
+                for await bytes in prepared { return bytes }
+                throw CancellationError()
+            }
+        }
+        defer { pending.cancel() }
+        var preparation = preparations.makeAsyncIterator()
+        _ = await preparation.next()
+        model.handleFileEvent(.check)
+        var read = reads.makeAsyncIterator()
+        _ = await read.next()
+        releasePreparation.yield(original)
+        releasePreparation.finish()
+        try await Task.sleep(for: .milliseconds(20))
+        #expect(accepted == nil)
+        #expect(model.pendingPDF == nil)
+
+        let readback = changed ? TestFixtures.pdf("Changed") : original
+        releaseRead.yield(readback)
+        if changed { releaseRead.yield(readback) }
+        releaseRead.finish()
+        await pending.value
+        #expect(accepted == !changed)
+        #expect((model.pendingPDF != nil) == !changed)
+    }
+
     @Test("監視の初回確認前に保存した内容を表示し削除なら最後の表示と通知を残す", .timeLimit(.minutes(1)), arguments: [false, true])
     func modelReconcilesDelayedStart(deletes: Bool) async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

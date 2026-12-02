@@ -31,7 +31,8 @@ extension DocumentViewModel {
 
     func exportReading(_ kind: ReadingExportKind) {
         guard canExportReading(kind),
-            !deferUntilWebIsCaptured(.additional(kind)), !deferUntilReviewEnds(.additional(kind))
+            !deferUntilWebIsCaptured(.additional(kind)), !deferUntilReviewEnds(.additional(kind)),
+            !deferUntilSourceIsChecked(.additional(kind))
         else { return }
         guard isUpToDate else {
             guard error == nil else { return }
