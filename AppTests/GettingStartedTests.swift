@@ -53,6 +53,55 @@ struct GettingStartedTests {
         #expect(GettingStarted.sampleURL(for: ["de", "ja"]) == GettingStarted.sampleURL(for: ["en"]))
     }
 
+    @Test("四形式とも表示言語に合わせて原本と同じ名前の紙面画像を選ぶ")
+    func specimenEditions() throws {
+        for specimen in WelcomeSpecimen.allCases {
+            let english = try #require(specimen.sourceURL(for: ["en"]))
+            let japanese = try #require(specimen.sourceURL(for: ["ja-JP"]))
+            #expect(english != japanese)
+            #expect(specimen.sourceURL(for: ["fr", "ja"]) == english)
+            if specimen == .markdown {
+                #expect(english == GettingStarted.sampleURL(for: ["en"]))
+                #expect(japanese == GettingStarted.sampleURL(for: ["ja"]))
+            }
+            for language in ["en", "ja", "de"] {
+                let url = try #require(specimen.sourceURL(for: [language]))
+                #expect(DocumentFormat(fileExtension: url.pathExtension) == specimen.format)
+                let preview = try #require(
+                    Bundle.main.url(forResource: specimen.previewName(for: [language]), withExtension: "png"))
+                #expect(preview.lastPathComponent == url.deletingPathExtension().lastPathComponent + "-preview.png")
+                let displayedImage = try #require(specimen.preview(for: [language]))
+                #expect(displayedImage.representations.contains { $0.pixelsWide == 256 && $0.pixelsHigh == 362 })
+                let bitmap = try #require(NSBitmapImageRep(data: try Data(contentsOf: preview)))
+                #expect(bitmap.pixelsWide == 256)
+                #expect(bitmap.pixelsHigh == 362)
+            }
+        }
+    }
+
+    @Test(
+        "見本の各原本を既定スタイルで組み、開始画面に使う先頭ページを書き出せる", .serialized, .timeLimit(.minutes(1)),
+        arguments: WelcomeSpecimen.allCases)
+    func specimenFirstPages(_ specimen: WelcomeSpecimen) async throws {
+        let themes = try PrintThemeLibrary.load()
+        for language in ["en", "ja"] {
+            let url = try #require(specimen.sourceURL(for: [language]))
+            let source = DocumentSource(data: try Data(contentsOf: url), format: specimen.format)
+            let renderer = DocumentRenderer()
+            let style = UserLibrary.classStyle(for: source, renderer: renderer) ?? "standard"
+            let theme = try #require(themes.first { $0.id == style })
+            var settings = RenderSettings(
+                layout: .a4Single, theme: theme, preset: .init(id: "none", name: "None"))
+            settings.pageLanguage = language
+            let result = try await renderer.prepare(source, settings: settings)
+            #expect(result.issues.isEmpty)
+            let image = try #require(await PageThumbnails(result).image(page: 0, pixels: 362))
+            #expect(image.width == 256 && image.height == 362)
+            let png = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+            Attachment.record(png, named: url.deletingPathExtension().lastPathComponent + "-preview.png")
+        }
+    }
+
     @Test("ヘルプメニューに見本文書の項目が一つある")
     func sampleHelpMenu() throws {
         let help = try #require(NSApp.mainMenu?.items.last?.submenu)

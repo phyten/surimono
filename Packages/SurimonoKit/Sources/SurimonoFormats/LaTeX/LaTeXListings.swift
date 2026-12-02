@@ -52,7 +52,7 @@ extension LaTeXReader {
                 }
             case "language", "numbers", "linenos", "firstnumber", "caption", "label", "basicstyle", "frame",
                 "keywordstyle", "commentstyle", "stringstyle", "numberstyle", "breaklines", "backgroundcolor",
-                "lineskip", "aboveskip", "belowskip", "xleftmargin", "columns", "basewidth", "numbersep",
+                "lineskip", "aboveskip", "belowskip", "xleftmargin", "columns", "basewidth", "numbersep", "float",
                 "abovecaptionskip", "belowcaptionskip":
                 settings[key] = value
             default: break
@@ -237,7 +237,13 @@ extension LaTeXReader {
                 classes.append("latex-numbered-listing")
             }
         }
-        var html = "<pre><code\(attribute)>\(body)</code></pre>\n"
+        let pagination: String
+        if verbatim || !code.contains("\n") {
+            pagination = ""
+        } else {
+            pagination = settings["float"] == nil ? " data-latex-listing" : " data-latex-floating-listing"
+        }
+        var html = "<pre><code\(attribute)\(pagination)>\(body)</code></pre>\n"
         if classes.isEmpty, !style.isEmpty { classes.append("latex-code-style") }
         if !classes.isEmpty {
             let css = style.isEmpty ? "" : " style=\"\(style)\""

@@ -53,7 +53,7 @@ final class ResetOrigin {
 /// A short message near the bottom of the window, optionally with one action.
 struct Toast: Equatable, Identifiable {
     enum Action: Equatable {
-        case retryWebCapture, allowFolderAccess, nextChange, openIncludes, undoBinder, undoReset
+        case retryWebCapture, allowFolderAccess, nextChange, openIncludes, undoBinder, undoReset, undoBlockBreak
     }
 
     let id = UUID()
@@ -113,6 +113,7 @@ final class DocumentViewModel {
         didSet {
             previewPageCountForBand = nil
             dataGeneration += 1
+            if data != oldValue { validatesMissingBlockRules = true }
             orgFileInstructions = nil
             contentsFacts = nil
         }
@@ -295,6 +296,9 @@ final class DocumentViewModel {
     var textScale: Double { usesPrintTheme ? openingSettings.scale.value : 1 }
     var presetID: String
     var printOptions: PrintOptions
+    @ObservationIgnored private var validatesMissingBlockRules = false
+    @ObservationIgnored private var undoBlockChange: (() -> Void)?
+    var blockBreakOverrides: [String: BlockBreakChoice] = [:]
     /// Where a text breaks and how it shows its contents; only texts have any.
     var printFinish: PrintFinish {
         get { openingSettings.finish.value }
@@ -319,7 +323,10 @@ final class DocumentViewModel {
     var selectedSettingSetID: UUID?
     var mode: ViewerMode = .view {
         didSet {
-            if mode != oldValue { cancelReservedPrint() }
+            if mode != oldValue {
+                cancelReservedPrint()
+                cancelPrintConfirmation()
+            }
             if mode != .view { dismissProseMark() }
             // Leaving the tray cancels its outstanding sheets even when both modes use identical settings.
             if oldValue == .print, mode == .view, isRendering, composingSheets { render() }
@@ -649,6 +656,9 @@ final class DocumentViewModel {
         let intent: PrintIntent
     }
     private var pendingPrint: PendingPrint?
+    private(set) var printConfirmation: PrintConfirmation?
+    /// Tests can hold the same confirmation and respond without presenting a document window.
+    @ObservationIgnored var printConfirmationPresenter: ((PrintConfirmation) -> Void)?
     var manualDuplexSession: ManualDuplexSession? {
         didSet { if manualDuplexSession != nil { cancelReservedPrint() } }
     }
@@ -784,6 +794,7 @@ final class DocumentViewModel {
     @ObservationIgnored weak var window: NSWindow? {
         didSet {
             guard oldValue !== window else { return }
+            cancelPrintConfirmation()
             let name = NSWindow.willBeginSheetNotification
             if let oldValue { NotificationCenter.default.removeObserver(self, name: name, object: oldValue) }
             if let window {
@@ -1201,6 +1212,7 @@ final class DocumentViewModel {
         }
         settings.binderStartsOnFront = binder != nil && binderStartsOnFront && settings.layout.hasFacingPages
         settings.splitsTallImages = !openingDefaults.fitsTallImages
+        settings.blockBreakOverrides = blockBreakOverrides
         if finishAppliesToText {
             settings.finish = printFinish
             settings.formatReading = formatReading
@@ -1645,6 +1657,7 @@ final class DocumentViewModel {
     }
 
     func stop() {
+        cancelPrintConfirmation()
         readingExportLifetime += 1
         roomWithoutPagesTask?.cancel()
         roomWithoutPagesTask = nil
@@ -1919,6 +1932,7 @@ final class DocumentViewModel {
     }
 
     private func applyReload(reloadsWeb: Bool, preservesWaitingOutput: Bool = false) {
+        cancelPrintConfirmation()
         previewPrintRequest.cancel()
         if !preservesWaitingOutput {
             pendingPrint = nil
@@ -2390,6 +2404,20 @@ final class DocumentViewModel {
             readingPreview = nil
         }
         result = prepared
+        // An ambiguous identity cannot move to the other copy after another edit. A temporarily hidden
+        // source block, on the other hand, keeps its rule across changes in reading or printing settings.
+        if input.matchesContent(dataGeneration), input.matchesFiles(sourceURLs), !input.isLiveSnapshot,
+            prepared.requiredFolderAccess == nil, prepared.unreadableDocumentURLs.isEmpty,
+            settings.blockBreakOverrides == blockBreakOverrides
+        {
+            let absent = validatesMissingBlockRules ? prepared.blockMatches.missing : []
+            let obsolete = prepared.blockMatches.ambiguous.union(absent)
+            validatesMissingBlockRules = false
+            if !obsolete.isEmpty {
+                blockBreakOverrides = blockBreakOverrides.filter { !obsolete.contains($0.key) }
+                rememberedSettingsDidChange()
+            }
+        }
         if finishAppliesToText, source.format == format, input.matchesContent(dataGeneration),
             !input.isLiveSnapshot,
             settings.finish == printFinish, settings.orgReading == (format == .org ? orgReading : .init()),
@@ -2466,7 +2494,8 @@ final class DocumentViewModel {
     @discardableResult
     private func discardOutputWaitingForSource(replacesLivePage: Bool = false) -> Bool {
         let hadWaitingOutput =
-            outputAfterReview != nil || pendingPrint != nil || captureCompletions.contains { $0.forOutput }
+            outputAfterReview != nil || pendingPrint != nil || printConfirmation != nil
+            || captureCompletions.contains { $0.forOutput }
             || preparingReadingOutput > 0 || readingAdditionalOperation != nil
             || (isExporting && (pendingPDF == nil || additionalExportTask != nil))
         invalidateSourceOutput()
@@ -2539,6 +2568,7 @@ final class DocumentViewModel {
     /// The list changed under a tray that showed the old documents: nothing waiting to print may go out with the new
     /// ones unseen, and the pages are made again.
     func listDidChange() {
+        cancelPrintConfirmation()
         pendingPrint = nil
         waitingOutput.cancel()
         render()
@@ -3612,6 +3642,7 @@ final class DocumentViewModel {
         }
         values.documentFormatPresets = documentFormatPresets
         values.localOpening = localOpeningChoices
+        values.blockBreakOverrides = blockBreakOverrides
         return RememberedDocumentSettings.project(values, context: rememberedContext)
     }
 
@@ -3861,6 +3892,7 @@ final class DocumentViewModel {
         contentHash = hash
         hashedSourceURLs = Set(sourceURLs)
         if let previous {
+            if binder != nil { validatesMissingBlockRules = true }
             validatesMigratedContent = false
             // Saved in an editor while open: the settings on screen carry over to the new content.
             guard hasSavedSettings, saveSettings() else { return }
@@ -3925,6 +3957,7 @@ final class DocumentViewModel {
         guard let loaded = settingsSession.readSettings(for: hash, allowsLocationFallback: openFailure == nil)
         else { return nil }
         if loaded.migratedFromLocation {
+            validatesMissingBlockRules = !loaded.settings.blockBreakOverrides.isEmpty
             let saved = loaded.settings
             validatesMigratedContent = saved.imageOrder != nil || saved.smartRemoval?.keptIDs.isEmpty == false
         }
@@ -3977,6 +4010,7 @@ final class DocumentViewModel {
     }
 
     private func apply(_ saved: DocumentSettings) {
+        blockBreakOverrides = saved.blockBreakOverrides
         restoreContentsPanel(saved.contentsPanel)
         binderStartsOnFront = saved.binderStartsOnFront ?? false
         bandVisibility = saved.bandVisibility ?? defaultBandVisibility
@@ -4174,8 +4208,54 @@ final class DocumentViewModel {
         }
     }
 
-    /// The history of a window the app opened itself. A file's own window keeps its history with the document, where
-    /// a step would mark the file as edited, and this app never writes one.
+    func setBlockBreak(_ graphic: RenderedDiagram, to value: BlockBreakChoice?) {
+        guard !isWindowClosed, mode == .view, !showsWeb, !isRendering, readingPreview == nil,
+            renderedSettings == renderSettings, let id = graphic.blockID,
+            paperDiagrams.contains(graphic), blockBreakOverrides[id] != value
+        else { return }
+        var updated = blockBreakOverrides
+        updated[id] = value
+        replaceBlockBreaks(updated)
+    }
+
+    func clearBlockBreaks() {
+        guard !isWindowClosed, !blockBreakOverrides.isEmpty else { return }
+        replaceBlockBreaks([:])
+    }
+
+    private func replaceBlockBreaks(_ values: [String: BlockBreakChoice]) {
+        let previous = blockBreakOverrides
+        let generation = dataGeneration
+        let files = sourceURLs
+        let restore: (DocumentViewModel) -> Void = { model in
+            guard !model.isWindowClosed, model.dataGeneration == generation, model.sourceURLs == files,
+                model.blockBreakOverrides == values
+            else { return }
+            model.replaceBlockBreaks(previous)
+        }
+        if let history = settingsHistory {
+            history.registerUndo(withTarget: self, handler: restore)
+            history.setActionName(String(localized: "Page Breaks for Printing"))
+        } else {
+            // A file window's document undo manager would mark the manuscript as edited.
+            undoBlockChange = { [weak self] in if let self { restore(self) } }
+            showToast(
+                Toast(
+                    systemImage: "rectangle.split.1x2", title: String(localized: "Page Breaks for Printing"),
+                    action: .undoBlockBreak), dismissAfter: Self.undoNoticeDuration)
+        }
+        blockBreakOverrides = values
+        rememberedSettingsDidChange()
+    }
+
+    func undoLastBlockBreak() {
+        let undo = undoBlockChange
+        undoBlockChange = nil
+        undo?()
+        dismissToast()
+    }
+
+    /// The history of a window the app opened itself. A file's own undo manager would mark the manuscript as edited.
     private var settingsHistory: UndoManager? {
         window?.windowController?.document == nil ? window?.undoManager : nil
     }
@@ -4217,6 +4297,7 @@ final class DocumentViewModel {
         chosenCodeBlock = nil
         presetID = Self.defaultPresetID(preferences, library)
         printOptions = preferences.printOptions.defaults(for: themeFormat)
+        blockBreakOverrides = [:]
         notes = NotePages()
         setPageRange(.all)
         isWritingFurniture = false
@@ -5045,7 +5126,8 @@ final class DocumentViewModel {
         refreshPrinters()
         // The test is a plain two-sided sheet of the tray's paper, which is what the printer has to be able to do.
         let request = printRequest(
-            quick: true, shown: shown, layout: (try? DuplexTestRenderer().layout(for: layout)) ?? layout)
+            quick: !preferences.confirmsBeforePrinting, shown: shown,
+            layout: (try? DuplexTestRenderer().layout(for: layout)) ?? layout)
         let language = language
         isPrinting = true
         outputError = nil
@@ -5171,14 +5253,14 @@ final class DocumentViewModel {
         }
         refreshPrinters()
         // Once a destination change required the panel, later refreshes must not turn the job into a quick print.
-        let destination = printers.request(
+        var destination = printers.request(
             quick: !pending.request.showsPanel, shown: pending.request.printerName, remembered: preferences.printerName)
+        // The system dialog starts with the same number, where it can still be changed.
+        destination.copies = copies
         let route = PrintRoute.resolve(
             intent: pending.intent, request: destination, layout: printerLayout,
             issue: issue(sending: printerLayout, to: destination.printerName))
         pending.request = route.request
-        // The system dialog starts with the same number, where it can still be changed.
-        pending.request.copies = copies
         pendingPrint = pending
         guard renderedSettings == renderSettings else {
             render()
@@ -5191,9 +5273,54 @@ final class DocumentViewModel {
         let request = pending.request
         let pageOrder = printPageOrder
         pendingPrint = nil
+        if !request.showsPanel && preferences.confirmsBeforePrinting {
+            guard window != nil || printConfirmationPresenter != nil else { return }
+            let confirmation = PrintConfirmation(
+                route: route, intent: pending.intent, request: request, pageOrder: pageOrder,
+                result: result, language: language)
+            printConfirmation = confirmation
+            if let printConfirmationPresenter {
+                printConfirmationPresenter(confirmation)
+            } else if let window {
+                let id = confirmation.id
+                confirmation.present(in: window, language: language) { [weak self] print, suppress in
+                    self?.answerPrintConfirmation(id, print: print, suppress: suppress)
+                }
+            }
+            return
+        }
         sendPrint(
             result, route: route, request: request, prepared: self.result, pageOrder: pageOrder,
             intent: pending.intent)
+    }
+
+    private func cancelPrintConfirmation() {
+        let confirmation = printConfirmation
+        printConfirmation = nil
+        confirmation?.dismiss()
+    }
+
+    func answerPrintConfirmation(_ id: UUID, print approved: Bool, suppress: Bool = false) {
+        guard let confirmation = printConfirmation, confirmation.id == id else { return }
+        cancelPrintConfirmation()
+        guard approved, !isWindowClosed, mode == .print else { return }
+        refreshPrinters()
+        let request = confirmation.request
+        guard canStartPrint, selectedPrinterName == request.printerName, copies == request.copies,
+            printPageOrder == confirmation.pageOrder, let result = printResult,
+            result.id == confirmation.renderID, ObjectIdentifier(result.sheetDocument) == confirmation.sheetIdentity,
+            PrintRoute.resolve(
+                intent: confirmation.intent, request: request, layout: printerLayout,
+                issue: issue(sending: printerLayout, to: selectedPrinterName)) == confirmation.route
+        else {
+            showToast(
+                Toast(systemImage: "printer", title: String(localized: "Review the print settings and try again.")))
+            return
+        }
+        if suppress { preferences.confirmsBeforePrinting = false }
+        sendPrint(
+            result, route: confirmation.route, request: request, prepared: self.result,
+            pageOrder: confirmation.pageOrder, intent: confirmation.intent)
     }
 
     /// The last step of a print. The manual route never falls through to an ordinary submission: that would send the
@@ -5284,6 +5411,7 @@ final class DocumentViewModel {
     @ObservationIgnored private var preparingReadingOutput = 0
 
     private func invalidateSourceOutput() {
+        cancelPrintConfirmation()
         sourceOutputVersion += 1
         if readingAdditionalCommandID != nil {
             readingAdditionalCommandID = nil

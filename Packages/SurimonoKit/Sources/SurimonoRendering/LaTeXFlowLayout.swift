@@ -490,6 +490,7 @@ struct LaTeXFlowLayout {
                     }
                     i += 1
                 } while i < end && (items[i].slice?.end ?? .infinity) <= band.end
+                item.repeatFoot = items[i - 1].repeatFoot
                 item.bottomDepth = items[i - 1].bottomDepth
                 item.brokenAfter = items[i - 1].brokenAfter
                 item.heading = items[i - 1].heading

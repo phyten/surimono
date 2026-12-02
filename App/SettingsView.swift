@@ -507,6 +507,10 @@ struct SettingsView: View {
                     .settingSearchRow("In Print")
                 }
             case .printing:
+                Section {
+                    Toggle("Confirm before printing", isOn: $preferences.confirmsBeforePrinting)
+                        .settingSearchRow("Confirm before printing")
+                }
                 Section("Defaults for New Documents") {
                     Picker("Print Layout", selection: $preferences.layoutID) {
                         ForEach(PrintLayout.presets) { layout in
@@ -531,13 +535,15 @@ struct SettingsView: View {
                 Section {
                     Toggle("Do Not Split Tables", isOn: $preferences.keepsTablesWhole)
                         .settingSearchRow("Do Not Split Tables")
+                    Toggle("Do Not Split Code Blocks", isOn: $preferences.keepsCodeBlocksWhole)
+                        .settingSearchRow("Do Not Split Code Blocks")
                     Toggle("Fit Tall Images on One Page", isOn: $preferences.fitsTallImagesOnOnePage)
                         .settingSearchRow("Fit Tall Images on One Page")
                 } header: {
-                    Text("Tables and Images")
+                    Text("Tables, Code, and Images")
                 } footer: {
                     SettingsFootnote(
-                        "A table kept whole can leave the page before it partly blank. A tall image not fitted runs on over pages at the text’s width."
+                        "Keeping a table or code block together can leave space on the preceding page. Tall images that aren’t fitted print across multiple pages at the text’s width."
                     )
                 }
                 // Both belong to the printer: they are where a printer starts until it remembers its own.

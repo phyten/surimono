@@ -429,10 +429,14 @@ final class AppPreferences {
         }
     }
     var viewPageNumbers: Bool { didSet { defaults.set(viewPageNumbers, forKey: "viewPageNumbers") } }
+    var confirmsBeforePrinting: Bool {
+        didSet { defaults.set(confirmsBeforePrinting, forKey: "confirmsBeforePrinting") }
+    }
     var rotateBack: Bool { didSet { defaults.set(rotateBack, forKey: "rotateBack") } }
     /// New documents keep a table that fits on a page whole, leaving the rest of the page before it blank. Off, a
     /// table breaks between its rows to fill the page (`PageBreakRules.keepsTablesWhole`).
     var keepsTablesWhole: Bool { didSet { defaults.set(keepsTablesWhole, forKey: "keepsTablesWhole") } }
+    var keepsCodeBlocksWhole: Bool { didSet { defaults.set(keepsCodeBlocksWhole, forKey: "keepsCodeBlocksWhole") } }
     /// An image file far taller than its page shrinks to one page, as it once did, rather than running on over pages.
     var fitsTallImagesOnOnePage: Bool {
         didSet { defaults.set(fitsTallImagesOnOnePage, forKey: "fitsTallImagesOnOnePage") }
@@ -752,10 +756,14 @@ final class AppPreferences {
             ?? (defaults.bool(forKey: "pageNumbers") ? .pageNumber : PageFurniture())
         finishDefaults = storedFinish
         viewPageNumbers = defaults.bool(forKey: "viewPageNumbers")
+        confirmsBeforePrinting = defaults.object(forKey: "confirmsBeforePrinting") as? Bool ?? true
         rotateBack = defaults.bool(forKey: "rotateBack")
         // Before the setting had a key of its own, the defaults made from the tray held it.
         keepsTablesWhole =
             defaults.object(forKey: "keepsTablesWhole") as? Bool ?? storedFinish?.finish.breaks.keepsTablesWhole
+            ?? false
+        keepsCodeBlocksWhole =
+            defaults.object(forKey: "keepsCodeBlocksWhole") as? Bool ?? storedFinish?.finish.breaks.keepsCodeBlocksWhole
             ?? false
         fitsTallImagesOnOnePage = defaults.bool(forKey: "fitsTallImagesOnOnePage")
         allowsJavaScript = defaults.object(forKey: "allowsJavaScript") as? Bool ?? Self.shippedHTMLJavaScript
@@ -984,19 +992,20 @@ final class AppPreferences {
         return options
     }
 
-    var printFinish: PrintFinish { withTableDefault(finishDefaults?.finish ?? PrintFinish()) }
+    var printFinish: PrintFinish { withBlockDefaults(finishDefaults?.finish ?? PrintFinish()) }
 
     func headlessPrintFinish(for format: DocumentFormat) -> PrintFinish {
-        if let finish = finishDefaults?.finish { return withTableDefault(finish) }
+        if let finish = finishDefaults?.finish { return withBlockDefaults(finish) }
         // Preserve the shortcut's manuscript layout until a reading default applies to this format.
         let lead = formatReadingDefaults.resolve(.tableOfContents, for: format)
-        return withTableDefault(lead?.isChanged == true ? PrintFinish() : .manuscriptContents)
+        return withBlockDefaults(lead?.isChanged == true ? PrintFinish() : .manuscriptContents)
     }
 
-    /// The setting in Settings decides how tables break in new documents, whichever way the finish defaults came.
-    private func withTableDefault(_ finish: PrintFinish) -> PrintFinish {
+    /// New documents use the current table and code choices, including when they inherit a saved finish.
+    private func withBlockDefaults(_ finish: PrintFinish) -> PrintFinish {
         var finish = finish
         finish.breaks.keepsTablesWhole = keepsTablesWhole
+        finish.breaks.keepsCodeBlocksWhole = keepsCodeBlocksWhole
         return finish
     }
 
@@ -1006,6 +1015,7 @@ final class AppPreferences {
         options.rotatesBackSides = false
         finishDefaults = PrintFinishDefaults(options: options, finish: finish.forNewDocuments)
         keepsTablesWhole = finish.breaks.keepsTablesWhole
+        keepsCodeBlocksWhole = finish.breaks.keepsCodeBlocksWhole
         if let margin = options.margins.uniformValue { self.margin = margin }
         defaultFurniture = options.furniture
     }

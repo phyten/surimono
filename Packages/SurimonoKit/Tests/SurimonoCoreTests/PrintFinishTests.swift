@@ -12,6 +12,16 @@ struct PrintFinishTests {
         #expect(decoded == PrintFinish())
     }
 
+    @Test("旧い表の設定を保持し、コードの分割だけを独立して保存する")
+    func longBlockChoices() throws {
+        let data = Data(#"{"keepsTablesWhole":true}"#.utf8)
+        var rules = try JSONDecoder().decode(PageBreakRules.self, from: data)
+        #expect(rules.keepsTablesWhole)
+        #expect(!rules.keepsCodeBlocksWhole)
+        rules.keepsCodeBlocksWhole = true
+        #expect(try JSONDecoder().decode(PageBreakRules.self, from: JSONEncoder().encode(rules)) == rules)
+    }
+
     @Test("見出しの改ページは最初の見出しと見出しの直後を除く")
     func headingBreaks() {
         var finish = PrintFinish()

@@ -69,6 +69,8 @@ public struct HTMLFragment: Equatable, Sendable {
     public var contentsTitle: String?
     public var contentsInstructions = ReadingFileInstructions()
     public internal(set) var contentsKinds: [Int: ReaderContentsKind] = [:]
+    /// A reading choice suppressed manuscript content that could otherwise supply a paper block.
+    package var omitsSourceBlocks = false
     public var orgInstructions: OrgFileInstructions?
     // Keeping the full profile inline would reserve its size on the worker stack for each
     // temporary fragment, including the other formats' branches while a nested frame is read.

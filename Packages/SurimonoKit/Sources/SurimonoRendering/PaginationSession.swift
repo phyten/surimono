@@ -25,7 +25,7 @@ final class PaginationSession {
     let localHandler: LocalResourceSchemeHandler?
     private var temporaryFiles: [URL] = []
     private var printCompletion: PrintCompletion?
-    private var isPrinting = false
+    private(set) var isPrinting = false
     private var closeRequested = false
     private var isClosed = false
 
@@ -190,6 +190,16 @@ final class PaginationSession {
         if let message = navigationTracker.terminationError { throw WebPaginator.PaginationError.loadFailed(message) }
         if case .failed(let message) = navigationState { throw WebPaginator.PaginationError.loadFailed(message) }
         return false
+    }
+
+    /// A timed-out probe can still be drawing. Keep the DOM and the completion delegate intact until it finishes.
+    func waitForPendingPrint() async throws {
+        let deadline = ContinuousClock.now + printTimeout
+        while isPrinting {
+            try Task.checkCancellation()
+            guard ContinuousClock.now < deadline else { throw WebPaginator.PaginationError.timedOut }
+            try await Task.sleep(for: .milliseconds(10))
+        }
     }
 
     /// - Parameter checkingBelowPaper: Whether the document may draw below the paper, so that the pages are cut back

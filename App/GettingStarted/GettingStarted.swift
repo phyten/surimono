@@ -23,8 +23,7 @@ enum GettingStarted {
     static func sampleURL(for languages: [String] = Bundle.main.preferredLocalizations, in bundle: Bundle = .main)
         -> URL?
     {
-        let name = edition(for: languages) == .japanese ? "Surimono 見本" : "Surimono Sample"
-        return bundle.url(forResource: name, withExtension: "md")
+        WelcomeSpecimen.markdown.sourceURL(for: languages, in: bundle)
     }
 
     /// A file inside the app is not one the reader chose, so it has no place among their recent files.

@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import ImageIO
 import PDFKit
@@ -38,6 +39,22 @@ struct ImagePageRendererTests {
         let page = try #require(saved.page(at: 0))
         #expect(page.bounds(for: .cropBox) == page.bounds(for: .mediaBox))
         #expect(page.bounds(for: .cropBox) != view.bounds(for: .cropBox))
+    }
+
+    @Test("画像のPNGには左右の色が入り、紙の余白は含まれない")
+    func exportImageRegion() async throws {
+        let result = try await ImagePageRenderer().renderWithRegions(
+            RenderingFixtures.image(), pageSize: CGSize(width: 180, height: 200), margins: .uniform(0),
+            autoRotatesPage: false)
+        let area = try #require(result.diagrams.first)
+        #expect(area.rect == CGRect(x: 0, y: 55, width: 180, height: 90))
+        let data = try await PageImageExporter.graphicPNG(in: result.document, pieces: [area])
+        let png = try #require(NSBitmapImageRep(data: data))
+        #expect(png.pixelsWide == 540 && png.pixelsHigh == 270)
+        let left = try #require(png.colorAt(x: 5, y: 5)?.usingColorSpace(.sRGB))
+        let right = try #require(png.colorAt(x: 535, y: 260)?.usingColorSpace(.sRGB))
+        #expect(left.redComponent > 0.95 && left.blueComponent < 0.05)
+        #expect(right.blueComponent > 0.95 && right.redComponent < 0.05)
     }
 
     @Test("縦に長い画像は本文の幅で何ページかに分け、分けない設定なら 1 ページに縮める")
