@@ -56,7 +56,7 @@ enum OrgInline {
         guard orgCaptures("^(?:" + entry + "[ \t]*)+$", text) != nil,
             let regex = orgExpression(entry)
         else { return nil }
-        if !styled { return "<p>\(plainNotation(text))</p>\n" }
+        if !styled { return "<p data-org-planning>\(plainNotation(text))</p>\n" }
         let items = regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap {
             match -> String? in
             guard let labelRange = Range(match.range(at: 1), in: text),

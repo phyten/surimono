@@ -36,11 +36,13 @@ struct OrgNotationStyleTests {
         #expect(text.contains("Tea &amp; Ink [1/2]"))
         #expect(
             text.contains(
-                "<p>deadline: &lt;2026-12-02 Wed +1w&gt;--&lt;2026-12-03 Thu&gt; CLOSED: [2026-12-01 Tue]</p>"))
+                "<p data-org-planning>deadline: &lt;2026-12-02 Wed +1w&gt;--&lt;2026-12-03 Thu&gt; CLOSED: [2026-12-01 Tue]</p>"
+            ))
         #expect(text.contains("A &lt;2026-12-02 Wed&gt;--&lt;2026-12-03 Thu&gt;"))
         for item in ["[x] a &amp; b", "[-] c", "[ ] d", "[X] e"] { #expect(text.contains(item)) }
+        #expect(!html.contains(/class="[^"]*\borg-planning/))
         for marker in [
-            "org-done", "org-priority", "org-tag", "org-planning", "org-timestamp", "org-cookie", "task-list-item",
+            "org-done", "org-priority", "org-tag", "org-timestamp", "org-cookie", "task-list-item",
             "<input", "omitted",
         ] {
             #expect(!html.contains(marker))
