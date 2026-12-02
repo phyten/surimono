@@ -363,6 +363,7 @@ struct WebCaptureTests {
         model.layoutID = PrintLayout.a4BookletA5.id
         var outputs: [(DocumentViewModel.Output, RenderResult)] = []
         model.outputOverride = { outputs.append(($0, $1)) }
+        TestFixtures.confirmPrintOutputs(in: model)
         switch output {
         case .exportPDF: model.exportPDF()
         case .exportReadingPDF: model.exportReadingPDF()
@@ -639,6 +640,7 @@ struct WebCaptureTests {
         model.window = nil
         var outputs: [(DocumentViewModel.Output, RenderResult)] = []
         model.outputOverride = { outputs.append(($0, $1)) }
+        TestFixtures.confirmPrintOutputs(in: model)
         model.layoutID = PrintLayout.a4BookletA5.id
         let requestsBefore = fixture.requests().count
         switch output {

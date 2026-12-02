@@ -1,0 +1,21 @@
+#+TITLE: At the folding table
+#+SUBTITLE: Notes for the library book swap
+#+LANGUAGE: en
+#+TODO: TODO NEXT | DONE
+
+* DONE Make a folding dummy [2/2]
+- [X] Fold one sheet of A4 across its short dimension.
+- [X] Number the four pages while the dummy is closed.
+
+* NEXT Lay out the pages [1/3]
+- [X] Unfold the dummy and mark its top edge.
+- [ ] Put the last page to the left of the cover.
+- [ ] Turn the sheet over and check the inside spread.
+
+| Side    | Left page | Right page |
+|---------+-----------+------------|
+| Outside |         4 |          1 |
+| Inside  |         2 |          3 |
+
+* TODO Check the first copy
+Slip the printed sheet inside the dummy. If both top edges line up, fold them together and read from the cover to page four.

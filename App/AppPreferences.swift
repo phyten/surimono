@@ -399,6 +399,9 @@ final class AppPreferences {
         }
     }
     var viewPageNumbers: Bool { didSet { defaults.set(viewPageNumbers, forKey: "viewPageNumbers") } }
+    var confirmsBeforePrinting: Bool {
+        didSet { defaults.set(confirmsBeforePrinting, forKey: "confirmsBeforePrinting") }
+    }
     var rotateBack: Bool { didSet { defaults.set(rotateBack, forKey: "rotateBack") } }
     /// New documents keep a table that fits on a page whole, leaving the rest of the page before it blank. Off, a
     /// table breaks between its rows to fill the page (`PageBreakRules.keepsTablesWhole`).
@@ -714,6 +717,7 @@ final class AppPreferences {
             ?? (defaults.bool(forKey: "pageNumbers") ? .pageNumber : PageFurniture())
         finishDefaults = storedFinish
         viewPageNumbers = defaults.bool(forKey: "viewPageNumbers")
+        confirmsBeforePrinting = defaults.object(forKey: "confirmsBeforePrinting") as? Bool ?? true
         rotateBack = defaults.bool(forKey: "rotateBack")
         // Before the setting had a key of its own, the defaults made from the tray held it.
         keepsTablesWhole =

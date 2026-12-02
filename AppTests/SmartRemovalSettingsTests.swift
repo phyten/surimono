@@ -202,6 +202,7 @@ struct SmartRemovalSettingsTests {
                 #expect(html.canOutput && sheets.id == html.printResult?.id)
                 sent.append(action)
             }
+            TestFixtures.confirmPrintOutputs(in: html)
             #expect(html.printResult == nil)
             request(html)
             #expect(!html.isReviewingSmartRemoval)

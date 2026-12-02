@@ -166,6 +166,7 @@ enum SettingsCatalogue {
             .init(.view, "Show Contents As", words: ["outline", "drawer"]),
             .init(.pageNumbers, "In View Mode"),
             .init(.pageNumbers, "In Print", words: ["header", "footer"]),
+            .init(.printing, "Confirm before printing"),
             .init(.printing, "Print Layout"),
             .init(.printing, "Paper Orientation"),
             .init(.printing, "Text Margins", words: ["paper"]),

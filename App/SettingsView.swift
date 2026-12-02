@@ -506,6 +506,10 @@ struct SettingsView: View {
                     .settingSearchRow("In Print")
                 }
             case .printing:
+                Section {
+                    Toggle("Confirm before printing", isOn: $preferences.confirmsBeforePrinting)
+                        .settingSearchRow("Confirm before printing")
+                }
                 Section("Defaults for New Documents") {
                     Picker("Print Layout", selection: $preferences.layoutID) {
                         ForEach(PrintLayout.presets) { layout in

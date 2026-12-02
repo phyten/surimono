@@ -123,6 +123,8 @@ struct ShortcutOutputBaselineTests {
         try #require(f.model.canStartPrint)
         f.allowsPrint = true
         f.model.performPrintCommand()
+        let confirmationID = try #require(f.model.printConfirmation?.id)
+        f.model.answerPrintConfirmation(confirmationID, print: true)
         #expect(f.submissions.count == 1)
         #expect(f.submissions.first?.showsPanel == false)
         #expect(f.exports == 0)

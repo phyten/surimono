@@ -269,7 +269,10 @@ final class DocumentViewModel {
     var selectedSettingSetID: UUID?
     var mode: ViewerMode = .view {
         didSet {
-            if mode != oldValue { cancelReservedPrint() }
+            if mode != oldValue {
+                cancelReservedPrint()
+                cancelPrintConfirmation()
+            }
             if mode != .view { dismissProseMark() }
             // Leaving the tray cancels its outstanding sheets even when both modes use identical settings.
             if oldValue == .print, mode == .view, isRendering, composingSheets { render() }
@@ -598,6 +601,9 @@ final class DocumentViewModel {
         let intent: PrintIntent
     }
     private var pendingPrint: PendingPrint?
+    private(set) var printConfirmation: PrintConfirmation?
+    /// Tests can hold the same confirmation and respond without presenting a document window.
+    @ObservationIgnored var printConfirmationPresenter: ((PrintConfirmation) -> Void)?
     var manualDuplexSession: ManualDuplexSession? {
         didSet { if manualDuplexSession != nil { cancelReservedPrint() } }
     }
@@ -733,6 +739,7 @@ final class DocumentViewModel {
     @ObservationIgnored weak var window: NSWindow? {
         didSet {
             guard oldValue !== window else { return }
+            cancelPrintConfirmation()
             let name = NSWindow.willBeginSheetNotification
             if let oldValue { NotificationCenter.default.removeObserver(self, name: name, object: oldValue) }
             if let window {
@@ -1587,6 +1594,7 @@ final class DocumentViewModel {
     }
 
     func stop() {
+        cancelPrintConfirmation()
         readingExportLifetime += 1
         roomWithoutPagesTask?.cancel()
         roomWithoutPagesTask = nil
@@ -1861,6 +1869,7 @@ final class DocumentViewModel {
     }
 
     private func applyReload(reloadsWeb: Bool, preservesWaitingOutput: Bool = false) {
+        cancelPrintConfirmation()
         previewPrintRequest.cancel()
         if !preservesWaitingOutput {
             pendingPrint = nil
@@ -2386,7 +2395,8 @@ final class DocumentViewModel {
     @discardableResult
     private func discardOutputWaitingForSource(replacesLivePage: Bool = false) -> Bool {
         let hadWaitingOutput =
-            outputAfterReview != nil || pendingPrint != nil || captureCompletions.contains { $0.forOutput }
+            outputAfterReview != nil || pendingPrint != nil || printConfirmation != nil
+            || captureCompletions.contains { $0.forOutput }
             || preparingReadingOutput > 0 || readingAdditionalOperation != nil
             || (isExporting && (pendingPDF == nil || additionalExportTask != nil))
         invalidateSourceOutput()
@@ -2459,6 +2469,7 @@ final class DocumentViewModel {
     /// The list changed under a tray that showed the old documents: nothing waiting to print may go out with the new
     /// ones unseen, and the pages are made again.
     func listDidChange() {
+        cancelPrintConfirmation()
         pendingPrint = nil
         waitingOutput.cancel()
         render()
@@ -4911,7 +4922,8 @@ final class DocumentViewModel {
         refreshPrinters()
         // The test is a plain two-sided sheet of the tray's paper, which is what the printer has to be able to do.
         let request = printRequest(
-            quick: true, shown: shown, layout: (try? DuplexTestRenderer().layout(for: layout)) ?? layout)
+            quick: !preferences.confirmsBeforePrinting, shown: shown,
+            layout: (try? DuplexTestRenderer().layout(for: layout)) ?? layout)
         let language = language
         isPrinting = true
         outputError = nil
@@ -5037,14 +5049,14 @@ final class DocumentViewModel {
         }
         refreshPrinters()
         // Once a destination change required the panel, later refreshes must not turn the job into a quick print.
-        let destination = printers.request(
+        var destination = printers.request(
             quick: !pending.request.showsPanel, shown: pending.request.printerName, remembered: preferences.printerName)
+        // The system dialog starts with the same number, where it can still be changed.
+        destination.copies = copies
         let route = PrintRoute.resolve(
             intent: pending.intent, request: destination, layout: printerLayout,
             issue: issue(sending: printerLayout, to: destination.printerName))
         pending.request = route.request
-        // The system dialog starts with the same number, where it can still be changed.
-        pending.request.copies = copies
         pendingPrint = pending
         guard renderedSettings == renderSettings else {
             render()
@@ -5057,9 +5069,54 @@ final class DocumentViewModel {
         let request = pending.request
         let pageOrder = printPageOrder
         pendingPrint = nil
+        if !request.showsPanel && preferences.confirmsBeforePrinting {
+            guard window != nil || printConfirmationPresenter != nil else { return }
+            let confirmation = PrintConfirmation(
+                route: route, intent: pending.intent, request: request, pageOrder: pageOrder,
+                result: result, language: language)
+            printConfirmation = confirmation
+            if let printConfirmationPresenter {
+                printConfirmationPresenter(confirmation)
+            } else if let window {
+                let id = confirmation.id
+                confirmation.present(in: window, language: language) { [weak self] print, suppress in
+                    self?.answerPrintConfirmation(id, print: print, suppress: suppress)
+                }
+            }
+            return
+        }
         sendPrint(
             result, route: route, request: request, prepared: self.result, pageOrder: pageOrder,
             intent: pending.intent)
+    }
+
+    private func cancelPrintConfirmation() {
+        let confirmation = printConfirmation
+        printConfirmation = nil
+        confirmation?.dismiss()
+    }
+
+    func answerPrintConfirmation(_ id: UUID, print approved: Bool, suppress: Bool = false) {
+        guard let confirmation = printConfirmation, confirmation.id == id else { return }
+        cancelPrintConfirmation()
+        guard approved, !isWindowClosed, mode == .print else { return }
+        refreshPrinters()
+        let request = confirmation.request
+        guard canStartPrint, selectedPrinterName == request.printerName, copies == request.copies,
+            printPageOrder == confirmation.pageOrder, let result = printResult,
+            result.id == confirmation.renderID, ObjectIdentifier(result.sheetDocument) == confirmation.sheetIdentity,
+            PrintRoute.resolve(
+                intent: confirmation.intent, request: request, layout: printerLayout,
+                issue: issue(sending: printerLayout, to: selectedPrinterName)) == confirmation.route
+        else {
+            showToast(
+                Toast(systemImage: "printer", title: String(localized: "Review the print settings and try again.")))
+            return
+        }
+        if suppress { preferences.confirmsBeforePrinting = false }
+        sendPrint(
+            result, route: confirmation.route, request: request, prepared: self.result,
+            pageOrder: confirmation.pageOrder, intent: confirmation.intent)
     }
 
     /// The last step of a print. The manual route never falls through to an ordinary submission: that would send the
@@ -5150,6 +5207,7 @@ final class DocumentViewModel {
     @ObservationIgnored private var preparingReadingOutput = 0
 
     private func invalidateSourceOutput() {
+        cancelPrintConfirmation()
         sourceOutputVersion += 1
         if readingAdditionalCommandID != nil {
             readingAdditionalCommandID = nil

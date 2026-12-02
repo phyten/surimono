@@ -337,10 +337,10 @@ struct BandMoreMenu: View {
                 case .divider: Divider()
                 case .entry(let entry):
                     if let model {
-                        if entry.id == .saveAsFile { PaperGraphicMenu(model: model) }
                         BandMenuItem(model: model, entry: entry)
                             .disabled(!entry.isEnabled)
                             .help(BandMenuContent(model: model).help(for: entry))
+                        if entry.id == .print { PaperGraphicMenu(model: model) }
                     }
                 }
             }

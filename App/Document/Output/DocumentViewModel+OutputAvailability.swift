@@ -2,7 +2,8 @@
 extension DocumentViewModel {
     // Keep these reads lazy at the call sites: SwiftUI observes only the state reached by the checks.
     private var preparedOutputIsIdle: Bool {
-        !isCheckingSourceForOutput && !isPrinting && !isExporting && !isCapturingWeb && !webCaptureFailed
+        printConfirmation == nil && !isCheckingSourceForOutput && !isPrinting && !isExporting && !isCapturingWeb
+            && !webCaptureFailed
             && !isBecomingBinder
     }
 
@@ -18,13 +19,13 @@ extension DocumentViewModel {
 
     // A command from the reading window may enter the tray or request a fresh capture before output is ready.
     var canRequestSheetOutput: Bool {
-        readingPreview == nil && !isPrinting && !isExporting
+        printConfirmation == nil && readingPreview == nil && !isPrinting && !isExporting
             && (mode != .print || isCheckingSourceForOutput || canOutput || showsWeb || isCapturingWeb
                 || webCaptureFailed || isReviewingSmartRemoval || showsStaleDate)
     }
 
     var canRequestReadingOutput: Bool {
-        readingPreview == nil && !isExporting && !isPrinting
+        printConfirmation == nil && readingPreview == nil && !isExporting && !isPrinting
             && (error == nil || showsWeb || isCapturingWeb || webCaptureFailed || isReviewingSmartRemoval)
     }
 }

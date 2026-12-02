@@ -226,7 +226,10 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     var formulaIndex: PaperFormulaIndex?
     var diagrams: [RenderedDiagram] = [] {
         didSet {
-            if let hoveredGraphic, !diagrams.contains(hoveredGraphic) { hideGraphicButton() }
+            guard oldValue != diagrams else { return }
+            checkedButtonPage = nil
+            hideGraphicButton()
+            if let point = graphicHoverPoint { updateGraphicHover(at: point) }
         }
     }
     var onBlockBreak: ((RenderedDiagram, BlockBreakChoice?) -> Void)?
@@ -236,6 +239,8 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     private var graphicTracking: NSTrackingArea?
     private var graphicHoverPoint: CGPoint?
     private let graphicButton = PaperGraphicButton()
+    private weak var checkedButtonPage: PDFPage?
+    private var checkedButtonArea: (rect: CGRect, graphic: RenderedDiagram, scale: CGFloat, isClear: Bool)?
     private(set) var hoveredGraphic: RenderedDiagram?
 
     override func updateTrackingAreas() {
@@ -261,7 +266,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         if let hoveredGraphic, !selectsText, !isRetired, let document, let plan = pagePlan,
             let slot = plan.viewIndex(for: hoveredGraphic.pageIndex), let page = document.page(at: slot),
             let frame = graphicButtonFrame(hoveredGraphic, page: page, scale: plan.scale(at: slot)),
-            frame.union(frame.offsetBy(dx: -PaperGraphicButton.paperGap, dy: 0)).contains(location)
+            graphicButtonArea(frame).contains(location)
         {
             graphicButton.frame = frame
             return
@@ -289,8 +294,30 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         let frame = CGRect(
             origin: CGPoint(x: box.maxX + PaperGraphicButton.paperGap, y: min(box.maxY, paper.maxY) - size.height),
             size: size)
-        // A full-bleed or zoomed graphic remains available through its context menu and the page menu.
-        return paper.contains(frame) ? frame : nil
+        guard paper.contains(frame) else { return nil }
+        let area = convert(graphicButtonArea(frame), to: page)
+        // Both hits and misses stay valid while the pointer moves over the same immutable paper.
+        if checkedButtonPage === page, let checked = checkedButtonArea,
+            checked.rect == area, checked.graphic == graphic, checked.scale == scale
+        {
+            return checked.isClear ? frame : nil
+        }
+        let logical = area.applying(CGAffineTransform(scaleX: 1 / scale, y: 1 / scale))
+        let isClear =
+            !diagrams.contains {
+                $0.pageIndex == graphic.pageIndex && !$0.rect.intersection(logical).isEmpty && $0 != graphic
+            }
+            && !page.annotations.contains {
+                !$0.bounds.intersection(area).isEmpty && ($0.action != nil || $0.url != nil || $0.destination != nil)
+            }
+            && page.selection(for: area)?.string?.contains { !$0.isWhitespace } != true
+        checkedButtonPage = page
+        checkedButtonArea = (area, graphic, scale, isClear)
+        return isClear ? frame : nil
+    }
+
+    private func graphicButtonArea(_ frame: CGRect) -> CGRect {
+        frame.union(frame.offsetBy(dx: -PaperGraphicButton.paperGap, dy: 0))
     }
 
     private func showGraphicButton(_ graphic: RenderedDiagram, page: PDFPage, scale: CGFloat) {
