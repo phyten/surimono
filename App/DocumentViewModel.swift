@@ -185,10 +185,27 @@ final class DocumentViewModel {
         openingDefaults.lineNumbers.options(sourcePage: sourceLanguage != nil)
     }
     var codeBlock: CodeBlockOptions {
-        get { chosenCodeBlock ?? defaultCodeBlock }
-        set { chosenCodeBlock = newValue == defaultCodeBlock ? nil : newValue }
+        get {
+            var options = chosenCodeBlock ?? defaultCodeBlock
+            if binder != nil { options.lineNumbers = binderLineNumbers ?? defaultCodeBlock.lineNumbers }
+            return options
+        }
+        set {
+            if binder != nil, newValue.lineNumbers != codeBlock.lineNumbers { binderLineNumbers = newValue.lineNumbers }
+            chosenCodeBlock = newValue == defaultCodeBlock ? nil : newValue
+        }
     }
+    func setCodeLineNumbers(_ value: CodeBlockOptions.LineNumbers) {
+        if binder != nil { binderLineNumbers = value } else { codeBlock.lineNumbers = value }
+    }
+
+    func followMemberCodeNumbers() {
+        guard binder != nil else { return }
+        binderLineNumbers = nil
+    }
+
     private(set) var typeface: Typeface
+    var localOpeningChoices: [String: [String: String]] = [:]
     var isReadingPanelOpen = false {
         didSet { if isReadingPanelOpen && !oldValue { cancelReservedPrint() } }
     }
@@ -210,7 +227,7 @@ final class DocumentViewModel {
 
     var offersOrgReading: Bool { format == .org && binder == nil && imageBundle == nil }
     var offersReadingPanel: Bool {
-        (format == .org || format.usesFormatReadingSettings) && binder == nil && imageBundle == nil
+        !isStreamingPreview && (binder?.items.isEmpty != true)
     }
     var showsReadingPanel: Bool { mode == .view && isReadingPanelOpen && offersReadingPanel }
 
@@ -231,9 +248,11 @@ final class DocumentViewModel {
     private(set) var contentsFacts: DocumentFacts?
 
     var orgReading: OrgReadingSettings {
-        OrgReadingSettings(
+        var settings = OrgReadingSettings(
             defaults: preferences.orgReadingDefaults ?? .surimono,
-            document: binder == nil && format == .org ? orgDocumentReading : .init())
+            document: offersOrgReading || binder != nil ? orgDocumentReading : .init())
+        if binder != nil { settings.setAllowsFileChanges(false, file: .init()) }
+        return settings
     }
 
     private var savedComposition = LaTeXComposition.document {
@@ -248,6 +267,9 @@ final class DocumentViewModel {
         #endif
         return savedComposition
     }
+    /// Older binder records with a text size carry an explicit choice. New records omit it until the reader chooses.
+    private(set) var hasBinderTextSize = false
+    private(set) var binderLineNumbers: CodeBlockOptions.LineNumbers?
     private(set) var textScale: Double
     var presetID: String
     var printOptions: PrintOptions
@@ -378,8 +400,9 @@ final class DocumentViewModel {
         set { readerOpenedDrawer = newValue }
     }
     var showsSideList: Bool { isDrawerOpen && (binder != nil || imageBundle != nil) }
-    var sideInset: CGFloat {
-        if showsReadingPanel { return ReadingPanelMetrics.width }
+    var sideInset: CGFloat { listInset + readingInset }
+    var readingInset: CGFloat { showsReadingPanel ? ReadingPanelMetrics.width : 0 }
+    var listInset: CGFloat {
         guard mode == .view, showsSideList else { return 0 }
         return imageBundle == nil ? SidePanelMetrics.width : contentsWidth
     }
@@ -1165,10 +1188,16 @@ final class DocumentViewModel {
         if usesPrintTheme {
             settings.formatReadingDefaults = preferences.formatReadingDefaults
             settings.code = CodeStyle(
-                palette: library.codePalette(codePaletteID), block: chosenCodeBlock,
+                palette: library.codePalette(codePaletteID), block: chosenCodeBlock == nil ? nil : codeBlock,
                 lineNumbers: openingDefaults.lineNumbers,
                 cutFormat: String(localized: "+%d characters"))
             settings.restrictReadingDefaults(to: binder.map { Set($0.items.map(\.format)) } ?? [format])
+        }
+        if binder != nil {
+            settings.memberOpening = resolvedMemberOpening
+            settings.memberReading = formatReading.restricted(to: Set(readingFormats.map(\.format)))
+        } else if let fit = localOpening(.fitTallImage, for: format).flatMap(Bool.init) {
+            settings.splitsTallImages = !fit
         }
         return settings
     }
@@ -2495,9 +2524,22 @@ final class DocumentViewModel {
         if source.usesPrintTheme {
             themeID = theme(source.themeID)?.id ?? defaultThemeID
             setTypeface(source.typeface)
-            setTextScale(source.textScale)
+            if binder != nil
+                && !(source.binder != nil ? source.hasBinderTextSize : source.textScale != source.defaultTextScale)
+            {
+                followMemberTextSizes()
+            } else {
+                setTextScale(source.textScale)
+            }
             codePaletteID = source.codePaletteID
             chosenCodeBlock = source.chosenCodeBlock
+            if binder != nil {
+                binderLineNumbers =
+                    source.binder != nil
+                    ? source.binderLineNumbers
+                    : (source.codeBlock.lineNumbers != source.defaultCodeBlock.lineNumbers
+                        ? source.codeBlock.lineNumbers : nil)
+            }
         }
         if source.usesHTMLPreset { presetID = source.presetID }
         bookletBinding = source.bookletBinding
@@ -2591,6 +2633,13 @@ final class DocumentViewModel {
     func setTextScale(_ value: Double) {
         guard !isWindowClosed, usesPrintTheme, value.isFinite, TextScale.range.contains(value) else { return }
         textScale = TextScale.clamped(value)
+        if binder != nil { hasBinderTextSize = true }
+    }
+
+    func followMemberTextSizes() {
+        guard binder != nil else { return }
+        textScale = defaultTextScale
+        hasBinderTextSize = false
     }
 
     func increaseTextSize() { setTextScale(TextScale.larger(than: textScale)) }
@@ -3465,7 +3514,7 @@ final class DocumentViewModel {
     /// What is remembered for this document by its content. The window size is added when saving, because a resize is
     /// only a change once it ends.
     var rememberedSettings: DocumentSettings {
-        let values = DocumentSettings(
+        var values = DocumentSettings(
             view: viewOptions, zoom: zoom, layoutID: layoutID,
             themeID: themeID, textScale: textScale, typeface: typeface, presetID: presetID,
             smartRemoval: .init(isEnabled: isSmartRemovalEnabled, keptIDs: smartRemovalKeptIDs),
@@ -3478,6 +3527,14 @@ final class DocumentViewModel {
             notes: notes, bookletBinding: bookletBinding, pageRange: pageRange, bookmarks: bookmarks,
             latexComposition: savedComposition, contentsPanel: contentsPanel, orgReading: orgDocumentReading,
             formatReading: formatReading, transitionFollowsKind: transitionFollows)
+        if binder != nil {
+            if !hasBinderTextSize { values.textScale = nil }
+            if chosenCodeBlock != nil || binderLineNumbers != nil {
+                values.codeBlock = codeBlock
+                values.binderUsesFormatNumbers = binderLineNumbers == nil
+            }
+        }
+        values.localOpening = localOpeningChoices
         let context = RememberedDocumentSettings.Context(
             format: format, hasBinder: binder != nil, usesPrintTheme: usesPrintTheme, usesHTMLPreset: usesHTMLPreset,
             usesHTMLPresentation: usesHTMLPresentation, finishAppliesToText: finishAppliesToText,
@@ -3603,7 +3660,7 @@ final class DocumentViewModel {
             view: viewDefaults(forTheme: defaultThemeID), zoom: 1,
             layoutID: classLayout?.id ?? openingDefaults.layoutID,
             themeID: usesPrintTheme ? defaultThemeID : nil,
-            textScale: usesPrintTheme ? defaultTextScale : nil,
+            textScale: usesPrintTheme && binder == nil ? defaultTextScale : nil,
             typeface: usesPrintTheme && defaultTypeface != .style ? defaultTypeface : nil,
             presetID: usesHTMLPreset ? Self.defaultPresetID(preferences, library) : nil,
             printOptions: preferences.printOptions.defaults(for: themeFormat),
@@ -3840,11 +3897,17 @@ final class DocumentViewModel {
         binderStartsOnFront = saved.binderStartsOnFront ?? false
         bandVisibility = saved.bandVisibility ?? defaultBandVisibility
         if let order = saved.binderOrder { binder?.applyOrder(order) }
+        localOpeningChoices = saved.localOpening
         formatReading = saved.formatReading
         orgDocumentReading = saved.orgReading ?? .init()
         savedComposition = saved.latexComposition ?? .document
         setTypeface(saved.typeface ?? .style)
-        if let scale = saved.textScale { setTextScale(scale) }
+        if let scale = saved.textScale {
+            setTextScale(scale)
+        } else if binder != nil {
+            hasBinderTextSize = false
+            textScale = defaultTextScale
+        }
         if let view = saved.view {
             chosenReadingOrder = (view.direction, view.scrollAxis)
             viewOptions = view
@@ -3862,6 +3925,12 @@ final class DocumentViewModel {
         if let id = saved.themeID, theme(id) != nil { themeID = id }
         if let id = saved.codePaletteID.flatMap({ Self.knownCodePaletteID($0, library) }) { codePaletteID = id }
         chosenCodeBlock = saved.codeBlock
+        if binder != nil {
+            // Older records stored the entire block when any code control changed.
+            let numbers = saved.codeBlock?.lineNumbers
+            let follows = saved.binderUsesFormatNumbers ?? (numbers == nil || numbers == defaultCodeBlock.lineNumbers)
+            binderLineNumbers = follows ? nil : numbers
+        }
         if let id = saved.presetID, library.presets.contains(where: { $0.id == id }) { presetID = id }
         if var options = saved.printOptions {
             if themeFormat != .latex {
@@ -4032,6 +4101,8 @@ final class DocumentViewModel {
         defaultPaperOrientation = preferences.defaultPaperOrientation
         defaultBandVisibility = preferences.defaultBandVisibility
         bandVisibility = defaultBandVisibility
+        hasBinderTextSize = false
+        localOpeningChoices = [:]
         orgDocumentReading = .init()
         formatReading = .init()
         savedComposition = .document
@@ -4042,6 +4113,7 @@ final class DocumentViewModel {
         bookletBinding = nil
         themeID = defaultThemeID
         codePaletteID = Self.defaultCodePaletteID(preferences, library)
+        binderLineNumbers = nil
         chosenCodeBlock = nil
         presetID = Self.defaultPresetID(preferences, library)
         printOptions = preferences.printOptions.defaults(for: themeFormat)

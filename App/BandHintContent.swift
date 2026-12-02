@@ -74,6 +74,7 @@ struct BandHintContent: Equatable {
                 nil, bookmarked: model.isVisiblePageBookmarked, preparing: model.isPreparingWholeDocument)
             if model.isPreparingWholeDocument { result.reason = PageIndicatorText.preparingHelp }
         case .readingSettings:
+            operations = [.viewReadingSettings]
             open(model.isReadingPanelOpen)
             if model.readingChangedCount > 0 {
                 result.accessibilityDetail = String(

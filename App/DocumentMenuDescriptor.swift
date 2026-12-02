@@ -194,6 +194,7 @@ struct DocumentMenuDescriptor: Identifiable {
             $0 == .single ? command("Single Page", .viewSingle) : command("Spread", .viewSpread)
         }
         rows += [
+            command("Reading Settings", .viewReadingSettings, checked: state.showsReadingSettings),
             command("View Options…", .viewOptions), command("Go to Page…", .documentGoToPage),
             command("Go to Line…", .documentGoToLine),
             button("Check Writing", .checkWriting),

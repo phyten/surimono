@@ -54,6 +54,7 @@ enum ShortcutText {
         case .viewToolbarAlways: "Always Show Toolbar"
         case .viewToolbarToggle: "Show / Hide Toolbar"
         case .viewOptions: "View Options…"
+        case .viewReadingSettings: "Reading Settings"
         case .viewSelectText: "Select Text"
         case .readingLeft: "Navigate Left"
         case .readingRight: "Navigate Right"

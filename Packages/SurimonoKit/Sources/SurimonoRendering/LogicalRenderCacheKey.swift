@@ -13,6 +13,8 @@ struct LogicalRenderCacheKey: Equatable {
     let code: CodeStyle?
     let preset: HTMLCleanupPreset?
     let margins: PageMargins
+    let memberReading: FormatReadingChoices
+    let memberOpening: [DocumentFormat: MemberOpening]
     let formatReading: FormatReadingChoices
     let formatReadingDefaults: FormatReadingChoices
     let orgReading: OrgReadingSettings?
@@ -55,6 +57,7 @@ struct LogicalRenderCacheKey: Equatable {
             code: source.children != nil || source.format.usesPrintTheme ? settings.code : nil,
             preset: source.children != nil || source.format.usesHTMLPreset ? settings.preset : nil,
             margins: isPlainPDF ? .zero : margins,
+            memberReading: settings.memberReading, memberOpening: settings.memberOpening,
             formatReading: settings.formatReading, formatReadingDefaults: settings.formatReadingDefaults,
             orgReading: source.format == .org || source.children != nil ? settings.orgReading : nil,
             latexComposition: settings.latexComposition,

@@ -52,8 +52,10 @@ struct ViewModeView: View {
                 if model.showsReadingPanel {
                     if model.offersOrgReading {
                         OrgReadingPanel(model: model)
-                    } else {
+                    } else if model.binder == nil && model.format.usesFormatReadingSettings {
                         FormatReadingPanel(model: model)
+                    } else {
+                        DocumentScopePanel(model: model)
                     }
                 }
             }
@@ -589,6 +591,10 @@ extension DocumentViewModel {
             // Find is the innermost presentation even after focus returns to the paper.
             if find.isPresented {
                 closeFind()
+                return true
+            }
+            if showsReadingPanel {
+                isReadingPanelOpen = false
                 return true
             }
             return menu.hideForEscape(alwaysVisible: isBandAlwaysVisible)

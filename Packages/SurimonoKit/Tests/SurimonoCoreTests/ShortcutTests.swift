@@ -12,7 +12,8 @@ struct ShortcutTests {
                 "document.exportPDF", "document.find", "document.findNext", "document.findPrevious",
                 "document.goToPage", "document.reload", "view.htmlPresentation", "view.spread", "view.single",
                 "text.increase", "text.decrease", "text.reset", "view.zoomIn", "view.zoomOut", "view.zoomFit",
-                "view.toolbarAlways", "view.toolbarToggle", "view.options", "view.selectText", "reading.left",
+                "view.toolbarAlways", "view.toolbarToggle", "view.options", "view.readingSettings", "view.selectText",
+                "reading.left",
                 "reading.right", "reading.previous", "reading.next",
                 "reading.pageUp", "reading.pageDown", "reading.first", "reading.last", "print.layout.single",
                 "print.layout.duplex",
@@ -34,8 +35,8 @@ struct ShortcutTests {
                 "document.copyHTML", "document.share", "document.copyRichText", "app.openURL", "clipboard.reopen",
                 "document.goToLine",
             ])
-        #expect(ShortcutOperation.catalog.count == 91)
-        #expect(Set(ShortcutOperation.catalog.map(\.id)).count == 91)
+        #expect(ShortcutOperation.catalog.count == 92)
+        #expect(Set(ShortcutOperation.catalog.map(\.id)).count == 92)
     }
 
     @Test("既定の印刷と別名と未割当を明示する")
@@ -437,6 +438,7 @@ struct ShortcutContractTests {
                 #"view.zoomIn=+["command"];=["command"]"#, #"view.zoomOut=-["command"]"#,
                 #"view.zoomFit=0["command"]"#, #"view.toolbarAlways=t["option","command"]"#,
                 #"view.toolbarToggle=m[];m["shift"]"#, #"view.options=v[];v["shift"]"#,
+                #"view.readingSettings=r["option","command"]"#,
                 #"view.selectText=t[];t["shift"]"#, #"reading.left=leftArrow[]"#, #"reading.right=rightArrow[]"#,
                 #"reading.previous=upArrow[];space["shift"]"#, #"reading.next=downArrow[];space[]"#,
                 #"reading.pageUp=pageUp[]"#, #"reading.pageDown=pageDown[]"#,
