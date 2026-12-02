@@ -158,4 +158,27 @@ struct DocumentFormatPresetTests {
         model.restoreClosedDocument(old)
         #expect(model.rememberedSettings.documentFormatPresets.isEmpty && model.layoutID == PrintLayout.b5Single.id)
     }
+
+    @Test("ハッシュ照合待ちに選んだプリセットが復元で外れると、用紙と倍率も元の形式既定に戻る")
+    func restoringEarlierRecordDropsPendingPreset() throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let prefs = AppPreferences(defaults: suite.defaults)
+        prefs.setFormatDefault(.textSize, for: .markdown, to: "110")
+        var values = FormatPreset.Values()
+        values.opening = ["textSize": "160", "printLayout": PrintLayout.b5Single.id]
+        let saved = try #require(prefs.saveFormatPreset(named: "Just picked", for: .markdown, values: values))
+        let model = DocumentViewModel(
+            data: Data("# Paper".utf8), fileURL: nil, format: .markdown,
+            preferences: prefs, library: UserLibrary(root: root))
+        defer { model.stop() }
+        let layout = model.layoutID
+        model.applyReadingPreset(saved)
+        #expect(model.textScale == 1.6 && model.layoutID == PrintLayout.b5Single.id)
+        model.restoreClosedDocument(DocumentSettings(zoom: 1.5))
+        #expect(model.appliedReadingPreset(for: .markdown) == nil && model.zoom == 1.5)
+        #expect(model.textScale == 1.1 && model.layoutID == layout)
+    }
 }

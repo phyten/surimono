@@ -3981,11 +3981,14 @@ final class DocumentViewModel {
         binderStartsOnFront = saved.binderStartsOnFront ?? false
         bandVisibility = saved.bandVisibility ?? defaultBandVisibility
         if let order = saved.binderOrder { binder?.applyOrder(order) }
+        let hadReadingPreset = appliedReadingPreset(for: format) != nil
         documentFormatPresets = saved.documentFormatPresets.filter { key, preset in
             (binder != nil || openingFormat != nil)
                 && DocumentFormat(rawValue: key).map { preset.values.isValid(for: $0) } == true
         }
-        if binder == nil, appliedReadingPreset(for: format) != nil { applySingleReadingPreset(for: format) }
+        if binder == nil, hadReadingPreset || appliedReadingPreset(for: format) != nil {
+            applySingleReadingPreset(for: format)
+        }
         localOpeningChoices = saved.localOpening
         formatReading = saved.formatReading
         orgDocumentReading = saved.orgReading ?? .init()
