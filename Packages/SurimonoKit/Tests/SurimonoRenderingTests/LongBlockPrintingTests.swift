@@ -7,6 +7,37 @@ import Testing
 
 @MainActor
 struct LongBlockPrintingTests {
+    @Test("長表の分割後に次の見出しを送っても、分割前に送った見出しは本文と一緒に残る", .timeLimit(.minutes(1)))
+    func keepsBreaksUsedForCuts() async throws {
+        let rows = (1...40).map { "<tr><td>Row\($0)X</td></tr>" }.joined()
+        let html = """
+            <!doctype html><style>
+            * { margin:0; padding:0; font:16px/20px monospace }
+            .lead, table + table ~ .tail { height:350px; display:flex; align-items:flex-end }
+            .tail { break-before:page }
+            p { orphans:3; widows:3 } table { border-collapse:collapse } td { height:26px }
+            </style>
+            <div class="lead">Prologue</div><h2>FirstHeading</h2><p>FirstBody<br>Second line<br>Third line</p>
+            <table>\(rows)</table>
+            <div class="tail">Epilogue</div><h2>LastHeading</h2><p>LastBody<br>Another line<br>Final line</p>
+            """
+        let paginator = WebPaginator()
+        paginator.headingKeepLimits.extraPasses = 1
+        let pdf = try await paginator.paginateWithResult(
+            .html(html, baseURL: nil), pageSize: CGSize(width: 320, height: 300),
+            margins: .uniform(millimeters: 0), allowsJavaScript: false, blockBreaks: .init(),
+            keepsHeadingsWithText: true
+        ).document
+        let pages = (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" }
+        #expect(paginator.headingKeepReports.last?.extraPrints == 1)
+        for prefix in ["First", "Last"] {
+            let page = try #require(pages.first { $0.contains(prefix + "Heading") })
+            #expect(page.contains(prefix + "Body"))
+        }
+        let all = pages.joined()
+        for n in 1...40 { #expect(all.ranges(of: "Row\(n)X").count == 1) }
+    }
+
     @Test("表の測定印刷が時間切れでも完了を待ち、測定リンクを除いた全行を本印刷で返す", .timeLimit(.minutes(1)))
     func expiredProbePrintsCleanPages() async throws {
         let paginator = WebPaginator()
@@ -96,6 +127,7 @@ struct LongBlockPrintingTests {
         try #require(kept.pageCount == 2)
         #expect(kept.page(at: 0)?.string?.contains(token(1)) == false)
         let next = try #require(kept.page(at: 1)?.string)
+        #expect(next.contains(table ? "浜辺の観測一覧" : "集計の手順"))
         #expect(next.contains(token(1)) && next.contains(token(last)))
     }
 

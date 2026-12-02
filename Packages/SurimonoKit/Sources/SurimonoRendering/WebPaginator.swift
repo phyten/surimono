@@ -651,7 +651,18 @@ public final class WebPaginator: NSObject {
                     // Settle those original headings before measuring the first cut. The final heading pass also
                     // sees the repeated table headers and the actual fragments returned to the reader.
                     if firstProbe, headingKeepMode == .correct, var beforeCuts = headingPasses() {
-                        return try await beforeCuts.run { _ in try await printProbe() }
+                        let data = try await beforeCuts.run { _ in try await printProbe() }
+                        if beforeCuts.report.failed || !beforeCuts.report.breaks.isEmpty {
+                            // Install the breaks of the selected PDF, even if a later correction failed.
+                            // The final heading pass owns a different set after the fragments change the groups.
+                            try await session.waitForPendingPrint()
+                            guard
+                                try await HeadingKeepProbe.apply(
+                                    beforeCuts.report.breaks, in: session.webView, forBlockCuts: true,
+                                    until: .now + .seconds(3))
+                            else { throw PaginationError.printFailed }
+                        }
+                        return data
                     }
                     return try await printProbe()
                 }
