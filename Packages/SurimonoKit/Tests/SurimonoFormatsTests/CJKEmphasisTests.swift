@@ -323,6 +323,40 @@ extension CJKEmphasisTests {
         #expect(OrgConverter.convert(source, cjkEmphasis: false).body.contains("/斜体/です"))
     }
 
+    @Test(
+        "パスに似た語を含む Org の斜体は、厳密な境界で成立した組を保つ",
+        arguments: ["TCP/IP の話", "README.md を読む", "入力/出力の関係", "図版.svg を開く", "前半/後半", "通信は TCP/IP"])
+    func orgStrictItalic(_ phrase: String) {
+        let source = "これは /" + phrase + "/ です"
+        let expected = "<p>これは <em>" + phrase + "</em> です</p>\n"
+        #expect(OrgConverter.convert(source, cjkEmphasis: false).body == expected)
+        #expect(OrgConverter.convert(source).body == expected)
+    }
+
+    @Test("閉じ記号に句点が続いても斜体を保ち、パスの途中のドットは閉じ記号にしない")
+    func orgItalicBeforePeriod() {
+        let source = "注: /入力/出力の関係/. /設定/.config/原稿"
+        let expected = "<p>注: <em>入力/出力の関係</em>. /設定/.config/原稿</p>\n"
+        #expect(OrgConverter.convert(source).body == expected)
+    }
+
+    @Test(
+        "空白で並ぶ独立したパスは一組の斜体にせず、後続の斜体も保つ",
+        arguments: ["/usr/local/bin /資料/原稿/", "/文書/年度/索引 /画像/写真/", "/opt/lib/ /集計/見本/"])
+    func orgAdjacentPaths(_ paths: String) {
+        #expect(OrgConverter.convert(paths).body == "<p>" + paths + "</p>\n")
+        let suffix = " /通常/ と /TCP/IP の話/"
+        #expect(OrgConverter.convert(paths + suffix).body == "<p>" + paths + " <em>通常</em> と <em>TCP/IP の話</em></p>\n")
+    }
+
+    @Test("単独のパスで後続の斜体を開かず、裸の URL の末尾で手前の斜体を閉じない")
+    func orgPathBesideItalic() {
+        let source = "/保存/原稿/初稿 /通常/ と /参照は https://example.org/ まで/"
+        #expect(
+            OrgConverter.convert(source).body == "<p>/保存/原稿/初稿 <em>通常</em> と <em>参照は https://example.org/ まで</em></p>\n"
+        )
+    }
+
     @Test("拡張子のない二階層の和文パスはファイルリンクで明示できる")
     func ambiguousOrgPath() {
         let source = "/資料/原稿 と [[file:/資料/原稿][原稿]]"
