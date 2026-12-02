@@ -580,9 +580,10 @@ final class DocumentViewModel {
         didSet { if isReviewingSmartRemoval && !oldValue { cancelReservedPrint() } }
     }
     @ObservationIgnored private var waitingOutput = DeferredOutput()
-    var outputAfterReview: Output? {
-        get { waitingOutput.action }
-        set { waitingOutput.action = newValue }
+    var outputAfterReview: Output? { waitingOutput.action }
+
+    func reserveOutput(_ output: Output) {
+        waitingOutput.reserve(output)
     }
     /// Replaces the system output UI in tests, after readiness checks, with the exact sheets being output.
     @ObservationIgnored var outputOverride: ((Output, RenderResult) -> Void)?
@@ -1372,7 +1373,7 @@ final class DocumentViewModel {
     /// keeps the pages it was asked for (`beginPDFExport()`).
     private func deferUntilDateIsCurrent(_ output: Output) -> Bool {
         guard mode == .print, showsStaleDate else { return false }
-        outputAfterReview = output
+        reserveOutput(output)
         render()
         return true
     }
@@ -1858,7 +1859,7 @@ final class DocumentViewModel {
         previewPrintRequest.cancel()
         if !preservesWaitingOutput {
             pendingPrint = nil
-            outputAfterReview = nil
+            waitingOutput.cancel()
         }
         reloadedPages = .awaitingLayout
         // Companion files can change the headings even when the main LaTeX source is byte-for-byte identical.
@@ -2263,7 +2264,7 @@ final class DocumentViewModel {
         self.error = Self.message(for: error)
         pendingPrint = nil
         pendingPrintIssue = nil
-        outputAfterReview = nil
+        waitingOutput.cancel()
         chosenTrial = nil
         isRendering = false
         finishFirstRender(succeeded: false)
@@ -2365,7 +2366,7 @@ final class DocumentViewModel {
         if replacesLivePage {
             cancelCapture()
         } else {
-            outputAfterReview = nil
+            waitingOutput.cancel()
             captureCompletions.removeAll { $0.forOutput }
             captureOpensTray = false
             isCapturingWeb = !captureCompletions.isEmpty
@@ -2387,7 +2388,7 @@ final class DocumentViewModel {
 
     func deferUntilSourceIsChecked(_ output: Output) -> Bool {
         guard isCheckingSourceForOutput else { return false }
-        outputAfterReview = output
+        reserveOutput(output)
         return true
     }
 
@@ -2408,8 +2409,8 @@ final class DocumentViewModel {
             let output = outputAfterReview, mode == .print || output.readsPages,
             settings == renderSettings
         else { return }
-        outputAfterReview = nil
-        run(output)
+        guard let readyOutput = waitingOutput.take() else { return }
+        run(readyOutput)
     }
 
     private func finishFirstRender(succeeded: Bool) {
@@ -2431,7 +2432,7 @@ final class DocumentViewModel {
     /// ones unseen, and the pages are made again.
     func listDidChange() {
         pendingPrint = nil
-        outputAfterReview = nil
+        waitingOutput.cancel()
         render()
     }
 
@@ -2660,13 +2661,12 @@ final class DocumentViewModel {
             guard let self, captureOpensTray else { return }
             captureOpensTray = false
             if outcome == .failed {
-                outputAfterReview = nil
+                waitingOutput.cancel()
                 showCaptureFailure()
             } else {
                 showPrintTray()
                 // An unchanged copy with the same layout needs no render to resume the waiting output.
-                if let output = outputAfterReview, canOutput {
-                    outputAfterReview = nil
+                if canOutput, let output = waitingOutput.take() {
                     run(output)
                 }
             }
@@ -2790,7 +2790,7 @@ final class DocumentViewModel {
         isPrintIssuesPresented = false
         isPrintFinishPresented = false
         themePaletteDidClose()
-        outputAfterReview = nil
+        waitingOutput.cancel()
         guard let window else {
             resetPrintChoices()
             stageBandRoom = nil
@@ -2897,7 +2897,7 @@ final class DocumentViewModel {
         dismissToast()
         // The review outlines parts of the paper.
         setHTMLPresentation(.paper)
-        outputAfterReview = nil
+        waitingOutput.cancel()
         // A tray waiting for the copy would close the review as soon as the copy arrived.
         captureOpensTray = false
         if mode == .print { exitPrintMode() }
@@ -3246,7 +3246,7 @@ final class DocumentViewModel {
         pauseWebCapture()
         captureCompletions = []
         // A request waiting on this capture must not survive a reload and run on a later visit to the tray.
-        outputAfterReview = nil
+        waitingOutput.cancel()
         isCapturingWeb = false
         captureOpensTray = false
         if !preservingFailure { webCaptureFailed = false }
@@ -3288,7 +3288,7 @@ final class DocumentViewModel {
             guard let self else { return }
             switch outcome {
             case .failed: showCaptureFailure()
-            case .rendering: outputAfterReview = output
+            case .rendering: reserveOutput(output)
             case .ready: run(output)
             }
         }
@@ -4737,11 +4737,11 @@ final class DocumentViewModel {
     /// Sheet outputs use the tray's settings even when requested from the reader.
     private func deferUntilPrintMode(_ output: Output) -> Bool {
         guard mode != .print else { return false }
-        outputAfterReview = output
+        reserveOutput(output)
         enterPrintMode()
         guard mode == .print, canOutput else { return true }
         // The chosen layout may already be composed, so no settings change will trigger another render.
-        outputAfterReview = nil
+        waitingOutput.cancel()
         return false
     }
 
@@ -5114,7 +5114,7 @@ final class DocumentViewModel {
         // A render already in flight owns the request until its current pages are ready.
         guard isUpToDate else {
             guard error == nil else { return }
-            outputAfterReview = .exportReadingPDF
+            reserveOutput(.exportReadingPDF)
             if !isRendering { render() }
             return
         }

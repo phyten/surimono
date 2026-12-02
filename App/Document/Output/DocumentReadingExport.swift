@@ -36,7 +36,7 @@ extension DocumentViewModel {
         else { return }
         guard isUpToDate else {
             guard error == nil else { return }
-            outputAfterReview = .additional(kind)
+            reserveOutput(.additional(kind))
             if !isRendering { render() }
             return
         }

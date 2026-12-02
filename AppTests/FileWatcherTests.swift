@@ -272,7 +272,7 @@ struct FileWatcherTests {
         model.render()
         try await wait { model.canOutput }
         // Model the existing render slot after an unchanged watcher comparison released it.
-        model.outputAfterReview = .exportPDF
+        model.reserveOutput(.exportPDF)
         var outputs: [DocumentViewModel.Output] = []
         model.outputOverride = { output, _ in outputs.append(output) }
         model.reloadLibrary()
