@@ -7,4 +7,15 @@ p, pre, table { margin: 0.7em 0; }
 code { font-size: 0.9em; }
 
 /* The printed Hiragino capitals are 0.784em tall even when WebKit reports the Latin fallback's smaller cap. */
-.format-org h1:has(> .org-todo) { --org-heading-cap: max(1cap, 0.784em); }
+:where(.format-org h1:has(> .org-todo)) {
+    --org-standard-cap: var(--surimono-typeface-cap, 0.784em);
+    --org-heading-cap: max(1cap, var(--org-standard-cap));
+}
+@supports (text-box-trim: trim-both) and (text-box-edge: cap alphabetic) {
+    /* For this face, transferring two thirds of the measured cap shortfall centers the fill without moving
+       its letters. The combined inset stays 0.44em. */
+    :where(.format-org h1) > .org-progress {
+        --org-cap-inset: max(0px, calc((var(--org-standard-cap) - 1cap) / 1.5));
+        padding-block: calc(0.22em + var(--org-cap-inset)) calc(0.22em - var(--org-cap-inset));
+    }
+}
