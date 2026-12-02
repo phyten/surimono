@@ -207,6 +207,51 @@ struct ReadingPDFExportTests {
         #expect(model.outputError == nil)
     }
 
+    @Test("古いPDF準備が遅れても再読み込み直後に出力枠を解放し、次のPDFを消さない", .timeLimit(.minutes(1)))
+    func reloadReleasesObsoletePDFPreparation() async throws {
+        let suite = TestDefaultsSuite()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+        defer {
+            suite.remove()
+            try? FileManager.default.removeItem(at: root)
+        }
+        let source = root.appendingPathComponent("Source.pdf")
+        let original = TestFixtures.pdf("Original")
+        try original.write(to: source)
+        let model = DocumentViewModel(
+            data: original, fileURL: source, format: .pdf,
+            preferences: AppPreferences(defaults: suite.defaults), library: UserLibrary(root: root))
+        defer { model.stop() }
+        model.render()
+        while model.isRendering { await Task.yield() }
+        try #require(model.canExportReadingPDF)
+        let (signals, started) = AsyncStream<Void>.makeStream()
+        let (pages, release) = AsyncStream<Data>.makeStream()
+        defer { release.finish() }
+        let old = Task {
+            await model.beginReadingPDFExport { _, _ in
+                started.yield(())
+                for await page in pages { return page }
+                throw CancellationError()
+            }
+        }
+        var signal = signals.makeAsyncIterator()
+        _ = await signal.next()
+        #expect(model.isExporting)
+        model.reload()
+        #expect(!model.isExporting && model.canRequestSheetOutput)
+        while model.isRendering || model.isCheckingSourceForOutput { await Task.yield() }
+        let new = TestFixtures.pdf("New fixed PDF")
+        try #require(await model.beginReadingPDFExport { _, _ in new })
+        release.yield(original)
+        #expect(!(await old.value))
+        #expect(model.isExporting)
+        let destination = root.appendingPathComponent("Fixed.pdf")
+        model.completePDFExport(to: destination)
+        #expect(try Data(contentsOf: destination) == new)
+    }
+
     @Test("最新の組版がない文書は読むPDFを開始しない")
     func unrendered() async {
         let suite = TestDefaultsSuite()

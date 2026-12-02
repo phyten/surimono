@@ -36400,6 +36400,22 @@
         }
       }
     },
+    "The source changed or could not be read. Check the preview and try printing or exporting again.": {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The source changed or could not be read. Check the preview and try printing or exporting again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原稿が変わったか、読み込めませんでした。プレビューを確認してから、もう一度印刷または書き出しをしてください。"
+          }
+        }
+      }
+    },
     "The file could not be reloaded. The last preview is still available.": {
       "extractionState": "manual",
       "localizations": {
