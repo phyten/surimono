@@ -1,0 +1,89 @@
+import AppKit
+import PDFKit
+import SurimonoCore
+import Testing
+
+@testable import SurimonoRendering
+
+@MainActor
+@Suite(.timeLimit(.minutes(1)))
+struct OrgHeadingLayoutTests {
+    private func render(_ manuscript: String, themeID: String) async throws -> PDFDocument {
+        _ = NSApplication.shared
+        let theme = try #require(try PrintThemeLibrary.load().first { $0.id == themeID })
+        let source = DocumentSource(data: Data(manuscript.utf8), format: .org)
+        let settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: "None"))
+        return try await DocumentRenderer().prepare(source, settings: settings).logicalDocument
+    }
+
+    @Test("小説の短い章見出しは花と同じページに出る")
+    func keepsFleuronWithChapter() async throws {
+        let chapters = (1...60).map { "* TODO 第\($0)章" }.joined(separator: "\n")
+        let document = try await render("#+TITLE: 小説\n#+OPTIONS: toc:nil num:nil\n" + chapters, themeID: "novel")
+        #expect(document.pageCount > 1)
+        var flowers = 0
+        for index in 0..<document.pageCount {
+            let text = try #require(document.page(at: index)?.string)
+            let count = text.filter { $0 == "❦" }.count
+            #expect(count == text.components(separatedBy: "TODO").count - 1, "ページ \(index + 1)")
+            flowers += count
+        }
+        #expect(flowers == 60)
+    }
+
+    @Test("小説で一枚を超える章見出しは花から末尾まで改ページして読める")
+    func fragmentsOversizedChapter() async throws {
+        let words = (1...400).map { String(format: "WORD%03d", $0) }
+        let manuscript = "#+TITLE: 小説\n#+OPTIONS: toc:nil num:nil\n* " + words.joined(separator: " ")
+        let document = try await render(manuscript, themeID: "novel")
+        #expect(document.pageCount > 1)
+        let pages = try (0..<document.pageCount).map { index in try #require(document.page(at: index)?.string) }
+        #expect(pages.allSatisfy { $0.contains("WORD") })
+        #expect(pages.first?.contains("❦") == true)
+        let printed = pages.joined(separator: " ").split(whereSeparator: \.isWhitespace).filter { $0.hasPrefix("WORD") }
+        #expect(printed.map(String.init) == words)
+    }
+
+    @Test("括弧意匠のタグは横組みも縦組みも中黒の前後が均等に空く", arguments: ["academic", "tategaki"])
+    func centersTagSeparator(themeID: String) async throws {
+        let document = try await render("#+TITLE: 見本市\n* TODO 値札を用意する :販売:準備:", themeID: themeID)
+        let page = try #require(document.page(at: 0))
+        func bounds(_ word: String) throws -> CGRect {
+            let selection = try #require(document.findString(word, withOptions: []).first, "\(word)")
+            return selection.bounds(for: page)
+        }
+        let first = try bounds("売")
+        let dot = try bounds("・")
+        let second = try bounds("準")
+        let center = themeID == "tategaki" ? dot.midY : dot.midX
+        let between = themeID == "tategaki" ? (first.minY + second.maxY) / 2 : (first.maxX + second.minX) / 2
+        #expect(abs(center - between) < 1)
+
+        let single = try await render("#+TITLE: 見本市\n* TODO 値札を用意する :販売:", themeID: themeID)
+        let singlePage = try #require(single.page(at: 0))
+        let selection = try #require(single.findString("売", withOptions: []).first)
+        let alone = selection.bounds(for: singlePage)
+        let baselineShift = themeID == "tategaki" ? first.midX - alone.midX : first.midY - alone.midY
+        #expect(abs(baselineShift) < 1)
+    }
+
+    @Test("括弧意匠で一行を超えるタグ列は各タグを順に折り返す")
+    func wrapsTagList() async throws {
+        let tags = (1...24).map { String(format: "label%02d", $0) }
+        let manuscript = "#+TITLE: 見本市\n* TODO 展示 :" + tags.joined(separator: ":") + ":"
+        let document = try await render(manuscript, themeID: "academic")
+        let page = try #require(document.page(at: 0))
+        let bounds = try tags.map { word in
+            try #require(document.findString(word, withOptions: []).first).bounds(for: page)
+        }
+        let first = try #require(bounds.first)
+        let last = try #require(bounds.last)
+        #expect(last.midY < first.midY - 5)
+        for (previous, next) in zip(bounds, bounds.dropFirst()) {
+            #expect(next.midY < previous.midY - 1 || (abs(next.midY - previous.midY) <= 1 && next.minX > previous.maxX))
+        }
+        #expect(bounds.allSatisfy { page.bounds(for: .mediaBox).contains($0) })
+        let text = try #require(page.string)
+        #expect(text.filter { $0 == "・" }.count == tags.count - 1)
+    }
+}
