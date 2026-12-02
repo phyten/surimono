@@ -62,7 +62,7 @@ extension DocumentViewModel {
             ?? textScale
     }
 
-    /// Keep missing fields absent so that the binder's own style and previously saved choices still apply.
+    /// Resolve choices for rendering. The document stores only its explicit local choices.
     var resolvedMemberOpening: [DocumentFormat: MemberOpening] {
         var result: [DocumentFormat: MemberOpening] = [:]
         for scope in readingFormats {
@@ -73,7 +73,11 @@ extension DocumentViewModel {
                 if inheritsBinderValue(option) {
                     return option == .blockNumbers ? binderLineNumbers?.rawValue : nil
                 }
-                return preferences.formatDefault(option, for: format)
+                if let choice = preferences.formatDefault(option, for: format) { return choice }
+                switch option {
+                case .keepTables, .keepCodeBlocks: return preferences.inheritedValue(option, for: format)
+                default: return nil
+                }
             }
             var opening = MemberOpening()
             opening.textScale = value(.textSize).flatMap(Int.init).map(TextScale.scale(percent:))

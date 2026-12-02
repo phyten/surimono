@@ -236,6 +236,75 @@ struct FormatBlockBreakTests {
     }
 
     @Test(
+        "開いている合本で表・コードの全体設定を変えると、継承している章だけを組み直す",
+        .timeLimit(.minutes(1)), arguments: [true, false])
+    func liveBinderDefaults(table: Bool) async throws {
+        let suite = TestDefaultsSuite()
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer {
+            suite.remove()
+            try? FileManager.default.removeItem(at: directory)
+        }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let prefs = AppPreferences(defaults: suite.defaults)
+        prefs.layoutID = PrintLayout.a4Single.id
+        prefs.themeID = "standard"
+        prefs.keepsTablesWhole = true
+        prefs.keepsCodeBlocksWhole = true
+        let urls = ["inherited.qmd", "pinned.md", "appendix.txt"].map { directory.appendingPathComponent($0) }
+        let manuscript = try fixture(table: table)
+        try manuscript.write(to: urls[0])
+        try manuscript.write(to: urls[1])
+        try Data("Appendix".utf8).write(to: urls[2])
+        let store = DocumentSettingsStore(directory: directory.appendingPathComponent("Settings"))
+        func open() -> DocumentViewModel {
+            DocumentViewModel(
+                data: Data(), fileURL: nil, format: .pdf, preferences: prefs,
+                library: UserLibrary(root: directory.appendingPathComponent("Library")), settingsStore: store,
+                binder: BinderModel(orderedURLs: urls))
+        }
+        let model = open()
+        defer { model.stop() }
+        if table {
+            prefs.setFormatDefault(.keepTables, for: .markdown, to: "true")
+        } else {
+            model.setLocalOpening(.keepCodeBlocks, for: .markdown, to: "true")
+        }
+        func checkBinder(_ model: DocumentViewModel, inherited: Bool) async throws {
+            model.renderForChangedSettings()
+            for _ in 0..<1000 where !model.isUpToDate && model.error == nil {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            try #require(model.isUpToDate, "\(model.error ?? "render")")
+            let pdf = try #require(model.result?.viewDocument)
+            try #require(pdf.pageCount == 5)
+            try checkPages(pdf, table: table, kept: inherited)
+            try checkPages(pdf, table: table, kept: true, offset: 2)
+            #expect(pdf.page(at: 4)?.string?.contains("Appendix") == true)
+        }
+        try await checkBinder(model, inherited: true)
+        model.zoom = 1.25
+        model.rememberedSettingsDidChange()
+        model.flushPendingSettings()
+        let key = try #require(model.contentHash).hex
+        let saved = try #require(store.record(for: key))
+        #expect(saved.printFinish == nil)
+        #expect(saved.localOpening == (table ? [:] : ["markdown": ["keepCodeBlocks": "true"]]))
+        let rendered = model.renderer.binderChildRenderCount
+        if table {
+            prefs.keepsTablesWhole = false
+        } else {
+            prefs.keepsCodeBlocksWhole = false
+        }
+        try await checkBinder(model, inherited: false)
+        #expect(model.renderer.binderChildRenderCount == rendered + 1)
+        let reopened = open()
+        defer { reopened.stop() }
+        try await checkBinder(reopened, inherited: false)
+        #expect(reopened.zoom == 1.25)
+    }
+
+    @Test(
         "合本のNotebook内の表とMarkdownのコードは全体・形式・合本個別の順に従い、復元後も該当する章だけ改ページが変わる",
         .timeLimit(.minutes(1)))
     func boundPages() async throws {
