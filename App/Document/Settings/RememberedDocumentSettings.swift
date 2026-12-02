@@ -41,7 +41,7 @@ enum RememberedDocumentSettings {
         if values.bookmarks?.isEmpty == true { record.bookmarks = nil }
         if context.format != .latex || values.latexComposition == .document { record.latexComposition = nil }
         if values.contentsPanel == DocumentSettings.ContentsPanel() { record.contentsPanel = nil }
-        if context.format != .org || context.hasBinder || values.orgReading == OrgDocumentReadingSettings() {
+        if (context.format != .org && !context.hasBinder) || values.orgReading == OrgDocumentReadingSettings() {
             record.orgReading = nil
         }
         return record

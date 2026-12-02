@@ -99,6 +99,69 @@ struct BinderRenderingTests {
         #expect(result.logicalDocument.pageCount == 2 && result.addedContentsPages == 0)
     }
 
+    @Test("同形式の自由な章だけ再組版し、原稿サイズを指定した章と別形式のPDFは同じ紙面を再利用する")
+    func memberScopeAndFileInstructions() async throws {
+        let renderer = DocumentRenderer()
+        let freeURL = URL(fileURLWithPath: "/fixture/free.md")
+        let fixedURL = URL(fileURLWithPath: "/fixture/fixed.md")
+        let pdfURL = URL(fileURLWithPath: "/fixture/fixed.pdf")
+        let body = "# Lighthouse\n\nA lantern above the sea."
+        let free = DocumentSource(data: Data(body.utf8), fileURL: freeURL, format: .markdown)
+        let fixed = DocumentSource(
+            data: Data(("---\nsurimono:\n  text-size: 100%\n---\n" + body).utf8),
+            fileURL: fixedURL, format: .markdown)
+        let pdf = DocumentSource(
+            data: try #require(RenderingFixtures.pdf().dataRepresentation()), fileURL: pdfURL, format: .pdf)
+        var settings = settings
+        let source = DocumentSource.binder([free, pdf, fixed])
+        let before = try await renderer.prepare(source, settings: settings)
+        let original = try #require(before.binderDocuments[freeURL]?.findString("lantern", withOptions: []).first)
+        let oldWidth = try #require(original.pages.first.map { original.bounds(for: $0).width })
+        let originalCount = renderer.binderChildRenderCount
+        settings.memberOpening[.markdown, default: .init()].textScale = 1.7
+        let after = try await renderer.prepare(source, settings: settings)
+        #expect(renderer.binderChildRenderCount == originalCount + 1)
+        let enlarged = try #require(after.binderDocuments[freeURL]?.findString("lantern", withOptions: []).first)
+        #expect(try #require(enlarged.pages.first.map { enlarged.bounds(for: $0).width }) > oldWidth * 1.3)
+        #expect(before.binderDocuments[fixedURL] === after.binderDocuments[fixedURL])
+        #expect(before.binderDocuments[pdfURL] === after.binderDocuments[pdfURL])
+        #expect(after.memberInstructions[fixedURL]?.hasTextSize == true)
+        #expect(after.memberInstructions[freeURL]?.count == 0)
+    }
+
+    @Test("同じ合本でもソース文書は指定した行だけに番号を描く")
+    func sourceNumberedLines() async throws {
+        var html = ""
+        let renderer = DocumentRenderer(paginate: { request in
+            if case .html(let page, _) = request.source { html = page }
+            return try RenderingFixtures.pdf(size: request.pageSize)
+        })
+        let source = DocumentSource(
+            data: Data((1...7).map { "let item\($0) = \($0)" }.joined(separator: "\n").utf8),
+            fileURL: URL(fileURLWithPath: "/fixture/sample.swift"), format: .plainText)
+        var settings = settings
+        settings.code.block.lineNumbers = .none
+        settings.memberOpening[.plainText, default: .init()].sourceNumbers = .everyFive
+        _ = try await renderer.prepare(.binder([source]), settings: settings)
+        let numbers = html.components(separatedBy: "class=\"source-no\"").count - 1
+        #expect(numbers == 1)
+        #expect(html.contains("<use href=\"#sd5\"/>"))
+    }
+
+    @Test("入れ子の合本でも孫の形式に必要な既定と上書きを残す")
+    func nestedMemberSettings() throws {
+        let leaf = DocumentSource(data: Data("one\ntwo".utf8), format: .markdown)
+        let group = DocumentSource.binder([leaf])
+        var settings = settings
+        settings.memberOpening[.markdown, default: .init()].textScale = 1.6
+        settings.memberOpening[.csv, default: .init()].keepTables = true
+        settings.memberReading.set(.toggle(true), for: .preserveBreaks, format: .markdown)
+        let nested = settings.settingsForBinderChild(group)
+        #expect(nested.memberReading == settings.memberReading && nested.memberOpening[.csv] == nil)
+        let page = nested.settingsForBinderChild(leaf)
+        #expect(page.textScale == 1.6 && page.formatReading == settings.memberReading)
+    }
+
     @Test("合本の先頭位置は文書間の白紙を含みキャッシュでも残る")
     func pageStarts() async throws {
         let renderer = DocumentRenderer()

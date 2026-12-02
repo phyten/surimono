@@ -207,6 +207,7 @@ final class ShortcutDispatcher {
         _ operation: ShortcutOperationID, model: DocumentViewModel?, visibility: MenuSnapshot.Visibility
     ) -> Bool {
         guard visibility.contains(operation) else { return false }
+        if operation == .viewReadingSettings { return model?.mode == .view && model?.offersReadingPanel == true }
         if operation == .viewOptions { return model?.mode == .view }
         if operation == .viewSelectText { return model?.canSelectText == true }
         if operation == .listRemove { return model?.binder?.selection != nil && (model?.binder?.items.count ?? 0) > 1 }
@@ -385,6 +386,7 @@ final class ShortcutDispatcher {
         case .documentAdd: model?.chooseDocumentsToAdd()
         case .documentOpenBinder: model?.openIncludesAsBinder()
         case .documentResetSettings: model?.resetDocumentSettings()
+        case .viewReadingSettings: model?.isReadingPanelOpen.toggle()
         case .viewOptions: model?.isViewOptionsPresented = true
         case .viewSelectText: model?.toggleSelectingText()
         case .listRemove:

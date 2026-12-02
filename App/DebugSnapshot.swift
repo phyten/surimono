@@ -627,7 +627,7 @@
             }
             if let value = argument("SurimonoCodeNumbers"), let numbers = CodeBlockOptions.LineNumbers(rawValue: value)
             {
-                model.codeBlock.lineNumbers = numbers
+                model.setCodeLineNumbers(numbers)
             }
             if let value = argument("SurimonoCodeLong"), let lines = CodeBlockOptions.LongLines(rawValue: value) {
                 model.codeBlock.longLines = lines

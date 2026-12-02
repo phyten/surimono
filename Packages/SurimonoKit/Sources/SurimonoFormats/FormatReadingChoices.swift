@@ -161,6 +161,14 @@ public struct FormatReadingChoices: Codable, Equatable, Sendable {
     }
 
     /// Removing a row also removes a remembered depth while presence is off.
+    /// A three-way control distinguishes an explicit on/off choice from following the format default.
+    public mutating func setPreserveBreaks(_ value: Bool?, for format: DocumentFormat) {
+        guard format == .markdown, let field = ReadingSettingID.preserveBreaks.formatField else { return }
+        var choice = formats[format.rawValue]?[field] ?? ReadingChoice()
+        choice.present = value
+        store(choice, field: field, format: format)
+    }
+
     public mutating func revert(
         _ id: ReadingSettingID, for format: DocumentFormat, fileOnly: ReadingFileInstructions? = nil
     ) {

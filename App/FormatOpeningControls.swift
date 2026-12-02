@@ -5,7 +5,6 @@ struct FormatOpeningControls: View {
     let format: DocumentFormat
     let preferences: AppPreferences
     var changedOnly = false
-    @Environment(\.locale) private var locale
 
     private var options: [FormatDefaultOption] {
         if changedOnly { return preferences.changedOpeningOptions(for: format) }
@@ -50,28 +49,37 @@ struct FormatOpeningControls: View {
                 ) {
                     Text("Use App Default").tag(nil as String?)
                     Divider()
-                    switch option {
-                    case .pageTurn:
-                        ForEach(ViewOptions.Transition.allCases, id: \.self) {
-                            Text($0.title).tag(Optional($0.rawValue))
-                        }
-                    case .printLayout:
-                        ForEach(PrintLayout.presets) {
-                            Text(verbatim: $0.displayName(language: locale.language.languageCode?.identifier ?? "en"))
-                                .tag(Optional($0.id))
-                        }
-                    case .textSize: EmptyView()
-                    case .blockNumbers:
-                        ForEach(CodeBlockOptions.LineNumbers.allCases, id: \.self) {
-                            Text($0.title).tag(Optional($0.rawValue))
-                        }
-                    case .keepHeadings, .keepTables, .fitTallImage:
-                        Text("On").tag(Optional("true"))
-                        Text("Off").tag(Optional("false"))
-                    }
+                    OpeningOptionValues(option: option)
                 }
                 .settingSearchRow(option.label.key)
             }
+        }
+    }
+}
+
+struct OpeningOptionValues: View {
+    let option: FormatDefaultOption
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        switch option {
+        case .pageTurn:
+            ForEach(ViewOptions.Transition.allCases, id: \.self) {
+                Text($0.title).tag(Optional($0.rawValue))
+            }
+        case .printLayout:
+            ForEach(PrintLayout.presets) {
+                Text(verbatim: $0.displayName(language: locale.language.languageCode?.identifier ?? "en"))
+                    .tag(Optional($0.id))
+            }
+        case .textSize: EmptyView()
+        case .blockNumbers:
+            ForEach(CodeBlockOptions.LineNumbers.allCases, id: \.self) {
+                Text($0.title).tag(Optional($0.rawValue))
+            }
+        case .keepHeadings, .keepTables, .fitTallImage:
+            Text("On").tag(Optional("true"))
+            Text("Off").tag(Optional("false"))
         }
     }
 }

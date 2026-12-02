@@ -55,7 +55,7 @@ public struct DocumentSource: Equatable, Sendable {
         }
     }
 
-    fileprivate var documentFormats: Set<DocumentFormat> {
+    var documentFormats: Set<DocumentFormat> {
         guard let children else { return [format] }
         return children.reduce(into: []) { $0.formUnion($1.documentFormats) }
     }
@@ -165,11 +165,15 @@ public struct RenderSettings: Equatable, Sendable {
         return reading
     }
 
+    public var memberReading = FormatReadingChoices()
+    public var memberOpening: [DocumentFormat: MemberOpening] = [:]
     public var formatReading = FormatReadingChoices()
     public var formatReadingDefaults = FormatReadingChoices()
 
     /// Use the same inputs for the window's change observation and the renderer's logical-page cache.
     public mutating func restrictReadingDefaults(to formats: Set<DocumentFormat>) {
+        memberReading = memberReading.restricted(to: formats)
+        memberOpening = memberOpening.filter { formats.contains($0.key) }
         formatReadingDefaults = formatReadingDefaults.restricted(to: formats)
         code.restrictLineNumberDefaults(to: formats)
     }
@@ -374,6 +378,7 @@ public struct PreparedRender {
     public var formulaIndex: PaperFormulaIndex?
     public var unreadableDocumentURLs: [URL] = []
     public var binderDocuments: [URL: PDFDocument] = [:]
+    public var memberInstructions: [URL: MemberInstructions] = [:]
     public var binderPageStarts: [URL: Int] = [:]
     /// What the text says about itself, for a format that prints with a theme.
     public var facts: DocumentFacts?
@@ -532,6 +537,7 @@ public final class DocumentRenderer {
         let candidates: [SmartRemovalCandidate]
         var unreadableDocuments: [URL] = []
         var binderDocuments: [URL: PDFDocument] = [:]
+        var memberInstructions: [URL: MemberInstructions] = [:]
         var binderPageStarts: [URL: Int] = [:]
         var binderPageSizes: [CGSize] = []
         var issues: [PrintIssue] = []
@@ -885,6 +891,7 @@ public final class DocumentRenderer {
                     binderOutput?.hasFormulas ?? (finishing.bodyHTML?.contains("class=\"math math-") == true)
                 logical.unreadableDocuments = binderOutput?.unreadable ?? []
                 logical.binderDocuments = binderOutput?.documents ?? [:]
+                logical.memberInstructions = binderOutput?.instructions ?? [:]
                 logical.binderPageStarts = binderOutput?.pageStarts ?? [:]
                 logical.binderPageSizes = binderOutput?.pageSizes ?? []
                 if let text = finishing.sourceText {
@@ -942,7 +949,7 @@ public final class DocumentRenderer {
                 sourceLineCount: pages.sourceLines.lastNumber,
                 formulaIndex: pages.formulaIndex,
                 unreadableDocumentURLs: pages.unreadableDocuments, binderDocuments: pages.binderDocuments,
-                binderPageStarts: pages.binderPageStarts,
+                memberInstructions: pages.memberInstructions, binderPageStarts: pages.binderPageStarts,
                 facts: pages.finishing.facts, addedContentsPages: pages.finishing.contentsPageCount,
                 blankPages: pages.finishing.blankPages, notePages: pages.finishing.notePages,
                 pageSelection: selection,
@@ -1154,28 +1161,16 @@ public final class DocumentRenderer {
             usedRenderers[key] = renderer
             let count = renderer.logicalRenderCount
             do {
-                var childSettings = settings
-                childSettings.binderStartsOnFront = false
-                childSettings.restrictReadingDefaults(to: child.documentFormats)
-                childSettings.formatReading = .init()
-                // Keep manuscript-only layout until this child's format has a reading default of its own.
-                if childSettings.formatReadingDefaults.isEmpty {
-                    childSettings.finish.legacyPresetContents = PaperTOC()
-                } else {
-                    childSettings.finish.contents = ContentsFinish()
-                }
-                childSettings.finish.footnotes = .end
-                childSettings.markdownChanges = []
-                // Left and right belong to the bound pages, which a document on its own does not know.
-                childSettings.options.mirrorsMargins = false
-                childSettings.notes = NotePages()
-                // The range counts the pages of the binder, not of each document in it.
-                childSettings.pageRange = .all
+                let directives = child.binderManuscriptDirectives
+                let childSettings = settings.settingsForBinderChild(child, directives: directives)
                 let prepared = try await renderer.prepare(child, settings: childSettings)
                 try Task.checkCancellation()
                 if generation == currentGeneration { provisionalChildRenderers[key] = renderer }
                 binderChildRenderCount += renderer.logicalRenderCount - count
                 let document = prepared.logicalDocument
+                if let url = child.fileURL {
+                    output.instructions[url] = MemberInstructions(facts: prepared.facts, directives: directives)
+                }
                 let offset = BinderPagination.offsets(
                     pageCounts: [output.document.pageCount, document.pageCount],
                     startsOnFront: settings.binderStartsOnFront)[1]

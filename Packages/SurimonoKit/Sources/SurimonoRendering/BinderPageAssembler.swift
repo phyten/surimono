@@ -10,6 +10,7 @@ enum BinderPageAssembler {
         let document = PDFDocument()
         var hasFormulas = false
         var documents: [URL: PDFDocument] = [:]
+        var instructions: [URL: MemberInstructions] = [:]
         var pageStarts: [URL: Int] = [:]
         var pageSizes: [CGSize] = []
         var unreadable: [URL] = []

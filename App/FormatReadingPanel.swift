@@ -89,6 +89,7 @@ struct FormatReadingPanel: View {
         ) {
             EmptyView()
         } rows: {
+            DocumentOpeningDisclosure(model: model)
             ReadingPanelSection(ids: ids) { id in
                 if let row = model.readingResolution(id) {
                     let inheritsStyle = id == .sectionNumbers && model.numbersInheritStyle
