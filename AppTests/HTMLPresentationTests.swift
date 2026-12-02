@@ -199,7 +199,7 @@ struct HTMLPresentationTests {
         reopened.stop()
     }
 
-    @Test("ウェブの帯は紙専用の操作を出さず、ノイズ除去を含む適用できる部品を返す")
+    @Test("ウェブの帯から読み方とノイズ除去を選べ、紙面に切り替えると紙専用の操作も使える")
     func bandOnTheWeb() throws {
         let environment = try environment()
         defer { environment.cleanUp() }
@@ -207,9 +207,8 @@ struct HTMLPresentationTests {
         #expect(
             BandLayout.Item.applicable(for: model) == [
                 .formatBadge, .presentation, .style, .floatOnTop, .showOnAllSpaces, .print,
-                .alwaysShowToolbar, .margins, .printSettings, .viewOptions, .keysAndGestures,
+                .alwaysShowToolbar, .margins, .printSettings, .viewOptions, .keysAndGestures, .readingSettings,
             ])
-        #expect(BandLayout.Item.applicable(for: model).contains(.alwaysShowToolbar))
         model.setHTMLPresentation(.paper)
         let paper = BandLayout.Item.applicable(for: model)
         #expect(paper.contains(.presentation))
