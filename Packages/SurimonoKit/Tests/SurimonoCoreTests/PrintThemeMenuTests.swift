@@ -121,10 +121,10 @@ struct PrintThemeMenuTests {
     func horizontalStyleFixture() throws {
         let theme = try #require(PrintThemeLibrary.load().first { $0.id == "spacious" })
         let html = HTMLDocumentBuilder.build(fragment: HTMLFragment(body: "<p>本文</p>"), format: .markdown, theme: theme)
-        // The shared sheet is embedded even when its LaTeX rules do not match this Markdown fragment.
+        // The sheet is embedded even when its Org and LaTeX rules do not match this Markdown fragment.
         #expect(
             Data(SHA256.hash(data: Data(html.utf8))).base64EncodedString()
-                == "4/1Ov0YbT7r+CpWrCU3VLY7yRTsVu1w3RA6ukf9Kegg=")
+                == "5BbU+qhCX5ZP1txrvZu4Rq/Q/GT9vtLus8TP0XQfVCY=")
     }
 
     @Test("縦書きは和の趣にあり、Markdown・Org・テキスト・LaTeX で選べる")

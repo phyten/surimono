@@ -24,3 +24,5 @@ pre, th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     --callout-info: #2a6390; --callout-success: #2f6b4f; --callout-warning: #a2520f; --callout-danger: #b03a2e;
     --callout-plain: #5a6258; --callout-frame: 1.1pt; --callout-radius: 9pt; --callout-tag-radius: 2em;
 }
+
+.format-org { --org-meter: ""; --org-check-size: 1.2em; }

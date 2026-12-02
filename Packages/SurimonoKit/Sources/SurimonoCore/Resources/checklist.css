@@ -56,3 +56,5 @@ hr { border: none; border-top: 1pt solid #1a1a1a; margin: 1em 0; }
     --callout-plain: #4f5a63; --callout-frame: 0.9pt; --callout-radius: 2.25pt; --callout-tag-radius: 2.25pt;
     --callout-title-weight: 600;
 }
+
+.format-org { --org-meter: ""; }

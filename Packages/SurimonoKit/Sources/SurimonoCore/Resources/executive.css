@@ -23,3 +23,5 @@ pre { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     --callout-info: #1f3a5f; --callout-success: #2f5b4a; --callout-warning: #6e5317; --callout-danger: #8f2424;
     --callout-plain: #4d5460;
 }
+
+.format-org :is(h1, h2, h3, h4, h5, h6):has(> :is(.org-todo, .org-done)) { --org-accent: #59451f; }

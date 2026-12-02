@@ -25,3 +25,5 @@ pre, th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     clip-path: polygon(7pt 0, calc(100% - 7pt) 0, 100% 7pt, 100% calc(100% - 7pt), calc(100% - 7pt) 100%, 7pt 100%, 0 calc(100% - 7pt), 0 7pt);
 }
 .callout-quote::before { clip-path: none; }
+
+.format-org h2:has(> :is(.org-todo, .org-done)) { text-align: start; }

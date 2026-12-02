@@ -5,6 +5,7 @@ h1, h2, h3, h4, h5, h6 { font-family: "Hoefler Text", "Iowan Old Style", "Hiragi
 h1 { font-size: 2em; font-style: italic; margin: 0 0 1.4em; }
 h2 { font-size: 1.35em; font-variant: small-caps; letter-spacing: 0.12em; margin: 2.2em 0 1.2em; }
 h2::before { content: "❦"; display: block; font-size: 0.85em; color: #6b5536; margin-bottom: 0.4em; letter-spacing: 0; }
+.format-org h2 { break-inside: avoid; }
 h3 { font-size: 1.1em; font-style: italic; margin: 1.6em 0 0.8em; }
 h4, h5, h6 { font-size: 1em; font-variant: small-caps; letter-spacing: 0.08em; margin: 1.2em 0 0.5em; }
 p { margin: 0; text-indent: 1.5em; }

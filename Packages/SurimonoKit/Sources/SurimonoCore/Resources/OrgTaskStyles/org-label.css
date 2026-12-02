@@ -1,0 +1,3 @@
+/* Everyday labels: a light frame around an open task and a solid, reversed next action. */
+.format-org { --org-badge-radius: 0.18em; }
+.format-org .org-tag { border-color: color-mix(in srgb, currentColor 65%, var(--callout-paper)); }

@@ -9,3 +9,5 @@ pre { text-align: start; font-size: 9pt; }
     --callout-info: #2f5270; --callout-success: #39593f; --callout-warning: #6e5420; --callout-danger: #843237;
     --callout-plain: #555555; --callout-frame: 0.6pt; --callout-title-weight: 600;
 }
+
+.format-org :is(h1, h2, h3, h4, h5, h6):has(> :is(.org-todo, .org-done)) { text-align: start; }
