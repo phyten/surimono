@@ -9,6 +9,8 @@ h1 { font-size: 1.9em; color: #d2372f; text-align: center; padding: 0.2em 0.6em;
     border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px; }
 h2 { font-size: 1.4em; color: #2862b8; padding-bottom: 0.1em; border-bottom: 3pt solid #f2b632;
     border-radius: 0 0 40% 6% / 0 0 6pt 3pt; }
+/* Marker Felt's rounded badges already center on the heading at the original rise. */
+.format-org h2 > .org-todo:not(.org-review) { --org-badge-rise: 0.06em; }
 h3 { font-size: 1.15em; color: #2f8a3d; }
 /* An Org heading's small marks take a deeper green, which stays readable in small type. */
 h3 > :is(.org-todo, .org-done, .org-priority, .org-cookie, .org-tags) { color: #23692f; }
