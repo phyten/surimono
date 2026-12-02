@@ -135,7 +135,7 @@ struct ViewOptionsPopover: View {
         }
     }
 
-    private func directionPicker(_ selection: Binding<ViewOptions.Direction>) -> some View {
+    func directionPicker(_ selection: Binding<ViewOptions.Direction>) -> some View {
         CornerMenuPicker(
             title: "Reading Direction", selection: selection,
             options: [
@@ -144,15 +144,17 @@ struct ViewOptionsPopover: View {
             preset: model.preferences.corners
         )
         .pickerStyle(.menu)
+        .tint(PrintPalette.ink)
     }
 
-    private func transitionPicker(_ selection: Binding<ViewOptions.Transition>) -> some View {
+    func transitionPicker(_ selection: Binding<ViewOptions.Transition>) -> some View {
         CornerMenuPicker(
             title: "Page Turn", selection: selection,
             options: ViewOptions.Transition.allCases.map { PrintChoice($0, $0.title) },
             preset: model.preferences.corners
         )
         .pickerStyle(.menu)
+        .tint(PrintPalette.ink)
     }
 
     private func visibilityPicker(_ selection: Binding<BandVisibility>) -> some View {
