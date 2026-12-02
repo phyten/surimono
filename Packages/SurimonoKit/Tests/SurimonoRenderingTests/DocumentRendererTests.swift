@@ -516,7 +516,10 @@ struct DocumentRendererTests {
     func org() async throws {
         let renderer = DocumentRenderer(paginate: { request in
             if case .html(let html, _) = request.source {
-                #expect(html.contains("<h1>見出し</h1>"))
+                let document = try XMLDocument(
+                    xmlString: html, options: [.documentTidyHTML, .nodeLoadExternalEntitiesNever])
+                let headings = try document.nodes(forXPath: "/html/body//h1")
+                #expect(headings.map { $0.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) } == ["見出し"])
             } else {
                 Issue.record("OrgはHTMLに変換する")
             }
