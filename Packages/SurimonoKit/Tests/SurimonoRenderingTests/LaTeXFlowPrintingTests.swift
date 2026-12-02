@@ -1294,6 +1294,45 @@ extension LaTeXFlowPrintingTests {
         return ctx
     }
 
+    @Test("長表を行単位で測っても、原稿が指定した表後の空きが次の本文に一度だけ加わる", .timeLimit(.minutes(1)), arguments: [false, true])
+    func longTablePostSkip(split: Bool) async throws {
+        let info = LaTeXConverter.documentClassInfo(#"\documentclass{ltjsarticle}"#)
+        let themeID = PrintThemeLibrary.defaultLaTeXStyle(for: info)
+        let theme = try #require(PrintThemeLibrary.load().first { $0.id == themeID })
+        let renderer = DocumentRenderer()
+        func distance(post: Int) async throws -> CGFloat {
+            let tex = #"""
+                \documentclass{ltjsarticle}\usepackage{longtable}
+                \setlength{\LTpost}{\#(post)pt}
+                \begin{document}
+                Before.\footnote{A note.}
+                \begin{longtable}{l}
+                FirstRow\\MiddleRow\\LastRow\\
+                \end{longtable}
+                \noindent AfterTable.
+                \end{document}
+                """#
+            let source = DocumentSource(data: Data(tex.utf8), format: .latex)
+            var settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""))
+            var prepared = try await renderer.prepare(source, settings: settings)
+            if split {
+                let id = try #require(prepared.diagrams.first { $0.kind == .table }?.blockID)
+                settings.blockBreakOverrides[id] = .split
+                prepared = try await renderer.prepare(source, settings: settings)
+                #expect(prepared.diagrams.contains { $0.blockID == id && $0.blockRule == .split })
+            }
+            let pdf = prepared.logicalDocument
+            let row = try #require(pdf.findString("LastRow").first)
+            let after = try #require(pdf.findString("AfterTable").first)
+            let page = try #require(row.pages.first)
+            try #require(after.pages.first == page)
+            return row.bounds(for: page).midY - after.bounds(for: page).midY
+        }
+        let zero = try await distance(post: 0)
+        let spaced = try await distance(post: 24)
+        #expect(abs(spaced - zero - 24 * 72 / 72.27) < 1, "LTpost 0pt / 24pt: \(zero) / \(spaced)")
+    }
+
     @Test("短い longtable は一体にしても表の前の伸縮量と各行の印刷位置を保つ", .timeLimit(.minutes(1)))
     func shortTableMeasurement() async throws {
         let tex = #"""

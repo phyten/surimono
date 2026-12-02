@@ -15,6 +15,8 @@ extension LaTeXFlowLayout {
         var repeatFoot: Slice?
         var tableBreakDepth: CGFloat?
         var tablePreShrink: CGFloat?
+        /// The natural space after the last row, discarded at a column break.
+        var tablePostSkip: CGFloat?
         var placement: String?
         var floatKind: String?
         var wide: Bool = false

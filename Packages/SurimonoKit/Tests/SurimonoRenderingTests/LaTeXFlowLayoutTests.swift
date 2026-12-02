@@ -141,6 +141,65 @@ struct LaTeXFlowLayoutTests {
         }
     }
 
+    @Test("表後の固定余白を段内に置き、ほかの有限糊による段末揃えを保つ")
+    func fixedGlueAndFiniteStretch() throws {
+        var table = item(1, 40)
+        table.tablePostSkip = 12
+        let rows = [table, item(2, 10), spaced(3, 20, gap: 3, plus: 2), item(4, 40)]
+        let pages = try Flow.pages(
+            .init(
+                glueStretch: .init(), segments: [segment(rows, columns: 2)], notes: [:],
+                noteSkip: 0, textFloatSep: 0, floatSep: 0, inTextSep: 0), width: 100, height: 100)
+        let page = try #require(pages.first)
+        #expect(page.pieces.map(\.y) == [0, 52, 80, 0])
+        #expect(page.pieces.map(\.x) == [0, 0, 0, 55])
+    }
+
+    @Test("表の直後で次段へ送るときは表後の空きを捨て、段末の行を下端にそろえる", arguments: [15, 25])
+    func discardTableSpaceAtBreak(nextHeight: Int) throws {
+        var table = spaced(2, 40, gap: 5, plus: 2)
+        table.tablePostSkip = 12
+        let rows = [item(1, 35), table, item(3, CGFloat(nextHeight))]
+        let pages = try Flow.pages(
+            .init(
+                glueStretch: .init(), segments: [segment(rows, columns: 2)], notes: [:],
+                noteSkip: 0, textFloatSep: 0, floatSep: 0, inTextSep: 0), width: 100, height: 100)
+        let page = try #require(pages.first)
+        #expect(page.pieces.map(\.x) == [0, 0, 55])
+        #expect(page.pieces.map(\.y) == [0, 60, 0])
+    }
+
+    @Test("長表が文末なら後ろの空きで段間罫を伸ばさない")
+    func tableAtDocumentEnd() throws {
+        var table = item(1, 40)
+        table.tablePostSkip = 24
+        let result = try pages([segment([table], columns: 2)])
+        try #require(result.count == 1)
+        #expect(result[0].rules.first?.height == 40)
+        #expect(result[0].pieces.last?.end == 40)
+    }
+
+    @Test("長表に続くその場配置の図には表後の空きを一度だけ置く")
+    func inTextFloatAfterTable() throws {
+        var table = item(1, 20)
+        table.tablePostSkip = 12
+        let result = try Flow.pages(
+            .init(
+                segments: [segment([table, item(2, 20, placement: "H"), item(3, 10)])], notes: [:],
+                noteSkip: 0, textFloatSep: 0, floatSep: 0, inTextSep: 0), width: 100, height: 100)
+        try #require(result.count == 1)
+        #expect(result[0].pieces.map(\.y) == [0, 32, 52])
+    }
+
+    @Test("表直後で行間の組版区間が変わっても、同じ紙面なら空け、次ページなら捨てる", arguments: [20, 55])
+    func tableSpaceAcrossSegments(nextHeight: Int) throws {
+        var table = item(1, 40)
+        table.tablePostSkip = 12
+        let result = try pages([segment([table]), segment([item(2, CGFloat(nextHeight))])])
+        #expect(result.count == (nextHeight == 20 ? 1 : 2))
+        #expect(result.last?.pieces.last?.y == (nextHeight == 20 ? 52 : 0))
+    }
+
     @Test("無限糊は最も高い次数だけに配分し、同じ次数の重みの比を保つ")
     func higherOrderStretch() throws {
         let rows = [

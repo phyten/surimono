@@ -293,6 +293,7 @@ struct LaTeXFlowLayout {
     private var pages: [Page] = []
     private var page = Page()
     private var top: CGFloat = 0
+    private var precedingSegmentTableSkip: CGFloat = 0
     /// The floats (by strip) that failed to find room on an empty page and are set as float pages, shrunk if needed.
     private var oversized: Set<Int> = []
 
@@ -334,6 +335,7 @@ struct LaTeXFlowLayout {
                         && ($0.bottomDepth ?? 0).isFinite && ($0.bottomDepth ?? 0) >= 0
                         && ($0.stretchBefore ?? 0).isFinite && ($0.stretchBefore ?? 0) >= 0
                         && ($0.shrinkBefore ?? 0).isFinite && ($0.shrinkBefore ?? 0) >= 0
+                        && ($0.tablePostSkip ?? 0).isFinite
                         && ($0.extraAfter ?? 0) > -1 && ($0.topSkip ?? 0).isFinite && ($0.topSkip ?? 0) >= 0
                         && ($0.tableBreakDepth ?? 0).isFinite && ($0.tableBreakDepth ?? 0) >= 0
                         && ($0.tablePreShrink ?? 0).isFinite && ($0.tablePreShrink ?? 0) >= 0
@@ -395,6 +397,7 @@ struct LaTeXFlowLayout {
             }
             if start > 0 { segment.items = Array(segment.items[start...]) }
             try layout.place(segment, canFinishRagged: index == finalSegment)
+            layout.precedingSegmentTableSkip = segment.items.last?.tablePostSkip ?? 0
         }
         if !layout.page.pieces.isEmpty || !layout.page.footers.isEmpty || layout.pages.isEmpty { layout.endPage() }
         return layout.pages
@@ -492,6 +495,7 @@ struct LaTeXFlowLayout {
                 } while i < end && (items[i].slice?.end ?? .infinity) <= band.end
                 item.repeatFoot = items[i - 1].repeatFoot
                 item.bottomDepth = items[i - 1].bottomDepth
+                item.tablePostSkip = items[i - 1].tablePostSkip
                 item.brokenAfter = items[i - 1].brokenAfter
                 item.heading = items[i - 1].heading
                 result.append(item)
@@ -860,6 +864,9 @@ struct LaTeXFlowLayout {
         var lastDepth: CGFloat = 0
         var lastTextDepth: CGFloat?
         var pendingFill = Fill()
+        // A new spacing or column setting can continue on the same physical page.
+        // A true column or page break always discards the preceding table's skip.
+        var pendingTableSkip = cursor.item == 0 && index == 0 && top > 0 ? precedingSegmentTableSkip : 0
         var y = base
         var band = ColumnTop(index: page.pieces.count, textStart: base, hasFloats: base > top)
         try placeTops(segment, cursor: &cursor, lane: lane, wide: false, band: &band, y: &y, limit: limit)
@@ -896,7 +903,9 @@ struct LaTeXFlowLayout {
                 // Discard ordinary vertical glue at a fresh column top, like a TeX page builder.
                 if !atColumnTop || item.discardable == false {
                     y += item.gap
-                    pendingFill = pendingFill + Fill(order: item.filOrder ?? 1, weight: weight)
+                    if weight > 0 {
+                        pendingFill = pendingFill + Fill(order: item.filOrder ?? 1, weight: weight)
+                    }
                 }
                 cursor.item += 1
                 continue
@@ -930,8 +939,10 @@ struct LaTeXFlowLayout {
                         && allowsFloat(item, cost: cost, lane: lane, footLane: segment.pageNotes ? full : lane),
                     try reserve(
                         item, in: lane, footLane: segment.pageNotes ? full : lane,
-                        end: y + cost - (pinned ? below : 0), limit: limit)
+                        end: y + pendingTableSkip + cost - (pinned ? below : 0), limit: limit)
                 {
+                    y += pendingTableSkip
+                    pendingTableSkip = 0
                     page.draw(
                         s, at: y + above, lane: lane, scale: scale,
                         plus: atColumnTop && band.hasFloats
@@ -986,6 +997,7 @@ struct LaTeXFlowLayout {
             // The Japanese sectioning command starts with a null box at topskip.
             // An oversized group still has to make progress on an empty page.
             var gap = atColumnTop ? min(item.topSkip ?? 0, max(0, height - groupHeight)) : item.gap
+            gap += pendingTableSkip
             if atColumnTop, let adjustment = item.columnTopAdjustment { gap += adjustment }
             if followsHeading { gap += item.leadingAfterHeading ?? 0 }
             if followsHere { gap += item.leadingAfterHere ?? 0 }
@@ -1079,6 +1091,7 @@ struct LaTeXFlowLayout {
                 pendingFill = Fill()
             }
             y = end
+            pendingTableSkip = item.tablePostSkip ?? 0
             lastDepth = bodyDepth
             lastTextDepth = textDepth
             followsHere = false

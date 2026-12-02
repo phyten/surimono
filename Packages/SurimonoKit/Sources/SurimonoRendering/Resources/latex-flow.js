@@ -1028,7 +1028,8 @@ function tableItems(box, table) {
     const head = bounds(headGroup);
     const footGroup = table.querySelector(':scope > [data-latex-repeat-foot]');
     const foot = bounds(footGroup);
-    const rows = [...table.tBodies[0].rows], items = [];
+    const rows = [...table.tBodies[0].rows];
+    let items = [];
     const start = bounds(table.closest('figure.latex-longtable') || table)?.start || 0;
     const noteIDs = el => el ? [...el.querySelectorAll('[data-flow-note]')].map(n => n.dataset.flowNote) : [];
     const css = getComputedStyle(table);
@@ -1073,8 +1074,14 @@ function tableItems(box, table) {
     const limit = table.dataset.flowTableKeep === 'whole' ? bodyHeight : table.dataset.flowTableKeep === 'split' ? 0 : bodyHeight / 4;
     if (table.hasAttribute('data-flow-table-keep') && items.length && items.at(-1).slice.end - start < limit) {
         const whole = slice(box, start, items.at(-1).slice.end);
-        return [{slice:whole, gap:start, tablePreShrink:preShrink, notes:items.flatMap(item => item.notes), wide:false}];
+        const notes = items.flatMap(item => item.notes);
+        items = [{slice:whole, gap:start, tablePreShrink:preShrink, notes, wide:false}];
     }
+    // The last row's slice ends at its ink. Longtable's LTpost belongs to the flow
+    // after the alignment, including when the caption owns the outer margin.
+    const outer = table.closest('figure.latex-longtable') || table;
+    const post = parseFloat(getComputedStyle(outer).marginBottom) * zoom;
+    if (items.length && post) items.at(-1).tablePostSkip = post;
     return items;
 }
 // A probe beside a block line would create a spurious extra line.
