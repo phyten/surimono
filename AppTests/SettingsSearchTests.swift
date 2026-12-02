@@ -146,8 +146,8 @@ struct SettingsSearchTests {
     @Test("一般の検索結果は画面と同じ順で、見出しで検索すると配下の各行を強調する")
     func generalGroups() {
         let documents = [
-            "When a Binder Is Down to One Document", "Reload When the File Changes", "After a File Is Saved",
-            "Changed Places", "Changed Text",
+            "When a Binder Is Down to One Document", "Emphasis Without Spaces in CJK Text",
+            "Reload When the File Changes", "After a File Is Saved", "Changed Places", "Changed Text",
         ]
         let window = ["Corners", "Float on Top", "Show on All Spaces"]
         let updates = [
