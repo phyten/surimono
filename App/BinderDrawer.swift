@@ -24,6 +24,7 @@ struct BinderDrawer: View {
                 }
                 .accessibilityLabel("More")
                 .menuStyle(.borderlessButton)
+                .tint(PrintPalette.ink)
                 .fixedSize()
                 PanelIconButton("plus", label: "Add Documents…") { [weak model] in
                     guard let model, !model.isWindowClosed else { return }
