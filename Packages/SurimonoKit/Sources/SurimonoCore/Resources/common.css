@@ -134,8 +134,8 @@ li.task-list-item > p:first-child > input[type="checkbox"].org-partial:not(:chec
 /* Keep reversed ink on dark heading bands, including themes that tune a heading's small marks. */
 .org-todo.org-progress { color: var(--org-next-ink, var(--org-todo-ink, currentColor)); }
 .org-progress::before { content: "\25B8\2009"; }
-.org-done-heading:where(:has(> .org-done)),
-:where(.format-org) [data-org-task="done"] { font-weight: var(--org-finished-weight, 500); }
+/* Only a styled completion mark changes the heading weight. */
+.org-done-heading:where(:has(> .org-done)) { font-weight: var(--org-finished-weight, 500); }
 .org-waiting { border-style: dashed; }
 .org-review { border: 0; border-radius: 0; border-block-end: max(2.25pt, 0.16em) double currentColor; }
 .org-done { color: var(--org-done-ink, var(--org-accent, currentColor)); font-weight: 600; }
