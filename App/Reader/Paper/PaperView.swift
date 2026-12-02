@@ -502,6 +502,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         scheduleReadingCheck()
     }
 
+    private var backgroundBeforePageBreaks: NSColor?
     private var pageSize = CGSize(width: 595, height: 842)
     private var fittedSize = CGSize.zero
     private var isSettingScale = false
@@ -762,6 +763,9 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
             options
             ?? ViewOptions(
                 layout: .single, scrollAxis: .vertical, transition: .instant, showsCoverAlone: false)
+        setPageBreaks(
+            source.pageCount > 1 && logicalMargin != nil && effectiveOptions.canJoinPages
+                && !effectiveOptions.joinsPages)
         let sizes = (0..<source.pageCount).map { index in
             guard let page = source.page(at: index) else { return CGSize.zero }
             return PageSizes.displayed(page.bounds(for: .cropBox).size, rotation: page.rotation)
@@ -905,6 +909,20 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         setDisplay(\.displaysAsBook, to: false)
         setDisplay(\.displaysRTL, to: options.direction == .rightToLeft)
         setDisplay(\.displayDirection, to: options.scrollAxis == .vertical ? .vertical : .horizontal)
+    }
+
+    private func setPageBreaks(_ separated: Bool) {
+        guard separated != displaysPageBreaks else { return }
+        setDisplay(\.displaysPageBreaks, to: separated)
+        if separated {
+            backgroundBeforePageBreaks = backgroundColor
+            backgroundColor = PrintPalette.stageColor
+            // PDFKit's default breaks also inset the sides and narrow the paper.
+            pageBreakMargins = NSEdgeInsets(top: 0, left: 0, bottom: 5, right: 0)
+        } else if let backgroundBeforePageBreaks {
+            backgroundColor = backgroundBeforePageBreaks
+            self.backgroundBeforePageBreaks = nil
+        }
     }
 
     private func setDisplay<Value: Equatable>(_ key: ReferenceWritableKeyPath<PDFView, Value>, to value: Value) {
