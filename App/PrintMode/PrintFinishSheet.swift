@@ -453,8 +453,13 @@ struct PrintFinishSheet: View {
             subheading("Paper Rules")
             switchRow(
                 "Keep Headings with Their Text", isOn: model.controlBinding(\.printFinish.breaks.keepsHeadingsWithText))
-            switchRow("Do Not Split Tables", isOn: model.controlBinding(\.printFinish.breaks.keepsTablesWhole))
-            switchRow("Do Not Split Code Blocks", isOn: model.controlBinding(\.printFinish.breaks.keepsCodeBlocksWhole))
+            if FormatDefaultOption.keepTables.applies(to: model.format) {
+                switchRow("Do Not Split Tables", isOn: model.controlBinding(\.printFinish.breaks.keepsTablesWhole))
+            }
+            if FormatDefaultOption.keepCodeBlocks.applies(to: model.format) {
+                switchRow(
+                    "Do Not Split Code Blocks", isOn: model.controlBinding(\.printFinish.breaks.keepsCodeBlocksWhole))
+            }
         }
     }
 

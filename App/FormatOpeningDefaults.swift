@@ -3,7 +3,7 @@ import SurimonoCore
 
 /// Defaults for a newly opened format, below the manuscript's instructions and saved document settings.
 enum FormatDefaultOption: String, CaseIterable {
-    case pageTurn, printLayout, textSize, blockNumbers, keepHeadings, keepTables, fitTallImage
+    case pageTurn, printLayout, textSize, blockNumbers, keepHeadings, keepTables, keepCodeBlocks, fitTallImage
 
     var label: LocalizedStringResource {
         switch self {
@@ -13,6 +13,7 @@ enum FormatDefaultOption: String, CaseIterable {
         case .blockNumbers: "Code Block Line Numbers"
         case .keepHeadings: "Keep Headings with Their Text"
         case .keepTables: "Do Not Split Tables"
+        case .keepCodeBlocks: "Do Not Split Code Blocks"
         case .fitTallImage: "Fit Tall Images on One Page"
         }
     }
@@ -20,7 +21,7 @@ enum FormatDefaultOption: String, CaseIterable {
     var inheritedSource: LocalizedStringResource {
         switch self {
         case .pageTurn: "View and Page Turn"
-        case .printLayout, .keepTables, .fitTallImage: "Printing"
+        case .printLayout, .keepTables, .keepCodeBlocks, .fitTallImage: "Printing"
         case .textSize: "Styles"
         case .blockNumbers: "Text and Code"
         case .keepHeadings: "Print Settings"
@@ -35,7 +36,16 @@ enum FormatDefaultOption: String, CaseIterable {
             [.markdown, .quarto, .rMarkdown, .rst, .asciidoc, .djot, .textile, .mediawiki, .org, .notebook].contains(
                 format)
         case .keepHeadings: format == .latex
-        case .keepTables: format == .csv
+        case .keepTables, .keepCodeBlocks:
+            // The themed paginator handles tables and pre > code. In LaTeX only longtables and listings qualify.
+            switch format {
+            case .markdown, .org, .quarto, .rMarkdown, .rst, .asciidoc, .djot, .textile, .mediawiki, .notebook,
+                .docx, .latex:
+                true
+            case .csv: self == .keepTables
+            // A source file starts its sole code block on a fresh page.
+            case .plainText, .pdf, .image, .zipArchive, .html, .graphviz, .plantuml: false
+            }
         // An image archive always keeps one member on each logical page.
         case .fitTallImage: format == .image
         }
@@ -47,7 +57,7 @@ enum FormatDefaultOption: String, CaseIterable {
         case .printLayout: PrintLayout.presets.contains { $0.id == value }
         case .textSize: Int(value).map { (80...200).contains($0) } == true
         case .blockNumbers: CodeBlockOptions.LineNumbers(rawValue: value) != nil
-        case .keepHeadings, .keepTables, .fitTallImage: Bool(value) != nil
+        case .keepHeadings, .keepTables, .keepCodeBlocks, .fitTallImage: Bool(value) != nil
         }
     }
 }
@@ -60,11 +70,13 @@ struct FormatOpeningDefaults {
     var fitsTallImages: Bool
     var keepsHeadings: Bool?
     var keepsTables: Bool?
+    var keepsCodeBlocks: Bool?
 
     func applying(to base: PrintFinish) -> PrintFinish {
         var finish = base
         if let keepsHeadings { finish.breaks.keepsHeadingsWithText = keepsHeadings }
         if let keepsTables { finish.breaks.keepsTablesWhole = keepsTables }
+        if let keepsCodeBlocks { finish.breaks.keepsCodeBlocksWhole = keepsCodeBlocks }
         return finish
     }
 }
@@ -99,7 +111,8 @@ extension AppPreferences {
             layoutID: PrintLayout.presets.contains { $0.id == chosenLayout } ? chosenLayout : PrintLayout.a4Single.id,
             textScale: value(.textSize).flatMap(Int.init).map(TextScale.scale(percent:)) ?? defaultTextScale,
             lineNumbers: numbers, fitsTallImages: value(.fitTallImage).flatMap(Bool.init) ?? fitsTallImagesOnOnePage,
-            keepsHeadings: value(.keepHeadings).flatMap(Bool.init), keepsTables: value(.keepTables).flatMap(Bool.init))
+            keepsHeadings: value(.keepHeadings).flatMap(Bool.init), keepsTables: value(.keepTables).flatMap(Bool.init),
+            keepsCodeBlocks: value(.keepCodeBlocks).flatMap(Bool.init))
     }
 }
 
@@ -121,6 +134,7 @@ extension AppPreferences {
         case .blockNumbers: return codeLineNumbers.blocks.rawValue
         case .keepHeadings: return String(printFinish.breaks.keepsHeadingsWithText)
         case .keepTables: return String(keepsTablesWhole)
+        case .keepCodeBlocks: return String(keepsCodeBlocksWhole)
         case .fitTallImage: return String(fitsTallImagesOnOnePage)
         }
     }
