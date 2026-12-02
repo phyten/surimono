@@ -1,9 +1,13 @@
 import CoreGraphics
 import Foundation
 
+public enum BlockBreakChoice: String, Codable, Sendable { case split, keep }
+
 /// A graphic and the area it occupies on one logical paper page.
 public struct RenderedDiagram: Equatable, Sendable {
-    public enum Kind: String, Codable, Sendable { case diagram, image, illustration, table }
+    public enum Kind: String, Codable, Sendable { case diagram, image, illustration, table, code }
+    public var blockID: String?
+    public var blockRule: BlockBreakChoice?
     public let kind: Kind
     public var number: Int
     public var pageIndex: Int
@@ -26,7 +30,12 @@ public struct RenderedDiagram: Equatable, Sendable {
     }
 
     /// Images, author-supplied SVGs and tables export from the already rendered paper.
-    public init(number: Int, pageIndex: Int, rect: CGRect, kind: Kind) {
+    public init(
+        number: Int, pageIndex: Int, rect: CGRect, kind: Kind, blockID: String? = nil,
+        blockRule: BlockBreakChoice? = nil
+    ) {
+        self.blockID = blockID
+        self.blockRule = blockRule
         self.kind = kind
         self.number = number
         self.pageIndex = pageIndex

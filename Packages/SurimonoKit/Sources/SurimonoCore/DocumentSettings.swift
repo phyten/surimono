@@ -35,6 +35,8 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
     public var documentFormatPresets: [String: AppliedFormatPreset] = [:]
     public var binderUsesFormatNumbers: Bool?
     public var localOpening: [String: [String: String]] = [:]
+    /// Explicit page-break choices for identified source blocks in this document only.
+    public var blockBreakOverrides: [String: BlockBreakChoice] = [:]
     public var formatReading: FormatReadingChoices
     public var orgReading: OrgDocumentReadingSettings?
     public var contentsPanel: ContentsPanel?
@@ -131,7 +133,8 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
             typeface, presetID, smartRemoval,
             printOptions, printFinish, imageOrder
         case htmlPresentation, ignoresSlides, binderOrder, binderStartsOnFront, codePaletteID, codeBlock
-        case latexComposition, bandVisibility, paperSeries, notes, bookletBinding, pageRange, bookmarks
+        case blockBreakOverrides, latexComposition, bandVisibility, paperSeries, notes, bookletBinding, pageRange,
+            bookmarks
     }
 
     // Rotation belongs to the printer. Keep the old field readable without carrying it into document records.
@@ -155,6 +158,7 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
         try values.encodeIfPresent(binderUsesFormatNumbers, forKey: .binderUsesFormatNumbers)
         if !documentFormatPresets.isEmpty { try values.encode(documentFormatPresets, forKey: .documentFormatPresets) }
         if !localOpening.isEmpty { try values.encode(localOpening, forKey: .localOpening) }
+        if !blockBreakOverrides.isEmpty { try values.encode(blockBreakOverrides, forKey: .blockBreakOverrides) }
         if !formatReading.isEmpty { try values.encode(formatReading, forKey: .formatReading) }
         if let orgReading, orgReading != .init() { try values.encode(orgReading, forKey: .orgReading) }
         try values.encodeIfPresent(contentsPanel, forKey: .contentsPanel)
@@ -201,6 +205,7 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
         documentFormatPresets =
             field([String: PresetEntry].self, .documentFormatPresets)?.compactMapValues(\.value) ?? [:]
         localOpening = field([String: [String: String]].self, .localOpening) ?? [:]
+        blockBreakOverrides = field([String: BlockBreakChoice].self, .blockBreakOverrides) ?? [:]
         formatReading = field(FormatReadingChoices.self, .formatReading) ?? .init()
         orgReading = field(OrgDocumentReadingSettings.self, .orgReading)
         contentsPanel = field(ContentsPanel.self, .contentsPanel)

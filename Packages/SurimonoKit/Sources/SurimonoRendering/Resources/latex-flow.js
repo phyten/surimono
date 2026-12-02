@@ -1070,10 +1070,10 @@ function tableItems(box, table) {
             tableBreakDepth:foot ? breakDepth(row, part.end-part.start) + footDepth : 0,
             repeatHead:i ? head : null, repeatFoot:i + 1 < rows.length ? foot : null});
     }
-    const limit = table.dataset.flowTableKeep === 'whole' ? bodyHeight : bodyHeight / 4;
+    const limit = table.dataset.flowTableKeep === 'whole' ? bodyHeight : table.dataset.flowTableKeep === 'split' ? 0 : bodyHeight / 4;
     if (table.hasAttribute('data-flow-table-keep') && items.length && items.at(-1).slice.end - start < limit) {
         const whole = slice(box, start, items.at(-1).slice.end);
-        return [{slice:whole, gap:start, notes:items.flatMap(item => item.notes), wide:false}];
+        return [{slice:whole, gap:start, tablePreShrink:preShrink, notes:items.flatMap(item => item.notes), wide:false}];
     }
     return items;
 }
@@ -1273,16 +1273,17 @@ function lines(box, endsPage) {
     const hasListings = !!box.querySelector('[data-flow-listing]');
     const keptFrames = new Map();
     function frameFor(element) {
-        if (!hasListings) return element.closest('.latex-exam-solution');
-        return element.closest('figure.latex-listing:has([data-flow-listing])') ||
-            element.closest('.latex-exam-solution,[data-flow-listing]');
+        const solution = element.closest('.latex-exam-solution');
+        if (!hasListings || (solution && keptFrames.get(solution) !== false)) return solution;
+        return element.closest('figure.latex-listing:has([data-flow-listing])') || element.closest('[data-flow-listing]');
     }
     for (const [i, r] of rows.entries()) {
         const frame = frameFor(r.element);
         if (!frame || keptFrames.has(frame)) continue;
         const rect = frame.getBoundingClientRect();
         const listing = frame.matches('[data-flow-listing]') ? frame : frame.querySelector('[data-flow-listing]');
-        if (listing?.dataset.flowListing === 'short' && rect.height * unit > bodyHeight / 4) {
+        if (!frame.matches('.latex-exam-solution') && (listing?.dataset.flowListing === 'split' ||
+            (listing?.dataset.flowListing === 'short' && rect.height * unit > bodyHeight / 4))) {
             keptFrames.set(frame, false);
             continue;
         }

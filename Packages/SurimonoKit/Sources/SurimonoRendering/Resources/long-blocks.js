@@ -86,6 +86,8 @@ function tableUnits(table) {
     return units;
 }
 const candidates = [];
+const pageBlocks = new Map();
+globalThis.surimonoPageBlocks = pageBlocks;
 const excluded = 'td,th,nav,[hidden],[data-latex-float],.latex-minipage,.latex-box-row,.latex-graphic-box,' +
     '.mermaid-block,.graphviz-block,.plantuml-block,.beamer-frame,.latex-fbox,[data-latex-tcolorbox]:not([data-latex-breakable])';
 function collect(block) {
@@ -102,20 +104,34 @@ function collect(block) {
     if (!(box.height > 0)) return;
     const wrapper = block.closest('.table-figure,figure.org-figure,figure.latex-longtable,figure.latex-listing');
     if (wrapper && wrapper.querySelector('img,svg:not(.source-no):not(.source-digits),canvas')) return;
-    const keep = table ? keepTables : keepCode;
+    const position = globalThis.surimonoBlockPositions?.get(block);
+    const id = Number.isInteger(position) ? keys[position] : null;
+    const safeRows = id && (table ? tableUnits(block).length >= 2 : code &&
+        (code.querySelector(':scope > .code-line ~ .code-line,:scope > .source-line ~ .source-line') ||
+         code.textContent.replace(/\r?\n$/, '').includes('\n')));
+    const attached = block.closest('[style*="break-inside"],[style*="page-break-inside"]');
+    const mayChoose = safeRows && !attached && !block.querySelector('img,svg:not(.source-no):not(.source-digits),canvas,object,iframe');
+    const choice = mayChoose ? (overrides[id] || null) : null;
+    if (mayChoose) {
+        // The random marker survives print-only clones. Only this isolated world's map can authorize an action.
+        const token = prefix + position;
+        block.dataset.surimonoPageBlock = token;
+        pageBlocks.set(token, {id,rule:choice});
+    }
+    const keep = choice ? choice === 'keep' : table ? keepTables : keepCode;
     if (latexFlow) {
         if (table) {
             // The compositor measures again at column width, after the float queue has settled.
             if (!block.hasAttribute('data-latex-paged-table') && block.tHead) block.dataset.latexRepeatFirst = '';
             block.dataset.latexPagedTable = '';
-            block.dataset.flowTableKeep = keep ? 'whole' : 'short';
+            block.dataset.flowTableKeep = keep ? 'whole' : choice === 'split' ? 'split' : 'short';
             for (const group of tableUnits(block)) {
                 for (const row of group.slice(1)) row.dataset.flowJoinedRow = '';
             }
         } else if (code) {
             const rows = codeRows(code);
             if (rows.length > 1) {
-                block.dataset.flowListing = keep ? 'whole' : 'short';
+                block.dataset.flowListing = keep ? 'whole' : choice === 'split' ? 'split' : 'short';
                 // The compositor can now sample this listing's outline itself. Keep unrelated
                 // protruding ink atomic, including any surrounding float or minipage.
                 block.removeAttribute('data-flow-ink-block');
@@ -127,7 +143,7 @@ function collect(block) {
         }
         return;
     }
-    if (box.height <= height / 4 || (keep && box.height <= height)) {
+    if ((!choice && box.height <= height / 4) || (keep && box.height <= height)) {
         inside(wrapper || block, 'avoid');
         return;
     }
@@ -281,10 +297,11 @@ if (candidates.length) globalThis.surimonoFinishBlocks = (through, room) => atPr
     for (let i = 0; i <= through && i < candidates.length; i++) {
         const item = candidates[i];
         if (!item.start.isConnected) continue;
-        const offset = item.start.getBoundingClientRect().top - item.block.getBoundingClientRect().top;
+        const cut = i === through && Number.isFinite(room);
+        const offset = cut ? item.start.getBoundingClientRect().top - item.block.getBoundingClientRect().top : 0;
         item.start.remove();
         item.stop.remove();
-        if (i === through && Number.isFinite(room)) split(item, room + offset);
+        if (cut) split(item, room + offset);
     }
 });
 return candidates.length;

@@ -30,6 +30,8 @@ final class OrgContext {
     static let styledDone: Set<String> = ["DONE", "CANCELLED", "CANCELED"]
     var active: Set<String> { taskKeywords.declared ? taskKeywords.active : Self.styledActive }
     var done: Set<String> { taskKeywords.declared ? taskKeywords.done : Self.styledDone }
+    var recordsBlockSources = false
+    var omitsSourceBlocks = false
     var discovering = false
     /// The files `#+SETUPFILE` and `#+INCLUDE` named in the printed pass, which Surimono does not read.
     var unreadDirectives: [String] = []

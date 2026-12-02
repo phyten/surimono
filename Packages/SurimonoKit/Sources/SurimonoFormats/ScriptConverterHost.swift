@@ -301,14 +301,17 @@ final class ScriptConverterHost: @unchecked Sendable {
         throw DocxError.conversionFailed
     }
 
-    private func parts(_ source: String, contentsDepth: Int?, asciiDocReading: FormatReadingSettings?) throws
-        -> ScriptDocument
-    {
+    private func parts(
+        _ source: String, contentsDepth: Int?, asciiDocReading: FormatReadingSettings?, recordsBlockSources: Bool
+    ) throws -> ScriptDocument {
         try withContext(deadline: Self.deadline(forBytes: source.utf8.count)) {
             context, isCancelled, begin in
             #if DEBUG
                 let start = DispatchTime.now().uptimeNanoseconds
             #endif
+            if recordsBlockSources {
+                context.setObject(true, forKeyedSubscript: "surimonoRecordsBlockSources" as NSString)
+            }
             let header = asciiDocReading.map {
                 AsciiDocReadingHeader.install(in: context, source: source, reading: $0, contentsDepth: contentsDepth)
             }
@@ -339,6 +342,7 @@ final class ScriptConverterHost: @unchecked Sendable {
 
     func fragment(
         _ source: String, contentsDepth: Int? = nil, asciiDocReading: FormatReadingSettings? = nil,
+        recordsBlockSources: Bool = false,
         notice: @autoclosure () -> String,
         rewrite: (ScriptDocument) throws -> HTMLFragment
     ) throws -> HTMLFragment {
@@ -348,7 +352,9 @@ final class ScriptConverterHost: @unchecked Sendable {
         }
         let document: ScriptDocument
         do {
-            document = try parts(source, contentsDepth: contentsDepth, asciiDocReading: asciiDocReading)
+            document = try parts(
+                source, contentsDepth: contentsDepth, asciiDocReading: asciiDocReading,
+                recordsBlockSources: recordsBlockSources)
         } catch ScriptError.timedOut {
             let message = String(localized: "This document took too long to read. Showing the original text.")
             return HTMLFragment(body: "<p>\(HTML.escape(message))</p>" + PlainTextConverter.convert(source).body)
