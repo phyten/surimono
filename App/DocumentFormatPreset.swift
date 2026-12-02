@@ -61,7 +61,7 @@ extension DocumentViewModel {
         localOpeningChoices[format.rawValue] = emphasis.map { ["cjkEmphasis": $0] }
         formatReading.replaceDefaults(for: format, with: .init())
         if format == .org { orgDocumentReading.resetValues() }
-        if binder == nil { applySingleReadingPreset(for: format) }
+        if binder == nil { applySingleReadingPreset(for: format, replacingBreakChoices: true) }
     }
 }
 
