@@ -44,6 +44,22 @@ struct OrgHeadingLayoutTests {
         #expect(printed.map(String.init) == words)
     }
 
+    @Test("状態札のある見出しが折り返しても、本文の一行目と二行目の位置は通常見出しとそろう")
+    func wrappedHeadingLines() async throws {
+        let middle = Array(repeating: "原稿", count: 14).joined(separator: " ")
+        func linePositions(prefix: String) async throws -> [CGFloat] {
+            let pdf = try await render("** \(prefix)図表 \(middle) 印刷", themeID: "standard")
+            let page = try #require(pdf.page(at: 0))
+            return try ["図表", "印刷"].map { word in
+                try RenderingFixtures.searchBounds(word, on: page, in: pdf, stage: "wrapped heading").midY
+            }
+        }
+        let ordinary = try await linePositions(prefix: "")
+        let task = try await linePositions(prefix: "NEXT ")
+        #expect(ordinary[0] - ordinary[1] > 10)
+        for (before, after) in zip(ordinary, task) { #expect(abs(before - after) < 0.5) }
+    }
+
     @Test("括弧意匠のタグは横組みも縦組みも中黒の前後が均等に空く", arguments: ["academic", "tategaki"])
     func centersTagSeparator(themeID: String) async throws {
         let document = try await render("#+TITLE: 見本市\n* TODO 値札を用意する :販売:準備:", themeID: themeID)

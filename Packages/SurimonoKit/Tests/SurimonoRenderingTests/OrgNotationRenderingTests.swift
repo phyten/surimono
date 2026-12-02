@@ -78,7 +78,7 @@ struct OrgNotationRenderingTests {
             reading.stylePriority = !allPlain
             reading.styleProgress = !allPlain
 
-            func typefaces(of word: String) async throws -> (css: [String], fonts: [String]) {
+            func typography(of word: String) async throws -> (css: [String], fonts: [String], positions: [CGFloat]) {
                 let source = """
                     #+TITLE: 試し刷り
                     #+TODO: TODO NEXT | DONE CANCELED
@@ -100,20 +100,22 @@ struct OrgNotationRenderingTests {
                 settings.orgReading.defaults = reading
                 let result = try await DocumentRenderer().prepare(
                     DocumentSource(data: Data(source.utf8), format: .org), settings: settings)
-                let fonts = try [word, "校正"].map { text in
-                    let run = try #require(
-                        result.logicalDocument.findString(text, withOptions: []).first?.attributedString)
+                let page = try #require(result.logicalDocument.page(at: 0))
+                let runs = try [word, "校正"].map { text in
+                    let selection = try #require(result.logicalDocument.findString(text, withOptions: []).first)
+                    let run = try #require(selection.attributedString)
                     let font = try #require(run.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)
-                    return font.fontName
+                    return (font.fontName, selection.bounds(for: page).minY)
                 }
-                return (css, fonts)
+                return (css, runs.map(\.0), runs.map(\.1))
             }
 
-            let ordinary = try await typefaces(of: "NOTE")
+            let ordinary = try await typography(of: "NOTE")
             for word in ["TODO", "NEXT", "DONE", "CANCELED"] {
-                let task = try await typefaces(of: word)
+                let task = try await typography(of: word)
                 #expect(task.css == ordinary.css, "\(word), allPlain=\(allPlain)")
                 #expect(task.fonts == ordinary.fonts, "\(word), allPlain=\(allPlain)")
+                #expect(task.positions == ordinary.positions, "\(word), allPlain=\(allPlain)")
             }
         }
     }
