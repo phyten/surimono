@@ -65,9 +65,11 @@ final class OrgContext {
     /// Marks where a table of contents goes until every heading is known. Random, so no document can write it.
     let contentsToken = UUID().uuidString
 
+    let cjkEmphasis: Bool
     let fileName: String?
 
-    init(defaults: OrgReadingDefaults = .surimono, fileName: String? = nil) {
+    init(defaults: OrgReadingDefaults = .surimono, fileName: String? = nil, cjkEmphasis: Bool = true) {
+        self.cjkEmphasis = cjkEmphasis
         self.fileName = fileName
         reading = defaults
     }

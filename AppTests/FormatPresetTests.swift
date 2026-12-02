@@ -79,10 +79,15 @@ struct FormatPresetTests {
             .outline(present: true, depth: .levels(2)), for: .tableOfContents, format: .markdown)
         prefs.formatReadingDefaults.set(
             .outline(present: true, depth: .levels(3)), for: .tableOfContents, format: .quarto)
+        prefs.formatReadingDefaults.cjkEmphasis = false
         let sibling = prefs.formatReadingDefaults.restricted(to: [.quarto])
         prefs.formatReadingDefaults.setAllowsFileChanges(true, for: .markdown)
         let preset = try #require(prefs.saveFormatPreset(named: "目次", for: .markdown))
         #expect(!preset.values.reading.allowsFileChanges(for: .markdown))
+        #expect(preset.values.reading.cjkEmphasis == nil)
+        var scopedValues = preset.values
+        scopedValues.reading.cjkEmphasis = true
+        #expect(!scopedValues.isValid(for: .markdown))
         #expect(prefs.formatReadingDefaults.allowsFileChanges(for: .markdown))
         prefs.applyFormatPreset(try #require(prefs.presets(for: .markdown).first))
         #expect(prefs.formatPresetValues(for: .markdown).reading.isEmpty)

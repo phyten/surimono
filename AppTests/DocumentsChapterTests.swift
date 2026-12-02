@@ -714,12 +714,12 @@ struct DocumentsChapterTests {
         let height = SettingsWindowPlacement.minimumContentSize.height
         let pages =
             DocumentsChapter.formats.map { ($0, "Surimono defaults") } + [
-                (.org, "Emacs defaults"), (.org, "Modified"), (.csv, "Modified"),
+                (.org, "Emacs defaults"), (.org, "Custom"), (.csv, "Modified"),
             ]
         for (format, status) in pages {
             if status == "Emacs defaults" { prefs.setOrgDefaults(.emacs) }
             if format == .csv && status == "Modified" { prefs.setFormatDefault(.textSize, for: .csv, to: "137") }
-            if format == .org && status == "Modified" {
+            if format == .org && status == "Custom" {
                 var custom = OrgReadingDefaults.surimono
                 custom.headlineLevels = 5
                 prefs.setOrgDefaults(custom)

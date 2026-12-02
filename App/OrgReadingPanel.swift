@@ -53,6 +53,7 @@ extension DocumentViewModel {
             migrateContents(editing: .lead)
         }
         orgDocumentReading.resetValues()
+        formatReading.cjkEmphasis = nil
     }
 
     /// A document can promote only its own edits. A file instruction belongs to its author.
@@ -89,7 +90,8 @@ struct OrgReadingPanel: View {
 
     var body: some View {
         ReadingPanel(
-            title: "Org", ready: model.orgFileInstructions != nil, changed: model.orgDocumentReading.changedCount,
+            title: "Org", ready: model.orgFileInstructions != nil,
+            changed: model.orgDocumentReading.changedCount + (model.formatReading.cjkEmphasis == nil ? 0 : 1),
             countInFooter: true,
             allowsFileChanges: fileChangesBinding, close: { model.isReadingPanelOpen = false },
             revert: model.resetOrgValues
@@ -97,6 +99,7 @@ struct OrgReadingPanel: View {
             actionsMenu
         } rows: {
             DocumentOpeningDisclosure(model: model)
+            CJKEmphasisControl(model: model, format: .org)
             OrgReadingRows(model: model, preferences: model.preferences)
         }
         .alert(item: $confirmation) { pending in

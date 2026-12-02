@@ -6,7 +6,8 @@ import SurimonoRendering
 @MainActor
 final class ReadingOutlinePreparation {
     private typealias Cache = (
-        source: DocumentSource, proof: ProofMarks, orgReading: OrgReadingSettings, headings: [DocumentHeading],
+        source: DocumentSource, proof: ProofMarks, orgReading: OrgReadingSettings, reading: FormatReadingSettings,
+        headings: [DocumentHeading],
         statistics: DocumentStatistics, contents: [String], title: String?
     )
 
@@ -53,8 +54,9 @@ final class ReadingOutlinePreparation {
         guard source.format.isWebRendered else { return }
         let proof = settings.finish.proof
         let org = settings.orgReading
+        let reading = settings.readingSettings
         let known =
-            cache?.source == source && cache?.proof == proof && cache?.orgReading == org
+            cache?.source == source && cache?.proof == proof && cache?.orgReading == org && cache?.reading == reading
             ? cache : nil
         let includesSourceContents = includesSourceContents()
         task = Task { [weak self] in
@@ -69,7 +71,7 @@ final class ReadingOutlinePreparation {
                 read = (known.headings, known.statistics, known.contents, known.title)
             } else {
                 read = await Task.detached(priority: .utility) {
-                    DocumentRenderer.structureHTML(of: source, proof: proof, orgReading: org).map {
+                    DocumentRenderer.structureHTML(of: source, proof: proof, orgReading: org, reading: reading).map {
                         (
                             DocumentOutline.headings(inHTML: $0), DocumentStatistics(html: $0),
                             DocumentOutline.sourceContentsEntries(inHTML: $0), DocumentOutline.title(ofHTML: $0)
@@ -78,7 +80,7 @@ final class ReadingOutlinePreparation {
                 }.value
             }
             guard !Task.isCancelled, let read else { return }
-            self?.cache = (source, proof, org, read.headings, read.statistics, read.contents, read.title)
+            self?.cache = (source, proof, org, reading, read.headings, read.statistics, read.contents, read.title)
             publishStatistics(read.statistics)
             // Vertical pages carry their headings' measured pages; their text does not read in order. Columns carry
             // them too, but a heading without an id (a title) is still found in the text.

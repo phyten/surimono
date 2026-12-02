@@ -190,7 +190,7 @@ public struct RenderSettings: Equatable, Sendable {
         return formatReading.leadContents(for: format, file: file, defaults: formatReadingDefaults)
     }
 
-    var readingSettings: FormatReadingSettings {
+    public var readingSettings: FormatReadingSettings {
         var reading = FormatReadingSettings(
             document: formatReading, defaults: formatReadingDefaults,
             manuscriptContents: finish.legacyTOC != nil || finish.originalPresetContents?.mode == .source,
@@ -2238,15 +2238,17 @@ public final class DocumentRenderer {
     /// The HTML a document's headings and amount of text are read from, or nil for formats without one. It converts
     /// the whole source, so it is meant to run away from the main actor.
     public nonisolated static func structureHTML(
-        of source: DocumentSource, proof: ProofMarks = .shown, orgReading: OrgReadingSettings = .init()
+        of source: DocumentSource, proof: ProofMarks = .shown, orgReading: OrgReadingSettings = .init(),
+        reading: FormatReadingSettings = .init()
     ) -> String? {
         if source.format == .html { return TextDecoding.decode(source.data).text }
-        return (try? themedFragment(source, proof: proof, orgReading: orgReading))??.body
+        return (try? themedFragment(source, proof: proof, orgReading: orgReading, readingSettings: reading))??.body
     }
 
     /// Compare the last successful layout's source with this save off the UI actor, using the same converter options.
     public func changeRequests(
-        from old: DocumentSource, to new: DocumentSource, finish: PrintFinish, orgReading: OrgReadingSettings = .init()
+        from old: DocumentSource, to new: DocumentSource, finish: PrintFinish, orgReading: OrgReadingSettings = .init(),
+        reading: FormatReadingSettings = .init()
     ) async
         -> [MarkdownMarkRequest]
     {
@@ -2255,11 +2257,12 @@ public final class DocumentRenderer {
         let diff = Task.detached(priority: .utility) { () -> [MarkdownMarkRequest] in
             if new.format == .markdown {
                 return MarkdownChanges.marks(
-                    from: TextDecoding.decode(old.data).text, to: TextDecoding.decode(new.data).text)
+                    from: TextDecoding.decode(old.data).text, to: TextDecoding.decode(new.data).text, reading: reading)
             }
             func body(_ source: DocumentSource) -> String? {
                 (try? Self.themedFragment(
                     source, pageBreakLine: finish.breaks.customLine, proof: finish.proof, orgReading: orgReading,
+                    readingSettings: reading,
                     access: access,
                     imageExists: { url in
                         (access?.permits(url) ?? true) && FileManager.default.fileExists(atPath: url.path)
@@ -2331,7 +2334,8 @@ public final class DocumentRenderer {
             try AsciiDocConverter.convert(
                 try decodedText(source.data), contentsDepth: contentsDepth, reading: readingSettings)
         case .notebook:
-            try NotebookConverter.convert(try decodedText(source.data), pageBreakLine: pageBreakLine, proof: proof)
+            try NotebookConverter.convert(
+                try decodedText(source.data), pageBreakLine: pageBreakLine, proof: proof, reading: readingSettings)
         case .latex:
             try latexFragment(
                 source, composition: composition, textWidthPoints: textWidthPoints, access: access, onDenied: onDenied,
@@ -2341,7 +2345,7 @@ public final class DocumentRenderer {
                 try decodedText(source.data), settings: orgReading,
                 fileName: source.fileURL?.lastPathComponent ?? source.name,
                 includesLeadContents: !readingSettings.separateContentsPage,
-                proposedLeadDepth: proposedLeadDepth)
+                proposedLeadDepth: proposedLeadDepth, cjkEmphasis: readingSettings.cjkEmphasis)
         case .plainText, .csv:
             try DecodedPages(source, textWidthPoints: textWidthPoints, textScale: textScale).fragment()
         default: nil

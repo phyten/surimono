@@ -85,11 +85,15 @@ struct FormatReadingPanel: View {
             title: LocalizedStringKey(model.format.displayName), ready: model.contentsFacts != nil,
             changed: model.readingChangedCount,
             countInFooter: true, allowsFileChanges: permission, close: { model.isReadingPanelOpen = false },
-            revert: { for id in ids { model.revertReadingValue(id) } }
+            revert: {
+                for id in ids { model.revertReadingValue(id) }
+                if model.format.supportsCJKEmphasis { model.formatReading.cjkEmphasis = nil }
+            }
         ) {
             EmptyView()
         } rows: {
             DocumentOpeningDisclosure(model: model)
+            if model.format.supportsCJKEmphasis { CJKEmphasisControl(model: model, format: model.format) }
             ReadingPanelSection(ids: ids) { id in
                 if let row = model.readingResolution(id) {
                     let inheritsStyle = id == .sectionNumbers && model.numbersInheritStyle

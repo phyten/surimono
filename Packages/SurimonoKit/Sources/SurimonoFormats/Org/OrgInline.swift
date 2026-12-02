@@ -204,27 +204,60 @@ enum OrgInline {
         var linkSearchExhausted = false
         // The first opener of each kind known to have no closing delimiter after it. The search for one kind looks
         // ahead of the scan, so a failure there says nothing about openers before it.
-        var exhaustedEmphasis: [Character: Int] = [:]
+        enum Opening { case ordinary, cjk, protected }
+        var exhaustedEmphasis: [Opening: [Character: Int]] = [:]
+        let relaxed = context.cjkEmphasis && characters.contains(where: CJKEmphasis.isBoundary)
+        var literalMarks =
+            relaxed ? CJKEmphasis.literalDelimiters(characters, markers: Set(tags.keys), allowLeadingItalic: true) : []
+        // Path separators and escaped slashes cannot pair with an ordinary italic span later in the paragraph.
+        let literalSlashes = literalMarks.filter { characters[$0] == "/" }
+        if relaxed, text.utf8.contains(60) {
+            literalMarks.formUnion(CJKEmphasis.htmlDelimiters(text, offsets: offsets, markers: Set(tags.keys)))
+        }
+        func ordinaryOpening(_ position: Int) -> Bool {
+            position == 0 || characters[position - 1].isWhitespace || "-({'\"".contains(characters[position - 1])
+        }
+        func relaxedBorder(at marker: Int, beside neighbor: Int) -> Bool {
+            relaxed && !literalMarks.contains(marker) && CJKEmphasis.isBoundary(characters[neighbor])
+        }
+        func opening(at position: Int) -> Opening? {
+            if literalSlashes.contains(position) { return nil }
+            if ordinaryOpening(position) { return literalMarks.contains(position) ? .protected : .ordinary }
+            // Only a star can open inside a word. The other marks also separate names, times and identifiers.
+            guard characters[position] == "*" || characters[position - 1].isPunctuation else { return nil }
+            return relaxedBorder(at: position, beside: position - 1) ? .cjk : nil
+        }
         func opensEmphasis(_ position: Int) -> Bool {
-            tags[characters[position]] != nil && position < exhaustedEmphasis[characters[position]] ?? Int.max
-                && position + 1 < characters.count && !characters[position + 1].isWhitespace
-                && (position == 0 || characters[position - 1].isWhitespace
-                    || "-({'\"".contains(characters[position - 1]))
+            let marker = characters[position]
+            guard tags[marker] != nil, position + 1 < characters.count, !characters[position + 1].isWhitespace,
+                let boundary = opening(at: position)
+            else { return false }
+            return position < (exhaustedEmphasis[boundary]?[marker] ?? Int.max)
         }
         /// The closing delimiter for the one at `opener`. Code is literal; in other emphasis, a delimiter inside a
         /// formula or inside code belongs to that formula or code, as the main scan will read them.
         func emphasisEnd(_ opener: Int) -> Int? {
             let character = characters[opener]
             let literal = tags[character] == "code"
+            guard let boundary = opening(at: opener) else { return nil }
             var position = opener + 1
             while position < characters.count {
+                if relaxed, !literal, characters[position] == "[", position + 1 < characters.count,
+                    characters[position + 1] == "[", let end = brackets[position]
+                {
+                    position = end + 1
+                    continue
+                }
                 if !literal, let end = formulaEnd(position) {
                     position = end
                     continue
                 }
                 if position > opener + 1, characters[position] == character,
                     !characters[position - 1].isWhitespace,
+                    !literalSlashes.contains(position),
+                    boundary != .cjk || !literalMarks.contains(position),
                     position + 1 == characters.count || characters[position + 1].isWhitespace
+                        || (boundary != .protected && relaxedBorder(at: position, beside: position + 1))
                         || "-.,;:!?'\")}[\\".contains(characters[position + 1])
                 {
                     return position
@@ -238,7 +271,8 @@ enum OrgInline {
                 position += 1
             }
             // Once no closing delimiter remains, later openers of this kind cannot succeed either.
-            exhaustedEmphasis[character] = min(opener, exhaustedEmphasis[character] ?? Int.max)
+            exhaustedEmphasis[boundary, default: [:]][character] = min(
+                opener, exhaustedEmphasis[boundary]?[character] ?? Int.max)
             return nil
         }
         while index < characters.count {
@@ -353,6 +387,12 @@ enum OrgInline {
             if character == "\n", context.reading.preserveBreaks {
                 output += "<br>\n"
                 index += 1
+                continue
+            }
+            // A newly eligible underline opener must not consume an existing subscript.
+            if relaxed, character == "_", !ordinaryOpening(index), let script = script(at: index) {
+                output += script.html
+                index = script.end
                 continue
             }
             if let tag = tags[character], context.reading.emphasis || tag == "code", opensEmphasis(index),

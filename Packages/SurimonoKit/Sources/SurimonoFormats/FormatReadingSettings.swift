@@ -1,6 +1,7 @@
-public struct FormatReadingSettings: Sendable {
+public struct FormatReadingSettings: Equatable, Sendable {
     public var document: FormatReadingChoices
     public var defaults: FormatReadingChoices
+    public var cjkEmphasis: Bool { document.cjkEmphasis ?? defaults.cjkEmphasis ?? true }
     /// A saved legacy finish still owns the lead list until its first edit.
     public var manuscriptContents: Bool
     /// A separate contents page can use the native outline even when the manuscript omits its preamble.

@@ -35,6 +35,7 @@ public enum MarkdownConverter {
 
     struct EmbeddedOptions: Sendable {
         var notebookTOC: String?
+        var cjkEmphasis = true
         var numberDepth: ReadingDepth?
         var unnumbered: Set<String> = []
     }
@@ -118,9 +119,10 @@ public enum MarkdownConverter {
                     contentsDepth: contentsDepth)
             } ?? .init()
         let lead = reading == nil && notebookTOC == nil && metadata.tableOfContents ? .levels(3) : options.lead
+        let cjkEmphasis = reading?.cjkEmphasis ?? embedded.cjkEmphasis
         let (body, document, marker, anchors) = renderBody(
             extracted.body, footnotes: footnotes, formulas: formulas, anchorsHeadings: true, mapping: mapping,
-            proof: proof, embedded: embedded,
+            proof: proof, embedded: embedded, cjkEmphasis: cjkEmphasis,
             leadDepth: metadata.tableOfContents ? lead?.headingLevels : nil, numberDepth: options.numbers,
             preservesBreaks: options.preservesBreaks, contentsTitle: metadata.contentsTitle)
         if PreviewConversion.expired { return MarkdownMappedDocument(fragment: HTMLFragment(body: ""), blocks: []) }
@@ -133,7 +135,7 @@ public enum MarkdownConverter {
             + (citations?.textEndMarker ?? "")
             + footnoteSection(
                 footnotes, formulas: formulas, definitions: extracted.definitions, mapping: mapping, proof: proof,
-                preservesBreaks: options.preservesBreaks)
+                preservesBreaks: options.preservesBreaks, cjkEmphasis: cjkEmphasis)
         if let citations { html = citations.finish(html) }
         // The citations' issues come first: `UnreadFile.issueIndex` counts on it.
         var issues = (citations?.issues ?? []).map(ReadingDiagnostic.init(legacyText:))
@@ -232,6 +234,11 @@ public enum MarkdownConverter {
     /// formulas whose tokens the text holds.
     private final class Context {
         let sourceLines: [String]
+        var textStarts = MarkdownEmphasis.TextStarts()
+
+        func definitionBody(_ line: [any InlineMarkup]) -> [any InlineMarkup]? {
+            MarkdownExtensions.definitionBody(line, sourceLines: sourceLines, textStarts: textStarts)
+        }
         let origins: [Set<Int>]
         let mapping: BlockMapping?
         let anchors: [MarkdownExtensions.HeadingAnchor]
@@ -264,14 +271,14 @@ public enum MarkdownConverter {
     private static func renderBody(
         _ lines: MarkdownSourceLines, footnotes: MarkdownExtensions.Footnotes, formulas: MarkdownExtensions.Formulas,
         anchorsHeadings: Bool, mapping: BlockMapping? = nil, proof: ProofMarks, embedded: EmbeddedOptions = .init(),
-        leadDepth: Int? = nil, numberDepth: ReadingDepth? = nil, preservesBreaks: Bool = false,
+        cjkEmphasis: Bool, leadDepth: Int? = nil, numberDepth: ReadingDepth? = nil, preservesBreaks: Bool = false,
         contentsTitle: String? = nil
     ) -> (String, Document, String?, [MarkdownExtensions.HeadingAnchor]) {
-        let source = MarkdownCallouts.preprocess(
+        var source = MarkdownCallouts.preprocess(
             MarkdownExtensions.rewriteInline(lines, footnotes: footnotes, formulas: formulas, proof: proof),
             referencesMarker: formulas.citations?.referencesMarker)
-        let document = MarkdownNesting.document(
-            parsing: source.lines.joined(separator: "\n"), options: [.disableSmartOpts])
+        var textStarts = MarkdownEmphasis.TextStarts()
+        let document = MarkdownEmphasis.document(lines: &source.lines, relaxed: cjkEmphasis, textStarts: &textStarts)
         var anchors =
             anchorsHeadings
             ? MarkdownExtensions.headingAnchors(
@@ -292,6 +299,7 @@ public enum MarkdownConverter {
         let context = Context(
             source: source, anchors: anchors,
             formulas: formulas, mapping: mapping)
+        context.textStarts = textStarts
         context.preservesBreaks = preservesBreaks
         context.contentsTitle = contentsTitle
         context.notebookTOC = embedded.notebookTOC
@@ -320,7 +328,8 @@ public enum MarkdownConverter {
     /// end of the list. Paper has no way back from a note, so the notes carry no return links.
     private static func footnoteSection(
         _ footnotes: MarkdownExtensions.Footnotes, formulas: MarkdownExtensions.Formulas,
-        definitions: [String: MarkdownSourceLines], mapping: BlockMapping?, proof: ProofMarks, preservesBreaks: Bool
+        definitions: [String: MarkdownSourceLines], mapping: BlockMapping?, proof: ProofMarks, preservesBreaks: Bool,
+        cjkEmphasis: Bool
     ) -> String {
         guard !footnotes.order.isEmpty else { return "" }
         var items = ""
@@ -329,7 +338,7 @@ public enum MarkdownConverter {
             let (html, _, _, _) = renderBody(
                 MarkdownSourceLines.unmapped(definition.components(separatedBy: "\n")), footnotes: footnotes,
                 formulas: formulas,
-                anchorsHeadings: false, proof: proof, preservesBreaks: preservesBreaks)
+                anchorsHeadings: false, proof: proof, cjkEmphasis: cjkEmphasis, preservesBreaks: preservesBreaks)
             let item = "<li id=\"fn-\(index + 1)\">\(html)</li>\n"
             let origins =
                 definitions[id]?.origins.reduce(into: Set<Int>()) { $0.formUnion($1) } ?? []
@@ -443,11 +452,11 @@ public enum MarkdownConverter {
     /// next term.
     private static func definitionList(_ paragraph: Paragraph, _ context: Context, autolinks: Bool) -> String? {
         let lines = MarkdownExtensions.lines(of: paragraph)
-        guard lines.count >= 2, MarkdownExtensions.definitionBody(lines[0], sourceLines: context.sourceLines) == nil,
-            MarkdownExtensions.definitionBody(lines[1], sourceLines: context.sourceLines) != nil
+        guard lines.count >= 2, context.definitionBody(lines[0]) == nil,
+            context.definitionBody(lines[1]) != nil
         else { return nil }
         let items = lines.map { line in
-            if let body = MarkdownExtensions.definitionBody(line, sourceLines: context.sourceLines) {
+            if let body = context.definitionBody(line) {
                 return "<dd>\(renderChildren(Paragraph(body), context, autolinks: autolinks))</dd>\n"
             }
             return "<dt>\(renderChildren(Paragraph(line), context, autolinks: autolinks))</dt>\n"
@@ -463,12 +472,12 @@ public enum MarkdownConverter {
             guard let paragraph = block as? Paragraph, let first = MarkdownExtensions.lines(of: paragraph).first else {
                 return false
             }
-            return MarkdownExtensions.definitionBody(first, sourceLines: context.sourceLines) != nil
+            return context.definitionBody(first) != nil
         }
         guard index + 1 < blocks.count, let terms = blocks[index] as? Paragraph,
             !MarkdownExtensions.isTableOfContentsMarker(terms),
             MarkdownExtensions.lines(of: terms).allSatisfy({
-                MarkdownExtensions.definitionBody($0, sourceLines: context.sourceLines) == nil
+                context.definitionBody($0) == nil
             }),
             startsWithDefinition(blocks[index + 1])
         else { return nil }
@@ -482,7 +491,7 @@ public enum MarkdownConverter {
             // Within one paragraph each `: ` line starts a definition and other lines continue it.
             var definitions: [[any InlineMarkup]] = []
             for line in MarkdownExtensions.lines(of: paragraph) {
-                if let body = MarkdownExtensions.definitionBody(line, sourceLines: context.sourceLines) {
+                if let body = context.definitionBody(line) {
                     definitions.append(body)
                 } else {
                     definitions[definitions.count - 1] += [SoftBreak()] + line

@@ -1,4 +1,8 @@
 extension DocumentFormat {
+    public var supportsCJKEmphasis: Bool {
+        [.org, .markdown, .quarto, .rMarkdown, .notebook].contains(self)
+    }
+
     public var usesFormatReadingSettings: Bool {
         [.markdown, .quarto, .rMarkdown, .rst, .mediawiki, .asciidoc].contains(self)
     }
@@ -37,8 +41,12 @@ public struct FormatReadingChoices: Codable, Equatable, Sendable {
 
     private var unlockedFormats: Set<DocumentFormat> = []
 
+    /// Shared across the formats that use these boundaries. A missing document choice inherits the app default.
+    public var cjkEmphasis: Bool?
+
     public init() {}
-    public var isEmpty: Bool { formats.isEmpty && unlockedFormats.isEmpty }
+    package var hasFormatSpecificChoices: Bool { !formats.isEmpty || !unlockedFormats.isEmpty }
+    public var isEmpty: Bool { !hasFormatSpecificChoices && cjkEmphasis == nil }
 
     /// Without a presence choice at any layer, the reader keeps the style's heading counters.
     public func usesStyleForSectionNumbers(
@@ -63,6 +71,7 @@ public struct FormatReadingChoices: Codable, Equatable, Sendable {
         for format in included {
             result.formats[format.rawValue] = formats[format.rawValue]
         }
+        if included.contains(where: \.supportsCJKEmphasis) { result.cjkEmphasis = cjkEmphasis }
         result.unlockedFormats = unlockedFormats.intersection(included)
         return result
     }
@@ -200,6 +209,7 @@ public struct FormatReadingChoices: Codable, Equatable, Sendable {
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: Field.self)
+        try container.encodeIfPresent(cjkEmphasis, forKey: Field(stringValue: "cjkEmphasis"))
         for name in Set(formats.keys).union(unlockedFormats.map(\.rawValue)) {
             var fields = container.nestedContainer(keyedBy: Field.self, forKey: Field(stringValue: name))
             for (field, choice) in formats[name] ?? [:] {
@@ -214,6 +224,7 @@ public struct FormatReadingChoices: Codable, Equatable, Sendable {
     /// An unrecognized format, setting or future value cannot invalidate its siblings.
     public init(from decoder: any Decoder) throws {
         let formats = try decoder.container(keyedBy: Field.self)
+        cjkEmphasis = try? formats.decode(Bool.self, forKey: Field(stringValue: "cjkEmphasis"))
         for key in formats.allKeys {
             guard let format = DocumentFormat(rawValue: key.stringValue), format != .org,
                 let fields = try? formats.nestedContainer(keyedBy: Field.self, forKey: key)

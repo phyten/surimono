@@ -31,6 +31,21 @@ extension DocumentViewModel {
         return binder.items.first(where: { $0.url == url }) ?? binder.items.first
     }
 
+    func cjkEmphasis(for format: DocumentFormat) -> Bool? {
+        guard format.supportsCJKEmphasis else { return nil }
+        if binder != nil { return localOpeningChoices[format.rawValue]?["cjkEmphasis"].flatMap(Bool.init) }
+        return self.format == format ? formatReading.cjkEmphasis : nil
+    }
+
+    func setCJKEmphasis(_ value: Bool?, for format: DocumentFormat) {
+        guard format.supportsCJKEmphasis, readingFormats.contains(where: { $0.format == format }) else { return }
+        if binder != nil {
+            storeReadingOption("cjkEmphasis", for: format, value: value.map(String.init))
+        } else {
+            formatReading.cjkEmphasis = value
+        }
+    }
+
     func localOpening(_ option: FormatDefaultOption, for format: DocumentFormat) -> String? {
         guard option.applies(to: format), let value = localOpeningChoices[format.rawValue]?[option.rawValue],
             option.accepts(value)
@@ -76,6 +91,7 @@ extension DocumentViewModel {
                 return preferences.formatDefault(option, for: format)
             }
             var opening = MemberOpening()
+            opening.cjkEmphasis = cjkEmphasis(for: format)
             opening.textScale = value(.textSize).flatMap(Int.init).map(TextScale.scale(percent:))
             opening.blockNumbers = value(.blockNumbers).flatMap(CodeBlockOptions.LineNumbers.init(rawValue:))
             opening.keepHeadings = value(.keepHeadings).flatMap(Bool.init)

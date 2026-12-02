@@ -14,7 +14,8 @@ struct FormatPreset: Identifiable, Equatable {
             opening.allSatisfy { key, value in
                 guard let option = FormatDefaultOption(rawValue: key) else { return false }
                 return option.applies(to: format) && option.accepts(value)
-            } && reading.restricted(to: [format]) == reading && !reading.allowsFileChanges(for: format)
+            } && reading.cjkEmphasis == nil && reading.restricted(to: [format]) == reading
+                && !reading.allowsFileChanges(for: format)
                 && (format.usesFormatReadingSettings || reading.isEmpty)
                 && (format == .org) == (org != nil) && (format == .plainText) == (sourceNumbers != nil)
                 && (format == .html) == (htmlCleanup != nil)

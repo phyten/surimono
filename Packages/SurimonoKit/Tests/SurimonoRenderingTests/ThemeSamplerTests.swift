@@ -396,6 +396,21 @@ struct ThemeSamplerTests {
             ])
     }
 
+    @Test("合本のスタイル見本は先頭の対象形式に保存した強調指定で見出しを読む", .timeLimit(.minutes(1)))
+    func binderEmphasis() async throws {
+        let standard = try #require(PrintThemeLibrary.load().first { $0.id == "standard" })
+        var settings = RenderSettings(
+            layout: .a4Single, theme: standard, preset: HTMLCleanupPreset(id: "none", name: "None"))
+        settings.memberOpening[.markdown, default: .init()].cjkEmphasis = false
+        let source = DocumentSource.binder([
+            .init(data: Data("# これは**「見出し」**です".utf8), format: .markdown),
+            .init(data: Data("* これは*「見出し」*です".utf8), format: .org),
+        ])
+        let sampler = try #require(try DocumentRenderer.themeSampler(for: source, settings: settings))
+        defer { sampler.close() }
+        #expect(try await sampler.places().map(\.title) == ["これは**「見出し」**です"])
+    }
+
     @Test("見出しのない文書には、箇所がない", .timeLimit(.minutes(1)))
     func noPlaces() async throws {
         let standard = try #require(PrintThemeLibrary.load().first { $0.id == "standard" })
