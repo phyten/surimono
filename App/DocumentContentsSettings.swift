@@ -50,7 +50,7 @@ extension DocumentViewModel {
     var leadContentsResolution: ReadingRowResolution? {
         formatReading.resolve(
             .tableOfContents, for: format, file: contentsFacts?.contentsInstructions ?? .init(),
-            defaults: preferences.formatReadingDefaults)
+            defaults: documentReadingDefaults)
     }
 
     var leadContents: OrgReadingDefaults.Depth {
@@ -68,8 +68,8 @@ extension DocumentViewModel {
 
     private func writeLead(_ value: OrgReadingDefaults.Depth, to document: inout DocumentSettings) {
         document.setLeadContents(
-            value, format: format, facts: contentsFacts, defaults: preferences.formatReadingDefaults,
-            orgDefaults: preferences.orgReadingDefaults ?? .surimono)
+            value, format: format, facts: contentsFacts, defaults: documentReadingDefaults,
+            orgDefaults: documentOrgDefaults)
     }
 
     func setLeadContents(_ value: OrgReadingDefaults.Depth) {
@@ -85,8 +85,8 @@ extension DocumentViewModel {
         var document = rememberedSettings
         guard
             document.migrateContents(
-                format: format, facts: contentsFacts, defaults: preferences.formatReadingDefaults,
-                orgDefaults: preferences.orgReadingDefaults ?? .surimono, editing: editing),
+                format: format, facts: contentsFacts, defaults: documentReadingDefaults,
+                orgDefaults: documentOrgDefaults, editing: editing),
             let finish = document.printFinish
         else { return }
         orgDocumentReading = document.orgReading ?? .init()

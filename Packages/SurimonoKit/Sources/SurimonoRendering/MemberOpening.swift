@@ -15,7 +15,11 @@ public struct MemberOpening: Equatable, Sendable {
 public struct MemberInstructions: Equatable, Sendable {
     public let reading: Set<ReadingSettingID>
     public let isSourceCode: Bool
-    public let hasTextSize: Bool
+    public let textScale: Double?
+    public let org: OrgFileInstructions?
+    public let contents: ReadingFileInstructions
+    public let numbers: ReadingFileInstructions
+    public var hasTextSize: Bool { textScale != nil }
     public var count: Int { reading.count + (hasTextSize ? 1 : 0) }
 
     init(facts: DocumentFacts?, directives: DocumentDirectives) {
@@ -24,7 +28,10 @@ public struct MemberInstructions: Equatable, Sendable {
         if facts?.numberInstructions.hasInstructions == true { rows.insert(.sectionNumbers) }
         reading = rows
         isSourceCode = facts?.sourceLanguage != nil
-        hasTextSize = directives.textScale != nil
+        textScale = directives.textScale
+        org = facts?.orgInstructions
+        contents = facts?.contentsInstructions ?? .init()
+        numbers = facts?.numberInstructions ?? .init()
     }
 }
 

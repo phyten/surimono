@@ -126,7 +126,7 @@ final class DocumentViewModel {
     private(set) var classStyle: String?
     private(set) var classLayout: PrintLayout?
     /// Loose image collections and binders have no single file format. An image ZIP does.
-    private var openingFormat: DocumentFormat? {
+    var openingFormat: DocumentFormat? {
         Self.openingFormat(format, imageBundle: imageBundle, binder: binder)
     }
 
@@ -136,7 +136,10 @@ final class DocumentViewModel {
         binder == nil && (imageBundle == nil || format == .zipArchive) ? format : nil
     }
 
-    private var openingDefaults: FormatOpeningDefaults { preferences.openingDefaults(for: openingFormat) }
+    private var openingDefaults: FormatOpeningDefaults {
+        preferences.openingDefaults(
+            for: openingFormat, preset: openingFormat.flatMap { appliedReadingPreset(for: $0)?.values })
+    }
 
     var themeFormat: DocumentFormat? { binder == nil && imageBundle == nil ? format : nil }
     var availableThemes: [PrintTheme] {
@@ -224,6 +227,7 @@ final class DocumentViewModel {
     }
 
     private(set) var typeface: Typeface
+    var documentFormatPresets: [String: AppliedFormatPreset] = [:]
     var localOpeningChoices: [String: [String: String]] = [:]
     var isReadingPanelOpen = false {
         didSet { if isReadingPanelOpen && !oldValue { cancelReservedPrint() } }
@@ -268,7 +272,7 @@ final class DocumentViewModel {
 
     var orgReading: OrgReadingSettings {
         var settings = OrgReadingSettings(
-            defaults: preferences.orgReadingDefaults ?? .surimono,
+            defaults: documentOrgDefaults,
             document: offersOrgReading || binder != nil ? orgDocumentReading : .init())
         if binder != nil { settings.setAllowsFileChanges(false, file: .init()) }
         return settings
@@ -1214,7 +1218,7 @@ final class DocumentViewModel {
         settings.documentName = displayName
         settings.pageLanguage = language
         if usesPrintTheme {
-            settings.formatReadingDefaults = preferences.formatReadingDefaults
+            settings.formatReadingDefaults = documentReadingDefaults
             settings.code = CodeStyle(
                 palette: library.codePalette(codePaletteID), block: chosenCodeBlock == nil ? nil : codeBlock,
                 lineNumbers: openingDefaults.lineNumbers,
@@ -2557,6 +2561,19 @@ final class DocumentViewModel {
     /// Carries on from the window this one replaces, with the look the reader has and the place being read.
     func takeOver(from source: DocumentViewModel) {
         keepsSettingsOverSaved = true
+        if binder != nil {
+            let formats = Set(readingFormats.map(\.format))
+            for format in formats {
+                documentFormatPresets[format.rawValue] = source.appliedReadingPreset(for: format)
+                localOpeningChoices[format.rawValue] = source.localOpeningChoices[format.rawValue]
+                formatReading.replaceDefaults(for: format, with: source.formatReading)
+            }
+            if formats.contains(.org) {
+                var settings = source.orgReading
+                settings.setAllowsFileChanges(false, file: .init())
+                orgDocumentReading = settings.document
+            }
+        }
         if source.usesPrintTheme {
             themeID = theme(source.themeID)?.id ?? defaultThemeID
             setTypeface(source.typeface)
@@ -2678,6 +2695,43 @@ final class DocumentViewModel {
 
     func increaseTextSize() { setTextScale(TextScale.larger(than: textScale)) }
     func decreaseTextSize() { setTextScale(TextScale.smaller(than: textScale)) }
+
+    func applySingleReadingPreset(for format: DocumentFormat) {
+        guard format == openingFormat else { return }
+        let defaults = openingDefaults
+        documentDirectives = currentDirectives
+        defaultTextScale = defaults.textScale
+        openingViewDefaults = defaults.view
+        openingSettings.layout.choice = nil
+        openingSettings.scale.choice = nil
+        let previousFinish = openingSettings.finish.choice
+        openingSettings.inherit(defaultSettings)
+        if var finish = previousFinish {
+            if format == .latex {
+                finish.breaks.keepsHeadingsWithText = openingSettings.finish.inherited.breaks.keepsHeadingsWithText
+            }
+            if format == .csv {
+                finish.breaks.keepsTablesWhole = openingSettings.finish.inherited.breaks.keepsTablesWhole
+            }
+            openingSettings.finish.choice = finish
+        }
+        let context =
+            result.map { viewDefaultsContext(for: $0.viewDocument) }
+            ?? ViewDefaultsContext(kind: documentKind, pageCount: 3, firstPageSize: PaperSize.a4.size)
+        let view = ViewOptions.resolved(for: context, preferences: defaults.view)
+        if result != nil { defaultViewOptions = view } else { defaultViewOptions = nil }
+        followKind(documentKind, transition: view.transition)
+        openingSettings.hasStoredView = false
+        if var block = chosenCodeBlock, FormatDefaultOption.blockNumbers.applies(to: format) || sourceLanguage != nil {
+            block.lineNumbers = defaultCodeBlock.lineNumbers
+            codeBlock = block
+        }
+        if format == .html {
+            let id = appliedReadingPreset(for: .html)?.values.htmlCleanup ?? preferences.presetID
+            if library.presets.contains(where: { $0.id == id }) { presetID = id }
+        }
+    }
+
     func resetTextSize() { setTextScale(1) }
 
     /// Only themed text guarantees blank margins. HTML may override them with @page rules, and the
@@ -3567,6 +3621,7 @@ final class DocumentViewModel {
                 values.binderUsesFormatNumbers = binderLineNumbers == nil
             }
         }
+        values.documentFormatPresets = documentFormatPresets
         values.localOpening = localOpeningChoices
         return RememberedDocumentSettings.project(values, context: rememberedContext)
     }
@@ -3636,8 +3691,8 @@ final class DocumentViewModel {
             var document = rememberedSettings
             document.printFinish = legacyFinish
             if document.migrateContents(
-                format: format, facts: contentsFacts, defaults: preferences.formatReadingDefaults,
-                orgDefaults: preferences.orgReadingDefaults ?? .surimono)
+                format: format, facts: contentsFacts, defaults: documentReadingDefaults,
+                orgDefaults: documentOrgDefaults)
             {
                 applicable.finish = document.printFinish
                 if document.orgReading != rememberedSettings.orgReading || document.formatReading != formatReading {
@@ -3731,8 +3786,8 @@ final class DocumentViewModel {
                 resolved.printFinish = finish
                 if let value = set.leadContents {
                     resolved.setLeadContents(
-                        value, format: format, facts: contentsFacts, defaults: preferences.formatReadingDefaults,
-                        orgDefaults: preferences.orgReadingDefaults ?? .surimono)
+                        value, format: format, facts: contentsFacts, defaults: documentReadingDefaults,
+                        orgDefaults: documentOrgDefaults)
                 }
             }
             if let notes = set.notes { resolved.notes = notes == NotePages() ? nil : notes }
@@ -3860,7 +3915,7 @@ final class DocumentViewModel {
     private func migrateReadContents(_ rendered: RenderSettings?) {
         guard contentHash != nil, printFinish.originalPresetContents != nil, let rendered, let contentsFacts,
             rendered.finish == printFinish, rendered.formatReading == formatReading,
-            rendered.formatReadingDefaults == preferences.formatReadingDefaults.restricted(to: [format]),
+            rendered.formatReadingDefaults == documentReadingDefaults.restricted(to: [format]),
             rendered.orgReading == (format == .org ? orgReading : .init())
         else { return }
         let usesDefault = !hasSavedSettings && !didCustomizeSinceLoad && settingsBaseline?.printFinish == printFinish
@@ -3873,7 +3928,7 @@ final class DocumentViewModel {
         if usesDefault {
             settingsBaseline?.migrateContents(
                 format: format, facts: contentsFacts,
-                defaults: preferences.formatReadingDefaults, orgDefaults: preferences.orgReadingDefaults ?? .surimono)
+                defaults: documentReadingDefaults, orgDefaults: documentOrgDefaults)
         }
     }
 
@@ -3937,6 +3992,14 @@ final class DocumentViewModel {
         binderStartsOnFront = saved.binderStartsOnFront ?? false
         bandVisibility = saved.bandVisibility ?? defaultBandVisibility
         if let order = saved.binderOrder { binder?.applyOrder(order) }
+        let hadReadingPreset = appliedReadingPreset(for: format) != nil
+        documentFormatPresets = saved.documentFormatPresets.filter { key, preset in
+            (binder != nil || openingFormat != nil)
+                && DocumentFormat(rawValue: key).map { preset.values.isValid(for: $0) } == true
+        }
+        if binder == nil, hadReadingPreset || appliedReadingPreset(for: format) != nil {
+            applySingleReadingPreset(for: format)
+        }
         localOpeningChoices = saved.localOpening
         formatReading = saved.formatReading
         orgDocumentReading = saved.orgReading ?? .init()
@@ -4143,6 +4206,7 @@ final class DocumentViewModel {
         pendingImageOrder = nil
         restoredPaperSize = nil
         returnsToRestoredPaperSize = false
+        documentFormatPresets = [:]
         defaultTypeface = preferences.defaultTypeface
         defaultTextScale = openingDefaults.textScale
         defaultPaperOrientation = preferences.defaultPaperOrientation

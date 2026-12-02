@@ -96,6 +96,7 @@ struct OrgReadingPanel: View {
         ) {
             actionsMenu
         } rows: {
+            DocumentFormatPresetPicker(model: model, format: model.format)
             DocumentOpeningDisclosure(model: model)
             OrgReadingRows(model: model, preferences: model.preferences)
         }

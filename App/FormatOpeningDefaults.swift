@@ -85,11 +85,18 @@ extension AppPreferences {
         formatOpeningChoices[format.rawValue] = choices.isEmpty ? nil : choices
     }
 
-    func openingDefaults(for format: DocumentFormat?) -> FormatOpeningDefaults {
-        func value(_ option: FormatDefaultOption) -> String? { formatDefault(option, for: format) }
+    func openingDefaults(for format: DocumentFormat?, preset: FormatPresetValues? = nil) -> FormatOpeningDefaults {
+        func value(_ option: FormatDefaultOption) -> String? {
+            guard let preset else { return formatDefault(option, for: format) }
+            guard let format, option.applies(to: format), let value = preset.opening[option.rawValue],
+                option.accepts(value)
+            else { return nil }
+            return value
+        }
         var view = viewDefaults
         if let turn = value(.pageTurn).flatMap(ViewOptions.Transition.init(rawValue:)) { view.formatTransition = turn }
         var numbers = codeLineNumbers
+        if format == .plainText, let source = preset?.sourceNumbers { numbers.source = source }
         if let choice = value(.blockNumbers).flatMap(CodeBlockOptions.LineNumbers.init(rawValue:)) {
             numbers.blocks = choice
         }

@@ -32,6 +32,7 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
         public init() {}
     }
 
+    public var documentFormatPresets: [String: AppliedFormatPreset] = [:]
     public var binderUsesFormatNumbers: Bool?
     public var localOpening: [String: [String: String]] = [:]
     public var formatReading: FormatReadingChoices
@@ -125,7 +126,7 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case contentsPanel, orgReading, formatReading, localOpening, binderUsesFormatNumbers
+        case contentsPanel, orgReading, formatReading, localOpening, binderUsesFormatNumbers, documentFormatPresets
         case view, transitionFollowsKind, zoom, windowSize, paperOrientation, layoutID, themeID, textScale,
             typeface, presetID, smartRemoval,
             printOptions, printFinish, imageOrder
@@ -152,6 +153,7 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
     public func encode(to encoder: any Encoder) throws {
         var values = encoder.container(keyedBy: CodingKeys.self)
         try values.encodeIfPresent(binderUsesFormatNumbers, forKey: .binderUsesFormatNumbers)
+        if !documentFormatPresets.isEmpty { try values.encode(documentFormatPresets, forKey: .documentFormatPresets) }
         if !localOpening.isEmpty { try values.encode(localOpening, forKey: .localOpening) }
         if !formatReading.isEmpty { try values.encode(formatReading, forKey: .formatReading) }
         if let orgReading, orgReading != .init() { try values.encode(orgReading, forKey: .orgReading) }
@@ -192,6 +194,12 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
             try? values.decodeIfPresent(type, forKey: key)
         }
         binderUsesFormatNumbers = field(Bool.self, .binderUsesFormatNumbers)
+        struct PresetEntry: Decodable {
+            var value: AppliedFormatPreset?
+            init(from decoder: Decoder) { value = try? AppliedFormatPreset(from: decoder) }
+        }
+        documentFormatPresets =
+            field([String: PresetEntry].self, .documentFormatPresets)?.compactMapValues(\.value) ?? [:]
         localOpening = field([String: [String: String]].self, .localOpening) ?? [:]
         formatReading = field(FormatReadingChoices.self, .formatReading) ?? .init()
         orgReading = field(OrgDocumentReadingSettings.self, .orgReading)
