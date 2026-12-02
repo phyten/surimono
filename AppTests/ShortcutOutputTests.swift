@@ -9,7 +9,7 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct ShortcutOutputTests {
-    @Test("既定の印刷キーは押し続けても刷り台へ入るだけで、離して押し直すと一度だけ送る", .timeLimit(.minutes(1)))
+    @Test("既定の印刷キーは押し続けても刷り台へ入るだけで、押し直して確認すると一度だけ送る", .timeLimit(.minutes(1)))
     func defaultPrint() async throws {
         let f = ShortcutOutputFixture()
         defer { f.close() }
@@ -24,16 +24,24 @@ struct ShortcutOutputTests {
         f.release()
         f.allowsPrint = true
         #expect(f.dispatcher.handle(f.event("p")))
+        let confirmation = try #require(f.model.printConfirmation)
+        let alert = try #require(confirmation.alert)
+        #expect(f.window.attachedSheet === alert.window)
+        #expect(f.submissions.isEmpty)
+        f.model.answerPrintConfirmation(confirmation.id, print: true)
+        try await f.wait { f.window.attachedSheet == nil }
         #expect(f.submissions.count == 1)
+        #expect(f.submissions.first?.printerName == "Test Printer")
         #expect(f.submissions.first?.showsPanel == false)
         #expect(f.dispatcher.handle(f.event("p", repeating: true)))
         #expect(f.submissions.count == 1 && f.exports == 0)
     }
 
-    @Test("印刷を移したキーは両画面で同じ二段階になり、旧キーと古いメニュー項目からは印刷しない", .timeLimit(.minutes(1)))
-    func movedPrint() async throws {
+    @Test("移した印刷キーは印刷前確認の設定に従い、旧キーと古いメニュー項目からは印刷しない", .timeLimit(.minutes(1)), arguments: [true, false])
+    func movedPrint(confirms: Bool) async throws {
         let f = ShortcutOutputFixture()
         defer { f.close() }
+        f.preferences.confirmsBeforePrinting = confirms
         try f.controller.edit(.documentPrint, keys: [.init(key: .character("k"), modifiers: .command)])
         #expect(!f.dispatcher.handle(f.event("p")))
         #expect(f.model.mode == .view)
@@ -49,6 +57,13 @@ struct ShortcutOutputTests {
         f.release(40)
         f.allowsPrint = true
         f.dispatcher.performFromMenu(.documentPrint, event: f.event("k", code: 40))
+        if confirms {
+            let confirmation = try #require(f.model.printConfirmation)
+            #expect(f.submissions.isEmpty)
+            f.model.answerPrintConfirmation(confirmation.id, print: true)
+            try await f.wait { f.window.attachedSheet == nil }
+        }
+        #expect(f.model.printConfirmation == nil)
         #expect(f.submissions.count == 1)
         f.release()
         #expect(!f.dispatcher.handle(f.event("p")))
@@ -257,7 +272,10 @@ extension ShortcutOutputTests {
         try await f.render()
         f.release(38)
         #expect(f.dispatcher.handle(f.event("j", flags: [.command, .option], code: 38)))
-        try await f.wait { f.model.manualDuplexSession?.showsReload == true }
+        let confirmation = try #require(f.model.printConfirmation)
+        #expect(fronts == 0 && f.model.manualDuplexSession == nil)
+        f.model.answerPrintConfirmation(confirmation.id, print: true)
+        try await f.wait { f.model.manualDuplexSession?.showsReload == true && f.window.attachedSheet == nil }
         #expect(fronts == 1)
         #expect(f.dispatcher.handle(f.event("j", flags: [.command, .option], code: 38, repeating: true)))
         f.dispatcher.perform(.documentPrint)
@@ -507,6 +525,7 @@ extension ShortcutOutputTests {
     func menuKeyWithoutWindow() async throws {
         let f = ShortcutOutputFixture()
         defer { f.close() }
+        f.preferences.confirmsBeforePrinting = false
         f.dispatcher.performFromMenu(.printSettings, event: f.event("\r", flags: [], code: 36))
         #expect(f.model.isPrintFinishPresented)
         let key = f.event("p", inWindow: false)
