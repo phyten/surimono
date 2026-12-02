@@ -1,11 +1,118 @@
 import AppKit
 import SurimonoCore
 import Testing
+import WebKit
 
 @testable import SurimonoRendering
 
 @MainActor
 struct HTMLExporterTests {
+    @Test("通常文字の予定行は書き出したHTMLを読み直しても飾り頭文字にならず、本文の装飾は残る", arguments: ["story", "magazine"])
+    func exportedOrgPlanning(themeID: String) async throws {
+        let input = """
+            #+OPTIONS: p:t
+            ** NEXT 観測予定 :night:
+            SCHEDULED: <2026-12-03 Thu>
+            Notes from the lighthouse.
+            ** 観測記録
+            Opening paragraph.
+            """
+        let source = DocumentSource(data: Data(input.utf8), format: .org)
+        let theme = try #require(PrintThemeLibrary.load().first { $0.id == themeID })
+        var settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""))
+        var defaults = settings.orgReading.defaults
+        defaults.styleDates = false
+        defaults.styleTodo = false
+        settings.orgReading = .init(defaults: defaults)
+        let html = try await HTMLExporter.html(source: source, settings: settings, title: "灯台の観測")
+        let view = WKWebView(frame: CGRect(origin: .zero, size: PaperSize.a4.size))
+        let navigation = NavigationTracker()
+        view.navigationDelegate = navigation
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".html")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try html.write(to: file, atomically: true, encoding: .utf8)
+        view.loadFileURL(file, allowingReadAccessTo: file)
+        try await WebPaginator.waitUntil(timeout: .seconds(10)) { navigation.state != .loading }
+        try #require(navigation.state == .finished)
+        let result =
+            try await view.evaluateForPrinting(
+                """
+                const [planning, opening] = document.querySelectorAll('h2 + p');
+                const first = getComputedStyle(planning, '::first-letter');
+                return [planning.getAttribute('data-org-planning'), first.cssFloat,
+                        first.fontSize === getComputedStyle(planning).fontSize ? 'same' : 'different',
+                        getComputedStyle(opening, '::first-letter').cssFloat === 'none' ? 'plain' : 'drop-cap',
+                        planning.previousElementSibling.getAttribute('data-org-task')];
+                """, until: .now + .seconds(10)) as? [Any]
+        let values = try #require(result)
+        #expect(values.compactMap { $0 as? String } == ["", "none", "same", "drop-cap", "active"])
+        if themeID == "story" {
+            // The heading still has a styled tag even with the keyword set in ordinary text.
+            let alignment = try await view.evaluateForPrinting(
+                "return getComputedStyle(document.querySelector('h2')).textAlign;", until: .now + .seconds(10))
+            #expect(alignment as? String == "start")
+        }
+        let rich = try await HTMLExporter.richText(source: source, settings: settings, title: "灯台の観測")
+        #expect(!rich.html.contains("data-org-planning"))
+        #expect(!rich.html.contains("data-org-task"))
+        #expect(rich.plain.contains("SCHEDULED:"))
+    }
+
+    @Test("Orgの見出しは四つの状態値を保ち、別の要素や生成されない値の印は持ち出さない")
+    func finiteOrgHeadingStates() async throws {
+        let org = """
+            * TODO A
+            * WAITING B
+            * REVIEW C
+            * DONE D
+            * Spare
+            Paragraph.
+            """
+        let theme = PrintTheme(
+            id: "test", name: "Test", css: "",
+            script: """
+                const spare = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].at(-1);
+                spare.setAttribute('data-org-task', 'unknown');
+                spare.setAttribute('data-org-planning', '');
+                const p = spare.nextElementSibling;
+                p.setAttribute('data-org-task', 'done');
+                p.setAttribute('data-org-planning', 'unknown');
+                p.setAttribute('data-note', 'original');
+                p.textContent = 'Filter probe';
+                """)
+        var settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""))
+        var defaults = settings.orgReading.defaults
+        defaults.styleTodo = false
+        settings.orgReading = .init(defaults: defaults)
+        let html = try await HTMLExporter.html(
+            source: .init(data: Data(org.utf8), format: .org), settings: settings, title: "Schedule")
+        let start = try #require(html.range(of: "<body "))
+        let body = html[start.lowerBound...]
+        #expect(body.contains("Filter probe"))
+        for state in ["active", "active waiting", "active review", "done"] {
+            #expect(body.components(separatedBy: "data-org-task=\"\(state)\"").count == 2, "\(state)")
+        }
+        #expect(!body.contains("data-org-planning="))
+        #expect(!body.contains("data-org-task=\"unknown\""))
+        #expect(!body.contains("data-note="))
+    }
+
+    @Test("入力HTMLのOrg風の段落にある独自属性は書き出さない")
+    func inputPlanningAttributeIsRemoved() async throws {
+        let input = """
+            <!doctype html><body class="surimono format-org"><h2 data-org-task="active">Title</h2>
+            <p data-org-planning data-note="note">Original</p></body>
+            """
+        let result = try await WebPaginator().exportHTML(
+            .init(
+                source: .html(input, baseURL: nil), pageSize: PaperSize.a4.size, margins: .uniform(millimeters: 10),
+                preparationScript: "", title: "Input", richText: false, richTextTypeface: .style, composition: nil))
+        #expect(result.html.contains(">Original</p>"))
+        #expect(!result.html.contains("data-org-planning"))
+        #expect(!result.html.contains("data-note"))
+        #expect(!result.html.contains("data-org-task"))
+    }
+
     @Test("HTML とリッチテキストは同じ準備を通り、PDF 印刷を始めずに書き出す", arguments: [false, true])
     func exportDoesNotPrint(richText: Bool) async throws {
         _ = NSApplication.shared

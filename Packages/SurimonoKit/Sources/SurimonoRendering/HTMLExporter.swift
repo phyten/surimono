@@ -95,7 +95,7 @@ public enum HTMLExporter {
         return try await WebPaginator().exportHTML(
             .init(
                 source: input, pageSize: size, margins: margins, preparationScript: preparation, title: title,
-                richText: richText,
+                richText: richText, generatedOrg: source.format == .org,
                 richTextTypeface: Typeface.isAvailable(
                     themeID: settings.theme.id, usesPrintTheme: source.format.usesPrintTheme)
                     ? settings.typeface : .style,
@@ -143,6 +143,12 @@ public enum HTMLExporter {
         const latexBody = copy.querySelector('body.format-latex');
         for (const el of [copy, ...copy.querySelectorAll('*')]) {
           for (const attr of Array.from(el.attributes)) {
+            // These finite layout marks come from the Org converter, not an input document’s body class.
+            if (generatedOrg && !richText) {
+              if (el.localName === 'p' && attr.name === 'data-org-planning' && attr.value === '') continue;
+              if (/^h[1-6]$/.test(el.localName) && attr.name === 'data-org-task' &&
+                  ['active','active waiting','active review','done'].includes(attr.value)) continue;
+            }
             if (latexBody && el.closest('.beamer-frame') &&
                 /^(data-align|data-kind|data-plain|data-shaded|data-squeeze|data-beamer-covered|data-text-width)$/.test(attr.name)) continue;
             if (composedHTML && /^data-latex-(size|class|chapters|title-layout|js-toc|js-chapters|js-twocolumn|jclasses-size|heading|float|column|placement|caption-style|caption-hang|tabularx|rule-line|breakable|undotted|text-size)$/.test(attr.name) &&

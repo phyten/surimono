@@ -10,6 +10,7 @@ extension WebPaginator {
         let preparationScript: String
         let title: String
         let richText: Bool
+        var generatedOrg = false
         let richTextTypeface: Typeface
         let composition: HTMLComposition?
     }
@@ -34,7 +35,8 @@ extension WebPaginator {
         let result = try await paginateOutput(
             request.source, pageSize: request.pageSize, margins: request.margins, allowsJavaScript: false,
             preparationScript: request.preparationScript, rendersMermaid: true, rendersDiagrams: true,
-            exportHTMLTitle: request.title, richText: request.richText, richTextTypeface: request.richTextTypeface,
+            exportHTMLTitle: request.title, richText: request.richText, generatedOrg: request.generatedOrg,
+            richTextTypeface: request.richTextTypeface,
             htmlComposition: request.composition, composesLaTeXParagraphs: request.composition != nil)
         guard case .html(let html) = result else { throw PaginationError.emptyDocument }
         return html
@@ -43,6 +45,7 @@ extension WebPaginator {
     struct HTMLExportMode {
         let title: String
         let richText: Bool
+        let generatedOrg: Bool
         let typeface: Typeface
         let composition: HTMLComposition?
     }
@@ -66,7 +69,7 @@ extension WebPaginator {
         didStartExporting?(session.webView)
         let exported = try await HTMLExportSerialization.run(
             in: session, title: mode.title, richText: mode.richText, richTextTypeface: mode.typeface,
-            composed: mode.composition != nil, printTimeout: printTimeout)
+            composed: mode.composition != nil, generatedOrg: mode.generatedOrg, printTimeout: printTimeout)
         return HTMLExportResult(
             html: exported.html, figures: exported.figures, issues: adjusted ? [Self.verticalWritingIssue] : [])
     }

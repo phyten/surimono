@@ -13,7 +13,7 @@ enum HTMLExportSerialization {
 
     static func run(
         in session: PaginationSession, title: String, richText: Bool, richTextTypeface: Typeface,
-        composed: Bool, printTimeout: Duration
+        composed: Bool, generatedOrg: Bool, printTimeout: Duration
     ) async throws -> Output {
         let imageURLs =
             try await session.webView.evaluateForPrinting(
@@ -43,7 +43,7 @@ enum HTMLExportSerialization {
                 arguments: [
                     "title": title, "embeddedImages": images, "richText": richText,
                     "systemFonts": richText ? RichTextExport.systemFonts + bundledFonts : [],
-                    "copiesTypeface": copiesTypeface, "composedHTML": composed,
+                    "copiesTypeface": copiesTypeface, "composedHTML": composed, "generatedOrg": generatedOrg,
                     "pasteCSS": RichTextExport.styleSheet + (copiesTypeface ? "\n" + ThemeFonts.textFaces : ""),
                 ],
                 // Given the print's time: the export takes the place of the print.
