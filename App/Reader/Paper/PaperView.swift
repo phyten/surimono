@@ -229,6 +229,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
             if let hoveredGraphic, !diagrams.contains(hoveredGraphic) { hideGraphicButton() }
         }
     }
+    var onBlockBreak: ((RenderedDiagram, BlockBreakChoice?) -> Void)?
     var onDiagram: ((RenderedDiagram, PaperDiagramAction) -> Void)?
 
     private var pendingMenu: Task<Void, Never>?
@@ -299,7 +300,13 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         }
         let appears = hoveredGraphic == nil
         hoveredGraphic = graphic
-        let action = String(localized: "Save or copy \(graphic.exportLabel)…")
+        let action =
+            graphic.blockID == nil
+            ? String(localized: "Save or copy \(graphic.exportLabel)…")
+            : choice(graphic.exportLabel, PaperBlockBreakMenu.title(for: graphic.blockRule))
+        graphicButton.configureSymbol(
+            graphic.blockRule != nil
+                ? "checkmark.circle" : graphic.kind == .code ? "rectangle.split.1x2" : "square.and.arrow.down")
         graphicButton.setAccessibilityLabel(action)
         graphicButton.toolTip = action
         graphicButton.target = self
@@ -369,6 +376,25 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         guard let diagram else { return existing }
         let menu = existing?.copy() as? NSMenu ?? NSMenu()
         if !menu.items.isEmpty { menu.addItem(.separator()) }
+        if diagram.blockID != nil {
+            let inline = diagram.kind == .code && menu.items.isEmpty
+            let breaks = inline ? menu : NSMenu()
+            if inline { breaks.addItem(.sectionHeader(title: String(localized: "Page Breaks for Printing"))) }
+            for option in PaperBlockBreakMenu.allCases {
+                let item = NSMenuItem(title: option.title, action: #selector(chooseBlockBreak(_:)), keyEquivalent: "")
+                item.target = self
+                item.state = option.value == diagram.blockRule ? .on : .off
+                item.representedObject = (diagram, option, sourceDocument)
+                breaks.addItem(item)
+            }
+            if !inline {
+                let parent = NSMenuItem(
+                    title: String(localized: "Page Breaks for Printing"), action: nil, keyEquivalent: "")
+                parent.submenu = breaks
+                menu.addItem(parent)
+                if !PaperDiagramAction.actions(for: diagram).isEmpty { menu.addItem(.separator()) }
+            }
+        }
         for action in PaperDiagramAction.actions(for: diagram) {
             let item = NSMenuItem(
                 title: action.title(for: diagram), action: #selector(chooseDiagramAction(_:)), keyEquivalent: "")
@@ -377,6 +403,15 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
             menu.addItem(item)
         }
         return menu
+    }
+
+    @objc private func chooseBlockBreak(_ sender: NSMenuItem) {
+        if let (graphic, option, source) = sender.representedObject
+            as? (RenderedDiagram, PaperBlockBreakMenu, PDFDocument?),
+            source === sourceDocument, !isRetired, diagrams.contains(graphic)
+        {
+            onBlockBreak?(graphic, option.value)
+        }
     }
 
     @objc private func chooseDiagramAction(_ sender: NSMenuItem) {

@@ -64,6 +64,80 @@ struct DocumentSettingsFlowTests {
         #expect(condition(), "\(detail())", sourceLocation: sourceLocation)
     }
 
+    @Test("紙面のコードだけの改ページ指定を原稿に書かず再開し、重複後に他のコピーへ引き継がない", .timeLimit(.minutes(1)))
+    func rememberedBlockBreaks() async throws {
+        let env = try environment()
+        defer { env.cleanUp() }
+        let code = "```swift\nfirst()\nsecond()\n```"
+        let raw = Data(code.utf8)
+        let url = try env.file(raw, named: "worksheet.md")
+        func make(_ bytes: Data) -> DocumentViewModel {
+            DocumentViewModel(
+                data: bytes, fileURL: url, format: .markdown, preferences: env.preferences,
+                library: env.library, settingsStore: env.store)
+        }
+        let first = make(raw)
+        try await open(first)
+        let graphic = try #require(first.paperDiagrams.first { $0.blockID != nil })
+        let id = try #require(graphic.blockID)
+        first.setBlockBreak(graphic, to: .keep)
+        first.undoLastBlockBreak()
+        #expect(first.blockBreakOverrides.isEmpty)
+        first.setBlockBreak(graphic, to: .keep)
+        #expect(first.rememberedSettings.blockBreakOverrides == [id: .keep])
+        first.closeWindow()
+        #expect(try Data(contentsOf: url) == raw)
+
+        let updated = Data(("A note.\n\n" + code).utf8)
+        try updated.write(to: url)
+        let next = make(updated)
+        defer { next.closeWindow() }
+        try await open(next)
+        try await waitUntil { next.blockBreakOverrides[id] == .keep && !next.isRendering }
+        #expect(next.rememberedSettings.blockBreakOverrides == [id: .keep])
+        try Data((code + "\n\n" + code).utf8).write(to: url)
+        next.reload()
+        try await waitUntil { next.blockBreakOverrides.isEmpty && !next.isRendering }
+        try raw.write(to: url)
+        next.reload()
+        try await waitUntil { next.paperDiagrams.contains { $0.blockID == id } && !next.isRendering }
+        #expect(next.blockBreakOverrides.isEmpty)
+        #expect(try Data(contentsOf: url) == raw)
+
+        let restored = try #require(next.paperDiagrams.first { $0.blockID == id })
+        next.setBlockBreak(restored, to: .keep)
+        #expect(next.blockBreakOverrides[id] == .keep)
+        let noCode = Data("A manuscript without a code block.".utf8)
+        try noCode.write(to: url)
+        next.reload()
+        try await waitUntil { next.blockBreakOverrides.isEmpty && !next.isRendering }
+        #expect(try Data(contentsOf: url) == noCode)
+    }
+
+    @Test("合本の表示・印刷でも一方の原稿にだけ個別指定を渡し、一括解除できる", .timeLimit(.minutes(1)))
+    func binderBlockBreaks() async throws {
+        let env = try environment()
+        defer { env.cleanUp() }
+        let bytes = Data("```swift\ncoast()\ninland()\n```".utf8)
+        let urls = try ["one.md", "two.md"].map { try env.file(bytes, named: $0) }
+        let model = DocumentViewModel(
+            data: Data(), fileURL: nil, format: .pdf, preferences: env.preferences, library: env.library,
+            settingsStore: env.store, binder: BinderModel(orderedURLs: urls))
+        defer { model.closeWindow() }
+        try await open(model)
+        let blocks = model.paperDiagrams.compactMap(\.blockID)
+        try #require(Set(blocks).count == 2)
+        let block = try #require(model.paperDiagrams.first)
+        let id = try #require(block.blockID)
+        model.setBlockBreak(block, to: .keep)
+        #expect(model.renderSettings(in: .print)?.blockBreakOverrides == [id: .keep])
+        model.render()
+        try await waitUntil { !model.isRendering && model.paperDiagrams.first?.blockRule == .keep }
+        #expect(model.paperDiagrams.filter { $0.blockRule == .keep }.map(\.blockID) == [id])
+        model.clearBlockBreaks()
+        #expect(model.rememberedSettings.blockBreakOverrides.isEmpty)
+    }
+
     /// What decides a page turn, for a wait that times out.
     private func pageTurnState(_ model: DocumentViewModel, waitingFor condition: String) -> String {
         "waiting for \(condition): transition=\(model.viewOptions.transition) layout=\(model.viewOptions.layout) "

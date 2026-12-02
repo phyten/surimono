@@ -21,6 +21,8 @@ enum DiagramGeometry {
         let heightToWidth: CGFloat
         var widthFraction: CGFloat?
         var formulaSource: String?
+        var blockID: String?
+        var blockRule: BlockBreakChoice?
         var kind: RenderedDiagram.Kind?
         var verticalBox: PrintedFragmentLinks.Box?
     }
@@ -68,7 +70,9 @@ enum DiagramGeometry {
                 for (index, rect) in graphicRects {
                     if let kind = sources[index].kind {
                         diagrams.append(
-                            RenderedDiagram(number: index + 1, pageIndex: pageIndex, rect: rect, kind: kind))
+                            RenderedDiagram(
+                                number: index + 1, pageIndex: pageIndex, rect: rect, kind: kind,
+                                blockID: sources[index].blockID, blockRule: sources[index].blockRule))
                     }
                 }
             }
@@ -132,13 +136,17 @@ enum DiagramGeometry {
 
         const ignored = '.math,.callout-icon,[aria-hidden="true"],.mermaid-block,.graphviz-block,.plantuml-block,.tikz-block';
         const candidates = [];
+        const lineSelector = ':scope > code > .code-line,:scope > code > .source-line,:scope > code > [data-flow-source-line]';
         let budget = 4096;
         let visited = 0;
-        for (const element of document.querySelectorAll('img,svg,table')) {
+        for (const element of document.querySelectorAll('img,svg,table,pre[data-surimono-page-block]')) {
           if (++visited > 16000 || !budget) break;
           if (!element.parentElement || element.closest(ignored) || element.parentElement.closest('svg')) continue;
           if (element.localName === 'img' && !element.naturalWidth) continue;
-          const cost = element.localName === 'table' && !vertical ? element.rows.length + 1 : 1;
+          if (element.localName === 'pre' && !globalThis.surimonoPageBlocks?.has(element.dataset.surimonoPageBlock)) continue;
+          let cost = 1;
+          if (!vertical && element.localName === 'table') cost += element.rows.length;
+          if (!vertical && element.localName === 'pre') cost += element.querySelectorAll(lineSelector).length;
           // Skip the complete oversized table: offering only its first rows would silently truncate the PNG.
           if (cost > budget) continue;
           candidates.push(element);
@@ -189,12 +197,24 @@ enum DiagramGeometry {
           const box = element.getBoundingClientRect();
           if (!box.width || !box.height || !visible(element, getComputedStyle(element))) continue;
           const tag = element.localName;
-          const href = 'surimono-diagram:\(token)/' + sources.length;
-          const kind = tag === 'table' ? 'table' : tag === 'svg' ? 'illustration' : 'image';
-          sources.push({svg:'',heightToWidth:box.height / box.width,kind,
-            verticalBox:vertical ? globalThis.surimonoVerticalFragment(box) : undefined});
+          const block = globalThis.surimonoPageBlocks?.get(element.dataset.surimonoPageBlock);
+          const kind = tag === 'pre' ? 'code' : tag === 'table' ? 'table' : tag === 'svg' ? 'illustration' : 'image';
+          let index = block && indices.get(block.id);
+          if (index == null) {
+            index = sources.length;
+            if (block) indices.set(block.id,index);
+            sources.push({svg:'',heightToWidth:box.height / box.width,kind,blockID:block?.id,blockRule:block?.rule,
+              verticalBox:vertical ? globalThis.surimonoVerticalFragment(box) : undefined});
+          }
+          const href = 'surimono-diagram:\(token)/' + index;
           if (vertical) continue;
-          if (tag === 'table') {
+          if (tag === 'pre') {
+            const lines = element.querySelectorAll(lineSelector);
+            if (lines.length) for (const line of lines) {
+              const r = line.getBoundingClientRect();
+              if (r.width && r.height) probes.push({host:line,box:r,href});
+            } else { probes.push({host:element,box,href}); }
+          } else if (tag === 'table') {
             // Anchor each strip in its own row so it follows the printed page break. Its horizontal
             // extent includes the outer border and cell spacing. Only the first and last strips
             // include the table's top and bottom edges.

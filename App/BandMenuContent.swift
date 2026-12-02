@@ -359,10 +359,31 @@ private struct PaperGraphicMenu: View {
             let graphics = model.paperDiagrams.filter {
                 pages.contains($0.pageIndex) && seen.insert($0.number).inserted
             }
+            if !model.blockBreakOverrides.isEmpty {
+                Button("Reset All Block Page Breaks") { model.clearBlockBreaks() }
+            }
             if !graphics.isEmpty {
-                Menu("Graphics on This Page") {
+                Menu(
+                    graphics.contains(where: { $0.kind == .code })
+                        ? String(localized: "Graphics and Code on This Page")
+                        : String(localized: "Graphics on This Page")
+                ) {
                     ForEach(graphics, id: \.number) { graphic in
                         Menu(graphic.exportLabel) {
+                            if graphic.blockID != nil {
+                                Picker(
+                                    "Page Breaks for Printing",
+                                    selection: Binding(
+                                        get: { PaperBlockBreakMenu(when: graphic.blockRule) },
+                                        set: { option in
+                                            guard model.paperDocument === document else { return }
+                                            model.setBlockBreak(graphic, to: option.value)
+                                        }
+                                    )
+                                ) {
+                                    ForEach(PaperBlockBreakMenu.allCases, id: \.self) { Text($0.title).tag($0) }
+                                }
+                            }
                             ForEach(PaperDiagramAction.actions(for: graphic), id: \.self) { action in
                                 Button(action.title(for: graphic)) {
                                     guard model.paperDocument === document,

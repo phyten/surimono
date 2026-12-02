@@ -156,6 +156,36 @@ struct PaperLinkClickTests {
         withExtendedLifetime(window) {}
     }
 
+    @Test("表の同じピルと右クリックから改ページを選べ、コードに保存メニューが出ず古い紙面は操作できない")
+    func pageBreakMenu() throws {
+        let (view, window, _) = try paper()
+        let table = RenderedDiagram(
+            number: 1, pageIndex: 0, rect: CGRect(x: 250, y: 400, width: 100, height: 50),
+            kind: .table, blockID: "test", blockRule: .keep)
+        view.diagrams = [table]
+        let menu = try #require(view.menu(for: event(.rightMouseDown, view, window, at: Self.onLink)))
+        let sub = try #require(menu.items.first?.submenu)
+        #expect(sub.items.map(\.title) == PaperBlockBreakMenu.allCases.map(\.title))
+        #expect(sub.items.map(\.state) == [.off, .off, .on])
+        var hits = 0
+        view.onBlockBreak = { graphic, value in
+            hits += 1
+            #expect(graphic == table && value == .split)
+        }
+        let split = try #require(sub.items.first { $0.title == PaperBlockBreakMenu.split.title })
+        _ = NSApp.sendAction(try #require(split.action), to: split.target, from: split)
+        view.diagrams = []
+        _ = NSApp.sendAction(try #require(split.action), to: split.target, from: split)
+        #expect(hits == 1)
+        let code = RenderedDiagram(number: 2, pageIndex: 0, rect: table.rect, kind: .code, blockID: "code")
+        #expect(PaperDiagramAction.actions(for: code).isEmpty)
+        let codeMenu = try #require(view.graphicMenu(nil, hit: code))
+        #expect(codeMenu.items.first?.isSectionHeader == true)
+        #expect(codeMenu.items.first?.title == String(localized: "Page Breaks for Printing"))
+        #expect(codeMenu.items.dropFirst().map(\.title) == PaperBlockBreakMenu.allCases.map(\.title))
+        withExtendedLifetime(window) {}
+    }
+
     @Test("右余白のない横長の表では本文にボタンを重ねず右クリックで保存できる")
     func fullWidthTable() throws {
         let (view, window, _) = try paper()

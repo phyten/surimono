@@ -245,6 +245,16 @@ async function documentParts(source, contentsDepth) {
     const fileDepth = document.getAttribute('toclevels');
     const leadDepth = readingEdits.toclevels ?? (fileDepth == null ? contentsDepth : null);
     const depthForOutline = depth => document.isMultipart() ? depth : Math.max(1, depth);
+    if (globalThis.surimonoRecordsBlockSources) {
+        // The backend prepends a rendered number, chapter signifier or appendix caption as plain heading text.
+        // Preserve its own unnumbered title separately, including genuine digits and inline markup in the title.
+        const sectionHTML = document.converter.convert_section;
+        document.converter.convert_section = async function(section) {
+            const html = await sectionHTML.call(this, section);
+            const sourceTitle = encodeURIComponent(String(section.title ?? '').toWellFormed());
+            return html.replace(/<h([1-6])(?=[\s>])/, (_, level) => `<h${level} data-surimono-heading-title="${sourceTitle}"`);
+        };
+    }
     const outline = document.converter.convert_outline;
     document.converter.convert_outline = function(node, options) {
         // Automatic and preamble lists omit options. A toc macro passes its own options,

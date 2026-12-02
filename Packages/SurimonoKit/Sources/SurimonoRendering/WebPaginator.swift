@@ -103,6 +103,7 @@ public final class WebPaginator: NSObject {
         /// The committed local document whose generation was verified before returning these pages.
         var printDestination: NavigationTracker.PrintDestination?
         var diagramPass: DiagramGeometry.Pass?
+        var blockMatches = BlockBreakMatches()
         var diagrams: [RenderedDiagram] = []
         var richTextFigures: [RichTextFigure] = []
         /// What the renderer added to the pages of a text and read from it.
@@ -282,7 +283,7 @@ public final class WebPaginator: NSObject {
     public func paginateWithResult(
         _ source: Source, pageSize: CGSize, margins: Margins, allowsJavaScript: Bool,
         printsBackgrounds: Bool = true, preparationScript: String? = nil, readsPageRules: Bool = false,
-        drawsBackground: Bool = true, blockBreaks: PageBreakRules? = nil, fitsTables: Bool = false,
+        drawsBackground: Bool = true, blockBreaks: BlockPaginationPlan? = nil, fitsTables: Bool = false,
         rendersMermaid: Bool = false,
         rendersDiagrams: Bool = false,
         collectsDiagrams: Bool = false, indexesFormulas: Bool = false, exportHTMLTitle: String? = nil,
@@ -322,7 +323,7 @@ public final class WebPaginator: NSObject {
     func paginateOutput(
         _ source: Source, pageSize: CGSize, margins: Margins, allowsJavaScript: Bool,
         printsBackgrounds: Bool = true, preparationScript: String? = nil, readsPageRules: Bool = false,
-        drawsBackground: Bool = true, blockBreaks: PageBreakRules? = nil, fitsTables: Bool = false,
+        drawsBackground: Bool = true, blockBreaks: BlockPaginationPlan? = nil, fitsTables: Bool = false,
         rendersMermaid: Bool = false,
         rendersDiagrams: Bool = false,
         collectsDiagrams: Bool = false, indexesFormulas: Bool = false, exportHTMLTitle: String? = nil,
@@ -648,9 +649,10 @@ public final class WebPaginator: NSObject {
             headings?.collectsDetails = collectsHeadingKeepDetails
             headings?.fault = headingKeepFault
             defer { if let report = headings?.report { headingKeepReports.append(report) } }
+            var blockMatches = BlockBreakMatches()
             if let blockBreaks {
-                try await LongBlockPagination.prepare(
-                    in: session, size: pageSize, margins: margins, rules: blockBreaks, latexFlow: capturesLaTeXFlow,
+                blockMatches = try await LongBlockPagination.prepare(
+                    in: session, size: pageSize, margins: margins, plan: blockBreaks, latexFlow: capturesLaTeXFlow,
                     deadline: layoutDeadline
                 ) { firstProbe in
                     func printProbe() async throws -> Data {
@@ -848,6 +850,7 @@ public final class WebPaginator: NSObject {
                 document: document,
                 preparationResult: preparationResult, pageRules: pageRules,
                 requiredFolderAccess: session.localHandler?.requiredFolderAccess)
+            result.blockMatches = blockMatches
             if capturesLaTeXFlow {
                 result.flowAnchors = flowAnchors
                 result.flowRegions = flowRegions
