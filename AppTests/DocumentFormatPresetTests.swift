@@ -181,4 +181,51 @@ struct DocumentFormatPresetTests {
         #expect(model.appliedReadingPreset(for: .markdown) == nil && model.zoom == 1.5)
         #expect(model.textScale == 1.1 && model.layoutID == layout)
     }
+
+    @Test("合本の Org 装飾は保存したプリセットを継承し、変更した種類だけ文書から復元する")
+    func orgNotationPreset() throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let prefs = AppPreferences(defaults: suite.defaults)
+        var defaults = OrgReadingDefaults.surimono
+        defaults.styleProgress = false
+        prefs.setOrgDefaults(defaults)
+        let preset = try #require(prefs.saveFormatPreset(named: "Checklist", for: .org))
+        prefs.setOrgDefaults(.surimono)
+        let urls = ["one.org", "two.org", "three.md"].map { root.appendingPathComponent($0) }
+        func binder() -> DocumentViewModel {
+            DocumentViewModel(
+                data: Data(), fileURL: nil, format: .pdf, preferences: prefs, library: UserLibrary(root: root),
+                binder: BinderModel(orderedURLs: urls))
+        }
+        let first = binder()
+        defer { first.stop() }
+        first.applyReadingPreset(preset)
+        first.setOrgValue(false, for: .stylePriority)
+        let saved = try JSONDecoder().decode(
+            DocumentSettings.self, from: JSONEncoder().encode(first.rememberedSettings))
+        prefs.removeFormatPreset(preset.id, for: .org)
+        let reopened = binder()
+        defer { reopened.stop() }
+        reopened.restoreClosedDocument(saved)
+        #expect(reopened.readingChangedCount == 1)
+        for mode in [ViewerMode.view, .print] {
+            let parent = try #require(reopened.renderSettings(in: mode))
+            for url in urls.prefix(2) {
+                let child = DocumentSource(data: Data(), fileURL: url, format: .org)
+                let reading = parent.settingsForBinderChild(child).orgReading
+                #expect(!reading.resolve(.styleProgress, file: .init()).value)
+                #expect(!reading.resolve(.stylePriority, file: .init()).value)
+                #expect(reading.resolve(.styleDates, file: .init()).value)
+            }
+        }
+        reopened.setOrgValue(true, for: .stylePriority)
+        #expect(reopened.readingChangedCount == 0)
+        #expect(!reopened.documentOrgDefaults.styleProgress)
+        reopened.setReadingPreset(nil, for: .org)
+        #expect(reopened.documentOrgDefaults.styleProgress)
+        #expect(prefs.orgReadingDefaults == nil)
+    }
 }

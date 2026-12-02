@@ -381,6 +381,8 @@ struct ReadingPanelLayoutTests {
             let checkbox: Bool
             switch id {
             case .sectionNumbers, .tableOfContents, .headlineLevels: choices = depths
+            case .styleTodo, .styleTags, .styleDates, .stylePriority, .styleProgress:
+                choices = ["Page Style", "Unstyled Text"].map(translated)
             case .scripts: choices = scripts
             case .tags: choices = ["On", "Off", "Except in Contents"].map(translated)
             case .math: choices = ["Typeset", "None", "Show Source"].map(translated)
