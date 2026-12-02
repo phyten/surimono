@@ -60,6 +60,26 @@ struct OrgHeadingLayoutTests {
         for (before, after) in zip(ordinary, task) { #expect(abs(before - after) < 0.5) }
     }
 
+    @Test("優先度を伴う括弧印と校正印は、PDFからも見出しの順で読める", arguments: ["haiku", "thesis"])
+    func rankedStatusStaysWithItsHeading(themeID: String) async throws {
+        let pdf = try await render(
+            """
+            #+TITLE: 見本市の準備
+            #+OPTIONS: toc:nil num:nil pri:t
+            * TODO 値札を用意する :販売:準備:
+            * IN-PROGRESS 受付の当番を決める :受付:
+            * NEXT [#A] 用紙を数える [2/3] :印刷:
+            * WAITING 会場からの返事 :連絡:
+            * SOMEDAY 冬の夜市を企画する
+            * REVIEW [#2] 校正刷りを見る :校正:print:
+            """, themeID: themeID)
+        let text = try #require(pdf.page(at: 0)?.string)
+            .precomposedStringWithCompatibilityMapping
+            .filter { !$0.isWhitespace && $0 != "\0" }
+        #expect(text.contains("NEXT】[#A]用紙を数える"))
+        #expect(text.contains("REVIEW[#2]校正刷りを見る"))
+    }
+
     @Test("括弧意匠のタグは横組みも縦組みも中黒の前後が均等に空く", arguments: ["academic", "tategaki"])
     func centersTagSeparator(themeID: String) async throws {
         let document = try await render("#+TITLE: 見本市\n* TODO 値札を用意する :販売:準備:", themeID: themeID)
