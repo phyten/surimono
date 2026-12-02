@@ -140,11 +140,12 @@ struct PrintThemeRenderingTests {
         #expect(doc.page(at: 1)?.string?.contains("3") == true)
     }
 
-    @Test("長い表の表題と見出しは最初の用紙に一度だけ刷られ、終端罫は最終行の下に一本だけ引かれる", .timeLimit(.minutes(1)))
-    func longtablePrintedHeader() async throws {
+    @Test("長い表の継続見出しと指定された用紙の終端罫を刷り、表題は繰り返さない", .timeLimit(.minutes(1)), arguments: [false, true])
+    func longtablePrintedHeader(lastFootOnly: Bool) async throws {
         let rows = (1...130).map { "Data\($0) \\\\ " }.joined()
         let tex =
-            #"\begin{longtable}{l}\caption{OnlyCaption}\\Heading\\\endfirsthead Heading\\\endhead \bottomrule\endfoot "#
+            #"\begin{longtable}{l}\caption{OnlyCaption}\\Heading\\\endfirsthead Heading\\\endhead "#
+            + (lastFootOnly ? #"\endfoot \bottomrule\endlastfoot "# : #"\bottomrule\endfoot "#)
             + rows + #"\end{longtable}"#
         let article = try #require(PrintThemeLibrary.load().first { $0.id == "latex-article" })
         // Tint either form of closing stroke without adding a width or generating pseudo-element content.
@@ -163,7 +164,7 @@ struct PrintThemeRenderingTests {
             let page = try #require(doc.page(at: index))
             let text = try #require(page.string)
             let expectedCount = index == 0 ? 1 : 0
-            #expect(text.ranges(of: "Heading").count == expectedCount, "page \(index + 1)")
+            #expect(text.ranges(of: "Heading").count == 1, "page \(index + 1)")
             #expect(text.ranges(of: "OnlyCaption").count == expectedCount, "page \(index + 1)")
 
             let image = try pixels(of: page)
@@ -179,9 +180,9 @@ struct PrintThemeRenderingTests {
                     lastTextRow = offset / (image.width * 4)
                 }
             }
-            if index == doc.pageCount - 1 {
-                #expect(text.contains("Data130"))
-                #expect(ruleRows.rangeView.count == 1)
+            if index == doc.pageCount - 1 { #expect(text.contains("Data130")) }
+            if index == doc.pageCount - 1 || !lastFootOnly {
+                #expect(ruleRows.rangeView.count == 1, "page \(index + 1)")
                 #expect(lastTextRow >= 0)
                 #expect(try #require(ruleRows.first) > lastTextRow)
             } else {

@@ -58193,6 +58193,59 @@
         }
       }
     },
+    "Do Not Split Code Blocks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do Not Split Code Blocks"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コードブロックを途中で分けない"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不拆分代码块"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不拆分程式碼區塊"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "코드 블록을 나누지 않기"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne pas couper les blocs de code"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codeblöcke nicht teilen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No dividir bloques de código"
+          }
+        }
+      }
+    },
     "Do Not Split Tables": {
       "extractionState": "manual",
       "localizations": {
@@ -82304,55 +82357,55 @@
         }
       }
     },
-    "Tables and Images": {
-      "comment": "Settings > Printing: heading over how tables break and how tall images print.",
+    "Tables, Code, and Images": {
+      "comment": "Settings > Printing: section for table, code and image pagination.",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tabellen und Bilder"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tables and Images"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tablas e imágenes"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tableaux et images"
+            "value": "Tables, Code, and Images"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "表と画像"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "표와 이미지"
+            "value": "表・コード・画像"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "表格和图像"
+            "value": "表格、代码和图像"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "表格與影像"
+            "value": "表格、程式碼與影像"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "표, 코드 및 이미지"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tableaux, code et images"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabellen, Code und Bilder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablas, código e imágenes"
           }
         }
       }
@@ -82410,55 +82463,55 @@
         }
       }
     },
-    "A table kept whole can leave the page before it partly blank. A tall image not fitted runs on over pages at the text’s width.": {
-      "comment": "Settings > Printing: footnote under Tables and Images.",
+    "Keeping a table or code block together can leave space on the preceding page. Tall images that aren’t fitted print across multiple pages at the text’s width.": {
+      "comment": "Settings > Printing: footnote under Tables, Code, and Images.",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ungeteilte Tabellen können auf der Seite davor Leerraum lassen. Nicht verkleinerte hohe Bilder laufen in Textbreite über mehrere Seiten."
+            "value": "Zusammengehaltene Tabellen oder Codeblöcke können auf der vorherigen Seite Platz frei lassen. Hohe Bilder werden ohne Anpassung in Textbreite auf mehrere Seiten gedruckt."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keeping a table whole can leave blank space on the previous page. Tall images span pages at text width unless fit to one page."
+            "value": "Keeping a table or code block together can leave space on the preceding page. Tall images that aren’t fitted print across multiple pages at the text’s width."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una tabla sin dividir puede dejar un hueco en la página anterior. Una imagen alta sin ajustar se divide en varias páginas al ancho del texto."
+            "value": "Mantener juntas las tablas o los bloques de código puede dejar espacio en la página anterior. Las imágenes altas sin ajustar se imprimen en varias páginas al ancho del texto."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un tableau non coupé peut laisser un blanc sur la page précédente. Une image haute non ajustée s’étend sur plusieurs pages à la largeur du texte."
+            "value": "Garder un tableau ou un bloc de code sur une seule page peut laisser un espace sur la page précédente. Les images hautes non ajustées sont imprimées sur plusieurs pages à la largeur du texte."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "表を分けないと、前のページに空白が残ることがあります。縦に長い画像を縮めないときは、本文の幅で何ページかに分けて刷ります。"
+            "value": "表やコードをまとめると、前のページに空白が残ることがあります。縦に長い画像を縮めないときは、本文の幅で何ページかに分けて刷ります。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "표를 나누지 않으면 앞 페이지에 빈 공간이 남을 수 있습니다. 줄이지 않은 긴 이미지는 본문 너비로 여러 페이지에 나누어 인쇄합니다."
+            "value": "표나 코드 블록을 한 페이지에 모으면 앞 페이지에 여백이 남을 수 있습니다. 축소하지 않은 긴 이미지는 본문 너비로 여러 페이지에 나누어 인쇄합니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "不拆分表格时，表格前一页可能留下空白。不缩小的长图会按正文宽度分成多页打印。"
+            "value": "将表格或代码块保持在同一页时，前一页可能会留下空白。未缩小的长图按正文宽度分成多页打印。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "不拆分表格時，表格前一頁可能留下空白。不縮小的長圖會依內文寬度分成多頁列印。"
+            "value": "將表格或程式碼區塊放在同一頁時，前一頁可能會留下空白。未縮小的長圖會依內文寬度分成多頁列印。"
           }
         }
       }

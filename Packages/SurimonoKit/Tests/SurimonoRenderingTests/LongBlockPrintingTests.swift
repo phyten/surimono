@@ -1,0 +1,309 @@
+import AppKit
+import PDFKit
+import SurimonoCore
+import SurimonoRendering
+import Testing
+
+@MainActor
+struct LongBlockPrintingTests {
+    @Test("同じ観測手帳で見出しの下から表・コードが始まり、続く用紙にも上下罫と全行を刷る", .timeLimit(.minutes(1)), arguments: [true, false])
+    func fieldNotes(table: Bool) async throws {
+        let url = try #require(
+            Bundle.module.url(
+                forResource: table ? "field-table" : "field-code", withExtension: table ? "qmd" : "md",
+                subdirectory: "Fixtures"))
+        let source = DocumentSource(data: try Data(contentsOf: url), format: table ? .quarto : .markdown)
+        let standard = try #require(PrintThemeLibrary.load().first { $0.id == "standard" })
+        // Color existing strokes only. Text, headings and vertical rules cannot satisfy a horizontal run.
+        let colors = """
+            th, td, pre { border-top-color: #ef0088 !important; border-bottom-color: #ef0088 !important; }
+            """
+        let theme = PrintTheme(id: standard.id, name: standard.name, css: standard.css + "\n" + colors)
+        var settings = RenderSettings(
+            layout: .a4Single, theme: theme, preset: HTMLCleanupPreset(id: "none", name: "None"))
+        settings.code = CodeStyle(block: CodeBlockOptions(frame: .rule, lineNumbers: .all))
+        let last = table ? 24 : 32
+        func token(_ n: Int) -> String { String(format: table ? "T%02dX" : "C%02dX", n) }
+        let renderer = DocumentRenderer()
+        let split = try await renderer.prepare(source, settings: settings)
+        let sheets = try await renderer.composeSheet(for: split).sheetDocument
+        for pdf in [split.logicalDocument, sheets] {
+            try #require(pdf.pageCount == 2)
+            var all: [Int] = []
+            for index in 0..<2 {
+                let page = try #require(pdf.page(at: index))
+                let text = try #require(page.string).filter { !$0.isWhitespace }
+                let rows = (1...last).filter { text.contains(token($0)) }
+                try #require(rows.count >= 2, "page \(index + 1): \(text)")
+                for row in rows {
+                    #expect(text.ranges(of: token(row)).count == 1)
+                    if !table { #expect(text.contains(String(format: "E%02dX", row))) }
+                }
+                if !table, let n = rows.first {
+                    let row = try #require(pdf.findString(token(n)).first { $0.pages.first == page }).bounds(for: page)
+                    let numbers = pdf.findString(String(n)).filter { $0.pages.first == page }
+                    #expect(
+                        numbers.contains { selection in
+                            let gutter = selection.bounds(for: page)
+                            return gutter.maxX < row.minX && abs(gutter.midY - row.midY) < row.height / 2
+                        }, "継続した行番号 \(n)")
+                }
+                all += rows
+                if index == 0 { #expect(text.contains(table ? "浜辺の観測一覧" : "集計の手順")) }
+                if table { #expect(text.ranges(of: "観測番号").count == 1) }
+                let first = table ? "観測番号" : token(try #require(rows.first))
+                if !table, index > 0 { try assertNumber(try #require(rows.first), beside: first, on: page) }
+                let finalRow = try #require(rows.last)
+                // A wrapped source line ends at its last token, which can be several baselines below its first.
+                let lastText = table ? token(finalRow) : String(format: "E%02dX", finalRow)
+                try assertRules(on: page, first: first, last: lastText)
+            }
+            #expect(all == Array(1...last))
+        }
+        settings.finish.breaks.keepsTablesWhole = table
+        settings.finish.breaks.keepsCodeBlocksWhole = !table
+        let kept = try await renderer.prepare(source, settings: settings).logicalDocument
+        try #require(kept.pageCount == 2)
+        #expect(kept.page(at: 0)?.string?.contains(token(1)) == false)
+        let next = try #require(kept.page(at: 1)?.string)
+        #expect(next.contains(token(1)) && next.contains(token(last)))
+    }
+
+    @Test("長表の直後のコードも見出しと同じ用紙で始まり、本文の範囲を使い切る", .timeLimit(.minutes(1)))
+    func adjacentLongBlocks() async throws {
+        func fixture(_ name: String, extension ext: String) throws -> String {
+            let url = try #require(Bundle.module.url(forResource: name, withExtension: ext, subdirectory: "Fixtures"))
+            return try String(contentsOf: url, encoding: .utf8)
+        }
+        let table = try fixture("field-table", extension: "qmd")
+        let code = try fixture("field-code", extension: "md")
+        let start = try #require(code.range(of: "## 集計の手順")).lowerBound
+        let text = table + "\n\n" + String(code[start...])
+        let theme = try #require(PrintThemeLibrary.load().first { $0.id == "standard" })
+        var settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: "None"))
+        settings.code = CodeStyle(block: CodeBlockOptions(frame: .rule, lineNumbers: .all))
+        let document = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(text.utf8), format: .quarto), settings: settings
+        ).logicalDocument
+        let pages = (0..<document.pageCount).compactMap { document.page(at: $0) }
+        #expect(pages.contains { $0.string?.contains("C32X") == true })
+        for (index, page) in pages.enumerated() {
+            let text = try #require(page.string) as NSString
+            let printed = text as String
+            #expect(!printed.contains("{#tbl-coast}"))
+            #expect(!printed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            for (heading, first) in [("浜辺の観測一覧", "T01X"), ("集計の手順", "C01X")] where printed.contains(heading) {
+                #expect(printed.contains(first))
+            }
+            guard index < pages.count - 1 else { continue }
+            let matches = printed.matches(of: /(?:T|C)\d\dX/)
+            let last = try #require(matches.last)
+            let bounds = try #require(page.selection(for: text.range(of: String(last.output)))).bounds(for: page)
+            let bottom = settings.options.margins.bottom * 72 / 25.4
+            // This fixture has single text lines and table rows. Allow two spare rows, including the closing stroke.
+            #expect(bounds.minY - page.bounds(for: .mediaBox).minY - bottom < 65)
+        }
+    }
+
+    @Test("結合セルでつながった行を同じ紙面に置き、複数段の列見出しを続きの紙面にも刷る", .timeLimit(.minutes(1)))
+    func joinedRows() async throws {
+        let rows = (1...30).map { n in
+            "<tr><td rowspan='2'>島\(n)</td><td>A\(n)X</td></tr><tr><td>B\(n)X</td></tr>"
+        }.joined()
+        let html = """
+            ## 巡回記録
+
+            <table><thead><tr><th colspan='2'>海岸地区</th></tr><tr><th>島名</th><th>地点</th></tr></thead>
+            <tbody>\(rows)</tbody></table>
+            """
+        let theme = try #require(PrintThemeLibrary.load().first { $0.id == "standard" })
+        let settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: "None"))
+        let pdf = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(html.utf8), format: .markdown), settings: settings
+        ).logicalDocument
+        try #require(pdf.pageCount > 1)
+        let texts = (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" }
+        for text in texts {
+            #expect(text.ranges(of: "海岸地区").count == 1)
+            #expect(text.ranges(of: "島名").count == 1)
+        }
+        for n in 1...30 {
+            let first = try #require(texts.firstIndex { $0.contains("A\(n)X") })
+            #expect(texts[first].contains("B\(n)X"))
+            for prefix in ["A", "B"] { #expect(texts.joined().ranges(of: "\(prefix)\(n)X").count == 1) }
+        }
+    }
+
+    @Test("短い表とコードの直前の見出しを孤立させず、各ブロックを同じ紙面に収める", .timeLimit(.minutes(1)))
+    func shortBlocksStayWithHeadings() async throws {
+        let sections = (1...19).map { n in
+            let block =
+                n.isMultiple(of: 2)
+                ? "| Reading |\n| --- |\n| Start\(n)X |\n| End\(n)X |"
+                : "```\nStart\(n)X\nEnd\(n)X\n```"
+            return "Paragraph \(n).\n\n## Section\(n)X\n\n" + block
+        }
+        let theme = try #require(PrintThemeLibrary.load().first { $0.id == "standard" })
+        let settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: "None"))
+        let pdf = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(sections.joined(separator: "\n\n").utf8), format: .markdown), settings: settings
+        ).logicalDocument
+        try #require(pdf.pageCount > 1)
+        let pages = (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" }
+        for n in 1...19 {
+            let heading = try #require(pages.first { $0.contains("Section\(n)X") })
+            #expect(heading.contains("Start\(n)X"))
+            #expect(heading.contains("End\(n)X"))
+        }
+    }
+
+    @Test("LaTeX の段組みで longtable の結合行を分けず、浮動 listing と tabular の全行を一枚に置く", .timeLimit(.minutes(1)))
+    func latexProtectedBlocks() async throws {
+        let article = try #require(PrintThemeLibrary.load().first { $0.id == "latex-article" })
+        let rows = (1...83).map { n in
+            #"\multirow{2}{*}{Island\#(n)} & A\#(n)X \\ & B\#(n)X \\"#
+        }.joined(separator: "\n")
+        let floatingCode = (1...7).map { "Float\($0)X" }.joined(separator: "\n")
+        let tex = #"""
+            \documentclass{article}
+            \usepackage{longtable,multirow,listings}
+            \begin{document}
+            \begin{longtable}{ll}Island & Station\\\endhead
+            \#(rows)
+            \end{longtable}
+            \begin{lstlisting}[float,caption={FloatingCode}]
+            \#(floatingCode)
+            \end{lstlisting}
+            \begin{table}\centering\begin{tabular}{l}TabStart\\TabMiddle\\TabEnd\\\end{tabular}
+            \caption{FixedTable}\end{table}
+            \end{document}
+            """#
+        let settings = RenderSettings(layout: .a4Single, theme: article, preset: .init(id: "none", name: "None"))
+        let pdf = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings
+        ).logicalDocument
+        let pages = (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" }
+        try #require(pages.count > 1)
+        for n in 1...83 {
+            let first = try #require(pages.first { $0.contains("A\(n)X") })
+            #expect(first.contains("B\(n)X"))
+        }
+        let listing = try #require(pages.first { $0.contains("Float1X") })
+        #expect(listing.contains("Float7X"))
+        #expect(listing.contains("FloatingCode"))
+        let table = try #require(pages.first { $0.contains("TabStart") })
+        #expect(table.contains("TabEnd"))
+        #expect(table.contains("FixedTable"))
+    }
+
+    @Test("行番号なしの長い色付きコメントは折り返しても各ソース行の先頭と末尾が同じ用紙に残る", .timeLimit(.minutes(1)))
+    func unnumberedWrappedLines() async throws {
+        let theme = try #require(PrintThemeLibrary.load().first { $0.id == "standard" })
+        let settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: "None"))
+        let rows = (1...60).map { "S\($0)X " + String(repeating: "風を記録。", count: 20) + " E\($0)X" }
+        let source = "## 風の記録\n\n```swift\n/*\n" + rows.joined(separator: "\n") + "\n*/\n```"
+        let pdf = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(source.utf8), format: .markdown), settings: settings
+        ).logicalDocument
+        try #require(pdf.pageCount > 1)
+        let texts = (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" }
+        for n in 1...60 {
+            let first = try #require(texts.firstIndex { $0.contains("S\(n)X") })
+            #expect(texts[first].contains("E\(n)X"))
+            #expect(texts.joined().ranges(of: "E\(n)X").count == 1)
+        }
+    }
+
+    @Test("LaTeX の行番号付き listing はページ境界に実線を刷り、各コード行を一度だけ残す", .timeLimit(.minutes(1)))
+    func latexListing() async throws {
+        let article = try #require(PrintThemeLibrary.load().first { $0.id == "latex-article" })
+        let theme = PrintTheme(
+            id: article.id, name: article.name,
+            css: article.css + "\npre { border-color: #ef0088 !important; outline-color: #ef0088 !important; }",
+            formats: article.formats)
+        var settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: "None"))
+        settings.options.latexMargins = .style
+        let rows = (1...100).map { String(format: "L%03dX = %d", $0, $0) }.joined(separator: "\n")
+        let tex = #"""
+            \documentclass{article}\usepackage{listings}\begin{document}
+            \section{Observations}
+            \begin{lstlisting}[frame=single,numbers=left]
+            \#(rows)
+            \end{lstlisting}
+            \clearpage End
+            \end{document}
+            """#
+        let pdf = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings
+        ).logicalDocument
+        var all: [Int] = []
+        var count = 0
+        for index in 0..<pdf.pageCount {
+            let page = try #require(pdf.page(at: index))
+            let text = try #require(page.string)
+            let numbers = (1...100).filter { text.contains(String(format: "L%03dX", $0)) }
+            guard let first = numbers.first, let last = numbers.last else { continue }
+            count += 1
+            for n in numbers { #expect(text.ranges(of: String(format: "L%03dX", n)).count == 1) }
+            if index > 0 { try assertNumber(first, beside: String(format: "L%03dX", first), on: page) }
+            try assertRules(on: page, first: String(format: "L%03dX", first), last: String(format: "L%03dX", last))
+            all += numbers
+        }
+        #expect(count >= 2)
+        #expect(all == Array(1...100))
+    }
+
+    private func assertNumber(_ number: Int, beside token: String, on page: PDFPage) throws {
+        let text = try #require(page.string) as NSString
+        let source = try #require(page.selection(for: text.range(of: token))).bounds(for: page)
+        let numberRange = text.range(of: "(?m)^[ \\t]*\(number)[ \\t]*$", options: .regularExpression)
+        try #require(numberRange.location != NSNotFound)
+        let gutter = try #require(page.selection(for: numberRange)).bounds(for: page)
+        #expect(gutter.maxX < source.minX)
+        #expect(abs(gutter.midY - source.midY) < 4)
+    }
+
+    private func assertRules(on page: PDFPage, first: String, last: String) throws {
+        let box = page.bounds(for: .mediaBox)
+        let width = Int(box.width * 2)
+        let height = Int(box.height * 2)
+        let context = try #require(
+            CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue))
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        context.scaleBy(x: 2, y: 2)
+        page.draw(with: .mediaBox, to: context)
+        defer { withExtendedLifetime(context) {} }
+        let bytes = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+        let text = try #require(page.string) as NSString
+        func baseline(_ token: String) throws -> Int {
+            let range = text.range(of: token)
+            try #require(range.location != NSNotFound)
+            let rect = try #require(page.selection(for: range)).bounds(for: page)
+            return Int((box.maxY - rect.midY) * 2)
+        }
+        func hasRule(_ rows: Range<Int>) -> Bool {
+            for y in rows.clamped(to: 0..<height) {
+                var run = 0
+                for x in 0..<width {
+                    let offset = (y * width + x) * 4
+                    let red = Int(bytes[offset])
+                    if red - Int(bytes[offset + 1]) > 48 && red - Int(bytes[offset + 2]) > 20 {
+                        run += 1
+                        if run > 60 { return true }
+                    } else {
+                        run = 0
+                    }
+                }
+            }
+            return false
+        }
+        let top = try baseline(first)
+        let bottom = try baseline(last)
+        #expect(hasRule((top - 36)..<top), "上罫 \(first)")
+        #expect(hasRule((bottom + 1)..<(bottom + 37)), "下罫 \(last)")
+    }
+}
