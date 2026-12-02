@@ -38,6 +38,7 @@ li.task-list-item > p:first-child > input[type="checkbox"] { margin-block: 0; ma
 
 .format-org { --org-meter: ""; --org-check-size: 1.2em; }
 
-.format-org h2:has(> :is(.org-todo, .org-done)) { --org-mark-paper: transparent; }
+.format-org h2:has(> :is(.org-todo, .org-done)),
+.format-org h2[data-org-task] { --org-mark-paper: transparent; }
 
 .format-org ol:has(> li.task-list-item) { padding-inline-start: 2.1em; }

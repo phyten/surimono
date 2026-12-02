@@ -82,6 +82,11 @@ li.task-list-item > p:first-child > input[type="checkbox"].org-partial:not(:chec
     /* Near the body's size rather than the heading's, yet not below a small print size in a large heading. */
     --org-tag-size: max(0.55em, 0.72rem);
 }
+/* A literal keeps the surrounding type and ink, including on a heading band, but uses the manuscript's case. */
+.org-plain-heading-mark, .org-plain-notation {
+    text-transform: none;
+    font-variant-caps: normal;
+}
 .org-todo, .org-done, .org-priority, .org-cookie, .org-tags {
     font-family: inherit;
     letter-spacing: 0.02em;
@@ -129,7 +134,8 @@ li.task-list-item > p:first-child > input[type="checkbox"].org-partial:not(:chec
 /* Keep reversed ink on dark heading bands, including themes that tune a heading's small marks. */
 .org-todo.org-progress { color: var(--org-next-ink, var(--org-todo-ink, currentColor)); }
 .org-progress::before { content: "\25B8\2009"; }
-.org-done-heading:where(:has(> .org-done)) { font-weight: var(--org-finished-weight, 500); }
+.org-done-heading:where(:has(> .org-done)),
+:where(.format-org) [data-org-task="done"] { font-weight: var(--org-finished-weight, 500); }
 .org-waiting { border-style: dashed; }
 .org-review { border: 0; border-radius: 0; border-block-end: max(2.25pt, 0.16em) double currentColor; }
 .org-done { color: var(--org-done-ink, var(--org-accent, currentColor)); font-weight: 600; }
@@ -152,7 +158,8 @@ li.task-list-item > p:first-child > input[type="checkbox"].org-partial:not(:chec
 }
 /* An atomic mark stays outside the cancellation stroke. Its gap does not depend on the font's thin space. */
 .format-org :is(h1, h2, h3, h4, h5, h6) > .org-done::before { display: inline-block; margin-inline-end: 0.18em; }
-.format-org :is(h1, h2, h3, h4, h5, h6):has(> .org-todo) > .org-cookie {
+.format-org :is(h1, h2, h3, h4, h5, h6):has(> .org-todo) > .org-cookie,
+.format-org :is(h1, h2, h3, h4, h5, h6)[data-org-task~="active"] > .org-cookie {
     font-variant-numeric: lining-nums tabular-nums;
     font-weight: 600;
 }

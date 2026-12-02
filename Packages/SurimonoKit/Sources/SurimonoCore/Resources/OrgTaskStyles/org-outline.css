@@ -15,4 +15,5 @@
 
 .format-org :is(h1, h2, h3, h4, h5, h6) > .org-progress { border: 1pt solid currentColor; border-inline-start-width: 2.5pt; }
 
-.format-org h2:has(> :is(.org-todo, .org-done)) { padding-block-end: 0.28em; }
+.format-org h2:has(> :is(.org-todo, .org-done)),
+.format-org h2[data-org-task] { padding-block-end: 0.28em; }

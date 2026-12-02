@@ -35,4 +35,5 @@ th, td { border-color: #d9bb93; }
     --callout-title-weight: 600;
 }
 
-.format-org h2:has(> :is(.org-todo, .org-done)) { text-align: start; }
+.format-org h2:has(> :is(.org-todo, .org-done)),
+.format-org h2[data-org-task] { text-align: start; }

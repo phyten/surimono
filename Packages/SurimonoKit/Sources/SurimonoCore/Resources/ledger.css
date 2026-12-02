@@ -24,4 +24,5 @@ th, tbody tr:nth-child(even) td { -webkit-print-color-adjust: exact; print-color
     --callout-plain: #4d5460;
 }
 
-.format-org h2:has(> :is(.org-todo, .org-done)) { display: flow-root; }
+.format-org h2:has(> :is(.org-todo, .org-done)),
+.format-org h2[data-org-task] { display: flow-root; }

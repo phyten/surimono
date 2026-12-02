@@ -10,4 +10,5 @@ pre { text-align: start; font-size: 9pt; }
     --callout-plain: #555555; --callout-frame: 0.6pt; --callout-title-weight: 600;
 }
 
-.format-org :is(h1, h2, h3, h4, h5, h6):has(> :is(.org-todo, .org-done)) { text-align: start; }
+.format-org :is(h1, h2, h3, h4, h5, h6):has(> :is(.org-todo, .org-done)),
+.format-org :is(h1, h2, h3, h4, h5, h6)[data-org-task] { text-align: start; }

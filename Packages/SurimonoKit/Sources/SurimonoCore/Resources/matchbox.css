@@ -26,4 +26,5 @@ pre, th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 .callout-quote::before { clip-path: none; }
 
-.format-org h2:has(> :is(.org-todo, .org-done)) { text-align: start; }
+.format-org h2:has(> :is(.org-todo, .org-done)),
+.format-org h2[data-org-task] { text-align: start; }

@@ -21,4 +21,5 @@ a { color: inherit; }
     --callout-plain: #555555; --callout-title-weight: 600;
 }
 
-.format-org :is(h1, h2):has(> :is(.org-todo, .org-done)) { text-align: start; }
+.format-org :is(h1, h2):has(> :is(.org-todo, .org-done)),
+.format-org :is(h1, h2)[data-org-task] { text-align: start; }
