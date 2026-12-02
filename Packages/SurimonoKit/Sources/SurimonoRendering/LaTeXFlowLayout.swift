@@ -896,7 +896,9 @@ struct LaTeXFlowLayout {
                 // Discard ordinary vertical glue at a fresh column top, like a TeX page builder.
                 if !atColumnTop || item.discardable == false {
                     y += item.gap
-                    pendingFill = pendingFill + Fill(order: item.filOrder ?? 1, weight: weight)
+                    if weight > 0 {
+                        pendingFill = pendingFill + Fill(order: item.filOrder ?? 1, weight: weight)
+                    }
                 }
                 cursor.item += 1
                 continue

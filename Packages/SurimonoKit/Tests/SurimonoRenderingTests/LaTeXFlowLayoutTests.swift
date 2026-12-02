@@ -141,6 +141,19 @@ struct LaTeXFlowLayoutTests {
         }
     }
 
+    @Test("表後の固定余白は段頭で捨て、段内の自然長とほかの有限糊による段末揃えを保つ")
+    func fixedGlueAndFiniteStretch() throws {
+        let post = Flow.Item(gap: 12, fil: 0, discardable: true)
+        let rows = [post, item(1, 40), post, item(2, 10), spaced(3, 20, gap: 3, plus: 2), item(4, 40)]
+        let pages = try Flow.pages(
+            .init(
+                glueStretch: .init(), segments: [segment(rows, columns: 2)], notes: [:],
+                noteSkip: 0, textFloatSep: 0, floatSep: 0, inTextSep: 0), width: 100, height: 100)
+        let page = try #require(pages.first)
+        #expect(page.pieces.map(\.y) == [0, 52, 80, 0])
+        #expect(page.pieces.map(\.x) == [0, 0, 0, 55])
+    }
+
     @Test("無限糊は最も高い次数だけに配分し、同じ次数の重みの比を保つ")
     func higherOrderStretch() throws {
         let rows = [
