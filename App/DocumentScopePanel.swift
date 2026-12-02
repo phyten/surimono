@@ -58,6 +58,7 @@ struct DocumentScopePanel: View {
                             }
                             Text("Applies to this format in this binder. Each manuscript keeps its instructions.")
                                 .font(.caption).foregroundStyle(PrintPalette.ink2)
+                            DocumentFormatPresetPicker(model: model, format: format)
                             BinderInstructionDetails(model: model, format: format)
                             DocumentOpeningRows(model: model, format: format, includesOuter: false)
                             if format == .org {
@@ -76,6 +77,7 @@ struct DocumentScopePanel: View {
                     } else {
                         Text(verbatim: model.format.displayName).font(.headline)
                         Text("This Document").font(.caption).foregroundStyle(PrintPalette.ink2)
+                        DocumentFormatPresetPicker(model: model, format: model.format)
                         DocumentOpeningRows(model: model, format: model.format, includesOuter: true)
                         DocumentDefaultsLink(model: model, format: model.format)
                     }
@@ -90,7 +92,7 @@ struct DocumentScopePanel: View {
     }
 
     @ViewBuilder private func binderReading(_ id: ReadingSettingID, format: DocumentFormat) -> some View {
-        let defaults = model.preferences.formatReadingDefaults
+        let defaults = model.documentReadingDefaults
         if let row = model.formatReading.resolve(id, for: format, defaults: defaults, allowsFileChanges: false) {
             let inherits = model.formatReading.usesStyleForSectionNumbers(for: format, defaults: defaults)
             if id == .preserveBreaks, case .toggle(let present) = row {
@@ -142,14 +144,14 @@ private struct DocumentOuterRows: View {
             ) { OpeningOptionValues(option: .printLayout) }
             if model.binder != nil && model.usesPrintTheme {
                 ScopePicker(
-                    "Text Size",
+                    "Binder Text Size",
                     selection: Binding(
                         get: { model.hasBinderTextSize },
                         set: { explicit in
                             if explicit { model.setTextScale(model.textScale) } else { model.followMemberTextSizes() }
                         })
                 ) {
-                    Text("Use Format Default").tag(false)
+                    Text("Follow Each Format’s Text Size").tag(false)
                     Text("Custom").tag(true)
                 }
                 if model.hasBinderTextSize {
@@ -160,7 +162,7 @@ private struct DocumentOuterRows: View {
                 && model.readingFormats.contains(where: { FormatDefaultOption.blockNumbers.applies(to: $0.format) })
             {
                 ScopePicker(
-                    "Code Block Line Numbers",
+                    "Binder Code Line Numbers",
                     selection: Binding(
                         get: { model.binderLineNumbers?.rawValue },
                         set: { raw in
@@ -171,7 +173,7 @@ private struct DocumentOuterRows: View {
                             }
                         })
                 ) {
-                    Text("Use Format Default").tag(nil as String?)
+                    Text("Follow Each Format").tag(nil as String?)
                     Divider()
                     OpeningOptionValues(option: .blockNumbers)
                 }
@@ -210,7 +212,10 @@ private struct DocumentOpeningRows: View {
             }
             if format == .html && model.binder != nil {
                 ScopePicker("HTML Preset", selection: stored("htmlCleanup")) {
-                    Text("Use Binder Setting").tag(nil as String?)
+                    Text(
+                        model.appliedReadingPreset(for: format)?.values.htmlCleanup != nil
+                            ? "Preset" : "Use Binder Setting"
+                    ).tag(nil as String?)
                     Divider()
                     ForEach(model.library.presets) { preset in
                         Text(verbatim: preset.displayName(language: model.language)).tag(Optional(preset.id))
@@ -222,7 +227,11 @@ private struct DocumentOpeningRows: View {
                     && model.result?.memberInstructions.values.contains(where: { $0.isSourceCode }) == true
                 {
                     ScopePicker("Line Numbers", selection: stored("sourceNumbers")) {
-                        Text(model.binderLineNumbers != nil ? "Use Binder Setting" : "Use Format Default").tag(
+                        Text(
+                            model.appliedReadingPreset(for: format)?.values.sourceNumbers != nil
+                                ? "Preset"
+                                : model.binderLineNumbers != nil ? "Use Binder Setting" : "Use Format Default"
+                        ).tag(
                             nil as String?)
                         Divider()
                         OpeningOptionValues(option: .blockNumbers)
@@ -266,7 +275,8 @@ private struct DocumentOpeningRows: View {
                     get: { choice.wrappedValue != nil },
                     set: { choice.wrappedValue = $0 ? String(TextScale.percent(fallback)) : nil })
             ) {
-                Text(model.inheritsBinderValue(option) ? "Use Binder Setting" : "Use Format Default").tag(false)
+                Text(inheritedLabel(for: option)).tag(
+                    false)
                 Text("Custom").tag(true)
             }
             if let raw = choice.wrappedValue, let percent = Int(raw) {
@@ -275,13 +285,20 @@ private struct DocumentOpeningRows: View {
                 }
             }
         } else {
-            ScopePicker(option.label, selection: choice) {
-                Text(model.inheritsBinderValue(option) ? "Use Binder Setting" : "Use Format Default").tag(
+            ScopePicker(
+                option.label, selection: choice, reset: choice.wrappedValue == nil ? nil : { choice.wrappedValue = nil }
+            ) {
+                Text(inheritedLabel(for: option)).tag(
                     nil as String?)
                 Divider()
                 OpeningOptionValues(option: option)
             }
         }
+    }
+
+    private func inheritedLabel(for option: FormatDefaultOption) -> LocalizedStringResource {
+        if model.appliedReadingPreset(for: format)?.values.opening[option.rawValue] != nil { return "Preset" }
+        return model.inheritsBinderValue(option, for: format) ? "Use Binder Setting" : "Use Format Default"
     }
 
     private func documentValue(_ option: FormatDefaultOption) -> Binding<String?> {
@@ -359,22 +376,33 @@ private struct BinderInstructionDetails: View {
 private struct ScopePicker<Value: Hashable, Options: View>: View {
     let label: LocalizedStringResource
     @Binding var selection: Value
+    let reset: (() -> Void)?
     @ViewBuilder let options: Options
 
-    init(_ label: LocalizedStringResource, selection: Binding<Value>, @ViewBuilder options: () -> Options) {
+    init(
+        _ label: LocalizedStringResource, selection: Binding<Value>, reset: (() -> Void)? = nil,
+        @ViewBuilder options: () -> Options
+    ) {
         self.label = label
         _selection = selection
+        self.reset = reset
         self.options = options()
     }
 
     var body: some View {
         ReadingChoiceRow(
-            title: Text(label).font(.callout),
+            title: Text(label).font(.callout).fontWeight(reset == nil ? .regular : .semibold),
             picker: Picker(label, selection: $selection) { options }
                 .labelsHidden().pickerStyle(.menu)
                 .accessibilityIdentifier("document.reading." + label.key)
                 .frame(width: 130, alignment: .trailing)
-        ) { EmptyView() }
+        ) {
+            if let reset {
+                ReadingResetButton(
+                    help: String(localized: "Restore Default"), name: Text("Revert \(String(localized: label))"),
+                    action: reset)
+            }
+        }
         .tint(PrintPalette.ink)
     }
 }

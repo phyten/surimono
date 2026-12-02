@@ -88,6 +88,37 @@ struct DocumentSettingsFlowTests {
         }
     }
 
+    @Test("文書のプリセットは再開時に原稿指定を尊重し、既定に戻せば次回の形式既定に従う")
+    func documentPresetReopensWithManuscript() async throws {
+        let fixture = try environment()
+        defer { fixture.cleanUp() }
+        let bytes = Data("---\nsurimono:\n  text-size: 135%\n---\n# Harbor".utf8)
+        let prefs = fixture.preferences
+        var values = FormatPreset.Values()
+        values.opening = ["textSize": "160", "printLayout": PrintLayout.b5Single.id]
+        let saved = try #require(prefs.saveFormatPreset(named: "Study", for: .markdown, values: values))
+        let first = try fixture.openFile(bytes, named: "sample.md", type: UTType(filenameExtension: "md") ?? .plainText)
+        defer { first.stop() }
+        try await open(first)
+        first.applyReadingPreset(saved)
+        #expect(first.textScale == 1.35 && first.layoutID == PrintLayout.b5Single.id)
+        first.rememberedSettingsDidChange()
+        first.flushPendingSettings()
+        let record = try #require(fixture.store.record(for: ContentHash.of(bytes).hex))
+        #expect(record.documentFormatPresets["markdown"]?.id == saved.id)
+        #expect(record.textScale == nil && record.layoutID == nil)
+        prefs.removeFormatPreset(saved.id, for: .markdown)
+        prefs.setFormatDefault(.printLayout, for: .markdown, to: PrintLayout.a4Duplex.id)
+        let reopened = try fixture.openFile(
+            bytes, named: "sample.md", type: UTType(filenameExtension: "md") ?? .plainText)
+        defer { reopened.stop() }
+        try await open(reopened)
+        #expect(reopened.layoutID == PrintLayout.b5Single.id && reopened.textScale == 1.35)
+        reopened.setReadingPreset(nil, for: .markdown)
+        #expect(reopened.layoutID == PrintLayout.a4Duplex.id && reopened.textScale == 1.35)
+        #expect(try Data(contentsOf: #require(reopened.fileURL)) == bytes)
+    }
+
     @Test(
         "保存済み HTML をテキストに読み直すと未指定項目は新しい形式から継承し、同じ内容の旧記録の明示値は保つ",
         .timeLimit(.minutes(1)), arguments: [nil, 1.0] as [Double?])

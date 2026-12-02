@@ -51,15 +51,20 @@ extension DocumentViewModel {
         localOpeningChoices[format.rawValue] = choices.isEmpty ? nil : choices
     }
 
-    func inheritsBinderValue(_ option: FormatDefaultOption) -> Bool {
-        binder != nil
+    func inheritsBinderValue(_ option: FormatDefaultOption, for format: DocumentFormat? = nil) -> Bool {
+        binder != nil && format.flatMap { appliedReadingPreset(for: $0)?.values.opening[option.rawValue] } == nil
             && (option == .textSize && hasBinderTextSize || option == .blockNumbers && binderLineNumbers != nil)
     }
 
     func inheritedMemberTextScale(for format: DocumentFormat) -> Double {
-        if inheritsBinderValue(.textSize) { return textScale }
-        return preferences.formatDefault(.textSize, for: format).flatMap(Int.init).map(TextScale.scale(percent:))
+        if inheritsBinderValue(.textSize, for: format) { return textScale }
+        return preferredMemberValue(.textSize, for: format).flatMap(Int.init).map(TextScale.scale(percent:))
             ?? textScale
+    }
+
+    private func preferredMemberValue(_ option: FormatDefaultOption, for format: DocumentFormat) -> String? {
+        if let preset = appliedReadingPreset(for: format) { return preset.values.opening[option.rawValue] }
+        return preferences.formatDefault(option, for: format)
     }
 
     /// Keep missing fields absent so that the binder's own style and previously saved choices still apply.
@@ -70,10 +75,14 @@ extension DocumentViewModel {
             func value(_ option: FormatDefaultOption) -> String? {
                 guard option.applies(to: format) else { return nil }
                 if let local = localOpening(option, for: format) { return local }
+                if let value = appliedReadingPreset(for: format)?.values.opening[option.rawValue], option.accepts(value)
+                {
+                    return value
+                }
                 if inheritsBinderValue(option) {
                     return option == .blockNumbers ? binderLineNumbers?.rawValue : nil
                 }
-                return preferences.formatDefault(option, for: format)
+                return preferredMemberValue(option, for: format)
             }
             var opening = MemberOpening()
             opening.textScale = value(.textSize).flatMap(Int.init).map(TextScale.scale(percent:))
@@ -84,10 +93,14 @@ extension DocumentViewModel {
             if format == .plainText {
                 opening.sourceNumbers =
                     localOpeningChoices[format.rawValue]?["sourceNumbers"].flatMap(
-                        CodeBlockOptions.LineNumbers.init(rawValue:)) ?? binderLineNumbers
+                        CodeBlockOptions.LineNumbers.init(rawValue:)) ?? appliedReadingPreset(for: format)?.values
+                    .sourceNumbers ?? binderLineNumbers
                     ?? preferences.codeLineNumbers.source
             }
-            if format == .html, let id = localOpeningChoices[format.rawValue]?["htmlCleanup"] {
+            if format == .html,
+                let id = localOpeningChoices[format.rawValue]?["htmlCleanup"]
+                    ?? appliedReadingPreset(for: format)?.values.htmlCleanup
+            {
                 opening.htmlCleanup = library.presets.first { $0.id == id }
             }
             if opening != MemberOpening() { result[format] = opening }
