@@ -72,6 +72,29 @@ struct BlockBreakOverrideTests {
         #expect(old.blockBreakOverrides.isEmpty)
     }
 
+    @Test("Orgの状態と優先度を変更しても合本の同じ表で改ページを保ち、宣言外の語は見出し本文として扱う")
+    func orgTaskMarksRetainBoundBlock() async throws {
+        let url = URL(fileURLWithPath: "/fixtures/coast.org")
+        func source(_ title: String, declaration: String = "") -> DocumentSource {
+            let text = "\(declaration)* \(title) Beacon\n| North | South |\n|-------+-------|\n| 12 | 14 |\n| 16 | 18 |"
+            return .binder([DocumentSource(data: Data(text.utf8), fileURL: url, format: .org)])
+        }
+        let renderer = DocumentRenderer()
+        var options = try settings()
+        let first = try await renderer.prepare(source("REVIEW [#A]"), settings: options)
+        let id = try #require(first.diagrams.compactMap(\.blockID).first)
+        options.blockBreakOverrides[id] = .keep
+        options.orgReading.defaults.todo = false
+        let completed = try await renderer.prepare(source("DONE [#C]"), settings: options)
+        #expect(completed.diagrams.contains { $0.blockID == id && $0.blockRule == .keep })
+        let declared = try await renderer.prepare(
+            source("REVIEW", declaration: "#+TODO: OPEN | CLOSED\n"), settings: options)
+        let different = try #require(declared.diagrams.compactMap(\.blockID).first)
+        #expect(different != id)
+        #expect(declared.diagrams.allSatisfy { $0.blockRule == nil })
+        #expect(declared.viewDocument.page(at: 0)?.string?.contains("REVIEW") == true)
+    }
+
     @Test("Org の節番号と前の節を増減しても同じ表を特定し、一時非表示と重複を区別する")
     func stableOrgSection() async throws {
         let body =

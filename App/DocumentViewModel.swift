@@ -1245,8 +1245,6 @@ final class DocumentViewModel {
             settings.restrictReadingDefaults(to: binder.map { Set($0.items.map(\.format)) } ?? [format])
         }
         if binder != nil {
-            settings.finish.breaks.keepsTablesWhole = preferences.keepsTablesWhole
-            settings.finish.breaks.keepsCodeBlocksWhole = preferences.keepsCodeBlocksWhole
             settings.memberOpening = resolvedMemberOpening
             settings.memberReading = formatReading.restricted(to: Set(readingFormats.map(\.format)))
         } else if let fit = localOpening(.fitTallImage, for: format).flatMap(Bool.init) {
