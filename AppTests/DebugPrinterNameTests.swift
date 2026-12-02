@@ -38,6 +38,31 @@
             try #require(condition())
         }
 
+        @Test("確認シートの撮影は実在しうる名前でも送信先を差し替え、省略設定なら何も送らない", arguments: [false, true])
+        func confirmationSnapshotCannotPrint(confirms: Bool) async throws {
+            let fixture = Fixture()
+            defer { fixture.cleanUp() }
+            let model = fixture.model()
+            defer { model.stop() }
+            model.preferences.confirmsBeforePrinting = confirms
+            model.printConfirmationPresenter = { _ in }
+            model.printSubmit = { _, _, _ in Issue.record("撮影で差し替え前の送信先に到達した") }
+            model.enterPrintMode()
+            model.start()
+            try await wait { model.canOutput }
+            var sent: [String] = []
+            DebugSnapshot.requestPrintConfirmation(in: model, printerName: "Office") { sent.append($0) }
+            #expect(sent.isEmpty)
+            #expect(model.printerListSource().names == ["Office"])
+            if confirms {
+                let id = try #require(model.printConfirmation?.id)
+                model.answerPrintConfirmation(id, print: true)
+                #expect(sent == ["print Office"])
+            } else {
+                #expect(model.printConfirmation == nil)
+            }
+        }
+
         @Test(
             "撮影でプリンター名を指定すると、印刷・両面のテスト・手動両面のどれも外へ送らず差し替え先にだけ届く",
             .timeLimit(.minutes(1)))
@@ -49,6 +74,7 @@
             let name = "Surimono Test Printer \(UUID().uuidString.prefix(8))"
             let model = fixture.model()
             defer { model.stop() }
+            model.printConfirmationPresenter = { _ in }
             var sent: [String] = []
             DebugSnapshot.showPrinterName(name, in: model) { sent.append($0) }
             model.enterPrintMode()
@@ -57,6 +83,8 @@
             #expect(model.selectedPrinterName == name)
 
             model.printDocument(quick: true)
+            let confirmationID = try #require(model.printConfirmation?.id)
+            model.answerPrintConfirmation(confirmationID, print: true)
             try await wait { sent.contains("print \(name)") }
             try await wait { model.canStartPrint }
 
@@ -65,6 +93,8 @@
             try await wait { !model.isPrinting && model.canStartPrint }
 
             model.printDocument(intent: .manualDuplex)
+            let confirmationID2 = try #require(model.printConfirmation?.id)
+            model.answerPrintConfirmation(confirmationID2, print: true)
             try await wait { sent.contains("manualDuplex \(name)") }
             // Manual duplex that cannot start may fall back to an ordinary print; that one reaches the stub as well.
             #expect(Array(sent.prefix(3)) == ["print \(name)", "duplexTest \(name)", "manualDuplex \(name)"])

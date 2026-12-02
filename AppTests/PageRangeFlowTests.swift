@@ -52,6 +52,7 @@ struct PageRangeFlowTests {
         data: Data? = nil
     ) async throws -> DocumentViewModel {
         let model = environment.model(data ?? TestFixtures.pdf("range", pages: pages), renderer: renderer)
+        model.printConfirmationPresenter = { _ in }
         model.layoutID = layout.id
         model.enterPrintMode()
         model.start()
@@ -120,6 +121,15 @@ struct PageRangeFlowTests {
         model.printSubmit = { submissions.append(($0, $1, $2)) }
 
         model.printDocument(quick: true)
+        let confirmation = try #require(model.printConfirmation)
+        #expect(confirmation.request == PrintRequest(printerName: "Office Laser", showsPanel: false, copies: 3))
+        #expect(confirmation.pages == "3-5")
+        #expect(submissions.isEmpty)
+        model.performPrintCommand()
+        model.printDocument(quick: false)
+        #expect(model.printConfirmation?.id == confirmation.id)
+        model.answerPrintConfirmation(confirmation.id, print: true)
+        model.answerPrintConfirmation(confirmation.id, print: true)
         try #require(submissions.count == 1)
         #expect(submissions[0].1 == PrintRequest(printerName: "Office Laser", showsPanel: false, copies: 3))
         #expect(submissions[0].0.sheetDocument.pageCount == 3)
@@ -128,6 +138,176 @@ struct PageRangeFlowTests {
         model.printDocument(quick: false)
         try #require(submissions.count == 2)
         #expect(submissions[1].1 == PrintRequest(printerName: "Office Laser", showsPanel: true, copies: 3))
+    }
+
+    @Test("確認の取り消しと古い応答は送信も省略の保存もせず、明示の印刷時だけ次回から省略する")
+    func confirmationPreference() async throws {
+        let env = environment()
+        defer { env.cleanUp() }
+        let model = try await trayModel(env, pages: 2, layout: .a4Single)
+        defer { model.stop() }
+        model.printerListSource = { .init(names: ["Office"], defaultName: "Office") }
+        model.refreshPrinters()
+        var submissions = 0
+        model.printSubmit = { _, _, _ in submissions += 1 }
+        #expect(model.preferences.confirmsBeforePrinting)
+        model.performPrintCommand()
+        let first = try #require(model.printConfirmation?.id)
+        model.answerPrintConfirmation(first, print: false, suppress: true)
+        #expect(submissions == 0 && model.preferences.confirmsBeforePrinting)
+
+        model.performPrintCommand()
+        let second = try #require(model.printConfirmation?.id)
+        model.answerPrintConfirmation(first, print: true, suppress: true)
+        #expect(model.printConfirmation?.id == second && submissions == 0)
+        model.answerPrintConfirmation(second, print: true, suppress: true)
+        #expect(submissions == 1)
+        #expect(!AppPreferences(defaults: env.suite.defaults).confirmsBeforePrinting)
+        model.performPrintCommand()
+        #expect(submissions == 2 && model.printConfirmation == nil)
+        model.preferences.confirmsBeforePrinting = true
+        model.performPrintCommand()
+        #expect(model.printConfirmation != nil && submissions == 2)
+    }
+
+    @Test("確認後のプリンター変更や窓を閉じた後の応答では、承認済みの用紙を別の宛先に送らない")
+    func stalePrintConfirmation() async throws {
+        let env = environment()
+        defer { env.cleanUp() }
+        let model = try await trayModel(env, pages: 2, layout: .a4Single)
+        defer { model.stop() }
+        model.printerListSource = { .init(names: ["First"], defaultName: "First") }
+        model.refreshPrinters()
+        model.printSubmit = { _, _, _ in Issue.record("古い確認から送信された") }
+        model.performPrintCommand()
+        let first = try #require(model.printConfirmation?.id)
+        model.printerListSource = { .init(names: ["Second"], defaultName: "Second") }
+        model.answerPrintConfirmation(first, print: true, suppress: true)
+        #expect(model.printConfirmation == nil && model.preferences.confirmsBeforePrinting)
+        model.performPrintCommand()
+        let second = try #require(model.printConfirmation?.id)
+        model.closeWindow()
+        model.answerPrintConfirmation(second, print: true, suppress: true)
+        #expect(model.printConfirmation == nil && model.preferences.confirmsBeforePrinting)
+    }
+
+    @Test("確認の後で部数や原稿が変わったら、前の確認は新しい用紙を送らない")
+    func confirmationBelongsToReviewedSheets() async throws {
+        let env = environment()
+        defer { env.cleanUp() }
+        let model = try await trayModel(env, pages: 3, layout: .a4Single)
+        defer { model.stop() }
+        model.printerListSource = { .init(names: ["Office"], defaultName: "Office") }
+        model.refreshPrinters()
+        model.printSubmit = { _, _, _ in Issue.record("確認していない用紙が送信された") }
+        model.performPrintCommand()
+        let first = try #require(model.printConfirmation?.id)
+        model.copies = 2
+        model.answerPrintConfirmation(first, print: true, suppress: true)
+        #expect(model.preferences.confirmsBeforePrinting)
+
+        model.performPrintCommand()
+        let second = try #require(model.printConfirmation?.id)
+        model.replaceContent(TestFixtures.pdf("Changed", pages: 4), format: .pdf)
+        try await waitUntil { !model.isRendering }
+        #expect(model.printConfirmation == nil)
+        model.answerPrintConfirmation(second, print: true, suppress: true)
+        #expect(model.preferences.confirmsBeforePrinting)
+    }
+
+    @Test("表示先の窓がなければ印刷や確認は残らず、後の書き出しを妨げない")
+    func missingConfirmationWindow() async throws {
+        let env = environment()
+        defer { env.cleanUp() }
+        let model = try await trayModel(env, pages: 2, layout: .a4Single)
+        defer { model.stop() }
+        model.printConfirmationPresenter = nil
+        model.printerListSource = { .init(names: ["Office"], defaultName: "Office") }
+        model.refreshPrinters()
+        model.printSubmit = { _, _, _ in Issue.record("窓のない文書から送信された") }
+        try #require(model.window == nil)
+        model.performPrintCommand()
+        #expect(model.printConfirmation == nil && model.canRequestSheetOutput && model.canRequestReadingOutput)
+    }
+
+    @Test("確認中に印刷設定が変わり再描画の前でも、古い設定では印刷しない")
+    func changedSettingsBeforeRendering() async throws {
+        let env = environment()
+        defer { env.cleanUp() }
+        let model = try await trayModel(env, pages: 2, layout: .a4Single)
+        defer { model.stop() }
+        model.printerListSource = { .init(names: ["Office"], defaultName: "Office") }
+        model.refreshPrinters()
+        model.printSubmit = { _, _, _ in Issue.record("古い設定で送信された") }
+        model.performPrintCommand()
+        let confirmation = try #require(model.printConfirmation)
+        model.layoutID = PrintLayout.a4Duplex.id
+        #expect(model.printResult?.id == confirmation.renderID && model.renderedSettings != model.renderSettings)
+        model.answerPrintConfirmation(confirmation.id, print: true, suppress: true)
+        #expect(model.printConfirmation == nil && model.preferences.confirmsBeforePrinting)
+    }
+
+    @Test("実シートのチェックと印刷ボタンが、表示したプリンターへ一度だけ送り次回の確認を省く")
+    func nativeSheetConfirmsAndSuppresses() async throws {
+        let env = environment()
+        defer { env.cleanUp() }
+        let model = try await trayModel(env, pages: 3, layout: .a4Single)
+        defer { model.stop() }
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 600, height: 450),
+            styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        model.window = window
+        model.printConfirmationPresenter = nil
+        model.printerListSource = { .init(names: ["Example Printer"], defaultName: "Example Printer") }
+        model.refreshPrinters()
+        var requests: [PrintRequest] = []
+        model.printSubmit = { _, request, _ in requests.append(request) }
+        model.performPrintCommand()
+        let alert = try #require(model.printConfirmation?.alert)
+        try #require(window.attachedSheet === alert.window)
+        let checkbox = try #require(alert.suppressionButton)
+        #expect(checkbox.state == .off)
+        checkbox.performClick(nil)
+        #expect(checkbox.state == .on && requests.isEmpty && model.preferences.confirmsBeforePrinting)
+        let submit = try #require(
+            alert.buttons.first { $0.title == PrintModeText.string("Print", language: model.language) })
+        submit.performClick(nil)
+        try await waitUntil { model.printConfirmation == nil }
+        #expect(requests == [.init(printerName: "Example Printer", showsPanel: false)])
+        #expect(!AppPreferences(defaults: env.suite.defaults).confirmsBeforePrinting)
+    }
+
+    @Test("実際の確認シートでReturnまたはEscを押すと印刷を取り消す", arguments: [false, true])
+    func safeSheetKeyboard(escape: Bool) async throws {
+        let env = environment()
+        defer { env.cleanUp() }
+        let model = try await trayModel(env, pages: 2, layout: .a4Single)
+        defer { model.stop() }
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 600, height: 450),
+            styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.makeKeyAndOrderFront(nil)
+        model.printConfirmationPresenter = nil
+        defer { window.close() }
+        model.window = window
+        model.printerListSource = { .init(names: ["Example Printer"], defaultName: "Example Printer") }
+        model.refreshPrinters()
+        model.printSubmit = { _, _, _ in Issue.record("キー操作で印刷が始まった") }
+        model.performPrintCommand()
+        let sheet = try #require(window.attachedSheet)
+        #expect(sheet.defaultButtonCell?.title == PrintModeText.string("Cancel", language: model.language))
+        let key = escape ? "\u{1b}" : "\r"
+        let event = try #require(
+            NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: sheet.windowNumber,
+                context: nil, characters: key, charactersIgnoringModifiers: key, isARepeat: false,
+                keyCode: escape ? 53 : 36))
+        NSApp.postEvent(event, atStart: false)
+        try await waitUntil { model.printConfirmation == nil }
+        #expect(model.preferences.confirmsBeforePrinting)
     }
 
     @Test("PDF の書き出しも範囲の用紙を出す", .timeLimit(.minutes(1)))

@@ -4,8 +4,8 @@ import SurimonoRendering
 extension DocumentViewModel {
     enum PrintCommand: Equatable { case enterPrintMode, printNow }
 
-    /// ⌘P and the Print button: the view mode opens the print tray, and the tray prints right away to the printer
-    /// chosen on it. The system dialog stays one step away (⌥⌘P).
+    /// ⌘P and the Print button open the tray from the reader, then confirm a direct print to its chosen printer.
+    /// The system dialog stays one step away (⌥⌘P).
     var printCommand: PrintCommand {
         switch mode {
         case .view, .compare: .enterPrintMode
@@ -21,7 +21,7 @@ extension DocumentViewModel {
     var canRequestPrintTray: Bool { printCommand == .enterPrintMode && canPerformPrintCommand }
 
     var isPresentingSomething: Bool {
-        window?.attachedSheet != nil || hasDocumentPopover || isComparePlacePickerPresented
+        printConfirmation != nil || window?.attachedSheet != nil || hasDocumentPopover || isComparePlacePickerPresented
             || (mode == .view && (isOutlineDrawerOpen || isDrawerOpen || isReadingPanelOpen || find.isPresented))
             || drop.isActive
             || isReviewingSmartRemoval || manualDuplexSession != nil || duplexTestResult != nil || outputError != nil
