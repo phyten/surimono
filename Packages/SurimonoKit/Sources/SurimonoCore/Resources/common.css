@@ -242,7 +242,7 @@ body > p:not(.org-planning) > time.org-timestamp-inactive {
    and a rule a theme draws under its h1 stays under the centred title. Same for LaTeX's title. A planning line right
    under a heading is not the section's opening paragraph either, so it takes no drop cap. */
 :is(.org-title-block, .latex-title-block) > p { text-align: inherit; text-indent: 0; }
-:is(.org-title-block, .latex-title-block) > p::first-letter, p.org-planning::first-letter {
+:is(.org-title-block, .latex-title-block) > p::first-letter, p.org-planning::first-letter, p[data-org-planning]::first-letter {
     float: none;
     margin: 0;
     font: inherit;

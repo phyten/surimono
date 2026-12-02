@@ -182,9 +182,11 @@ struct OrgExportSelectionTests {
                 && !archived.contains("Other"))
     }
 
-    @Test("文頭・空行の後・段落中の予定表記を本文に残す", arguments: ["", "* Head\n\n", "* Head\nwords\n"])
-    func planningInProse(prefix: String) {
-        let fragment = OrgConverter.convert(prefix + "SCHEDULED: <2026-11-23 Mon>")
+    @Test("文頭・空行の後・段落中の予定表記を本文に残す", arguments: ["", "* Head\n\n", "* Head\nwords\n"], [true, false])
+    func planningInProse(prefix: String, styled: Bool) {
+        var defaults = OrgReadingDefaults.surimono
+        defaults.styleDates = styled
+        let fragment = OrgConverter.convert(prefix + "SCHEDULED: <2026-11-23 Mon>", defaults: defaults)
         #expect(fragment.body.contains("SCHEDULED:") && !fragment.body.contains("org-planning"))
         #expect(fragment.orgInstructions?.hasTaskOrDateElements == true)
     }

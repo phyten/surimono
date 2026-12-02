@@ -9,6 +9,21 @@ import WebKit
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct OrgNotationRenderingTests {
+    private func load(body: String, themeID: String) async throws -> (WKWebView, PrintTheme) {
+        _ = NSApplication.shared
+        let theme = try #require(PrintThemeLibrary.load().first { $0.id == themeID })
+        let html = HTMLDocumentBuilder.build(
+            fragment: HTMLFragment(body: body), format: .org, theme: theme)
+        let size = PaperSize.a4.size
+        let view = WKWebView(frame: CGRect(origin: .zero, size: size))
+        let navigation = NavigationTracker()
+        view.navigationDelegate = navigation
+        view.loadHTMLString(html, baseURL: nil)
+        try await WebPaginator.waitUntil(timeout: .seconds(10)) { navigation.state != .loading }
+        try #require(navigation.state == .finished)
+        return (view, theme)
+    }
+
     @Test(
         "状態語を通常にしても、残した印のインク・罫線・書体・縦中横は変わらない",
         arguments: ["standard", "manual", "nishoku", "journal", "rainbow", "tategaki"])
@@ -44,23 +59,78 @@ struct OrgNotationRenderingTests {
             }
             return JSON.stringify(diffs);
             """
-        _ = NSApplication.shared
-        let theme = try #require(PrintThemeLibrary.load().first { $0.id == themeID })
-        let html = HTMLDocumentBuilder.build(
-            fragment: HTMLFragment(body: baseline + changed), format: .org, theme: theme)
-        let size = PaperSize.a4.size
-        let view = WKWebView(frame: CGRect(origin: .zero, size: size))
-        let navigation = NavigationTracker()
-        view.navigationDelegate = navigation
-        view.loadHTMLString(html, baseURL: nil)
-        try await WebPaginator.waitUntil(timeout: .seconds(10)) { navigation.state != .loading }
-        try #require(navigation.state == .finished)
+        let (view, theme) = try await load(body: baseline + changed, themeID: themeID)
         if theme.flow == .vertical {
             _ = try await VerticalPaginator.pages(
-                in: view, pageSize: size, margins: .uniform(millimeters: 15), timeout: .seconds(10))
+                in: view, pageSize: PaperSize.a4.size, margins: .uniform(millimeters: 15), timeout: .seconds(10))
         }
         let differences = try await view.evaluateForPrinting(script, until: .now + .seconds(10)) as? String
         #expect(differences == "[]")
+    }
+
+    @Test("通常文字の計画行は本文と同じ書体と余白で始まり、通常の節の飾り頭文字は残る", arguments: ["story", "magazine"])
+    func plainPlanningFirstLetter(themeID: String) async throws {
+        var defaults = OrgReadingDefaults.surimono
+        defaults.styleDates = false
+        let source = """
+            #+OPTIONS: p:t
+            ** Schedule
+            SCHEDULED: <2026-12-04 Fri>
+            Body text.
+            ** History
+            CLOSED: [2026-12-03 Thu]
+            ** Article
+            Opening paragraph.
+            """
+        let (view, _) = try await load(body: OrgConverter.convert(source, defaults: defaults).body, themeID: themeID)
+        let script = """
+            const [scheduled, closed, opening] = document.querySelectorAll('h2 + p');
+            const body = getComputedStyle(scheduled.nextElementSibling);
+            const differences = [];
+            for (const p of [scheduled, closed]) {
+              const letter = getComputedStyle(p, '::first-letter');
+              if (letter.cssFloat !== 'none') differences.push(p.textContent + ': float ' + letter.cssFloat);
+              for (const key of ['fontSize', 'fontFamily', 'fontWeight', 'color']) {
+                if (letter[key] !== body[key]) differences.push(key + ': ' + letter[key] + ' / ' + body[key]);
+              }
+              const style = getComputedStyle(p);
+              if (style.margin !== body.margin) differences.push('paragraph margin: ' + style.margin);
+            }
+            if (getComputedStyle(opening, '::first-letter').cssFloat === 'none') differences.push('missing drop cap');
+            return JSON.stringify(differences);
+            """
+        let differences = try await view.evaluateForPrinting(script, until: .now + .seconds(10)) as? String
+        #expect(differences == "[]")
+    }
+
+    @Test("頁末で折り返す通常文字の計画行は、見出しと本文の先頭を同じ頁へ送る")
+    func plainPlanningKeepsBody() async throws {
+        var defaults = OrgReadingDefaults.surimono
+        defaults.styleDates = false
+        let source = """
+            #+OPTIONS: p:t
+            ** Proofreading
+            SCHEDULED: <2026-12-04 Fri> CLOSED: [2026-12-03 Thu]
+            Opening text for the following section continues over several lines.
+            """
+        // The first page has room for the heading and both planning lines, but not the opening of the paragraph.
+        let html = """
+            <!doctype html><style>
+            * { margin: 0; padding: 0; font: 16px/20px monospace }
+            .preface { height: 310px; display: flex; align-items: flex-end }
+            p { width: 28ch; orphans: 2; widows: 2 }
+            </style><div class="preface">Preface</div>
+            \(OrgConverter.convert(source, defaults: defaults).body)
+            """
+        let paginator = WebPaginator()
+        let result = try await paginator.paginateWithResult(
+            .html(html, baseURL: nil), pageSize: CGSize(width: 320, height: 300), margins: .uniform(millimeters: 0),
+            allowsJavaScript: false, keepsHeadingsWithText: true)
+        #expect(paginator.headingKeepReports.last?.initial?.separated == 1)
+        let pages = (0..<result.document.pageCount).compactMap { result.document.page(at: $0)?.string }
+        let page = try #require(pages.first { $0.contains("Proofreading") })
+        #expect(pages.first?.contains("Preface") == true && !page.contains("Preface"))
+        for word in ["SCHEDULED:", "CLOSED:", "Opening"] { #expect(page.contains(word)) }
     }
 
     @Test(
