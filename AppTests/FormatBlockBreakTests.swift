@@ -276,8 +276,24 @@ struct FormatBlockBreakTests {
         try checkPages(baseline.viewDocument, table: true, kept: true)
         try checkPages(baseline.viewDocument, table: false, kept: false, offset: 2)
 
+        // A preset supplies the per-format baseline. A later document choice and an identified block each override it.
+        var values = FormatPreset.Values()
+        values.opening[FormatDefaultOption.keepCodeBlocks.rawValue] = "true"
+        let preset = try #require(prefs.saveFormatPreset(named: "Keep code", for: .markdown, values: values))
+        model.applyReadingPreset(preset)
+        #expect(model.fallbackMemberValue(.keepTables, for: .notebook) == "true")
+        #expect(model.fallbackMemberValue(.keepCodeBlocks, for: .markdown) == "true")
+        let id = try #require(baseline.diagrams.first { $0.kind == .code && $0.blockID != nil }?.blockID)
+        model.blockBreakOverrides[id] = .split
+        let scoped = try await renderer.render(source, settings: #require(model.renderSettings(in: .print)))
+        try checkPages(scoped.sheetDocument, table: true, kept: true)
+        try checkPages(scoped.sheetDocument, table: false, kept: false, offset: 2)
+        model.blockBreakOverrides = [:]
+        model.setLocalOpening(.keepCodeBlocks, for: .markdown, to: "false")
+        let local = try await renderer.prepare(source, settings: #require(model.renderSettings(in: .view)))
+        try checkPages(local.viewDocument, table: false, kept: false, offset: 2)
+        model.setLocalOpening(.keepCodeBlocks, for: .markdown, to: nil)
         model.setLocalOpening(.keepTables, for: .notebook, to: "false")
-        model.setLocalOpening(.keepCodeBlocks, for: .markdown, to: "true")
         let reopened = open()
         defer { reopened.stop() }
         reopened.restoreClosedDocument(

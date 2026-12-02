@@ -85,7 +85,8 @@ extension DocumentViewModel {
         case .textSize: return String(TextScale.percent(textScale))
         case .blockNumbers: return codeBlock.lineNumbers.rawValue
         case .keepHeadings: return String(PrintFinish().breaks.keepsHeadingsWithText)
-        case .keepTables: return String(PrintFinish().breaks.keepsTablesWhole)
+        case .keepTables: return String(preferences.keepsTablesWhole)
+        case .keepCodeBlocks: return String(preferences.keepsCodeBlocksWhole)
         case .fitTallImage: return String(preferences.fitsTallImagesOnOnePage)
         case .pageTurn, .printLayout: return preferences.inheritedValue(option, for: format)
         }
