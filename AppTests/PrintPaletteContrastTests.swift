@@ -104,10 +104,34 @@ struct PrintPaletteContrastTests {
         .disabled(locked).environment(\.colorScheme, .dark)
     }
 
+    @Test("表示のオプションのめくり方と読む向きは、明暗どちらの角設定でも有効な値を4.5以上の濃さで描く", arguments: [false, true], CornerPreset.allCases)
+    @MainActor func viewOptionsMenuValues(dark: Bool, corners: CornerPreset) throws {
+        let suite = TestDefaultsSuite()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer {
+            suite.remove()
+            try? FileManager.default.removeItem(at: root)
+        }
+        let preferences = AppPreferences(defaults: suite.defaults)
+        preferences.corners = corners
+        let model = DocumentViewModel(
+            data: Data(), fileURL: nil, format: .markdown, preferences: preferences, library: UserLibrary(root: root),
+            settingsStore: DocumentSettingsStore(directory: root.appendingPathComponent("Settings")))
+        defer { model.stop() }
+        let panel = ViewOptionsPopover(model: model)
+        func check(_ menu: some View) throws {
+            let color = try renderedContrast(menu.fixedSize().tint(PrintPalette.aiControl), dark: dark)
+            #expect(color.onFill >= 4.5, "dark=\(dark), corners=\(corners), value=\(color.ink), fill=\(color.fill)")
+        }
+        try check(panel.transitionPicker(.constant(.scroll)))
+        try check(panel.directionPicker(.constant(.leftToRight)))
+    }
+
     @MainActor
-    private func bitmap(_ content: some View) throws -> NSBitmapImageRep {
-        let host = NSHostingView(rootView: content.background(PrintPalette.raised).environment(\.colorScheme, .dark))
-        host.appearance = NSAppearance(named: .darkAqua)
+    private func bitmap(_ content: some View, dark: Bool = true) throws -> NSBitmapImageRep {
+        let host = NSHostingView(
+            rootView: content.background(PrintPalette.raised).environment(\.colorScheme, dark ? .dark : .light))
+        host.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         host.setFrameSize(host.fittingSize)
         host.layoutSubtreeIfNeeded()
         let image = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
@@ -116,10 +140,10 @@ struct PrintPaletteContrastTests {
     }
 
     @MainActor
-    private func renderedContrast(_ content: some View) throws -> (
+    private func renderedContrast(_ content: some View, dark: Bool = true) throws -> (
         ink: String, fill: String, panel: String, edge: String, onFill: Double, onPanel: Double, edgeOnPanel: Double
     ) {
-        let image = try bitmap(content.padding(8))
+        let image = try bitmap(content.padding(8), dark: dark)
         let panel = hex(try image.color(x: 2, y: 2))
         let fill = hex(try image.color(x: 12, y: image.size.height / 2))
         let edge = hex(try image.color(x: 8, y: image.size.height / 2))
