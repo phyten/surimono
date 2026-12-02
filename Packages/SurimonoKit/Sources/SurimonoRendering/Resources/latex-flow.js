@@ -1073,7 +1073,7 @@ function tableItems(box, table) {
     const limit = table.dataset.flowTableKeep === 'whole' ? bodyHeight : bodyHeight / 4;
     if (table.hasAttribute('data-flow-table-keep') && items.length && items.at(-1).slice.end - start < limit) {
         const whole = slice(box, start, items.at(-1).slice.end);
-        return [{slice:whole, gap:start, notes:items.flatMap(item => item.notes), wide:false}];
+        return [{slice:whole, gap:start, tablePreShrink:preShrink, notes:items.flatMap(item => item.notes), wide:false}];
     }
     return items;
 }
