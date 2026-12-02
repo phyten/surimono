@@ -446,6 +446,42 @@ struct WebCaptureTests {
         #expect(outputs == [.exportPDF])
     }
 
+    @Test("ライブラリの再読み込みは監視比較で保留中のHTMLの出力を取り消す", .timeLimit(.minutes(1)))
+    func libraryReloadDiscardsCapturePausedByWatcher() async throws {
+        let fixture = try await fixture()
+        defer { fixture.close() }
+        let model = fixture.model
+        model.window = nil
+        model.preferences.reloadsChangedFiles = true
+        let (reads, started) = AsyncStream<Void>.makeStream()
+        let (bytes, release) = AsyncStream<Data>.makeStream()
+        defer {
+            release.finish()
+            started.finish()
+        }
+        model.readReloadData = { _, _ in
+            started.yield(())
+            for await value in bytes { return value }
+            throw CancellationError()
+        }
+        var outputs: [DocumentViewModel.Output] = []
+        model.outputOverride = { output, _ in outputs.append(output) }
+        model.exportPDF()
+        try await waitUntil { fixture.snapshots.requestCount == 1 }
+        var read = reads.makeAsyncIterator()
+        model.handleFileEvent(.check)
+        _ = await read.next()
+        #expect(model.isCapturingWeb)
+        model.reloadLibrary()
+        _ = await read.next()
+        release.yield(model.data)
+        fixture.snapshots.resolve(.captured(HTMLSnapshot(html: "<p>Discarded</p>")))
+        try await waitUntil { !model.isCheckingSourceForOutput && !model.isRendering }
+        #expect(!model.isCapturingWeb)
+        #expect(model.outputAfterReview == nil)
+        #expect(outputs.isEmpty)
+    }
+
     @Test("写しの途中の出力は同じ写しを待ち、写しに失敗したら知らせて出力しない")
     func failedCopyStopsTheOutput() async throws {
         let fixture = try await fixture()

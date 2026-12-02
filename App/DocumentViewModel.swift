@@ -1706,13 +1706,13 @@ final class DocumentViewModel {
         previewPrintRequest.cancel()
         // Invalidate captures before yielding for I/O: an old snapshot must never win this race.
         cancelRender()
-        if reloadsWeb {
+        if reloadRequiresRefresh {
+            // A library reload can supersede a watcher check without reloading the live WebKit page.
+            // It must still clear an output/capture that was paused on behalf of that check.
+            discardOutputWaitingForSource(preservingCaptureFailure: false)
+        } else if reloadsWeb {
             // A watcher event is not yet proof that the manuscript changed.
-            if onlyIfChanged && !reloadRequiresRefresh {
-                pauseWebCapture()
-            } else {
-                discardOutputWaitingForSource(preservingCaptureFailure: false)
-            }
+            pauseWebCapture()
         }
         reloadOwnsProgress = true
         if reloadRequiresRefresh {
