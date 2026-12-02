@@ -3,6 +3,7 @@ import Foundation
 enum OrgInline {
     enum Cookies { case none, all, edges }
 
+    static let statisticsPattern = #"\[(?:[0-9]*/[0-9]*|[0-9]*%)\]"#
     static let inactiveTimestampPattern = #"\[[0-9]{4}-[0-9]{2}-[0-9]{2}(?: [^<>\[\]\n]*)?\]"#
     static let timestampPattern =
         #"(?:<[0-9]{4}-[0-9]{2}-[0-9]{2}(?: [^<>\[\]\n]*)?>|"# + inactiveTimestampPattern + ")"
@@ -107,7 +108,7 @@ enum OrgInline {
             return HTML.escape(text)
         }
         // Index tokens once, so a run of unmatched openers never rescans the remaining suffix.
-        let pattern = timestampPattern + #"|\[(?:[0-9]*/[0-9]*|[0-9]*%)\]"#
+        let pattern = timestampPattern + "|" + statisticsPattern
         let nsText = text as NSString
         let matches =
             orgExpression(pattern)?.matches(in: text, range: NSRange(location: 0, length: nsText.length)) ?? []

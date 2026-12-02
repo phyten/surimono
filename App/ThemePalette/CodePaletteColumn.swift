@@ -228,7 +228,8 @@ private struct CodeBlockControls: View {
                     .init(.left, "Left Line"),
                 ])
             row(
-                "Line Numbers", selection: model.controlBinding(\.codeBlock.lineNumbers),
+                "Line Numbers",
+                selection: model.controlBinding(get: \.codeBlock.lineNumbers, set: { $0.setCodeLineNumbers($1) }),
                 options: [
                     .init(.none, "No Numbers"),
                     .init(.all, "Every Line"),

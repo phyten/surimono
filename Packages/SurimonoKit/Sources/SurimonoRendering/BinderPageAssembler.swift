@@ -10,12 +10,14 @@ enum BinderPageAssembler {
         let document = PDFDocument()
         var hasFormulas = false
         var documents: [URL: PDFDocument] = [:]
+        var instructions: [URL: MemberInstructions] = [:]
         var pageStarts: [URL: Int] = [:]
         var pageSizes: [CGSize] = []
         var unreadable: [URL] = []
         var issues: [PrintIssue] = []
         var requiredFolderAccess: URL?
         var blankPages: Set<Int> = []
+        var blockMatches = BlockBreakMatches()
         var diagrams: [RenderedDiagram] = []
     }
 
@@ -137,6 +139,7 @@ enum BinderPageAssembler {
             output.documents[url] = document
             if document.pageCount > 0 { output.pageStarts[url] = offset }
         }
+        output.blockMatches.formUnion(prepared.blockMatches)
         let firstNumber = output.diagrams.last?.number ?? 0
         output.diagrams += prepared.diagrams.map {
             var diagram = $0

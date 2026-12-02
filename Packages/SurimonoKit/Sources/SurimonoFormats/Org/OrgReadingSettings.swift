@@ -220,6 +220,7 @@ public struct OrgFileInstructions: Equatable, Sendable {
         excludedHeadingCount = 0
     }
 
+    public var specifiedRows: Set<ReadingSettingID> { Set(sources.keys) }
     public var hasWholeDocumentInstructions: Bool { !sources.isEmpty }
 }
 

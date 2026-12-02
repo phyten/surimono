@@ -6,7 +6,7 @@ import Testing
 
 @MainActor
 struct BandControlsTests {
-    @Test("読み方の設定は対応する単独文書でだけ帯とメニューから開ける")
+    @Test("読み方の設定は全形式の単独文書と合本で帯とメニューから開ける")
     func readingPanelAvailability() {
         let suite = TestDefaultsSuite()
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -17,20 +17,15 @@ struct BandControlsTests {
         let preferences = AppPreferences(defaults: suite.defaults)
         let library = UserLibrary(root: directory)
         let binder = BinderModel(orderedURLs: ["a.org", "b.org"].map { directory.appendingPathComponent($0) })
-        for (format, collection, expected) in [
-            (DocumentFormat.org, nil, true), (.org, binder, false), (.markdown, nil, true), (.markdown, binder, false),
-            (.quarto, nil, true), (.quarto, binder, false), (.rMarkdown, nil, true), (.rMarkdown, binder, false),
-            (.rst, nil, true), (.rst, binder, false), (.mediawiki, nil, true), (.mediawiki, binder, false),
-            (.asciidoc, nil, true), (.asciidoc, binder, false), (.notebook, nil, false), (.pdf, nil, false),
-        ] {
+        for (format, collection) in DocumentFormat.allCases.map({ ($0, nil as BinderModel?) }) + [(.pdf, binder)] {
             let model = DocumentViewModel(
                 data: Data(), fileURL: nil, format: format, preferences: preferences, library: library,
                 binder: collection)
-            #expect(BandLayout.Item.applicable(for: model).contains(.readingSettings) == expected)
+            #expect(BandLayout.Item.applicable(for: model).contains(.readingSettings))
             let menu = BandMenuContent(model: model)
-            #expect(menu.groups.flatMap(\.entries).contains { $0.id == .readingSettings } == expected)
+            #expect(menu.groups.flatMap(\.entries).contains { $0.id == .readingSettings })
             menu.perform(.readingSettings)
-            #expect(model.showsReadingPanel == expected)
+            #expect(model.showsReadingPanel)
             #expect(model.rememberedSettings.orgReading == nil)
         }
     }

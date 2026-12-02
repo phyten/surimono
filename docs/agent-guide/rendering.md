@@ -180,6 +180,54 @@
   - 配色を足すときの決まり: 15 個のトークンすべてに色を持ち、地を持たない配色は `lightGrounds`（白・淡い地・最も濃いテーマの地）の上で、地を持つ配色は自分の地の上で 4.5:1 以上にする（`CodePaletteTests` が全配色の全トークンを見る）。`inkIndex` は標準テーマを 100 としたインクの量で、300 以上の配色は `inkHeavy` にして候補から外し、選ぶと注意を出す。注（`note`）は名前の言わないことがあるときだけ付け（「太字なし」「墨と藍」など）、名前の言い直しになるなら省く。
   - 枠のオプション（`CodeBlockOptions`、文書ごとに `DocumentSettings.codeBlock`）: 何がコードのブロックかは `CodeBlockMarkup` だけが決める。組み上がった断片の属性のない `<pre>` に `code-block` の印と `<code>` を足し、スタイルシートと `CodeFitScript` はこの印を見る（`pre.surimono-plain` などは別物）。行番号と切る印の行の要素、言語名の札も同じ所で足す。長い行の「縮める」「切る印」はテーマの書体と余白で幅が決まるので、`CodeFitScript` が組版の準備としてアプリの隔離された世界で測る。WebKit の印刷は web view の 1.25 倍の幅で組むので、`WebPaginator.printPixelsPerPoint` を掛けた本当の組版の幅に広げて測り（web view の幅は丸めてあり、根の `zoom` の分も割り戻す）、見本は 1 倍で測る。テーマの判定が結果を返すので、準備の台本ではテーマの部分を最後に置く。
 
+### 見出しに続く表とコードの改ページ
+
+横組みのテーマ付き本文は、印刷の本文幅で測って高さが版面の 1/4 以下の表・コードをまとめる。「表を途中で分けない」と「コードブロックを途中で分けない」は、設定の「印刷」で新しい文書の既定を、文書の印刷設定の「改ページ」でその文書の値を変える。1 ページを超えるブロックは分割の対象になる。
+
+WebKit の横組みでは、枠なしのコードは実際のソース行ごとに組む。長表と上下罫のあるコードは、測定用 PDF に置いた先頭・末尾のリンクからページと残りの高さを読み、ページをまたぐものを行の境で分けて刷り直す。見出しの配置を先に決め、前にあるブロックを分割するたびに後続の位置を測り直す。分割の測定は最大 12 巡。測定の期限に達したら、進行中の印刷が終わってから測定リンクを外し、残りのブロックは WebKit の改ページで刷る。表では rowspan がつなぐ行をまとめ、継続側に thead を置く。TeX の段組みは既存の compositor が longtable の継続見出し・脚と listing の罫線を配置する。個別ブロックの規則を追加する場合は、文書全体の値を `long-blocks.js` の `collect(block)` でブロックごとに解決する。
+
+架空の同一原稿は Rendering テストの `Fixtures/field-table.qmd`（灯台町の観測表）と `Fixtures/field-code.md`（折り返す Swift の集計手順）。`LongBlockPrintingTests` は A4・標準で論理 PDF と用紙 PDF を描き、先頭と末尾の行の文字位置を基準に 144 dpi の上下罫を調べる。GUI 検証を行える Mac で直列に実行する。
+
+```sh
+swift test --package-path Packages/SurimonoKit --no-parallel --filter LongBlockPrintingTests
+swift test --package-path Packages/SurimonoKit --no-parallel --filter 'PrintThemeRenderingTests/longtablePrintedHeader|LaTeXFlowPrintingTests/(closingTableRule|continuedTable)|PrintFinishRenderingTests/tablesBreakBetweenRows|HeadingKeepPrintingTests'
+```
+
+<details>
+<summary>変更前後の紙面を PDF・PNG・ページ別テキストで比較する</summary>
+
+この変更の worktree 直下で実行する。変更前の版は基点コミットから別のディレクトリに取り出す。両版とも同じ新規設定で同じ原稿を開く。
+
+```sh
+out=$(mktemp -d "${TMPDIR:-/tmp}/surimono-long-blocks.XXXXXXXX")
+mkdir "$out/base"
+git archive 0cddd0c8 | tar -x -C "$out/base"
+make -C "$out/base" build DERIVED_DATA="$out/before"
+make build DERIVED_DATA="$out/after"
+fixtures="$PWD/Packages/SurimonoKit/Tests/SurimonoRenderingTests/Fixtures"
+for version in before after; do
+    app="$out/$version/Build/Products/Debug/Surimono.app"
+    for file in field-table.qmd field-code.md; do
+        prefix="$out/$version-${file%.*}"
+        prefs=$(mktemp -d "$out/prefs.XXXXXXXX")
+        /usr/bin/open -g -n -W -a "$app" --env "CFFIXED_USER_HOME=$prefs" --env "HOME=$prefs" \
+            "$fixtures/$file" --args -SurimonoRunToken "$(uuidgen)" -AppleLanguages '(ja)' \
+            -ApplePersistenceIgnoreState YES -NSRecentDocumentsLimit 0 -SurimonoHidePrinters YES \
+            -SurimonoLayout a4Single -SurimonoCodeFrame rule -SurimonoCodeNumbers all \
+            -SurimonoExport reading -SurimonoExportPath "$prefix.pdf" -SurimonoSnapshotQuit YES
+        pdftoppm -f 1 -l 2 -r 144 -png "$prefix.pdf" "$prefix"
+        for page in 1 2; do
+            pdftotext -f "$page" -l "$page" -layout "$prefix.pdf" "$prefix-p$page.txt"
+        done
+    done
+done
+echo "$out"
+```
+
+PNG を変更前後で同じ縮尺に並べる。1 ページ目は見出しから最初の行までと末尾の罫線、2 ページ目は先頭の罫線・表の列見出し・コードの行番号を見る。テキストでは `T01X`〜`T24X` と `C01X`〜`C32X` を照合し、折り返したコードの末尾 `E13X`・`E21X`・`E26X` が対応する行の先頭と同じページにあることを確認する。
+
+</details>
+
 ### 用紙寸法と面付け
 
 - 論理ページ寸法: 通常は用紙そのもの。冊子と 2ページ配置は用紙の半分（A3 → A4、A4 → A5、B4 → B5、B5 → B6、Tabloid → Letter、Letter → Half Letter）。Letter は 612×792pt、Tabloid は 792×1224pt、Half Letter は 396×612pt。4ページ配置は A4 / B5 / Letter の縦用紙を2×2に分け、左上 → 右上 → 左下 → 右下。論理ページは用紙の幅・高さの半分（A4 なら A6 相当）、片面のみ。Web 系の文書は論理ページ寸法で組版し直し、PDF と画像は縮小して収める。

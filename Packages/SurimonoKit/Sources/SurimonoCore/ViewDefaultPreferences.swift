@@ -6,6 +6,8 @@ public struct ViewDefaultPreferences: Equatable, Sendable {
     public var layout: ViewOptions.Layout?
     /// Nil keeps the document-specific default.
     public var transition: ViewOptions.Transition?
+    /// A format preference yields to a manuscript that identifies itself as a slide deck.
+    public var formatTransition: ViewOptions.Transition?
     public var direction: ViewOptions.Direction?
     public var scrollAxis: ViewOptions.ScrollAxis?
     public var showsCoverAlone: Bool?
@@ -42,7 +44,8 @@ extension ViewOptions {
                 && (context.pageCount <= 2 || context.firstPageSize.width > context.firstPageSize.height))
         if !hasPDFLayout {
             if !forcesSingle, let layout = preferences.layout { result.layout = layout }
-            if let transition = preferences.transition { result.transition = transition }
+            let formatTransition = context.kind == .slides ? nil : preferences.formatTransition
+            if let transition = formatTransition ?? preferences.transition { result.transition = transition }
             if let scrollAxis = preferences.scrollAxis { result.scrollAxis = scrollAxis }
             if let showsCoverAlone = preferences.showsCoverAlone { result.showsCoverAlone = showsCoverAlone }
             if context.kind != .pdf || context.pdfDirection == nil, let direction = preferences.direction {

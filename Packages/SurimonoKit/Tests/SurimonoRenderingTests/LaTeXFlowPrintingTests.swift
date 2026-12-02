@@ -1294,6 +1294,57 @@ extension LaTeXFlowPrintingTests {
         return ctx
     }
 
+    @Test("短い longtable は一体にしても表の前の伸縮量と各行の印刷位置を保つ", .timeLimit(.minutes(1)))
+    func shortTableMeasurement() async throws {
+        let tex = #"""
+            \documentclass{ltjsarticle}\begin{document}
+            Before the record.\footnote{A note.}
+            \begin{longtable}{l}
+            Header\\\endhead
+            More\\\endfoot\endlastfoot
+            RecordOne\\RecordTwo\\
+            \end{longtable}
+            After the record.
+            \end{document}
+            """#
+        let info = LaTeXConverter.documentClassInfo(tex)
+        let themeID = PrintThemeLibrary.defaultLaTeXStyle(for: info)
+        let article = try #require(PrintThemeLibrary.load().first { $0.id == themeID })
+        let settings = RenderSettings(layout: .a4Single, theme: article, preset: .init(id: "none", name: ""))
+        var positions: [[CGFloat]] = []
+        var preShrinks: [[CGFloat]] = []
+        for grouped in [false, true] {
+            var measurements: [[CGFloat]] = []
+            let paginator = WebPaginator()
+            paginator.inspectFlowPlan = { measurement, _ in
+                measurements.append(measurement.segments.flatMap(\.items).compactMap(\.tablePreShrink))
+            }
+            let renderer = DocumentRenderer(paginateWithResult: { request in
+                var request = request
+                if !grouped { request.blockBreaks = nil }
+                return try await paginator.paginate(request)
+            })
+            let pdf = try await renderer.prepare(
+                DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings
+            )
+            .logicalDocument
+            // Both the paper and its graphic-action geometry can run the compositor.
+            let first = try #require(measurements.first)
+            #expect(measurements.allSatisfy { $0 == first })
+            preShrinks.append(first)
+            try #require(pdf.pageCount == 1)
+            let page = try #require(pdf.page(at: 0))
+            positions.append(
+                try ["Header", "RecordOne", "RecordTwo"].map { token in
+                    try #require(pdf.findString(token).first).bounds(for: page).midY
+                })
+        }
+        try #require(preShrinks.count == 2)
+        try #require(preShrinks[0].count == 1 && preShrinks[0][0] > 0)
+        #expect(preShrinks[0] == preShrinks[1])
+        for (rows, whole) in zip(positions[0], positions[1]) { #expect(abs(rows - whole) < 1) }
+    }
+
     @Test("長表の最終横罫は継続見出しの罫と同じ太さで刷る", .timeLimit(.minutes(1)))
     func closingTableRule() async throws {
         let rows = (1...40).map { "Record\($0) \\\\" }.joined(separator: "\n")

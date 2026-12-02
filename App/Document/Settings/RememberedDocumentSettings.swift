@@ -1,5 +1,50 @@
 import SurimonoCore
 
+/// Opening choices retain their provenance even when an older record explicitly stores today's default.
+struct DocumentOpeningSettings {
+    struct Field<Value> {
+        var inherited: Value
+        var choice: Value?
+        var value: Value { choice ?? inherited }
+    }
+
+    var hasStoredView = false
+    var layout: Field<String>
+    var scale: Field<Double>
+    var finish: Field<PrintFinish>
+
+    init(layout: String, scale: Double, finish: PrintFinish) {
+        self.layout = Field(inherited: layout)
+        self.scale = Field(inherited: scale)
+        self.finish = Field(inherited: finish)
+    }
+
+    func record(from settings: DocumentSettings) -> DocumentSettings {
+        var record = settings
+        record.layoutID = layout.choice
+        if record.textScale != nil { record.textScale = scale.choice }
+        if record.printFinish != nil { record.printFinish = finish.choice }
+        return record
+    }
+
+    mutating func inherit(_ defaults: DocumentSettings, followingUnchangedBreaks: Bool = false) {
+        if let id = defaults.layoutID { layout.inherited = id }
+        if let size = defaults.textScale { scale.inherited = TextScale.clamped(size) }
+        guard let settings = defaults.printFinish else { return }
+        if followingUnchangedBreaks, var edited = finish.choice {
+            // An edit to another part of the finish does not choose the old format's table or heading breaks.
+            if edited.breaks.keepsTablesWhole == finish.inherited.breaks.keepsTablesWhole {
+                edited.breaks.keepsTablesWhole = settings.breaks.keepsTablesWhole
+            }
+            if edited.breaks.keepsHeadingsWithText == finish.inherited.breaks.keepsHeadingsWithText {
+                edited.breaks.keepsHeadingsWithText = settings.breaks.keepsHeadingsWithText
+            }
+            finish.choice = edited
+        }
+        finish.inherited = settings
+    }
+}
+
 /// Projects the live choices to the document record, without owning storage, window size, or restore behavior.
 enum RememberedDocumentSettings {
     struct Context {
@@ -41,7 +86,7 @@ enum RememberedDocumentSettings {
         if values.bookmarks?.isEmpty == true { record.bookmarks = nil }
         if context.format != .latex || values.latexComposition == .document { record.latexComposition = nil }
         if values.contentsPanel == DocumentSettings.ContentsPanel() { record.contentsPanel = nil }
-        if context.format != .org || context.hasBinder || values.orgReading == OrgDocumentReadingSettings() {
+        if (context.format != .org && !context.hasBinder) || values.orgReading == OrgDocumentReadingSettings() {
             record.orgReading = nil
         }
         return record

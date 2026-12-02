@@ -119,6 +119,8 @@ public enum DocumentFormat: String, CaseIterable, Codable, Sendable {
     }
 
     public var displayName: String { descriptor.displayName }
+
+    public var filenameExtensions: [String] { descriptor.extensions }
 }
 
 extension UTType {

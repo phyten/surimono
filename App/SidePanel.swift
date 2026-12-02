@@ -204,7 +204,7 @@ struct PanelSortButton: View {
         Button("Sort by Name", action: action)
             .buttonStyle(.plain)
             .font(.system(size: 12))
-            .foregroundStyle(PrintPalette.ai)
+            .foregroundStyle(PrintPalette.ink2)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

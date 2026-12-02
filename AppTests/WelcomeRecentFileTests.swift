@@ -8,6 +8,15 @@ import Testing
 
 @MainActor
 struct WelcomeRecentFileTests {
+    @Test("見本と履歴を収めるとき画面の上下端からはみ出さない", arguments: [420, 640], [360, 850])
+    func fitsScreen(contentHeight: Int, screenHeight: Int) {
+        let screen = NSRect(x: 0, y: 40, width: 1024, height: screenHeight)
+        let initial = NSRect(x: 200, y: 50, width: 500, height: 300)
+        let fitted = WelcomeController.fittedFrame(initial, height: CGFloat(contentHeight), visible: screen)
+        #expect(screen.contains(fitted))
+        #expect(fitted.height == CGFloat(min(contentHeight, screenHeight)))
+    }
+
     @Test("開く操作だけが主ボタンで、どの言語のボタン名にもキーを載せない", arguments: UILanguage.supported)
     func openActions(language: String) {
         #expect(WelcomeAction.allCases == [.open, .clipboard])

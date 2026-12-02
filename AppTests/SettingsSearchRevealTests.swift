@@ -37,7 +37,10 @@ struct SettingsSearchRevealTests {
     @Test("一覧の下端とフッターの間に隠れた行は全体を表示し、固定操作の検索では位置を保つ")
     func clippedRowAndFooter() async throws {
         let search = Search()
-        let screen = OrgReadingTestWindow(width: 560, height: 320) { Pane(search: search) }
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let preferences = AppPreferences(defaults: suite.defaults)
+        let screen = OrgReadingTestWindow(width: 560, height: 320) { Pane(search: search, preferences: preferences) }
         defer { screen.window.close() }
 
         // Window coordinates grow upwards. Include the same ten-point row insets as the grouped Form.
@@ -173,12 +176,13 @@ struct SettingsSearchRevealTests {
 
     private struct Pane: View {
         let search: Search
+        let preferences: AppPreferences
 
         var body: some View {
             SettingsDetail(section: .documents, hits: search.hits) { _ in
                 ReadingDefaultsControls(
                     defaults: OrgReadingDefaultsPane.defaults(.surimono),
-                    format: .org,
+                    format: .org, preferences: preferences,
                     differences: OrgReadingDefaultsPane.differences, apply: { _ in },
                     rows: {
                         VStack(spacing: 2) {

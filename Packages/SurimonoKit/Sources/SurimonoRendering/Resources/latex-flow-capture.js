@@ -78,7 +78,10 @@ for (const strip of strips) for (const h of strip.querySelectorAll('h1[id],h2[id
     destinations.add(h.id);
 const links = hyperref || destinations.size !== 0;
 for (const [id, unique] of byStrip) {
-    const entries = [...unique.values()];
+    // The repeat of a listing stroke samples a subrectangle of its first or last line's
+    // capture. Only the complete line may own glyphs, links and generated line numbers.
+    const entries = [...unique.values()].filter(p => !surimonoFlow.listingRuleSlices.has(id + '/' + p.start + '/' + p.end));
+    if (!entries.length) continue;
     const origin = origins[id].y;
     entries.sort((a,b) => a.start-b.start);
     const at = y => {

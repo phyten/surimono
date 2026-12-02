@@ -1,8 +1,14 @@
 import CoreGraphics
 import Foundation
 
-/// The rendered SVG and its bounds in a logical PDF page's coordinate system.
+public enum BlockBreakChoice: String, Codable, Sendable { case split, keep }
+
+/// A graphic and the area it occupies on one logical paper page.
 public struct RenderedDiagram: Equatable, Sendable {
+    public enum Kind: String, Codable, Sendable { case diagram, image, illustration, table, code }
+    public var blockID: String?
+    public var blockRule: BlockBreakChoice?
+    public let kind: Kind
     public var number: Int
     public var pageIndex: Int
     public var rect: CGRect
@@ -14,6 +20,7 @@ public struct RenderedDiagram: Equatable, Sendable {
     public init(
         number: Int, pageIndex: Int, rect: CGRect, svg: String, pointSize: CGSize? = nil, formulaSource: String? = nil
     ) {
+        self.kind = .diagram
         self.formulaSource = formulaSource
         self.number = number
         self.pageIndex = pageIndex
@@ -22,13 +29,30 @@ public struct RenderedDiagram: Equatable, Sendable {
         self.pointSize = pointSize ?? rect.size
     }
 
+    /// Images, author-supplied SVGs and tables export from the already rendered paper.
+    public init(
+        number: Int, pageIndex: Int, rect: CGRect, kind: Kind, blockID: String? = nil,
+        blockRule: BlockBreakChoice? = nil
+    ) {
+        self.blockID = blockID
+        self.blockRule = blockRule
+        self.kind = kind
+        self.number = number
+        self.pageIndex = pageIndex
+        self.rect = rect
+        self.pointSize = rect.size
+        self.svg = ""
+        self.formulaSource = nil
+    }
+
     public static func hitTest(_ point: CGPoint, pageIndex: Int, in diagrams: [Self]) -> Self? {
-        diagrams.first { $0.pageIndex == pageIndex && $0.rect.contains(point) }
+        diagrams.lazy.filter { $0.pageIndex == pageIndex && $0.rect.contains(point) }
+            .min { $0.rect.width * $0.rect.height < $1.rect.width * $1.rect.height }
     }
 
     public func suggestedName(documentName: String) -> String {
         let filename = (documentName as NSString).lastPathComponent
         let stem = (filename as NSString).deletingPathExtension.trimmingCharacters(in: .whitespacesAndNewlines)
-        return "\(stem.isEmpty ? "Surimono" : stem)-\(formulaSource == nil ? "diagram" : "formula")-\(number)"
+        return "\(stem.isEmpty ? "Surimono" : stem)-\(formulaSource == nil ? kind.rawValue : "formula")-\(number)"
     }
 }

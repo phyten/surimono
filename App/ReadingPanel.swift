@@ -334,6 +334,7 @@ struct ReadingMenu<Value: Hashable, Options: View>: View {
         } else {
             Picker(label, selection: $selection) { options }
                 .labelsHidden().pickerStyle(.menu)
+                .tint(PrintPalette.ai)
         }
     }
 }

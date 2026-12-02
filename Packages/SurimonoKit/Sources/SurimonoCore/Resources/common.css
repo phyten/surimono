@@ -358,6 +358,11 @@ img.latex-graphic { max-width: 100%; }
 .format-latex .latex-minipage p { text-indent: 0; }
 .latex-minipage > :first-child { margin-block-start: 0; }
 .latex-minipage > :last-child { margin-block-end: 0; }
+.format-latex table.latex-tabular:not(.latex-longtable),
+.format-latex pre:has(> code[data-latex-floating-listing]),
+.format-latex figure.latex-listing:has(code[data-latex-floating-listing]) {
+    break-inside: avoid; page-break-inside: avoid;
+}
 figure.latex-longtable, table.latex-longtable { break-inside: auto; page-break-inside: auto; }
 .latex-longtable > thead { display: table-header-group; break-inside: avoid; page-break-inside: avoid; }
 ol.latex-enumerate, li.latex-custom-label { list-style: none; }

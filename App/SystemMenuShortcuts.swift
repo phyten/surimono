@@ -8,7 +8,7 @@ final class SystemMenuShortcuts {
         .clipboardOpenPrintScreen, .documentPrint, .documentPrintSystem, .documentExportPDF, .documentExportReadingPDF,
         .documentExportPNG, .documentExportHTML, .documentCopyHTML, .documentCopyRichText, .documentShare,
         .printSettings, .appStreamingPreview, .documentSaveAsFile, .documentFind, .documentFindNext,
-        .documentFindPrevious, .viewHtmlPresentation, .viewOptions, .viewSelectText, .listRemove,
+        .documentFindPrevious, .viewHtmlPresentation, .viewOptions, .viewReadingSettings, .viewSelectText, .listRemove,
         .viewIgnoreSlides, .viewSingle, .viewSpread, .documentGoToPage, .documentGoToLine, .readingBack,
         .readingForward, .bookmarkToggle, .bookmarkNext, .bookmarkPrevious, .textIncrease,
         .textDecrease, .textReset, .viewZoomIn, .viewZoomOut, .viewZoomFit,

@@ -166,11 +166,13 @@ enum SettingsCatalogue {
             .init(.view, "Show Contents As", words: ["outline", "drawer"]),
             .init(.pageNumbers, "In View Mode"),
             .init(.pageNumbers, "In Print", words: ["header", "footer"]),
+            .init(.printing, "Confirm before printing"),
             .init(.printing, "Print Layout"),
             .init(.printing, "Paper Orientation"),
             .init(.printing, "Text Margins", words: ["paper"]),
-            .init(.printing, "Do Not Split Tables", heading: "Tables and Images"),
-            .init(.printing, "Fit Tall Images on One Page", heading: "Tables and Images"),
+            .init(.printing, "Do Not Split Tables", heading: "Tables, Code, and Images"),
+            .init(.printing, "Do Not Split Code Blocks", heading: "Tables, Code, and Images"),
+            .init(.printing, "Fit Tall Images on One Page", heading: "Tables, Code, and Images"),
             .init(.printing, "Rotate Back Sides 180°"),
             .init(.printing, "Output Order"),
             .init(.styles, "Try a Style on the Paper When Pointing at It"),
@@ -207,7 +209,19 @@ enum SettingsCatalogue {
             .init(.toolbarArrangement, $0.editorNameResource.key, anchor: $0.rawValue)
         }
         for format in DocumentsChapter.formats {
+            rows.append(.init(.documents, "Preset", format: format, words: ["Preset Actions", "Import…", "Export…"]))
+            rows += FormatDefaultOption.allCases.filter { $0.applies(to: format) }.map {
+                .init(.documents, $0.label.key, format: format)
+            }
             let controls = DocumentsChapter.rows(for: format)
+            if controls.isEmpty && format != .org && format != .html {
+                rows.append(
+                    .init(
+                        .documents, DocumentsChapter.title(format), format: format,
+                        anchor: "Defaults for New Documents",
+                        words: format == .plainText ? ["Plain Text", "Source Code"] : [],
+                        identifiers: DocumentsChapter.extensions(for: format)))
+            }
             if !controls.isEmpty {
                 rows += controls.map { row in
                     .init(
@@ -227,9 +241,10 @@ enum SettingsCatalogue {
             if format == .plainText {
                 rows += CodeNumberRow.allCases.map { .init(.documents, $0.label.key, format: format) }
             }
-            if format != .org && format != .html {
-                rows.append(.init(.documents, "Reset to Defaults…", format: format))
-            }
+            rows.append(
+                .init(
+                    .documents, "Reset to Defaults…", format: format,
+                    words: [String(localized: DocumentsChapter.resetLabel(for: format))]))
         }
         for group in OrgReadingGroup.allCases {
             rows += group.settings.map { id in
@@ -247,7 +262,6 @@ enum SettingsCatalogue {
         rows += [
             .init(.documents, "Show Only Changed Settings", format: .org),
             .init(.documents, "Use Emacs Defaults…", format: .org),
-            .init(.documents, "Reset to Defaults…", format: .org),
             .init(.documents, "Default HTML Preset", format: .html, identifiers: [".html", ".htm"]),
             .init(.documents, "Allow JavaScript in HTML", format: .html),
             .init(.documents, "Open Presets Folder", format: .html),

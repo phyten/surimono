@@ -61,6 +61,184 @@ struct DiagramGeometryTests {
         }
     }
 
+    @Test(
+        "原稿の用紙指定と印刷用リンク装飾を含む紙面で表の最終行・画像・SVGを特定する", .timeLimit(.minutes(1)),
+        arguments: [
+            "", "@page { size: A5 landscape; margin: 5mm }",
+            "@media print { a[href]::after { content: ' (' attr(href) ')' } td a { display: block } }",
+        ])
+    func paperGraphicRegions(css: String) async throws {
+        _ = NSApplication.shared
+        let rows = (0..<100).map { "<tr><td>Row-\($0)</td></tr>" }.joined()
+        let html = """
+            <html><head><style>\(css)</style></head><body><svg width="80" height="40"><rect width="80" height="40" fill="blue"/></svg>
+            <img width="80" height="40" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40'%3E%3Crect width='80' height='40' fill='red'/%3E%3C/svg%3E">
+            <table>\(rows)</table></body></html>
+            """
+        let result = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(html.utf8), format: .html),
+            settings: RenderSettings(
+                layout: .a4Single, theme: PrintTheme(id: "test", name: "Test", css: ""),
+                preset: HTMLCleanupPreset(id: "none", name: "None")))
+        #expect(result.diagrams.contains { $0.kind == .illustration })
+        #expect(result.diagrams.contains { $0.kind == .image })
+        let pieces = result.diagrams.filter { $0.kind == .table }
+        #expect(Set(pieces.map(\.pageIndex)).count > 1)
+        #expect(Set(pieces.map(\.number)).count == 1)
+        let last = try #require(pieces.last)
+        let page = try #require(result.viewDocument.page(at: last.pageIndex))
+        #expect(page.selection(for: last.rect)?.string?.contains("Row-99") == true)
+        let png = try await PageImageExporter.graphicPNG(in: result.viewDocument, pieces: pieces)
+        let rep = try #require(NSBitmapImageRep(data: png))
+        #expect(rep.pixelsHigh > Int(pieces[0].rect.height * 3))
+        #expect(page.annotations.allSatisfy { $0.url?.scheme != "surimono-diagram" })
+    }
+
+    @Test("横組みの同じ紙面で二段に分かれた表を本文ごと切り出さない", .timeLimit(.minutes(1)))
+    func tableAcrossColumns() async throws {
+        _ = NSApplication.shared
+        let rows = (0..<8).map { "<tr><td>Cell\($0)</td></tr>" }.joined()
+        let html = """
+            <!doctype html><html><head><style>
+            .columns { width: 420px; column-count: 2; column-gap: 48px; height: 220px; column-fill: auto }
+            .before { height: 100px }
+            .columns table { break-inside: auto !important; border-collapse: collapse }
+            td { height: 24px; padding: 0 }
+            </style></head><body><p>Leading</p>
+            <div class="columns"><div class="before">BeforeTable</div>
+            <table>\(rows)</table><div>AfterTable</div></div>
+            <div><img width="32" height="20"
+            src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='20'%3E%3Crect width='32' height='20' fill='blue'/%3E%3C/svg%3E"></div></body></html>
+            """
+        let result = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(html.utf8), format: .html),
+            settings: RenderSettings(
+                layout: .a4Single, theme: PrintTheme(id: "test", name: "Test", css: ""),
+                preset: HTMLCleanupPreset(id: "none", name: "None")))
+        let page = try #require(result.viewDocument.page(at: 0))
+        func bounds(_ label: String) throws -> CGRect {
+            let selection = try #require(result.viewDocument.findString(label).first, "\(label)")
+            try #require(selection.pages.first === page)
+            return selection.bounds(for: page)
+        }
+        let first = try bounds("Cell0")
+        let last = try bounds("Cell7")
+        try #require(last.minX > first.maxX)
+        try #require(result.diagrams.contains { $0.kind == .image })
+        let pieces = result.diagrams.filter { $0.kind == .table }
+        for label in ["BeforeTable", "AfterTable"] {
+            let body = try bounds(label)
+            let hit = RenderedDiagram.hitTest(CGPoint(x: body.midX, y: body.midY), pageIndex: 0, in: result.diagrams)
+            #expect(hit == nil, "\(label) at \(body)")
+            for piece in pieces where piece.pageIndex == 0 {
+                #expect(page.selection(for: piece.rect)?.string?.contains(label) != true, "\(piece.rect): \(label)")
+            }
+        }
+        #expect(pieces.isEmpty)
+    }
+
+    @Test("表の保存PNGは外枠と外側のセル間隔を四辺まで含む", arguments: ["separate", "collapse"])
+    func tableBorderBox(collapse: String) async throws {
+        let html = """
+            <style>
+            table { border: 6px solid #c00000; border-spacing: 9px; border-collapse: \(collapse); }
+            td { border: 0; padding: 8px; }
+            </style>
+            <table><tbody><tr><td>Start</td></tr><tr><td>Finish</td></tr></tbody></table>
+            """
+        let result = try await DocumentRenderer().prepare(
+            DocumentSource(data: Data(html.utf8), format: .html),
+            settings: RenderSettings(
+                layout: .a4Single, theme: PrintTheme(id: "test", name: "Test", css: ""),
+                preset: HTMLCleanupPreset(id: "none", name: "None")))
+        let pieces = result.diagrams.filter { $0.kind == .table }
+        let png = try await PageImageExporter.graphicPNG(in: result.viewDocument, pieces: pieces)
+        Attachment.record(png, named: "table-border-\(collapse).png")
+        let bitmap = try #require(NSBitmapImageRep(data: png))
+        let w = bitmap.pixelsWide
+        let h = bitmap.pixelsHigh
+        func isBorder(_ image: NSBitmapImageRep, _ x: Int, _ y: Int) -> Bool {
+            guard let pixel = image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { return false }
+            return pixel.redComponent > 0.5 && pixel.greenComponent < 0.25 && pixel.blueComponent < 0.25
+        }
+        for depth in [2, 5] {
+            #expect(isBorder(bitmap, depth, h / 3))
+            #expect(isBorder(bitmap, w - 1 - depth, h / 3))
+            #expect(isBorder(bitmap, w / 3, depth))
+            #expect(isBorder(bitmap, w / 3, h - 1 - depth))
+        }
+        // Compare the thickness of both pairs of borders with a wider crop of the clean PDF.
+        // Sampling away from the row seam avoids a WebKit antialiasing gap in collapsed borders.
+        let piece = try #require(pieces.first)
+        let reference = RenderedDiagram(
+            number: 1, pageIndex: piece.pageIndex,
+            rect: piece.rect.insetBy(dx: -8, dy: -8), kind: .table)
+        let full = try await PageImageExporter.graphicPNG(in: result.viewDocument, pieces: [reference])
+        let uncropped = try #require(NSBitmapImageRep(data: full))
+        func borderThickness(_ image: NSBitmapImageRep) -> (width: Int, height: Int) {
+            let x = image.pixelsWide / 3
+            let y = image.pixelsHigh / 3
+            return (
+                (0..<image.pixelsWide).count { isBorder(image, $0, y) },
+                (0..<image.pixelsHigh).count { isBorder(image, x, $0) }
+            )
+        }
+        let actual = borderThickness(bitmap)
+        let whole = borderThickness(uncropped)
+        #expect(abs(whole.width - actual.width) <= 2)
+        #expect(abs(whole.height - actual.height) <= 2)
+    }
+
+    @Test("合本では各原稿の最初の表を区別し、同じ番号の別原稿を連結しない", .timeLimit(.minutes(1)))
+    func binderGraphicNumbers() async throws {
+        let children = ["AlphaRow", "BetaRow"].map { (label: String) in
+            DocumentSource(data: Data("<table><tr><td>\(label)</td></tr></table>".utf8), format: .html).named(label)
+        }
+        let settings = RenderSettings(
+            layout: .a4Single, theme: PrintTheme(id: "test", name: "Test", css: ""),
+            preset: HTMLCleanupPreset(id: "none", name: "None"))
+        let result = try await DocumentRenderer().prepare(.binder(children), settings: settings)
+        let tables = result.diagrams.filter { $0.kind == .table }
+        try #require(tables.map(\.number) == [1, 2])
+        #expect(tables.map(\.pageIndex) == [0, 1])
+        for (graphic, label) in zip(tables, ["AlphaRow", "BetaRow"]) {
+            #expect(
+                result.viewDocument.page(at: graphic.pageIndex)?.selection(for: graphic.rect)?.string?.contains(label)
+                    == true)
+        }
+    }
+
+    @Test("JavaScript が有効な著者の HTML には図表測定用の DOM 変更を行わない")
+    func scriptedHTMLUsesNoProbe() async throws {
+        var collects = true
+        let renderer = DocumentRenderer(paginate: { request in
+            collects = request.collectsDiagrams
+            return try RenderingFixtures.pdf(size: request.pageSize)
+        })
+        let settings = RenderSettings(
+            layout: .a4Single, theme: PrintTheme(id: "test", name: "Test", css: ""),
+            preset: HTMLCleanupPreset(id: "none", name: "None"), allowsJavaScriptInHTML: true)
+        _ = try await renderer.prepare(
+            DocumentSource(data: Data("<table></table>".utf8), format: .html), settings: settings)
+        #expect(!collects)
+    }
+
+    @Test("縦組みの表は組版済みの切片に投影し、同じ矩形の本文をPNGにする", .timeLimit(.minutes(1)))
+    func verticalTable() async throws {
+        _ = NSApplication.shared
+        let theme = try #require(PrintThemeLibrary.load().first { $0.id == "tategaki" })
+        let source = DocumentSource(
+            data: Data("前書き。\n\n|品名|数|\n|---|---|\n|PaperToken|23|\n\n後書き。".utf8), format: .markdown)
+        let settings = RenderSettings(
+            layout: .a4Single, theme: theme, preset: HTMLCleanupPreset(id: "none", name: "None"))
+        let rendered = try await DocumentRenderer().prepare(source, settings: settings)
+        let table = try #require(rendered.diagrams.first { $0.kind == .table })
+        let page = try #require(rendered.viewDocument.page(at: table.pageIndex))
+        #expect(page.selection(for: table.rect)?.string?.contains("PaperToken") == true)
+        let png = try await PageImageExporter.graphicPNG(in: rendered.viewDocument, pieces: [table])
+        #expect(NSBitmapImageRep(data: png) != nil)
+    }
+
     @Test("図のPNGは紙の寸法の三倍で白地に描く", .timeLimit(.minutes(1)))
     func png() async throws {
         _ = NSApplication.shared

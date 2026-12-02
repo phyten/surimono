@@ -13,6 +13,8 @@ struct LogicalRenderCacheKey: Equatable {
     let code: CodeStyle?
     let preset: HTMLCleanupPreset?
     let margins: PageMargins
+    let memberReading: FormatReadingChoices
+    let memberOpening: [DocumentFormat: MemberOpening]
     let formatReading: FormatReadingChoices
     let formatReadingDefaults: FormatReadingChoices
     let orgReading: OrgReadingSettings?
@@ -26,6 +28,8 @@ struct LogicalRenderCacheKey: Equatable {
     let splitsTallImages: Bool
     let binderOrientation: PaperOrientation?
     let binderLayout: PrintLayout?
+    let blockBreakOverrides: [String: BlockBreakChoice]
+    let blockScope: String?
     let finish: PrintFinish?
     let usesRightPages: Bool
     let mirrorsMargins: Bool
@@ -55,6 +59,7 @@ struct LogicalRenderCacheKey: Equatable {
             code: source.children != nil || source.format.usesPrintTheme ? settings.code : nil,
             preset: source.children != nil || source.format.usesHTMLPreset ? settings.preset : nil,
             margins: isPlainPDF ? .zero : margins,
+            memberReading: settings.memberReading, memberOpening: settings.memberOpening,
             formatReading: settings.formatReading, formatReadingDefaults: settings.formatReadingDefaults,
             orgReading: source.format == .org || source.children != nil ? settings.orgReading : nil,
             latexComposition: settings.latexComposition,
@@ -71,6 +76,8 @@ struct LogicalRenderCacheKey: Equatable {
             splitsTallImages: settings.splitsTallImages && documentFormats().contains(.image),
             binderOrientation: source.children == nil ? nil : settings.paperOrientation,
             binderLayout: source.children == nil ? nil : settings.layout,
+            blockBreakOverrides: isThemed || source.children != nil ? settings.blockBreakOverrides : [:],
+            blockScope: isThemed ? settings.blockScope : nil,
             finish: isThemed ? settings.finish : nil,
             usesRightPages: isThemed && settings.layout.hasFacingPages && settings.finish.breaks.usesRightPages,
             mirrorsMargins: !isPlainPDF && source.children == nil

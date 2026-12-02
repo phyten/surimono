@@ -60,6 +60,8 @@ struct OrgTaskKeywords: Equatable {
 final class OrgContext {
     var metadata: [String: String] = [:]
     var taskKeywords = OrgTaskKeywords()
+    var recordsBlockSources = false
+    var omitsSourceBlocks = false
     private(set) var hasDeclaredPriorities = false
     var discovering = false
     /// The files `#+SETUPFILE` and `#+INCLUDE` named in the printed pass, which Surimono does not read.
