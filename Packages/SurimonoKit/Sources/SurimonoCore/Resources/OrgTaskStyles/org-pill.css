@@ -1,0 +1,4 @@
+/* Rounded labels on a paper backing: the plate separates them from stickers, heading bands and patterned stock. */
+.format-org { --org-badge-radius: 1em; --org-frame: 1pt; --org-check-radius: 0.22em; }
+.format-org .org-tag { padding-inline: 0.55em; }
+.format-org .org-deadline > .org-planning-label { text-decoration-thickness: 1pt; }

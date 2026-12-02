@@ -1,0 +1,6 @@
+/* Technical references use a prompt for the active step and tabular figures without changing the heading face. */
+.format-org { --org-badge-radius: 0; --org-check-radius: 0; }
+.format-org .org-progress::before { content: ">\2009"; }
+.format-org .org-tag { border-style: solid; border-block-width: 0; }
+.format-org .org-planning-label { letter-spacing: 0.08em; }
+.format-org .org-priority, .format-org .org-cookie { font-variant-numeric: lining-nums tabular-nums; }

@@ -24,3 +24,6 @@ hr { border: none; border-top: 0.5pt solid #94a3b8; margin: 1em 0; }
     --callout-plain: #57606a; --callout-radius: 4.5pt; --callout-tag-radius: 3pt;
 }
 .callout { padding: 0 0.7em 0.45em; margin-block: 0.6em; }
+
+/* Keep the hanging task box inside the printed column. */
+.format-org :is(ul, ol):has(> li.task-list-item) { padding-inline-start: 1.6em; }

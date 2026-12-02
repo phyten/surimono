@@ -3,12 +3,13 @@ import SwiftUI
 
 /// Unlike a manuscript directive, this choice is shared by Org and all Markdown readers.
 struct CJKEmphasisControl: View {
-    @Bindable var model: DocumentViewModel
+    let model: DocumentViewModel
+    let format: DocumentFormat
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Emphasis Without Spaces in CJK Text").fontWeight(
-                model.formatReading.cjkEmphasis == nil ? .regular : .bold)
+                model.cjkEmphasis(for: format) == nil ? .regular : .bold)
             picker
         }
     }
@@ -16,7 +17,12 @@ struct CJKEmphasisControl: View {
     var picker: some View {
         let inherited: LocalizedStringResource =
             model.preferences.formatReadingDefaults.cjkEmphasis == false ? "App Default (Off)" : "App Default (On)"
-        return Picker("Emphasis Without Spaces in CJK Text", selection: $model.formatReading.cjkEmphasis) {
+        return Picker(
+            "Emphasis Without Spaces in CJK Text",
+            selection: model.controlBinding(
+                get: { [format] in $0.cjkEmphasis(for: format) },
+                set: { [format] in $0.setCJKEmphasis($1, for: format) })
+        ) {
             Text(inherited).tag(nil as Bool?)
             Text("On").tag(Optional(true))
             Text("Off").tag(Optional(false))

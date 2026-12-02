@@ -340,6 +340,60 @@ struct BandMoreMenu: View {
                         BandMenuItem(model: model, entry: entry)
                             .disabled(!entry.isEnabled)
                             .help(BandMenuContent(model: model).help(for: entry))
+                        if entry.id == .print { PaperGraphicMenu(model: model) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The same commands as the hover button, reachable with keyboard navigation and VoiceOver.
+private struct PaperGraphicMenu: View {
+    let model: DocumentViewModel
+
+    var body: some View {
+        if model.mode == .view, !model.showsWeb, let document = model.paperDocument {
+            let pages = Set(model.visibleReadingPages)
+            var seen = Set<Int>()
+            let graphics = model.paperDiagrams.filter {
+                pages.contains($0.pageIndex) && seen.insert($0.number).inserted
+            }
+            if !model.blockBreakOverrides.isEmpty {
+                Button("Reset All Block Page Breaks") { model.clearBlockBreaks() }
+            }
+            if !graphics.isEmpty {
+                Menu(
+                    graphics.contains(where: { $0.kind == .code })
+                        ? String(localized: "Graphics and Code on This Page")
+                        : String(localized: "Graphics on This Page")
+                ) {
+                    ForEach(graphics, id: \.number) { graphic in
+                        Menu(graphic.exportLabel) {
+                            if graphic.blockID != nil {
+                                Picker(
+                                    "Page Breaks for Printing",
+                                    selection: Binding(
+                                        get: { PaperBlockBreakMenu(when: graphic.blockRule) },
+                                        set: { option in
+                                            guard model.paperDocument === document else { return }
+                                            model.setBlockBreak(graphic, to: option.value)
+                                        }
+                                    )
+                                ) {
+                                    ForEach(PaperBlockBreakMenu.allCases, id: \.self) { Text($0.title).tag($0) }
+                                }
+                            }
+                            ForEach(PaperDiagramAction.actions(for: graphic), id: \.self) { action in
+                                Button(action.title(for: graphic)) {
+                                    guard model.paperDocument === document,
+                                        model.mode == .view,
+                                        !model.showsWeb, !model.isWindowClosed
+                                    else { return }
+                                    model.exportDiagram(graphic, action: action)
+                                }
+                            }
+                        }
                     }
                 }
             }

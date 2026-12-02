@@ -11,12 +11,12 @@ extension DocumentViewModel {
     }
 
     func readingResolution(_ id: ReadingSettingID) -> ReadingRowResolution? {
-        formatReading.resolve(id, for: format, file: readingFile(id), defaults: preferences.formatReadingDefaults)
+        formatReading.resolve(id, for: format, file: readingFile(id), defaults: documentReadingDefaults)
     }
 
     var numbersInheritStyle: Bool {
         FormatReadingChoices().usesStyleForSectionNumbers(
-            for: format, file: readingFile(.sectionNumbers), defaults: preferences.formatReadingDefaults)
+            for: format, file: readingFile(.sectionNumbers), defaults: documentReadingDefaults)
     }
 
     func setReadingValue(_ value: ReadingSettingValue, for id: ReadingSettingID) {
@@ -26,7 +26,7 @@ extension DocumentViewModel {
             return
         }
         formatReading.set(
-            value, for: id, format: format, file: readingFile(id), defaults: preferences.formatReadingDefaults)
+            value, for: id, format: format, file: readingFile(id), defaults: documentReadingDefaults)
     }
 
     func revertReadingValue(_ id: ReadingSettingID) {
@@ -40,7 +40,7 @@ extension DocumentViewModel {
         guard offersReadingPanel, format.usesFormatReadingSettings else { return .finished }
         var document = DocumentSettings(printFinish: printFinish, formatReading: formatReading)
         let result = document.lockReadingFileInstructions(
-            for: format, facts: contentsFacts, generation: dataGeneration, defaults: preferences.formatReadingDefaults,
+            for: format, facts: contentsFacts, generation: dataGeneration, defaults: documentReadingDefaults,
             confirming: approval)
         if result == .finished {
             if let finish = document.printFinish, finish != printFinish { printFinish = finish }
@@ -92,7 +92,9 @@ struct FormatReadingPanel: View {
         ) {
             EmptyView()
         } rows: {
-            if model.format.supportsCJKEmphasis { CJKEmphasisControl(model: model) }
+            DocumentFormatPresetPicker(model: model, format: model.format)
+            DocumentOpeningDisclosure(model: model)
+            if model.format.supportsCJKEmphasis { CJKEmphasisControl(model: model, format: model.format) }
             ReadingPanelSection(ids: ids) { id in
                 if let row = model.readingResolution(id) {
                     let inheritsStyle = id == .sectionNumbers && model.numbersInheritStyle

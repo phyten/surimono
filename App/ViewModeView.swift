@@ -50,10 +50,23 @@ struct ViewModeView: View {
                 // A page turn moves the pages past the paper's edge, where the panel beside it must stay in front.
                 PaperArea(model: model, menu: menu).clipped()
                 if model.showsReadingPanel {
-                    if model.offersOrgReading {
-                        OrgReadingPanel(model: model)
-                    } else {
-                        FormatReadingPanel(model: model)
+                    VStack(spacing: 0) {
+                        if model.offersOrgReading {
+                            OrgReadingPanel(model: model)
+                        } else if model.binder == nil
+                            && (model.format.usesFormatReadingSettings || model.format.supportsCJKEmphasis)
+                        {
+                            FormatReadingPanel(model: model)
+                        } else {
+                            DocumentScopePanel(model: model)
+                        }
+                        if !model.blockBreakOverrides.isEmpty {
+                            Button("Reset All Block Page Breaks") { model.clearBlockBreaks() }
+                                .controlSize(.small)
+                                .padding(8)
+                                .frame(width: ReadingPanelMetrics.width)
+                                .background(PrintPalette.raised)
+                        }
                     }
                 }
             }
@@ -244,8 +257,14 @@ private struct PaperArea: View {
                     textScale: model.viewTextScale,
                     showsPageNumbers: model.preferences.viewPageNumbers, changeMarks: model.paperChangeMarks,
                     formulaIndex: model.paperFormulaIndex, diagrams: model.paperDiagrams,
-                    onDiagram: { [weak model] diagram, action in
-                        guard let model, !model.isWindowClosed else { return }
+                    onBlockBreak: { [weak model, weak document] diagram, choice in
+                        guard let model, let document, model.paperDocument === document else { return }
+                        model.setBlockBreak(diagram, to: choice)
+                    },
+                    onDiagram: { [weak model, weak document] diagram, action in
+                        guard let model, let document, model.paperDocument === document, !model.isWindowClosed else {
+                            return
+                        }
                         model.exportDiagram(diagram, action: action)
                     },
                     furniture: model.paperFurniture,
@@ -434,6 +453,9 @@ struct ToastOverlay: View {
                         case .undoBinder?:
                             Button("Undo") { model.undoBinderConversion() }
                                 .controlSize(.small)
+                        case .undoBlockBreak?:
+                            Button("Undo") { model.undoLastBlockBreak() }
+                                .controlSize(.small)
                         case .undoReset?:
                             Button("Undo") { model.undoResetDocumentSettings() }
                                 .controlSize(.small)
@@ -589,6 +611,10 @@ extension DocumentViewModel {
             // Find is the innermost presentation even after focus returns to the paper.
             if find.isPresented {
                 closeFind()
+                return true
+            }
+            if showsReadingPanel {
+                isReadingPanelOpen = false
                 return true
             }
             return menu.hideForEscape(alwaysVisible: isBandAlwaysVisible)

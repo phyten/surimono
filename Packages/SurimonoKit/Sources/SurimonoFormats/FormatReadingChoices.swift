@@ -76,6 +76,11 @@ public struct FormatReadingChoices: Codable, Equatable, Sendable {
         return result
     }
 
+    /// Copy only the reading choices of one format. Permissions belong to the destination document or app.
+    public mutating func replaceDefaults(for format: DocumentFormat, with source: Self) {
+        formats[format.rawValue] = source.formats[format.rawValue]
+    }
+
     public func resolve(
         _ id: ReadingSettingID, for format: DocumentFormat, file: ReadingFileInstructions = .init(),
         defaults: Self = .init(), allowsFileChanges: Bool? = nil
@@ -165,6 +170,14 @@ public struct FormatReadingChoices: Codable, Equatable, Sendable {
     }
 
     /// Removing a row also removes a remembered depth while presence is off.
+    /// A three-way control distinguishes an explicit on/off choice from following the format default.
+    public mutating func setPreserveBreaks(_ value: Bool?, for format: DocumentFormat) {
+        guard format == .markdown, let field = ReadingSettingID.preserveBreaks.formatField else { return }
+        var choice = formats[format.rawValue]?[field] ?? ReadingChoice()
+        choice.present = value
+        store(choice, field: field, format: format)
+    }
+
     public mutating func revert(
         _ id: ReadingSettingID, for format: DocumentFormat, fileOnly: ReadingFileInstructions? = nil
     ) {

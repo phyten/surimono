@@ -92,6 +92,18 @@ enum MermaidScript {
         return list
     }
 
+    private static var measurementList: WKContentRuleList?
+
+    /// A separate identifier leaves the diagram engines' existing offline rules installed when measurement ends.
+    static func measurementRules() async throws -> WKContentRuleList {
+        if let measurementList { return measurementList }
+        let list = try await compile(
+            #"[{"trigger":{"url-filter":".*"},"action":{"type":"block"}}]"#,
+            identifier: "surimono-paper-graphic-measurement")
+        measurementList = list
+        return list
+    }
+
     private static func compile(_ encoded: String, identifier: String) async throws -> WKContentRuleList {
         try await WebKitReply<WKContentRuleList>.wait(until: .now + .seconds(15)) { reply in
             WKContentRuleListStore.default().compileContentRuleList(

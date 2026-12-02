@@ -291,6 +291,15 @@ extension PrintedFragmentLinks {
             return hits
         }
 
+        /// A complete export needs one owned rectangle. A clip that spans slices cannot silently export a fragment.
+        func wholeRegion(_ box: Box) -> Region? {
+            let rect = CGRect(x: box.x, y: box.y, width: box.width, height: box.height)
+            guard !rect.isEmpty else { return nil }
+            return slices[box.slice]?.first {
+                $0.source.insetBy(dx: -1, dy: -1).contains(rect)
+            }?.project(box)
+        }
+
         func first(_ anchor: Anchor, in document: PDFDocument) throws -> Region? {
             guard let box = anchor.box, let glyph = anchor.glyph else { return nil }
             // PDFKit can extract the left column before its right-hand predecessor.

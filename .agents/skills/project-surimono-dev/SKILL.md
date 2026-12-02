@@ -60,6 +60,7 @@ Surimono の開発ループ（ビルド → 起動 → テスト → 目視確�
      - サービスとストリーミング: `-SurimonoServiceText <テキストファイルの絶対パス>`（専用のペーストボードからサービスの受け手へ渡す。`-SurimonoService print` で「刷る」、省くと「開く」）、`-SurimonoStreaming <テキストファイルの絶対パス>`（専用のペーストボードでストリーミングプレビューを開く。`live` なら本物の `mkStreamingPreview` を見る）
      - 親ファイルの合本: `-SurimonoOpenIncludes YES`（描画のあと「合本で開く」を押し、合本の窓を撮る）
      - 許可するフォルダの一覧: `-SurimonoPopover missingFolders`（表示モードの帯の「アクセスを許可」から開く一覧）、`-SurimonoGrantFolder <パス|パス>`（その起動だけ、一覧から選んだようにフォルダを許可して組み直す。保存しない。`|` で区切って順に許可する）
+     - 印刷送信の確認シート: `-SurimonoMode print -SurimonoPopover printConfirmation -confirmsBeforePrinting YES`。架空のプリンターを使う。名前・部数・範囲は `-SurimonoPrinterName`・`-SurimonoCopies`・`-SurimonoPages` で指定する。
      - 印刷前の確認: `-SurimonoPopover issues`（刷り台へ入り、問題の一覧を開く。`Samples/preflight.md` で確かめる）、`-SurimonoMode print -SurimonoIssueFrame <n>`（n 番目の問題の「該当箇所を確認」を押し、表示モードの紙に枠が出ているところを撮る）
      - Release ビルドには含まれない。表示の引数で設定を変えると、その文書の設定として `~/Library/Application Support/Surimono Dev/DocumentSettings/` に保存される（次に開くと「戻しました」が出る）。確認用のファイルの記録は確認後に消す
      - 画像の束を撮るときは、`open` に画像を複数まとめて渡す（例: `open -n -W -a "$APP" a.png b.jpg c.heic --args …`）。束のウィンドウが撮られる。

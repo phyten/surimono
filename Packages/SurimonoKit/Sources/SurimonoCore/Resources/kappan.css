@@ -35,3 +35,5 @@ a { color: #7c1f2c; }
 .callout { margin-inline: 2.5pt; }
 .callout::before { outline: 0.5pt solid var(--callout-color); outline-offset: 1.75pt; }
 .callout-quote::before { outline: none; }
+
+.format-org h2:has(> :is(.org-todo, .org-done)) { text-align: start; }

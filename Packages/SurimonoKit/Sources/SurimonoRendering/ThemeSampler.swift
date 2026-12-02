@@ -733,7 +733,8 @@ extension DocumentRenderer {
     {
         if let children = source.children {
             guard let first = children.first(where: { $0.format.usesPrintTheme }) else { return nil }
-            return try samplerFactory(for: first, settings: settings, removesPaper: removesPaper)
+            return try samplerFactory(
+                for: first, settings: settings.settingsForBinderChild(first), removesPaper: removesPaper)
         }
         let access =
             SandboxEnvironment.isSandboxed

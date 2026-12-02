@@ -4,6 +4,29 @@ import Testing
 @testable import SurimonoFormats
 
 struct LaTeXListingTests {
+    @Test("複数行の listing だけに分割の印を付け、浮動指定と verbatim はそのまま組む")
+    func splitOnlyFlowingListings() {
+        let body = LaTeXConverter.convert(
+            #"""
+            \begin{lstlisting}
+            one
+            two
+            \end{lstlisting}
+            \begin{lstlisting}[float]
+            three
+            four
+            \end{lstlisting}
+            \begin{verbatim}
+            five
+            six
+            \end{verbatim}
+            """#
+        ).body
+        #expect(body.ranges(of: "data-latex-listing").count == 1)
+        #expect(body.contains("<code data-latex-floating-listing>three\nfour</code>"))
+        #expect(body.contains("<code data-latex-listing>one\ntwo</code>"))
+    }
+
     @Test("リストの題は、図や表と同じくクラスの題の区切りを使う（電子情報通信学会では区切りの記号を付けない）")
     func listingCaptionUsesTheClassSeparator() {
         let html = LaTeXConverter.convert(

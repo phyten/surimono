@@ -28,6 +28,7 @@ struct ManualDuplexFlowTests {
             let model = DocumentViewModel(
                 data: TestFixtures.textPDF(["ONE", "TWO", "THREE", "FOUR", "FIVE"]), fileURL: nil, format: .pdf,
                 preferences: preferences, library: UserLibrary(root: root), renderer: renderer)
+            model.printConfirmationPresenter = { _ in }
             model.printerListSource = { .init(names: ["A", "B"], defaultName: "A") }
             model.printerCapabilitiesSource = { _ in nil }
             model.printerCapabilities = ["A": .init(duplex: false)]
@@ -51,6 +52,12 @@ struct ManualDuplexFlowTests {
         try #require(condition())
     }
 
+    private func confirmFronts(_ model: DocumentViewModel) throws {
+        let confirmation = try #require(model.printConfirmation)
+        #expect(confirmation.isManualDuplex)
+        model.answerPrintConfirmation(confirmation.id, print: true)
+    }
+
     private func start(_ model: DocumentViewModel) async throws {
         model.enterPrintMode()
         model.start()
@@ -68,6 +75,10 @@ struct ManualDuplexFlowTests {
         model.printDocument(quick: true)
         model.printDocument(quick: false)
         model.printDuplexTest()
+        #expect(fixture.sent.isEmpty && !model.canStartPrint)
+        let confirmation = try #require(model.printConfirmation)
+        #expect(confirmation.isManualDuplex)
+        model.answerPrintConfirmation(confirmation.id, print: true)
         try await wait { fixture.sent.count == 1 }
         let session = try #require(model.manualDuplexSession)
         #expect(!session.showsReload)
@@ -120,6 +131,7 @@ struct ManualDuplexFlowTests {
         defer { model.stop() }
         try await start(model)
         model.performPrintCommand()
+        try confirmFronts(model)
         try await wait { fixture.sent.count == 1 }
         fixture.callbacks[0](.handedOff(printerName: "A"))
         let session = try #require(model.manualDuplexSession)
@@ -182,6 +194,7 @@ struct ManualDuplexFlowTests {
         try await start(model)
         model.window = window
         model.performPrintCommand()
+        try confirmFronts(model)
         try await wait { fixture.sent.count == 1 }
         fixture.callbacks[0](.handedOff(printerName: "A"))
         try await wait { window.attachedSheet != nil }
@@ -203,6 +216,7 @@ struct ManualDuplexFlowTests {
         defer { model.stop() }
         try await start(model)
         model.performPrintCommand()
+        try confirmFronts(model)
         try await wait { fixture.sent.count == 1 }
         fixture.callbacks[0](.handedOff(printerName: "A"))
         let session = try #require(model.manualDuplexSession)
@@ -238,6 +252,7 @@ struct ManualDuplexFlowTests {
         model.printerCapabilities["A"] = .init(duplex: true)
         try await start(model)
         model.printDocument(intent: .manualDuplex)
+        try confirmFronts(model)
         try await wait { fixture.sent.count == 1 }
         #expect(fixture.ordinary.isEmpty)
     }
@@ -254,6 +269,8 @@ struct ManualDuplexFlowTests {
         model.layoutID = "a4BookletA5"
         model.printDocument(intent: .manualDuplex)
         #expect(model.outputAfterReview == .manualDuplex)
+        try await wait { model.printConfirmation != nil }
+        try confirmFronts(model)
         try await wait { fixture.sent.count == 1 }
         #expect(fixture.ordinary.isEmpty)
         #expect(model.manualDuplexSession?.binding == .shortEdge)
@@ -271,6 +288,7 @@ struct ManualDuplexFlowTests {
         try await start(model)
         model.copies = 2
         model.performPrintCommand()
+        try confirmFronts(model)
         try await wait { fixture.sent.count == 1 }
         fixture.callbacks[0](.handedOff(printerName: "A"))
         let session = try #require(model.manualDuplexSession)
@@ -308,6 +326,7 @@ struct ManualDuplexFlowTests {
         defer { model.stop() }
         try await start(model)
         model.performPrintCommand()
+        try confirmFronts(model)
         try await wait { fixture.sent.count == 1 }
         fixture.callbacks[0](.handedOff(printerName: "A"))
         model.printerListSource = { .init(names: ["B"], defaultName: "B") }
@@ -328,6 +347,7 @@ struct ManualDuplexFlowTests {
         defer { model.stop() }
         try await start(model)
         model.performPrintCommand()
+        try confirmFronts(model)
         model.printerListSource = { .init(names: ["B"], defaultName: "B") }
         try await wait { fixture.ordinary.count == 1 }
         #expect(fixture.sent.isEmpty)
@@ -344,6 +364,7 @@ struct ManualDuplexFlowTests {
         defer { model.stop() }
         try await start(model)
         model.performPrintCommand()
+        try confirmFronts(model)
         try await wait { fixture.sent.count == 1 }
         fixture.callbacks[0](.notStarted)
         try await wait { fixture.ordinary.count == 1 }
@@ -351,6 +372,7 @@ struct ManualDuplexFlowTests {
         #expect(fixture.ordinary[0].0.sheetDocument.pageCount == 6)
         #expect(fixture.ordinary[0].1.showsPanel)
         model.performPrintCommand()
+        try confirmFronts(model)
         try await wait { fixture.sent.count == 2 }
         fixture.callbacks[1](.handedOff(printerName: "A"))
         model.printManualDuplexBacks()
@@ -373,6 +395,7 @@ struct ManualDuplexFlowTests {
         let model = fixture.model()
         try await start(model)
         model.performPrintCommand()
+        try confirmFronts(model)
         try await wait { fixture.sent.count == 1 }
         model.stop()
         fixture.callbacks[0](.handedOff(printerName: "A"))
@@ -387,12 +410,14 @@ struct ManualDuplexFlowTests {
         defer { model.stop() }
         try await start(model)
         model.performPrintCommand()
+        try confirmFronts(model)
         try await wait { fixture.sent.count == 1 }
         fixture.callbacks[0](.handedOff(printerName: "A"))
         model.manualDuplexSession?.correction = .init(reversesBackOrder: true, rotatesBackSides: true)
         model.cancelManualDuplex()
         #expect(fixture.preferences.printerProfile(for: "A").manualCorrection(for: .longEdge) == .init())
         model.performPrintCommand()
+        try confirmFronts(model)
         try await wait { fixture.sent.count == 2 }
         fixture.callbacks[1](.handedOff(printerName: "A"))
         model.printManualDuplexBacks()
@@ -415,6 +440,7 @@ struct ManualDuplexFlowTests {
         defer { model.stop() }
         try await start(model)
         model.performPrintCommand()
+        try confirmFronts(model)
         try await wait { fixture.sent.count == 1 }
         fixture.callbacks[0](.handedOff(printerName: "A"))
         let session = try #require(model.manualDuplexSession)
@@ -440,6 +466,7 @@ struct ManualDuplexFlowTests {
         defer { model.stop() }
         try await start(model)
         model.performPrintCommand()
+        try confirmFronts(model)
         try await wait { fixture.sent.count == 1 }
         fixture.callbacks[0](.handedOff(printerName: "A"))
         let session = try #require(model.manualDuplexSession)
@@ -460,6 +487,7 @@ struct ManualDuplexFlowTests {
         defer { model.stop() }
         try await start(model)
         model.performPrintCommand()
+        try confirmFronts(model)
         try await wait { fixture.sent.count == 1 }
         fixture.callbacks[0](.handedOff(printerName: "A"))
         var exported = false
@@ -477,6 +505,7 @@ struct ManualDuplexFlowTests {
         try await start(model)
         model.copies = 2
         model.performPrintCommand()
+        try confirmFronts(model)
         try await wait { fixture.sent.count == 1 }
         let session = try #require(model.manualDuplexSession)
         for pass in [ManualDuplexPass.fronts, .backs] {
@@ -519,6 +548,7 @@ struct ManualDuplexFlowTests {
             try await start(model)
             let profiles = fixture.preferences.printerProfiles
             model.printDocument(intent: .manualDuplex)
+            try confirmFronts(model)
             try await wait { model.manualDuplexSession?.phase == .awaitingReload }
             let second = try #require(model.manualDuplexSession)
             #expect(second.id != session.id && second.printerName == "Snapshot Printer")

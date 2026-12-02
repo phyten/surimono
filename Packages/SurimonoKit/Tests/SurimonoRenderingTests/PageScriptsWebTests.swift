@@ -8,6 +8,8 @@ import Testing
 @Suite(.timeLimit(.minutes(1)))
 struct PageScriptsWebTests {
     private let a4 = CGSize(width: 595.28, height: 841.89)
+    private let png =
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
 
     init() {
         _ = NSApplication.shared
@@ -41,6 +43,66 @@ struct PageScriptsWebTests {
             """
         let result = try await preparationResult(of: html, script: PaperCleanupScript.javaScript + "\n" + report)
         #expect(result == #"["static","auto","static","100vh"]"#)
+    }
+
+    @Test("除去後に残った有効なPNGだけを待ち、デコードの成功・失敗ともタイマーを残さない", arguments: [false, true])
+    func decodesSurvivingPNG(rejects: Bool) async throws {
+        let html = """
+            <img id="kept" src="\(png)"><aside><img id="removed" src="\(png)"></aside>
+            <img id="broken" src="data:image/png;base64,AA==">
+            """
+        let preset = try #require(try HTMLCleanupPresetLibrary.load().presets.first { $0.id == "clean" })
+        // Observe completion in the paginator's isolated world, even on hosts fast enough to print without waiting.
+        let observe = """
+            const calls = [];
+            const timers = new Set();
+            const schedule = window.setTimeout.bind(window);
+            const cancel = window.clearTimeout.bind(window);
+            window.setTimeout = (...args) => {
+              const id = schedule(...args);
+              timers.add(id);
+              return id;
+            };
+            window.clearTimeout = id => { timers.delete(id); cancel(id); };
+            const decode = HTMLImageElement.prototype.decode;
+            HTMLImageElement.prototype.decode = async function () {
+              calls.push("start " + this.id);
+              if (\(rejects)) throw new Error("decode failed");
+              await decode.call(this);
+              calls.push("end " + this.id);
+            };
+            """
+        let result = try await preparationResult(
+            of: html,
+            script: [
+                observe, HTMLCleanupScript.javaScript(for: preset), PaperCleanupScript.javaScript,
+                "return JSON.stringify([calls, timers.size]);",
+            ].joined(separator: "\n"))
+        #expect(result == (rejects ? #"[["start kept"],0]"# : #"[["start kept","end kept"],0]"#))
+    }
+
+    @Test("埋め込みPNGのデコードが完了しなくても除去結果を返して本文を印刷する")
+    func printsWhenDecodeNeverSettles() async throws {
+        let html = """
+            <p>PRINT BODY</p><p id="calls"></p><img id="first" src="\(png)"><img id="second" src="\(png)">
+            """
+        let script = """
+            // Keep the pending promise reachable so WebKit cannot discard the suspended preparation.
+            globalThis.pendingDecode = new Promise(() => {});
+            HTMLImageElement.prototype.decode = function () {
+              document.getElementById('calls').append(this.id);
+              return globalThis.pendingDecode;
+            };
+            \(PaperCleanupScript.following("return 'preset result';"))
+            """
+        let result = try await WebPaginator().paginateWithResult(
+            .html(html, baseURL: nil), pageSize: a4, margins: .uniform(millimeters: 15), allowsJavaScript: false,
+            preparationScript: script, timeout: .seconds(5))
+        #expect(result.preparationResult == "preset result")
+        let page = try #require(result.document.page(at: 0)?.string)
+        #expect(page.contains("PRINT BODY"))
+        #expect(page.contains("first"))
+        #expect(!page.contains("second"))
     }
 
     @Test("今の状態の写しは入力と開いた折りたたみを写しの属性に残し、元の文書の既定値は変えない")

@@ -49,3 +49,9 @@ th, td { border-color: #a9c4e4; }
     --callout-plain: #635a52; --callout-frame: 1.1pt; --callout-radius: 10.5pt; --callout-tag-radius: 7pt;
     --callout-title-weight: 600;
 }
+
+.format-org { --org-meter: ""; --org-check-size: 1.2em; }
+.format-org li.task-list-item:has(> input:checked),
+.format-org li.task-list-item > p:first-child:has(> input:checked) { color: #495767; }
+
+.format-org :is(h2, h3) > .org-progress { background-color: var(--org-accent); color: var(--callout-paper); border: 0; }

@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 public enum OrgConverter {
@@ -22,13 +23,14 @@ public enum OrgConverter {
 
     public static func convert(
         _ text: String, settings: OrgReadingSettings = .init(), fileName: String? = nil,
-        includesLeadContents: Bool = true, proposedLeadDepth: Int? = nil, cjkEmphasis: Bool = true
+        includesLeadContents: Bool = true, proposedLeadDepth: Int? = nil, cjkEmphasis: Bool = true,
+        recordsBlockSources: Bool = false
     ) -> HTMLFragment {
         StackSpace.onLargeStack {
             let (fragment, reachedLimit) = StackSpace.collectingLimit {
                 var fragment = convertInPlace(
                     text, settings: settings, fileName: fileName, includesLeadContents: includesLeadContents,
-                    cjkEmphasis: cjkEmphasis)
+                    cjkEmphasis: cjkEmphasis, recordsBlockSources: recordsBlockSources)
                 // A legacy front page need not have heading anchors. Read its proposed replacement separately
                 // so the comparison cannot change the legacy body or consume its in-text expansion budget.
                 if let proposedLeadDepth, let file = fragment.orgInstructions,
@@ -50,7 +52,8 @@ public enum OrgConverter {
     }
 
     private static func convertInPlace(
-        _ text: String, settings: OrgReadingSettings, fileName: String?, includesLeadContents: Bool, cjkEmphasis: Bool
+        _ text: String, settings: OrgReadingSettings, fileName: String?, includesLeadContents: Bool, cjkEmphasis: Bool,
+        recordsBlockSources: Bool = false
     ) -> HTMLFragment {
         var parser = OrgParser(
             lines: TextDecoding.normalizeNewlines(text).components(separatedBy: "\n"),
@@ -69,7 +72,9 @@ public enum OrgConverter {
                 let title = $0.headline.title
                 let word = title.prefix { !$0.isWhitespace }
                 if OrgHeadline.isPriority(word) { return true }
-                guard context.taskKeywords.contains(String(word)) else { return false }
+                guard context.taskKeywords.mark(for: String(word), styleUndeclared: context.reading.todo) != nil else {
+                    return false
+                }
                 let rest = title[word.endIndex...].drop(while: \.isWhitespace)
                 return OrgHeadline.isPriority(rest.prefix { !$0.isWhitespace })
             }
@@ -106,6 +111,8 @@ public enum OrgConverter {
             }
         }
         context.discovering = false
+        context.recordsBlockSources = recordsBlockSources
+        context.omitsSourceBlocks = false
         context.anonymous = 0
         parser.index = 0
         var titleBlock = ""
@@ -161,6 +168,9 @@ public enum OrgConverter {
             (contents.omitted ? [.orgContentsLimit] : [])
             + context.unreadDirectives.map(ReadingDiagnostic.orgUnreadDirective)
         fragment.proposedLeadContents = proposed
+        fragment.omitsSourceBlocks =
+            context.omitsSourceBlocks || !context.omissions.isEmpty
+            || (!context.reading.footnotes && !context.definitions.isEmpty)
         fragment.orgInstructions = context.options.file
         return fragment.recordingContents()
     }
@@ -368,9 +378,12 @@ struct OrgParser {
                     if case .drawer = region {
                         let name = String(trimmed.dropFirst().dropLast())
                         if name.uppercased() == "PROPERTIES" {
+                            if context.reading.properties != .all { context.omitsSourceBlocks = true }
                             output += propertyDrawer(lines[start..<end])
                         } else if context.discovering || context.drawerNames.includes(name) {
                             return Child(lines: Array(lines[start..<end]), startInParent: start, closing: "")
+                        } else {
+                            context.omitsSourceBlocks = true
                         }
                     } else if case .block(let kind, let arguments) = region {
                         let content = Array(lines[start..<end])
@@ -415,11 +428,9 @@ struct OrgParser {
                 planningLine = index + 1
                 let level = min(
                     6, heading.level + (context.metadata["TITLE"] == nil || !context.reading.title ? 0 : 1))
-                let done =
-                    context.done.contains(heading.keyword)
-                    && (context.reading.todo || context.taskKeywords.contains(heading.keyword))
-                var attribute = done ? " class=\"org-done-heading\"" : ""
-                let parts = renderHeading(heading)
+                let mark = context.taskKeywords.mark(for: heading.keyword, styleUndeclared: context.reading.todo)
+                var attribute = mark?.isDone == true ? " class=\"org-done-heading\"" : ""
+                let parts = renderHeading(heading, mark: mark)
                 var number = ""
                 var listTag = "ul"
                 let relative = heading.level - (context.outline.shallowest ?? 1) + 1
@@ -463,6 +474,10 @@ struct OrgParser {
                                     listed: listed))
                         }
                     }
+                }
+                if context.recordsBlockSources {
+                    attribute += " data-surimono-heading-level=\"\(heading.level)\""
+                    attribute += " data-surimono-heading-title=\"\(HTML.escape(heading.blockTitle(in: context)))\""
                 }
                 while let last = deepHeadings.last,
                     !low || last.level > relative || (last.level == relative && last.tag != listTag)
@@ -554,10 +569,15 @@ struct OrgParser {
                     fixed.append(value == ":" ? "" : String(value.dropFirst(2)))
                     index += 1
                 }
-                if context.reading.fixedWidth { output += "<pre>\(HTML.escape(fixed.joined(separator: "\n")))</pre>\n" }
+                if context.reading.fixedWidth {
+                    output += "<pre>\(HTML.escape(fixed.joined(separator: "\n")))</pre>\n"
+                } else {
+                    context.omitsSourceBlocks = true
+                }
             } else if trimmed.hasPrefix("|") {
                 flush()
                 guard context.discovering || context.reading.tables else {
+                    context.omitsSourceBlocks = true
                     while index < lines.count, lines[index].trimmingCharacters(in: .whitespaces).hasPrefix("|") {
                         index += 1
                     }
@@ -714,23 +734,27 @@ struct OrgParser {
         html.replacingOccurrences(of: #"<[^>]*>"#, with: "", options: .regularExpression)
     }
 
-    private func renderHeading(_ headline: OrgHeadline) -> (html: String, title: String, contents: String) {
+    private func renderHeading(_ headline: OrgHeadline, mark: OrgTaskMark?) -> (
+        html: String, title: String, contents: String
+    ) {
         var text = headline.title
         var prefix = ""
         var tags = ""
         let keyword = headline.keyword
-        let isTask = context.taskKeywords.contains(keyword)
-        if isTask || context.reading.todo && (context.active.contains(keyword) || context.done.contains(keyword)) {
+        if let mark {
             if context.reading.todo {
-                prefix +=
-                    "<span class=\"org-\(context.done.contains(keyword) ? "done" : "todo")\">\(HTML.escape(keyword))</span> "
+                prefix += "<span class=\"\(mark.rawValue)\">\(HTML.escape(keyword))</span> "
             }
             text = text.dropFirst(keyword.count).drop(while: \.isWhitespace)
         }
         let cookie = text.prefix { !$0.isWhitespace }
         if OrgHeadline.isPriority(cookie) {
             if context.reading.priority {
-                prefix += "<span class=\"org-priority\">\(HTML.escape(String(cookie.dropFirst().dropLast())))</span> "
+                let rank = cookie.dropFirst(2).dropLast()
+                let defaultEndpoint = !context.hasDeclaredPriorities && (rank == "A" || rank == "C")
+                let weight = defaultEndpoint ? " data-org-priority=\"\(rank)\"" : ""
+                let printed = mark == nil ? "#\(rank)" : String(cookie)
+                prefix += "<span\(weight) class=\"org-priority\">\(HTML.escape(printed))</span> "
             }
             text = text[cookie.endIndex...].drop(while: \.isWhitespace)
         }
@@ -749,6 +773,7 @@ struct OrgParser {
     }
 
     private mutating func renderTable() -> String {
+        let start = index
         var rows: [[String]?] = []
         while index < lines.count {
             let line = lines[index].trimmingCharacters(in: .whitespaces)
@@ -805,7 +830,14 @@ struct OrgParser {
                 }.joined() + "</tr>"
             if isHead { head += html } else { body += html }
         }
-        return "<table>" + (head.isEmpty ? "" : "<thead>\(head)</thead>") + "<tbody>\(body)</tbody></table>\n"
+        var table = "<table>"
+        if context.recordsBlockSources {
+            // Reading a cell can remove emphasis markers, change scripts or hide a progress cookie.
+            let bytes = Data(lines[start..<index].joined(separator: "\n").utf8)
+            let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+            table = "<table data-surimono-org-table=\"\(digest)\">"
+        }
+        return table + (head.isEmpty ? "" : "<thead>\(head)</thead>") + "<tbody>\(body)</tbody></table>\n"
     }
 
     private struct ListItem {

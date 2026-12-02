@@ -148,25 +148,47 @@ final class WelcomeController {
             window.makeKeyAndOrderFront(nil)
             return
         }
+        let recents = RecentFileHistory.welcomeURLs
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 500, height: 420),
-            styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView], backing: .buffered, defer: false)
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+            backing: .buffered, defer: false)
+        window.contentMinSize = NSSize(width: 500, height: 240)
+        window.contentMaxSize = NSSize(width: 500, height: CGFloat.greatestFiniteMagnitude)
         window.title = "Surimono"
         // The washi color runs up under the title bar, as it does on the print screen.
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
-        let welcome = WelcomeView(preferences: preferences ?? AppPreferences())
+        let welcome = WelcomeView(preferences: preferences ?? AppPreferences(), recent: recents) {
+            [weak window] height in
+            guard let window, let screen = window.screen ?? NSScreen.main else { return }
+            let chrome = window.frame.height - window.contentLayoutRect.height
+            let frame = window.frame
+            let resized = Self.fittedFrame(
+                frame, height: max(window.contentMinSize.height, height) + chrome,
+                visible: screen.visibleFrame)
+            guard frame != resized else { return }
+            window.setFrame(resized, display: true)
+        }
         #if DEBUG
-            window.contentView = NSHostingView(rootView: welcome.snapshotControlAppearance())
+            let host = NSHostingView(rootView: welcome.snapshotControlAppearance())
         #else
-            window.contentView = NSHostingView(rootView: welcome)
+            let host = NSHostingView(rootView: welcome)
         #endif
+        host.sizingOptions = []
+        window.contentView = host
         window.center()
         window.makeKeyAndOrderFront(nil)
         self.window = window
         #if DEBUG
             DebugSnapshot.captureWelcome(window)
         #endif
+    }
+
+    static func fittedFrame(_ frame: NSRect, height: CGFloat, visible: NSRect) -> NSRect {
+        let height = min(ceil(height), visible.height)
+        let y = max(visible.minY, min(frame.maxY - height, visible.maxY - height))
+        return NSRect(x: frame.minX, y: y, width: frame.width, height: height)
     }
 
     static func refreshRecents(whenKey note: Notification, window: NSWindow?, refresh: () -> Void) {
@@ -179,26 +201,38 @@ final class WelcomeController {
 
 private struct WelcomeView: View {
     let preferences: AppPreferences
-    @State private var recent: [URL] =
-        RecentFileHistory.welcomeURLs
+    @State var recent: [URL]
+    let fitContentHeight: (CGFloat) -> Void
     @State private var window: NSWindow?
     @State private var isTargeted = false
     @State private var isGuideHovered = false
 
     var body: some View {
-        VStack(spacing: 16) {
-            dropZone
-            if !recent.isEmpty { recentFiles }
-            Button("Open Sample Document") { OpenRouter.shared.openSampleDocument() }
-                .buttonStyle(.link)
-                .foregroundStyle(PrintPalette.ai)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 8)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                dropZone
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Sample Documents")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(PrintPalette.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    HStack(spacing: 12) {
+                        ForEach(WelcomeSpecimen.allCases, id: \.self) { specimen in
+                            WelcomeSpecimenButton(specimen: specimen)
+                        }
+                    }
+                }
+                if !recent.isEmpty { recentFiles }
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 16)
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: {
+                fitContentHeight($0)
+            }
         }
-        .padding(24)
-        // The window takes its height from this view, whose minimum width is the window's: at a narrower width the
-        // message would wrap letter by letter and the minimum height would grow with it.
-        .frame(minWidth: 500, maxWidth: .infinity)
+        .scrollBounceBehavior(.basedOnSize)
         .background(PrintPalette.chrome)
         // The whole window takes the drop; the dashed zone only shows where files go.
         .dropDestination(for: URL.self) { urls, _ in
@@ -215,11 +249,9 @@ private struct WelcomeView: View {
     /// Where files go, always on show: the print screen's stage color with a dashed edge, which turns to the accent
     /// color while a drag is over the window. Vermilion stays with the Print button.
     private var dropZone: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "printer").font(.system(size: 36)).foregroundStyle(PrintPalette.ink3)
-                .accessibilityHidden(true)
+        VStack(spacing: 10) {
             VStack(spacing: 4) {
-                Text("Drop files to view and print")
+                Label("Drop files to view and print", systemImage: "printer")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(PrintPalette.ink)
                     .multilineTextAlignment(.center)
@@ -272,7 +304,8 @@ private struct WelcomeView: View {
             .onHover { isGuideHovered = $0 }
             .help("A short guide to view, print and fold into a booklet")
         }
-        .padding(24)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 14)
         .frame(maxWidth: .infinity)
         .background {
             ZStack {
@@ -298,7 +331,6 @@ private struct WelcomeView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Recent Files").font(.system(size: 13, weight: .bold)).foregroundStyle(PrintPalette.ink)
                 .padding(.horizontal, 8)
-            // At most six rows, so the window takes their height and nothing scrolls.
             VStack(spacing: 0) {
                 ForEach(recent.prefix(6), id: \.self) { url in
                     RecentFileRow(url: url)
@@ -306,6 +338,40 @@ private struct WelcomeView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct WelcomeSpecimenButton: View {
+    let specimen: WelcomeSpecimen
+    @State private var isHovered = false
+
+    var body: some View {
+        Button {
+            OpenRouter.shared.openSampleDocument(specimen)
+        } label: {
+            VStack(spacing: 6) {
+                Image(nsImage: specimen.preview() ?? NSImage())
+                    .renderingMode(.original)
+                    .resizable()
+                    .aspectRatio(256.0 / 362.0, contentMode: .fit)
+                    .background(PrintPalette.paper)
+                    .overlay {
+                        Rectangle().strokeBorder(isHovered ? PrintPalette.ai : PrintPalette.paperRing)
+                    }
+                    .shadow(color: PrintPalette.paperShadow, radius: 2, y: 1)
+                    .accessibilityHidden(true)
+                Text(verbatim: specimen.format.displayName)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(isHovered ? PrintPalette.ai : PrintPalette.ink)
+                    .emphasisForDisplayContrast(isHovered)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .accessibilityLabel(Text("Open \(specimen.format.displayName) sample"))
+        .accessibilityIdentifier("welcomeSpecimen-" + specimen.format.rawValue)
     }
 }
 

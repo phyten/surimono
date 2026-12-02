@@ -26,3 +26,16 @@ pre, th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 /* The things that can go wrong are the ones a hurried reader must not miss. */
 .callout-warning { --callout-line-width: 2pt; }
 .callout-danger { --callout-line-width: 4.5pt; }
+
+.format-org h2:has(> :is(.org-todo, .org-done)) {
+    --org-mark-paper: transparent;
+    --org-accent: #fff;
+    --org-next-fill: #fff;
+    --org-next-ink: #17466b;
+}
+.format-org h2.org-done-heading:has(> .org-done) {
+    color: #17466b;
+    background: transparent;
+    --org-accent: #17466b;
+    border-block-end: 0.75pt solid currentColor;
+}

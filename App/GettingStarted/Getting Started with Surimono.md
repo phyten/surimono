@@ -1,6 +1,6 @@
 # Getting Started with Surimono
 
-Surimono opens documents on your Mac and lays them out for printing. It reads Markdown, PDF, Word (.docx), images and image ZIPs, text, CSV/TSV, HTML, Org, LaTeX, AsciiDoc, Quarto, R Markdown, reStructuredText, MediaWiki, Djot, Textile, Jupyter Notebook, Graphviz and PlantUML. A document opens already laid out on paper, and pressing ⌘P twice prints it.
+Surimono opens documents on your Mac and lays them out for printing. It reads Markdown, PDF, Word (.docx), images and image ZIPs, text, CSV/TSV, HTML, Org, LaTeX, AsciiDoc, Quarto, R Markdown, reStructuredText, MediaWiki, Djot, Textile, Jupyter Notebook, Graphviz and PlantUML. A document opens already laid out on paper. Press ⌘P to see the print screen, then press it again to review the job and print.
 
 This guide is an ordinary Markdown document too: print it as a small booklet and fold it.
 
@@ -31,7 +31,7 @@ Printing takes three steps.
 
 1. Click the vermilion Print button at the right end of the toolbar, or press ⌘P. The print screen opens and shows the sheets as they will come out.
 2. Among the layout cards, choose the booklet half the size of your paper: A5 Booklet for A4 paper, Half Letter Booklet for Letter paper. The corner of a card shows the paper it prints on. The menu above the cards (A Sizes, B Sizes (JIS), US Sizes) switches the series of paper.
-3. Click the vermilion Print button, or press ⌘P again. The sheets go to the chosen printer without a dialog.
+3. Click the vermilion Print button, or press ⌘P again. Check the printer, pages, and copies, then click Print to send the job. Select the checkbox before printing to skip this confirmation next time. You can turn it back on in Settings > Printing.
 
 > [!note] The print screen is for checking
 > Opening the print screen does not print anything. Look at the sheets, and if something is wrong, go back with Back to View or Esc. Choose the printer from the button that shows its name. For copies, paper trays and other printer settings, use Print with System Dialog… in the same menu.

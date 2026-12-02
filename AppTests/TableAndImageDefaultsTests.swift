@@ -32,6 +32,25 @@ struct TableAndImageDefaultsTests {
         #expect(AppPreferences(defaults: suite.defaults).keepsTablesWhole)
     }
 
+    @Test("コードを途中で分けない設定は新しく開く文書と仕上げの既定にだけ引き継ぐ")
+    func codeBlockChoice() throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let preferences = AppPreferences(defaults: suite.defaults)
+        let before = model(preferences, directory: directory, format: .markdown)
+        defer { before.stop() }
+        preferences.keepsCodeBlocksWhole = true
+        let after = model(AppPreferences(defaults: suite.defaults), directory: directory, format: .markdown)
+        defer { after.stop() }
+        #expect(!before.printFinish.breaks.keepsCodeBlocksWhole)
+        #expect(after.printFinish.breaks.keepsCodeBlocksWhole)
+        #expect(!after.printFinish.breaks.keepsTablesWhole)
+        preferences.setFinishDefaults(options: PrintOptions(), finish: before.printFinish)
+        #expect(!AppPreferences(defaults: suite.defaults).keepsCodeBlocksWhole)
+    }
+
     @Test("旧版で新しい文書の既定にした「表を途中で分けない」は、アップデートしても引き継ぐ", arguments: [true, false])
     func earlierTableChoiceCarriesOver(kept: Bool) throws {
         let suite = TestDefaultsSuite()

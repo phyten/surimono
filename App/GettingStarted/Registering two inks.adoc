@@ -1,0 +1,24 @@
+= Registering two inks
+:lang: en
+
+== The first impression
+
+. Mark the top edge of a scrap sheet in pencil.
+. Print a cross in blue near each corner.
+. Let the first impression dry before feeding the sheet again.
+
+NOTE: Keep the pencilled edge at the top on both passes.
+
+== Reading the proof
+
+Print the same crosses in red. Inspect one cross with a magnifier, then check the opposite corner.
+
+[cols="1,2",options="header"]
+|===
+|What you see |What to move
+|Red to the right |Shift the second impression left.
+|Red above blue |Shift the second impression down.
+|Crosses coincide |Keep the sheet guides in place.
+|===
+
+TIP: Keep the first clean proof beside the stack. A sideways drift is easier to spot when the two sheets touch.

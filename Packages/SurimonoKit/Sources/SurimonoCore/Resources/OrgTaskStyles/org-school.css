@@ -1,0 +1,11 @@
+/* Classroom paper leaves room for a pencil tick and pairs the fraction with a small gauge. */
+.format-org {
+    --org-badge-radius: 0.55em;
+    --org-frame: 1.25pt;
+    --org-check-size: 1.2em;
+    --org-check-radius: 0.22em;
+    --org-meter: "";
+}
+.format-org .org-todo, .format-org .org-done { font-size: max(0.8em, 0.72rem); }
+.format-org .org-tag { padding-inline: 0.5em; }
+.format-org .org-planning-label { font-size: 0.95em; }

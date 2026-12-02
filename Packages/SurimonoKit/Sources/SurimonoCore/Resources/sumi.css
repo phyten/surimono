@@ -20,3 +20,5 @@ a { color: #000; }
     --callout-info: #000; --callout-success: #000; --callout-warning: #000; --callout-danger: #000;
     --callout-plain: #000; --callout-tint-amount: 4%;
 }
+
+.format-org h2.org-done-heading:has(> .org-done) { border-inline-start-width: 1pt; }

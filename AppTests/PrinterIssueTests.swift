@@ -47,6 +47,7 @@ struct PrinterIssueTests {
                 preferences: preferences, library: UserLibrary(root: root.appendingPathComponent("Library")),
                 renderer: DocumentRenderer(),
                 settingsStore: DocumentSettingsStore(directory: root.appendingPathComponent("Settings")))
+            model.printConfirmationPresenter = { _ in }
             model.printerListSource = { PrinterList(names: names, defaultName: names.first) }
             model.printerCapabilitiesSource = { [printers] in printers.capabilities(for: $0) }
             return model
@@ -219,6 +220,8 @@ struct PrinterIssueTests {
         try await waitForAnswers(model)
         #expect(model.printerIssue == nil)
         model.performPrintCommand()
+        let confirmationID = try #require(model.printConfirmation?.id)
+        model.answerPrintConfirmation(confirmationID, print: true)
         #expect(requests == [PrintRequest(printerName: "A4 Only", showsPanel: false)])
     }
 
@@ -245,6 +248,14 @@ struct PrinterIssueTests {
         return try #require(sent)
     }
 
+    @Test("初期設定の両面テストはシステムの印刷画面で確認する")
+    func calibrationAsksBeforePrinting() async throws {
+        let fixture = Fixture()
+        defer { fixture.cleanUp() }
+        let (_, request) = try await duplexTestRequest(fixture, layoutID: "a4Duplex", printer: "A4 Only")
+        #expect(request == .init(printerName: "A4 Only", showsPanel: true))
+    }
+
     @Test("用紙を受け付けないプリンターへの両面テスト印刷は、黙って送らずシステムの印刷画面を開く", .timeLimit(.minutes(1)))
     func duplexTestAsksWhenThePaperIsNotAccepted() async throws {
         let fixture = Fixture()
@@ -269,6 +280,7 @@ struct PrinterIssueTests {
     func duplexTestStaysQuick(printer: String) async throws {
         let fixture = Fixture()
         defer { fixture.cleanUp() }
+        fixture.preferences.confirmsBeforePrinting = false
         let (_, request) = try await duplexTestRequest(fixture, layoutID: "a4BookletA5", printer: printer)
         #expect(request == PrintRequest(printerName: printer, showsPanel: false))
     }

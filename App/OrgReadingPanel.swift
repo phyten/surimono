@@ -15,10 +15,16 @@ enum OrgFileLockResult: Equatable {
 
 extension DocumentViewModel {
     func setOrgValue<Value>(_ value: Value, for key: OrgSetting<Value>) {
-        guard offersOrgReading, let orgFileInstructions else { return }
-        if key.id == .tableOfContents { migrateContents(editing: .lead) }
+        let file: OrgFileInstructions
+        if binder?.items.contains(where: { $0.format == .org }) == true {
+            file = .init()
+        } else {
+            guard offersOrgReading, let orgFileInstructions else { return }
+            file = orgFileInstructions
+            if key.id == .tableOfContents { migrateContents(editing: .lead) }
+        }
         var settings = orgReading
-        settings.set(value, for: key, file: orgFileInstructions)
+        settings.set(value, for: key, file: file)
         orgDocumentReading = settings.document
     }
 
@@ -92,7 +98,9 @@ struct OrgReadingPanel: View {
         ) {
             actionsMenu
         } rows: {
-            CJKEmphasisControl(model: model)
+            DocumentFormatPresetPicker(model: model, format: model.format)
+            DocumentOpeningDisclosure(model: model)
+            CJKEmphasisControl(model: model, format: .org)
             OrgReadingRows(model: model, preferences: model.preferences)
         }
         .alert(item: $confirmation) { pending in
