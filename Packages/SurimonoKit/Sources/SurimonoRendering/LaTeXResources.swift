@@ -80,13 +80,11 @@ extension DocumentRenderer {
             mapsSource
             ? MarkdownConverter.convertWithSourceMap(
                 text, pageBreakLine: pageBreakLine, proof: proof, contentsDepth: contentsDepth, reading: reading,
-                directory: directory,
-                readFile: readBibliography
+                directory: directory, recordsBlockSources: true, readFile: readBibliography
             ).fragment
             : MarkdownConverter.convert(
                 text, pageBreakLine: pageBreakLine, proof: proof, contentsDepth: contentsDepth, reading: reading,
-                directory: directory,
-                readFile: readBibliography)
+                directory: directory, recordsBlockSources: true, readFile: readBibliography)
         resources.value?.markRefusedFiles(in: &fragment)
         return fragment
     }

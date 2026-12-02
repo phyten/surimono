@@ -9,11 +9,12 @@ public enum MarkdownConverter {
     public static func convert(
         _ text: String, pageBreakLine: String = "", proof: ProofMarks = .shown,
         contentsDepth: Int? = nil, reading: FormatReadingSettings = .init(), directory: URL? = nil,
+        recordsBlockSources: Bool = false,
         readFile: @escaping @Sendable (URL) -> Data? = { _ in nil }
     ) -> HTMLFragment {
         convertDocument(
-            text, mapsSource: false, pageBreakLine: pageBreakLine, proof: proof, contentsDepth: contentsDepth,
-            reading: reading,
+            text, mapsSource: false, pageBreakLine: pageBreakLine, proof: proof,
+            embedded: .init(recordsBlockSources: recordsBlockSources), contentsDepth: contentsDepth, reading: reading,
             directory: directory,
             readFile: readFile
         ).fragment
@@ -24,11 +25,12 @@ public enum MarkdownConverter {
     public static func convertWithSourceMap(
         _ text: String, pageBreakLine: String = "", proof: ProofMarks = .shown,
         contentsDepth: Int? = nil, reading: FormatReadingSettings = .init(), directory: URL? = nil,
+        recordsBlockSources: Bool = false,
         readFile: @escaping @Sendable (URL) -> Data? = { _ in nil }
     ) -> MarkdownMappedDocument {
         convertDocument(
-            text, mapsSource: true, pageBreakLine: pageBreakLine, proof: proof, contentsDepth: contentsDepth,
-            reading: reading,
+            text, mapsSource: true, pageBreakLine: pageBreakLine, proof: proof,
+            embedded: .init(recordsBlockSources: recordsBlockSources), contentsDepth: contentsDepth, reading: reading,
             directory: directory, readFile: readFile
         )
     }
@@ -38,6 +40,7 @@ public enum MarkdownConverter {
         var cjkEmphasis = true
         var numberDepth: ReadingDepth?
         var unnumbered: Set<String> = []
+        var recordsBlockSources = false
     }
 
     static func embeddedBody(_ text: String, pageBreakLine: String, proof: ProofMarks, options: EmbeddedOptions)
@@ -243,6 +246,7 @@ public enum MarkdownConverter {
         let mapping: BlockMapping?
         let anchors: [MarkdownExtensions.HeadingAnchor]
         let formulas: MarkdownExtensions.Formulas
+        var recordsBlockSources = false
         var nextAnchor = 0
         var preservesBreaks = false
         /// The block being rendered holds raw code, math or a comment; its line breaks are left as they are.
@@ -299,6 +303,7 @@ public enum MarkdownConverter {
         let context = Context(
             source: source, anchors: anchors,
             formulas: formulas, mapping: mapping)
+        context.recordsBlockSources = embedded.recordsBlockSources
         context.textStarts = textStarts
         context.preservesBreaks = preservesBreaks
         context.contentsTitle = contentsTitle
@@ -408,7 +413,7 @@ public enum MarkdownConverter {
             if context.nextAnchor < context.anchors.count {
                 attributes = " id=\"\(HTML.escape(context.anchors[context.nextAnchor].id))\""
                 number = context.anchors[context.nextAnchor].number
-                if !number.isEmpty {
+                if context.recordsBlockSources, !number.isEmpty {
                     // Keep generated ASCII ordinals distinguishable from digits in the manuscript title.
                     attributes = " data-surimono-heading-prefix=\"\(number.utf8.count)\"" + attributes
                 }
