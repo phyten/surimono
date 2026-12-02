@@ -14,6 +14,8 @@ struct BinderReadingSettingsTests {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let preferences = AppPreferences(defaults: suite.defaults)
+        preferences.defaultTextScale = 1.5
+        preferences.themeID = "mincho"
         let library = UserLibrary(root: root)
         let urls = ["one.md", "two.csv", "three.md", "four.org", "five.swift"].map { root.appendingPathComponent($0) }
         func binder(_ order: [URL]) -> DocumentViewModel {
@@ -24,6 +26,10 @@ struct BinderReadingSettingsTests {
         let model = binder(urls)
         defer { model.stop() }
         #expect(model.offersReadingPanel)
+        let chapter = DocumentSource(data: Data(), format: .markdown)
+        let inherited = try #require(model.renderSettings(in: .print)).settingsForBinderChild(chapter)
+        #expect(inherited.textScale == 1.5 && inherited.theme.id == "mincho")
+        #expect(model.rememberedSettings.textScale == nil)
         let snapshot = MenuSnapshot(version: 0, content: .init(model: model, preferences: preferences))
         let menuRow = try #require(
             DocumentMenuDescriptor.rows(for: .view, in: snapshot).first { $0.operation == .viewReadingSettings })
@@ -38,7 +44,6 @@ struct BinderReadingSettingsTests {
         model.setOrgValue(false, for: .author)
         preferences.setFormatDefault(.blockNumbers, for: .markdown, to: "all")
         model.codeBlock.frame = .rule
-        let chapter = DocumentSource(data: Data(), format: .markdown)
         #expect(try #require(model.renderSettings).settingsForBinderChild(chapter).code.block.lineNumbers == .all)
         model.setCodeLineNumbers(.none)
         #expect(model.inheritsBinderValue(.blockNumbers))
@@ -89,6 +94,13 @@ struct BinderReadingSettingsTests {
         let csv = DocumentSource(data: Data(), format: .csv)
         #expect(try #require(reopened.renderSettings).settingsForBinderChild(csv).textScale == 1.6)
         #expect(reopened.rememberedSettings.textScale == 1.6)
+        let restored = binder(urls)
+        defer { restored.stop() }
+        restored.restoreClosedDocument(reopened.rememberedSettings)
+        for mode in [ViewerMode.view, .print] {
+            let page = try #require(restored.renderSettings(in: mode)).settingsForBinderChild(csv)
+            #expect(page.textScale == 1.6 && page.theme.id == "mincho")
+        }
         #expect(reopened.inheritsBinderValue(.textSize))
         #expect(reopened.inheritedMemberTextScale(for: .csv) == 1.6)
         reopened.followMemberTextSizes()

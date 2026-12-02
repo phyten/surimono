@@ -452,6 +452,7 @@ struct BandStatePlateTests {
                     case .pageIndicator: [.documentGoToPage]
                     case .pageTurn: [.readingPrevious, .readingNext]
                     case .chapter, .outline: [.viewOutline]
+                    case .readingSettings: [.viewReadingSettings]
                     case .zoom: [.viewZoomFit]
                     case .presentation: [.viewHtmlPresentation]
                     case .layout: [.viewSingle, .viewSpread]

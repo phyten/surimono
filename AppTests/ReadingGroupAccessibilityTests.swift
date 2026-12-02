@@ -31,17 +31,32 @@ struct ReadingGroupAccessibilityTests {
             }
         }
         try await screen.wait("notation disclosure") { disclosure() != nil }
+        let ids = OrgReadingGroup.notationStyling.settings
+        #expect(ids.allSatisfy { element($0.rawValue) == nil })
         #expect(element("org.notation.reset") == nil)
         try #require(disclosure()?.accessibilityPerformPress?() == true)
         try await screen.wait("five notation menus") { element("org.notation.reset") != nil }
-        for id in OrgReadingGroup.notationStyling.settings {
+        for id in ids {
             let node = try #require(element(id.rawValue), "\(id)\n\(screen.diagnostic())")
             let expected = id == .styleTodo ? String(localized: "Unstyled Text") : String(localized: "Page Style")
             #expect(node.accessibilityRole?() == .popUpButton)
             #expect(node.isAccessibilityEnabled?() == true)
             #expect(spokenName(node).contains(String(localized: id.label)))
             #expect(spokenName(node).contains(expected))
+            if let cell = node as? NSPopUpButtonCell {
+                let menu = try #require(cell.menu)
+                let other = id == .styleTodo ? String(localized: "Page Style") : String(localized: "Unstyled Text")
+                let index = try #require(menu.items.firstIndex { $0.title == other })
+                menu.performActionForItem(at: index)
+                try await screen.wait("selected \(other) for \(id)") {
+                    element(id.rawValue).map(spokenName)?.contains(other) == true
+                }
+            }
         }
+        try #require(disclosure()?.accessibilityPerformPress?() == true)
+        try await screen.wait("notation controls collapsed") { ids.allSatisfy { element($0.rawValue) == nil } }
+        try #require(disclosure()?.accessibilityPerformPress?() == true)
+        try await screen.wait("notation controls reopened") { ids.allSatisfy { element($0.rawValue) != nil } }
         try #require(element("org.notation.reset")?.accessibilityPerformPress?() == true)
         try await screen.wait("inherited notation") { element("org.notation.reset") == nil }
         #expect(preferences.orgReadingDefaults?.changedIDs(from: .surimono) == [.author])
