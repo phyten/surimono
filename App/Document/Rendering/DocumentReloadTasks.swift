@@ -5,29 +5,31 @@ import Observation
 @Observable
 final class DocumentReloadTasks {
     private(set) var generation = 0
-    var reload: Task<Void, Never>?
-    var reconciliation: Task<Void, Never>? {
-        didSet { releaseReconciliationWaiters() }
+    var reload: Task<Void, Never>? {
+        didSet { releaseSourceCheckWaiters() }
     }
-    @ObservationIgnored private var reconciliationWaiters: [UUID: AsyncStream<Void>.Continuation] = [:]
+    var reconciliation: Task<Void, Never>? {
+        didSet { releaseSourceCheckWaiters() }
+    }
+    @ObservationIgnored private var sourceCheckWaiters: [UUID: AsyncStream<Void>.Continuation] = [:]
 
-    isolated deinit { releaseReconciliationWaiters() }
+    isolated deinit { releaseSourceCheckWaiters() }
 
     /// Wait for the current slot to change, not for cancelled file I/O to return.
-    func reconciliationChange() -> AsyncStream<Void>? {
-        guard reconciliation != nil else { return nil }
+    func sourceCheckChange() -> AsyncStream<Void>? {
+        guard reload != nil || reconciliation != nil else { return nil }
         let id = UUID()
         let (stream, continuation) = AsyncStream<Void>.makeStream()
         continuation.onTermination = { [weak self] _ in
-            Task { @MainActor in self?.reconciliationWaiters[id] = nil }
+            Task { @MainActor in self?.sourceCheckWaiters[id] = nil }
         }
-        reconciliationWaiters[id] = continuation
+        sourceCheckWaiters[id] = continuation
         return stream
     }
 
-    private func releaseReconciliationWaiters() {
-        let waiters = reconciliationWaiters
-        reconciliationWaiters.removeAll()
+    private func releaseSourceCheckWaiters() {
+        let waiters = sourceCheckWaiters
+        sourceCheckWaiters.removeAll()
         for waiter in waiters.values { waiter.finish() }
     }
 

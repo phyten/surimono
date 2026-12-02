@@ -295,6 +295,101 @@ struct AdditionalExportTests {
         #expect(!model.isExporting)
     }
 
+    @Test("PNG出力中の監視は同じ原稿なら続け、原稿が変わったら公開しない", .timeLimit(.minutes(1)), arguments: [false, true])
+    func pngWaitsForSourceComparison(changed: Bool) async throws {
+        let suite = TestDefaultsSuite()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer {
+            suite.remove()
+            try? FileManager.default.removeItem(at: root)
+        }
+        let original = TestFixtures.pdf("Example", pages: 1)
+        let source = root.appendingPathComponent("Example.pdf")
+        try original.write(to: source)
+        let preferences = AppPreferences(defaults: suite.defaults)
+        preferences.reloadsChangedFiles = true
+        let model = DocumentViewModel(
+            data: original, fileURL: source, format: .pdf, preferences: preferences, library: UserLibrary(root: root))
+        defer { model.stop() }
+        model.render()
+        for _ in 0..<200 where model.isRendering { try await Task.sleep(for: .milliseconds(20)) }
+        try #require(model.canExportReadingPDF)
+        let (reads, started) = AsyncStream<Void>.makeStream()
+        let (results, release) = AsyncStream<Data>.makeStream()
+        defer { release.finish() }
+        model.readReloadData = { _, _ in
+            started.yield(())
+            for await bytes in results { return bytes }
+            throw CancellationError()
+        }
+        let destination = root.appendingPathComponent("Example/Example-01.png")
+        let job = Task {
+            await model.performReadingExport(.png, destination: root, dpi: 72) { _, _, _ in
+                model.handleFileEvent(.check)
+                var read = reads.makeAsyncIterator()
+                _ = await read.next()
+                return TestFixtures.png(red: 0.5)
+            }
+        }
+        for _ in 0..<200 where !model.isCheckingSourceForOutput { try await Task.sleep(for: .milliseconds(10)) }
+        try #require(model.isCheckingSourceForOutput)
+        #expect(!FileManager.default.fileExists(atPath: destination.path))
+        let readback = changed ? TestFixtures.pdf("Other", pages: 1) : original
+        release.yield(readback)
+        if changed { release.yield(readback) }
+        release.finish()
+        #expect(await job.value == !changed, "output error: \(model.outputError ?? "none")")
+        #expect(FileManager.default.fileExists(atPath: destination.path) == !changed)
+        #expect(try Data(contentsOf: source) == original)
+    }
+
+    @Test("読み直しで旧PNGの出力枠を直ちに解放し、後から戻っても次のPDFを消さない", .timeLimit(.minutes(1)))
+    func reloadReleasesObsoletePNG() async throws {
+        let suite = TestDefaultsSuite()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer {
+            suite.remove()
+            try? FileManager.default.removeItem(at: root)
+        }
+        let original = TestFixtures.pdf("Example", pages: 1)
+        let source = root.appendingPathComponent("Example.pdf")
+        try original.write(to: source)
+        let model = DocumentViewModel(
+            data: original, fileURL: source, format: .pdf,
+            preferences: AppPreferences(defaults: suite.defaults), library: UserLibrary(root: root))
+        defer { model.stop() }
+        model.render()
+        for _ in 0..<200 where model.isRendering { try await Task.sleep(for: .milliseconds(20)) }
+        try #require(model.canExportReadingPDF)
+        let (starts, signal) = AsyncStream<Void>.makeStream()
+        let (responses, release) = AsyncStream<Data>.makeStream()
+        defer { release.finish() }
+        let old = Task {
+            await model.performReadingExport(.png, destination: root, dpi: 72) { _, _, _ in
+                signal.yield(())
+                for await png in responses { return png }
+                throw CancellationError()
+            }
+        }
+        var start = starts.makeAsyncIterator()
+        _ = await start.next()
+        #expect(model.isExporting)
+        model.reload()
+        #expect(!model.isExporting && model.canRequestSheetOutput)
+        while model.isRendering || model.isCheckingSourceForOutput { await Task.yield() }
+        let new = TestFixtures.pdf("Next PDF", pages: 1)
+        try #require(await model.beginReadingPDFExport { _, _ in new })
+        release.yield(TestFixtures.png(red: 0.5))
+        #expect(!(await old.value))
+        #expect(model.isExporting)
+        let destination = root.appendingPathComponent("Next.pdf")
+        model.completePDFExport(to: destination)
+        #expect(try Data(contentsOf: destination) == new)
+        #expect(!FileManager.default.fileExists(atPath: root.appendingPathComponent("Example").path))
+    }
+
     @Test(
         "PNGの途中で競合したフォルダの中身は、成功・失敗・取消のどれでも残る",
         .timeLimit(.minutes(1)), arguments: PNGExit.allCases)

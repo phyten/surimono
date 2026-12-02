@@ -50,9 +50,16 @@ extension DocumentViewModel {
             share.makePicker().show(inDocumentView: view)
             return
         }
+        let id = UUID()
+        readingAdditionalCommandID = id
         additionalExportTask = Task { [weak self] in
-            guard let self else { return }
-            defer { additionalExportTask = nil }
+            guard let self, readingAdditionalCommandID == id else { return }
+            defer {
+                if readingAdditionalCommandID == id {
+                    readingAdditionalCommandID = nil
+                    additionalExportTask = nil
+                }
+            }
             _ = await performReadingExport(kind, pasteboard: kind == .richText || kind == .htmlText ? .general : nil)
         }
     }
@@ -67,7 +74,18 @@ extension DocumentViewModel {
             try await PageImageExporter.png(document: bytes, page: index, dpi: dpi)
         }
     ) async -> Bool {
-        guard kind != .share else { return false }
+        guard kind != .share, !Task.isCancelled, !isExporting, readingAdditionalOperation == nil else { return false }
+        let id = UUID()
+        readingAdditionalOperation = (id, false)
+        defer {
+            if let operation = readingAdditionalOperation, operation.id == id {
+                readingAdditionalOperation = nil
+                if operation.ownsOutput {
+                    exportPanel = nil
+                    endReadingExport()
+                }
+            }
+        }
         let initialSources = protectedSourceURLs
         let metadataTitle: String
         if kind.needsTheme {
@@ -77,15 +95,16 @@ extension DocumentViewModel {
             guard await beginReadingPDFExport() else { return false }
             metadataTitle = ""
         }
-        defer {
-            exportPanel = nil
-            endReadingExport()
-        }
+        guard readingAdditionalOperation?.id == id else { return false }
+        readingAdditionalOperation = (id, true)
         let revision = readingExportRevision
         let originalSources = initialSources + exportingSourceURLs + protectedSourceURLs
         let name = String(readingExportName.dropLast(4))
-        func checkCurrent() throws {
-            guard acceptsReadingExport(revision) else { throw CancellationError() }
+        func checkCurrent() async throws {
+            await waitForSourceCheck(revision)
+            guard readingAdditionalOperation?.id == id, acceptsReadingExport(revision) else {
+                throw CancellationError()
+            }
         }
         do {
             if kind == .png {
@@ -100,7 +119,7 @@ extension DocumentViewModel {
                     choice = await imageDestination(name: name, folder: folderMode)
                 }
                 guard let (target, requestedDPI) = choice else { return false }
-                try checkCurrent()
+                try await checkCurrent()
                 let selectedTargetSources = originalSources + protectedSourceURLs
                 var effective = requestedDPI
                 for index in 0..<document.pageCount {
@@ -123,17 +142,17 @@ extension DocumentViewModel {
                         canPublish: { Self.canExport(to: $0, sourceURLs: selectedTargetSources + protectedSourceURLs) },
                         populate: { stage in
                             for index in 0..<document.pageCount {
-                                try checkCurrent()
+                                try await checkCurrent()
                                 let png = try await rasterizePNG(bytes, index, effective)
-                                try checkCurrent()
+                                try await checkCurrent()
                                 try stage(ExportFiles.pageName(name, index: index, count: document.pageCount), png)
                             }
-                            try checkCurrent()
+                            try await checkCurrent()
                         })
                 } else {
-                    try checkCurrent()
+                    try await checkCurrent()
                     let png = try await rasterizePNG(bytes, 0, effective)
-                    try checkCurrent()
+                    try await checkCurrent()
                     guard Self.canExport(to: target, sourceURLs: selectedTargetSources + protectedSourceURLs) else {
                         throw CocoaError(.fileWriteNoPermission)
                     }
@@ -152,7 +171,7 @@ extension DocumentViewModel {
                 DocumentSource(data: data, fileURL: fileURL, format: format).named(sourceFileName))
             if kind == .richText {
                 let rich = try await HTMLExporter.richText(source: source, settings: settings, title: metadataTitle)
-                try checkCurrent()
+                try await checkCurrent()
                 if let destination {
                     try writeRichText(rich, to: destination, name: name, originalSources: originalSources)
                 } else {
@@ -164,13 +183,13 @@ extension DocumentViewModel {
             }
             let html = try await HTMLExporter.html(
                 source: source, settings: settings, title: metadataTitle)
-            try checkCurrent()
+            try await checkCurrent()
             if kind == .html {
                 let sourcesBeforePanel = protectedSourceURLs
                 let target: URL?
                 if let destination { target = destination } else { target = await htmlDestination(name: name) }
                 guard let target else { return false }
-                try checkCurrent()
+                try await checkCurrent()
                 let protected = originalSources + sourcesBeforePanel + protectedSourceURLs
                 guard Self.canExport(to: target, sourceURLs: protected) else {
                     throw CocoaError(.fileWriteNoPermission)
@@ -188,7 +207,7 @@ extension DocumentViewModel {
         } catch is CancellationError {
             return false
         } catch {
-            if Task.isCancelled { return false }
+            guard !Task.isCancelled, readingAdditionalOperation?.id == id else { return false }
             outputError = String(localized: "The document could not be exported.") + "\n" + error.localizedDescription
             return false
         }

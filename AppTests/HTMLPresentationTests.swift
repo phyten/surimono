@@ -454,6 +454,14 @@ struct WebCaptureTests {
         defer { fixture.close() }
         let model = fixture.model
         model.window = nil
+        model.web.startNavigation = { _, _, _ in NSObject() }
+        model.web.show(fixture.directory.appendingPathComponent("page.html"), allowsJavaScript: false)
+        var pageRestarts = 0
+        let onRestart = model.web.onRestart
+        model.web.onRestart = {
+            pageRestarts += 1
+            onRestart?()
+        }
         let (reads, started) = AsyncStream<Void>.makeStream()
         model.preferences.reloadsChangedFiles = true
         let (firstBytes, firstRelease) = AsyncStream<Data>.makeStream()
@@ -498,44 +506,105 @@ struct WebCaptureTests {
         fixture.snapshots.resolve(.captured(HTMLSnapshot(html: "<p>Current</p>")))
         try await waitUntil { model.canOutput && outputs == [.exportPDF] }
         #expect(fixture.laidOut().last == "<p>Current</p>")
+        #expect(pageRestarts == (library ? 0 : 1))
     }
 
-    @Test("ライブラリの再読み込みは監視比較で保留中のHTMLの出力を取り消す", .timeLimit(.minutes(1)))
-    func libraryReloadDiscardsCapturePausedByWatcher() async throws {
+    @Test(
+        "ライブラリの再読み込みは監視比較で保留中のHTMLの出力を取り消す", .timeLimit(.minutes(1)),
+        arguments: [false, true], [false, true])
+    func libraryReloadDiscardsCapturePausedByWatcher(keepsScreenCapture: Bool, watcherWasRunning: Bool) async throws {
         let fixture = try await fixture()
         defer { fixture.close() }
         let model = fixture.model
         model.window = nil
         model.preferences.reloadsChangedFiles = true
         let (reads, started) = AsyncStream<Void>.makeStream()
+        let (watchBytes, releaseWatch) = AsyncStream<Data>.makeStream()
         let (bytes, release) = AsyncStream<Data>.makeStream()
+        actor ReadPhase {
+            var count = 0
+            func isFirst() -> Bool {
+                count += 1
+                return count == 1
+            }
+        }
+        let phase = ReadPhase()
         defer {
+            releaseWatch.finish()
             release.finish()
             started.finish()
         }
         model.readReloadData = { _, _ in
+            let first = await phase.isFirst()
+            let stream = watcherWasRunning && first ? watchBytes : bytes
             started.yield(())
-            for await value in bytes { return value }
+            for await value in stream { return value }
             throw CancellationError()
         }
         var outputs: [DocumentViewModel.Output] = []
         model.outputOverride = { output, _ in outputs.append(output) }
+        var screenCaptures: [DocumentViewModel.CaptureOutcome] = []
+        if keepsScreenCapture { model.captureWeb { screenCaptures.append($0) } }
         model.exportPDF()
         try await waitUntil { fixture.snapshots.requestCount == 1 }
         var read = reads.makeAsyncIterator()
-        model.handleFileEvent(.check)
-        _ = await read.next()
+        if watcherWasRunning {
+            model.handleFileEvent(.check)
+            _ = await read.next()
+        }
         #expect(model.isCapturingWeb)
         model.reloadLibrary()
-        #expect(!model.isCapturingWeb)
+        #expect(model.isCapturingWeb == keepsScreenCapture)
         #expect(model.outputAfterReview == nil)
         _ = await read.next()
         release.yield(model.data)
-        fixture.snapshots.resolve(.captured(HTMLSnapshot(html: "<p>Discarded</p>")))
+        fixture.snapshots.resolve(.captured(HTMLSnapshot(html: "<p>Screen</p>")))
+        if keepsScreenCapture {
+            if watcherWasRunning {
+                try await waitUntil { fixture.snapshots.requestCount == 2 }
+                fixture.snapshots.resolve(.captured(HTMLSnapshot(html: "<p>Screen</p>")))
+            }
+            try await waitUntil { screenCaptures.count == 1 }
+        }
         try await waitUntil { !model.isCheckingSourceForOutput && !model.isRendering }
         #expect(!model.isCapturingWeb)
         #expect(model.outputAfterReview == nil)
         #expect(outputs.isEmpty)
+    }
+
+    @Test("監視の読取り失敗は書き出しだけ止めて紙面表示用の取り込みは続ける", .timeLimit(.minutes(1)))
+    func failedWatcherKeepsScreenCapture() async throws {
+        let fixture = try await fixture()
+        defer { fixture.close() }
+        let model = fixture.model
+        model.window = nil
+        model.preferences.reloadsChangedFiles = true
+        let (reads, started) = AsyncStream<Void>.makeStream()
+        let (responses, release) = AsyncStream<Void>.makeStream()
+        model.readReloadData = { _, _ in
+            started.yield(())
+            for await _ in responses {}
+            throw CocoaError(.fileReadUnknown)
+        }
+        var captured: [DocumentViewModel.CaptureOutcome] = []
+        var outputs: [DocumentViewModel.Output] = []
+        model.outputOverride = {
+            outputs.append($0)
+            _ = $1
+        }
+        model.captureWeb { captured.append($0) }
+        model.exportPDF()
+        try await waitUntil { fixture.snapshots.requestCount == 1 }
+        model.handleFileEvent(.check)
+        var iterator = reads.makeAsyncIterator()
+        _ = await iterator.next()
+        release.finish()
+        fixture.snapshots.resolve(.captured(HTMLSnapshot(html: "<p>Old</p>")))
+        try await waitUntil { fixture.snapshots.requestCount == 2 }
+        fixture.snapshots.resolve(.captured(HTMLSnapshot(html: "<p>Screen</p>")))
+        try await waitUntil { captured.count == 1 && !model.isCapturingWeb }
+        #expect(outputs.isEmpty)
+        #expect(model.toast?.systemImage == "doc.badge.exclamationmark")
     }
 
     @Test("写しの途中の出力は同じ写しを待ち、写しに失敗したら知らせて出力しない")
@@ -651,6 +720,12 @@ struct WebCaptureTests {
         #expect(model.webCaptureFailed)
         #expect(!model.canOutput)
         #expect(model.toast?.action == .retryWebCapture)
+
+        // A library/theme refresh does not replace the live page or repair its failed capture.
+        model.reloadLibrary()
+        try await waitUntil { !model.isCheckingSourceForOutput && !model.isRendering }
+        #expect(model.webCaptureFailed)
+        #expect(!model.canOutput)
 
         model.exportPDF()
         try await waitUntil { fixture.snapshots.requestCount == 2 }

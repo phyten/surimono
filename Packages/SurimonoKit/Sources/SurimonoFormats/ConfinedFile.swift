@@ -13,6 +13,37 @@ public enum ConfinedFile {
         return try readRegular(descriptor, maximumSize: Int.max - 1, afterValidation: nil)
     }
 
+    /// Compare a file to an already-open snapshot without allocating another copy.
+    public static func matches(_ url: URL, snapshot: Data) throws -> Bool {
+        let descriptor = try open(url)
+        defer { Darwin.close(descriptor) }
+        var info = stat()
+        guard Darwin.fstat(descriptor, &info) == 0 else { throw posixError() }
+        guard (info.st_mode & S_IFMT) == S_IFREG, info.st_size >= 0 else {
+            throw CocoaError(.fileReadNoPermission)
+        }
+        guard info.st_size == snapshot.count else { return false }
+        return try snapshot.withUnsafeBytes { expected in
+            var block = [UInt8](repeating: 0, count: 64 * 1024)
+            var offset = 0
+            while true {
+                try Task.checkCancellation()
+                let count = Darwin.read(descriptor, &block, max(1, min(block.count, expected.count - offset)))
+                if count < 0 {
+                    if errno == EINTR { continue }
+                    throw posixError()
+                }
+                if count == 0 { return offset == expected.count }
+                guard count <= expected.count - offset, let start = expected.baseAddress else { return false }
+                let equal = block.withUnsafeBytes { actual in
+                    memcmp(start.advanced(by: offset), actual.baseAddress!, count) == 0
+                }
+                guard equal else { return false }
+                offset += count
+            }
+        }
+    }
+
     public static func read(
         _ url: URL, within root: String, maximumSize: Int = defaultMaximumSize,
         afterValidation: (() throws -> Void)? = nil

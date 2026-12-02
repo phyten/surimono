@@ -15,7 +15,7 @@ extension DocumentViewModel {
 
     var canPerformPrintCommand: Bool {
         !isWindowClosed && manualDuplexSession == nil && (readingPreview == nil || isPreparingWholeDocument)
-            && (mode != .print || canStartPrint)
+            && (mode != .print || canStartPrint || (isCheckingSourceForOutput && canRequestPrint))
     }
 
     var canRequestPrintTray: Bool { printCommand == .enterPrintMode && canPerformPrintCommand }
