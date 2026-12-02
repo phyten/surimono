@@ -2,6 +2,8 @@ import AppKit
 import CoreGraphics
 import Foundation
 
+@testable import Surimono
+
 /// Small documents built in memory for app tests; they contain no personal data.
 enum TestFixtures {
     /// A PDF of empty A4 pages; the title makes the bytes, and so the content hash, differ between labels.
@@ -110,5 +112,18 @@ enum TestFixtures {
             for _ in 0..<8 { crc = crc & 1 == 1 ? (crc >> 1) ^ 0xEDB8_8320 : crc >> 1 }
         }
         return crc ^ 0xFFFF_FFFF
+    }
+}
+
+extension TestFixtures {
+    /// Deferred-output tests exercise the original direct route with a known destination and an explicit answer.
+    @MainActor static func confirmPrintOutputs(in model: DocumentViewModel) {
+        precondition(model.outputOverride != nil)
+        model.printerListSource = { .init(names: ["Test Printer"], defaultName: "Test Printer") }
+        model.printerCapabilitiesSource = { _ in nil }
+        model.refreshPrinters()
+        model.printConfirmationPresenter = { [weak model] confirmation in
+            model?.answerPrintConfirmation(confirmation.id, print: true)
+        }
     }
 }

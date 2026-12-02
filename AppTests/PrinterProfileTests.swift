@@ -26,6 +26,7 @@ struct PrinterProfileFlowTests {
                 data: data ?? self.data, fileURL: nil, format: .pdf, preferences: preferences,
                 library: UserLibrary(root: root.appendingPathComponent("Library")), renderer: renderer,
                 settingsStore: store)
+            model.printConfirmationPresenter = { _ in }
             model.printerListSource = { PrinterList(names: ["A", "B"], defaultName: "A") }
             model.refreshPrinters()
             return model
@@ -206,6 +207,8 @@ struct PrinterProfileFlowTests {
         try await waitForRender(model)
         #expect(submissions == 0)
         model.printDocument(quick: true)
+        let id = try #require(model.printConfirmation?.id)
+        model.answerPrintConfirmation(id, print: true)
         #expect(submissions == 1)
     }
 
@@ -231,6 +234,8 @@ struct PrinterProfileFlowTests {
         try await waitForRender(model)
         #expect(submissions == 0)
         model.printDocument(quick: true)
+        let id = try #require(model.printConfirmation?.id)
+        model.answerPrintConfirmation(id, print: true)
         #expect(submissions == 1)
     }
 
@@ -415,7 +420,7 @@ struct PrinterProfileFlowTests {
         #expect(sent.0.pageCount == 2)
         #expect(
             sent.1.kind == .normal && sent.1.duplex == .shortEdge && sent.1.sheetSize.width < sent.1.sheetSize.height)
-        #expect(sent.2 == PrintRequest(printerName: "A", showsPanel: false))
+        #expect(sent.2 == PrintRequest(printerName: "A", showsPanel: true))
         model.selectPrinter("B")
         model.layoutID = "a4Duplex"
         model.answerDuplexTest(rotatesBackSides: rotates)
