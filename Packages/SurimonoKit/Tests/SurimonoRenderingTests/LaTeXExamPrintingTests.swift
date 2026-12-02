@@ -7,6 +7,33 @@ import Testing
 
 @MainActor
 struct LaTeXExamPrintingTests {
+    @Test("解答の途中に listing があっても、短い解答全体を一つの段に置く", .timeLimit(.minutes(1)))
+    func solutionKeepsListing() async throws {
+        for count in [38, 42] {
+            let filler = (1...count).map { "Filler \($0) before the answer.\\par " }.joined()
+            let tex = #"""
+                \documentclass[a4paper,11pt,twocolumn]{exam}\usepackage{listings}\printanswers
+                \begin{document}
+                \#(filler)
+                \begin{questions}\question Explain the record.
+                \begin{solution}
+                AnswerStart. The following lines record the observations.
+                \begin{lstlisting}[frame=single]
+                RecordStart
+                RecordMiddle
+                RecordEnd
+                \end{lstlisting}
+                AnswerEnd.
+                \end{solution}\end{questions}\end{document}
+                """#
+            let pdf = try await printed(tex)
+            let places = try ["AnswerStart", "RecordStart", "RecordEnd", "AnswerEnd"].map {
+                try place(of: $0, in: pdf, columns: true)
+            }
+            #expect(Set(places).count == 1, "\(count) lines: \(places)")
+        }
+    }
+
     @Test("exam の小問の番号は (b) も本文と同じ行に置き、採点表の語を途中で折らない", .timeLimit(.minutes(1)))
     func partLabelsAndGradeTable() async throws {
         let questions = (1...12).map { index in
