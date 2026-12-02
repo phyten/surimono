@@ -231,7 +231,8 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
 
     override func menu(for event: NSEvent) -> NSMenu? {
         pendingMenu?.cancel()
-        let existing = super.menu(for: event)
+        // PDFKit's menu selects the word under the pointer when it opens.
+        let existing = selectsText ? super.menu(for: event) : nil
         let location = convert(event.locationInWindow, from: nil)
         guard formulaIndex != nil || !diagrams.isEmpty, let document, let plan = pagePlan,
             let page = page(for: location, nearest: false)
