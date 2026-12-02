@@ -717,13 +717,15 @@ struct DocumentsChapterTests {
                 (.org, "Emacs defaults"), (.org, "Custom"), (.csv, "Modified"),
             ]
         for (format, status) in pages {
+            var expectedOrigin = "Built-in Preset"
             if status == "Emacs defaults" { prefs.setOrgDefaults(.emacs) }
             if format == .csv && status == "Modified" { prefs.setFormatDefault(.textSize, for: .csv, to: "137") }
             if format == .org && status == "Custom" {
                 var custom = OrgReadingDefaults.surimono
                 custom.headlineLevels = 5
                 prefs.setOrgDefaults(custom)
-                _ = prefs.saveFormatPreset(named: "編集用", for: .org)
+                _ = try #require(prefs.saveFormatPreset(named: "編集用", for: .org))
+                expectedOrigin = "Your Preset"
             }
             let frames = SettingsRowFrames()
             var viewport = CGRect.null
@@ -770,8 +772,9 @@ struct DocumentsChapterTests {
                 #expect(frame.minX >= (width >= 720 ? viewport.minX + 178 : viewport.minX))
             }
             let left = try #require(frames.rows["Defaults for New Documents"])
-            let savedOwnPreset = format == .org && status == "Modified"
-            let right = try #require(frames.rows[savedOwnPreset ? "Your Preset" : "Built-in Preset"])
+            let right = try #require(frames.rows[expectedOrigin])
+            let preset = try #require(frames.rows["Preset"])
+            #expect(!preset.isEmpty && viewport.contains(preset) && left.maxY <= preset.minY)
             #expect(!left.isEmpty && !right.isEmpty && left.maxX < right.minX)
             #expect(abs(left.midY - right.midY) <= 1)
             let header = "\(language) \(width) \(format) \(status) title=\(left) status=\(right)"
