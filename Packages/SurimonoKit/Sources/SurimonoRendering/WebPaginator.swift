@@ -282,7 +282,8 @@ public final class WebPaginator: NSObject {
     public func paginateWithResult(
         _ source: Source, pageSize: CGSize, margins: Margins, allowsJavaScript: Bool,
         printsBackgrounds: Bool = true, preparationScript: String? = nil, readsPageRules: Bool = false,
-        drawsBackground: Bool = true, fitsTables: Bool = false, rendersMermaid: Bool = false,
+        drawsBackground: Bool = true, blockBreaks: PageBreakRules? = nil, fitsTables: Bool = false,
+        rendersMermaid: Bool = false,
         rendersDiagrams: Bool = false,
         collectsDiagrams: Bool = false, indexesFormulas: Bool = false, exportHTMLTitle: String? = nil,
         richText: Bool = false,
@@ -297,7 +298,8 @@ public final class WebPaginator: NSObject {
         let output = try await paginateOutput(
             source, pageSize: pageSize, margins: margins, allowsJavaScript: allowsJavaScript,
             printsBackgrounds: printsBackgrounds, preparationScript: preparationScript, readsPageRules: readsPageRules,
-            drawsBackground: drawsBackground, fitsTables: fitsTables, rendersMermaid: rendersMermaid,
+            drawsBackground: drawsBackground, blockBreaks: blockBreaks, fitsTables: fitsTables,
+            rendersMermaid: rendersMermaid,
             rendersDiagrams: rendersDiagrams, collectsDiagrams: collectsDiagrams, indexesFormulas: indexesFormulas,
             exportHTMLTitle: exportHTMLTitle, richText: richText, richTextTypeface: richTextTypeface,
             htmlComposition: htmlComposition, latexPageNumbers: latexPageNumbers,
@@ -320,7 +322,8 @@ public final class WebPaginator: NSObject {
     func paginateOutput(
         _ source: Source, pageSize: CGSize, margins: Margins, allowsJavaScript: Bool,
         printsBackgrounds: Bool = true, preparationScript: String? = nil, readsPageRules: Bool = false,
-        drawsBackground: Bool = true, fitsTables: Bool = false, rendersMermaid: Bool = false,
+        drawsBackground: Bool = true, blockBreaks: PageBreakRules? = nil, fitsTables: Bool = false,
+        rendersMermaid: Bool = false,
         rendersDiagrams: Bool = false,
         collectsDiagrams: Bool = false, indexesFormulas: Bool = false, exportHTMLTitle: String? = nil,
         richText: Bool = false,
@@ -645,6 +648,23 @@ public final class WebPaginator: NSObject {
             headings?.collectsDetails = collectsHeadingKeepDetails
             headings?.fault = headingKeepFault
             defer { if let report = headings?.report { headingKeepReports.append(report) } }
+            if let blockBreaks {
+                try await LongBlockPagination.prepare(
+                    in: session, size: pageSize, margins: margins, rules: blockBreaks, latexFlow: capturesLaTeXFlow,
+                    deadline: layoutDeadline
+                ) { firstProbe in
+                    func printProbe() async throws -> Data {
+                        try await session.printToPDF(checkingBelowPaper: false, deadline: layoutDeadline)
+                    }
+                    // A heading moved to the following paper changes the available space for all later fragments.
+                    // Settle those original headings before measuring the first cut. The final heading pass also
+                    // sees the repeated table headers and the actual fragments returned to the reader.
+                    if firstProbe, headingKeepMode == .correct, var beforeCuts = headings {
+                        return try await beforeCuts.run { _ in try await printProbe() }
+                    }
+                    return try await printProbe()
+                }
+            }
             var headingsSettledWithReferences = false
             var texPages: [LaTeXPageReferences.Page] = []
             var incompleteReferences = false
@@ -907,7 +927,8 @@ public final class WebPaginator: NSObject {
                 source, pageSize: pageSize, margins: margins,
                 allowsJavaScript: allowsJavaScript, printsBackgrounds: printsBackgrounds,
                 preparationScript: cleanPreparation,
-                readsPageRules: readsPageRules, drawsBackground: drawsBackground, fitsTables: fitsTables,
+                readsPageRules: readsPageRules, drawsBackground: drawsBackground, blockBreaks: blockBreaks,
+                fitsTables: fitsTables,
                 rendersMermaid: rendersMermaid,
                 rendersDiagrams: rendersDiagrams, collectsDiagrams: collectsDiagrams, indexesFormulas: indexesFormulas,
                 latexPageNumbers: lostReferences ? nil : latexPageNumbers,

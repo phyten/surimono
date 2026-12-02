@@ -292,6 +292,7 @@ public struct PaginationRequest: Sendable {
     /// Whether a page without a background of its own is laid on white; false leaves it clear, for a paper laid under
     /// it (`WebPaginator.drawsClearPages`).
     public var drawsBackground = true
+    var blockBreaks: PageBreakRules?
     var fitsTables = false
     public var rendersMermaid = false
     public var rendersDiagrams = false
@@ -318,7 +319,7 @@ extension WebPaginator {
             request.source, pageSize: request.pageSize, margins: request.margins,
             allowsJavaScript: request.allowsJavaScript, preparationScript: request.preparationScript,
             readsPageRules: request.readsPageRules, drawsBackground: request.drawsBackground,
-            fitsTables: request.fitsTables, rendersMermaid: request.rendersMermaid,
+            blockBreaks: request.blockBreaks, fitsTables: request.fitsTables, rendersMermaid: request.rendersMermaid,
             rendersDiagrams: request.rendersDiagrams,
             collectsDiagrams: request.collectsDiagrams, indexesFormulas: request.indexesFormulas,
             latexPageNumbers: request.latexPageNumbers,
@@ -1484,6 +1485,7 @@ public final class DocumentRenderer {
                         allowsJavaScript: false,
                         preparationScript: preparation,
                         readsPageRules: false, drawsBackground: !separatesPaper,
+                        blockBreaks: page.hasPaginatableBlocks ? settings.finish.breaks : nil,
                         fitsTables: TableFit.applies(
                             to: source.format, flow: flow, theme: settings.theme,
                             latexMargins: settings.options.latexMargins, body: page.paper.body),
@@ -1661,6 +1663,7 @@ public final class DocumentRenderer {
 
         let fragment: HTMLFragment
         let needsLaTeXFlow: Bool
+        var hasPaginatableBlocks: Bool { paper.body.contains("<table") || paper.body.contains("<pre") }
         let paper: HTMLFragment
         let html: String
         let contentsHeadingIDs: [String]
@@ -2060,6 +2063,7 @@ public final class DocumentRenderer {
                     source: sandboxSource(.html(html, baseURL: directory), for: source), pageSize: pageSize,
                     margins: margins, allowsJavaScript: false, preparationScript: preparation,
                     readsPageRules: false, drawsBackground: !WebPaginator.drawsClearPages,
+                    blockBreaks: page.hasPaginatableBlocks ? settings.finish.breaks : nil,
                     fitsTables: TableFit.applies(
                         to: source.format, flow: .horizontal, theme: settings.theme,
                         latexMargins: settings.options.latexMargins, body: page.paper.body),
@@ -2119,7 +2123,7 @@ public final class DocumentRenderer {
             preparationScript: PrintIssueAnchors.following(
                 request.preparationScript, themed: source.format.usesPrintTheme),
             readsPageRules: request.readsPageRules, drawsBackground: request.drawsBackground,
-            fitsTables: request.fitsTables, rendersMermaid: request.rendersMermaid,
+            blockBreaks: request.blockBreaks, fitsTables: request.fitsTables, rendersMermaid: request.rendersMermaid,
             rendersDiagrams: request.rendersDiagrams,
             latexPageNumbers: request.latexPageNumbers, restartsAfterTitle: request.restartsAfterTitle,
             collectsDiagrams: request.collectsDiagrams, indexesFormulas: request.indexesFormulas,

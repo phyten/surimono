@@ -17,6 +17,7 @@ public struct PageBreakRules: Codable, Hashable, Sendable {
     public var customLine = ""
     public var keepsHeadingsWithText = true
     public var keepsTablesWhole = false
+    public var keepsCodeBlocksWhole = false
 
     public init() {}
 
@@ -33,6 +34,7 @@ public struct PageBreakRules: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case h1, h2, h3, ignoredSyntaxes, breaksAtThematicBreaks, customLine, keepsHeadingsWithText, keepsTablesWhole
+        case keepsCodeBlocksWhole
     }
 
     public init(from decoder: any Decoder) throws {
@@ -45,6 +47,7 @@ public struct PageBreakRules: Codable, Hashable, Sendable {
         breaksAtThematicBreaks = (try? values.decodeIfPresent(Bool.self, forKey: .breaksAtThematicBreaks)) ?? false
         customLine = (try? values.decodeIfPresent(String.self, forKey: .customLine)) ?? ""
         keepsHeadingsWithText = (try? values.decodeIfPresent(Bool.self, forKey: .keepsHeadingsWithText)) ?? true
+        keepsCodeBlocksWhole = (try? values.decodeIfPresent(Bool.self, forKey: .keepsCodeBlocksWhole)) ?? false
         keepsTablesWhole = (try? values.decodeIfPresent(Bool.self, forKey: .keepsTablesWhole)) ?? false
     }
 
@@ -57,6 +60,7 @@ public struct PageBreakRules: Codable, Hashable, Sendable {
         try values.encode(breaksAtThematicBreaks, forKey: .breaksAtThematicBreaks)
         try values.encode(customLine, forKey: .customLine)
         try values.encode(keepsHeadingsWithText, forKey: .keepsHeadingsWithText)
+        if keepsCodeBlocksWhole { try values.encode(true, forKey: .keepsCodeBlocksWhole) }
         try values.encode(keepsTablesWhole, forKey: .keepsTablesWhole)
     }
 }

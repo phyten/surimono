@@ -454,6 +454,7 @@ struct PrintFinishSheet: View {
             switchRow(
                 "Keep Headings with Their Text", isOn: model.controlBinding(\.printFinish.breaks.keepsHeadingsWithText))
             switchRow("Do Not Split Tables", isOn: model.controlBinding(\.printFinish.breaks.keepsTablesWhole))
+            switchRow("Do Not Split Code Blocks", isOn: model.controlBinding(\.printFinish.breaks.keepsCodeBlocksWhole))
         }
     }
 

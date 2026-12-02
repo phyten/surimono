@@ -194,14 +194,14 @@ function follow(cursor, group, items) {
             ledTables.add(cursor);
             return ['block', parts.first[0], parts.first[0] + 1];
         }
-        if (cursor.matches('pre,figure,blockquote,.math-block,.mermaid-block,.graphviz-block,.plantuml-block') ||
+        if (cursor.matches('pre,figure,.table-figure,blockquote,.math-block,.mermaid-block,.graphviz-block,.plantuml-block') ||
             style.breakInside.startsWith('avoid') || /^(table|flex|grid|inline-)/.test(style.display)) {
             // A block that moves whole is on one page, so any of its first characters tells which: its very first
             // may be printed out of order (a floated label is painted before the text around it) or repeat the
             // heading above it, and then cannot be placed.
             // pre, blockquote and figures carry break-inside: avoid in the shared CSS but still split when long.
             // A captioned table (a figure around it) may break between rows too: its first row of data stays.
-            const table = cursor.matches('figure') ? cursor.querySelector('table') : null;
+            const table = cursor.matches('figure,.table-figure') ? cursor.querySelector('table') : null;
             const parts = table && tableParts(table);
             if (parts?.first) {
                 ledTables.add(table);

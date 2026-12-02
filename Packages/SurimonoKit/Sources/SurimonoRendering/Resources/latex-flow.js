@@ -50,7 +50,7 @@ const noteBodies = new Map([...body.querySelectorAll('section.footnotes > ol > l
 const seenNotes = new Set();
 const strips = [], segments = [], pendingMeasurements = [];
 const excluded = 'style,script,template,noscript';
-const atomic = '[data-flow-ink-block],figure:not(.latex-longtable):not(.latex-listing),table:not(.latex-longtable),tr,.math-block,.tikz-block,.latex-graphic-box,img,svg,canvas,hr,input,.latex-vspace,.latex-exam-space,.latex-rule,.latex-title-block,.latex-minipage,.latex-box-row,[data-latex-tcolorbox]:not([data-latex-breakable])';
+const atomic = 'pre:has(> code[data-latex-floating-listing]),figure.latex-listing:has([data-latex-floating-listing]),[data-flow-source-line],[data-flow-ink-block],figure:not(.latex-longtable):not(.latex-listing),table:not(.latex-longtable),tr,.math-block,.tikz-block,.latex-graphic-box,img,svg,canvas,hr,input,.latex-vspace,.latex-exam-space,.latex-rule,.latex-title-block,.latex-minipage,.latex-box-row,[data-latex-tcolorbox]:not([data-latex-breakable])';
 const heading = 'h1,h2,h3,h4,h5,h6';
 const boundary = '[data-latex-fil],[data-latex-paged-table],[data-latex-chapter-opening],[data-flow-ink-block],[data-latex-columns],[data-latex-spacing],[data-latex-wide],[data-latex-break],[data-latex-float],.latex-title-block,.latex-titlepage';
 body.style.cssText += ';margin:0!important;padding:0!important;max-width:none!important;width:auto!important';
@@ -1063,12 +1063,17 @@ function tableItems(box, table) {
             notes.push(...noteIDs(lastFoot));
         }
         if (i === rows.length - 1) includeBottomRule(part, lastFoot?.rows[lastFoot.rows.length - 1] || row);
-        items.push({slice:part, gap:i ? 0 : start, notes, wide:false,
+        items.push({slice:part, gap:i ? 0 : start, notes, wide:false, keepBefore:row.hasAttribute('data-flow-joined-row') || undefined,
             tablePreShrink:i ? null : preShrink,
             // LT@start reserves ht, not ht+dp, for the foot. TeX also keeps the last row's
             // depth outside pagetotal. Both depths still paint when the page is shipped.
             tableBreakDepth:foot ? breakDepth(row, part.end-part.start) + footDepth : 0,
             repeatHead:i ? head : null, repeatFoot:i + 1 < rows.length ? foot : null});
+    }
+    const limit = table.dataset.flowTableKeep === 'whole' ? bodyHeight : bodyHeight / 4;
+    if (table.hasAttribute('data-flow-table-keep') && items.length && items.at(-1).slice.end - start < limit) {
+        const whole = slice(box, start, items.at(-1).slice.end);
+        return [{slice:whole, gap:start, notes:items.flatMap(item => item.notes), wide:false}];
     }
     return items;
 }
@@ -1163,6 +1168,7 @@ function baselineOffset(el) {
     elementOffsets.set(el,offset);
     return offset;
 }
+const listingRuleSlices = new Set();
 function lines(box, endsPage) {
     // A title page fits on its final baseline. Its final descent can paint into the
     // margin through captureRects, just like ink from a raised box. Let long titles split.
@@ -1264,11 +1270,22 @@ function lines(box, endsPage) {
     // WebKit's own pagination. Its chained lines carry the notes cited inside, which the layout
     // reserves with them, so those count towards the fit. A taller frame still breaks between lines.
     // Headings directly above are chained to the frame's first line as well, so they count too.
+    const hasListings = !!box.querySelector('[data-flow-listing]');
     const keptFrames = new Map();
+    function frameFor(element) {
+        if (!hasListings) return element.closest('.latex-exam-solution');
+        return element.closest('figure.latex-listing:has([data-flow-listing])') ||
+            element.closest('.latex-exam-solution,[data-flow-listing]');
+    }
     for (const [i, r] of rows.entries()) {
-        const frame = r.element.closest('.latex-exam-solution');
+        const frame = frameFor(r.element);
         if (!frame || keptFrames.has(frame)) continue;
         const rect = frame.getBoundingClientRect();
+        const listing = frame.matches('[data-flow-listing]') ? frame : frame.querySelector('[data-flow-listing]');
+        if (listing?.dataset.flowListing === 'short' && rect.height * unit > bodyHeight / 4) {
+            keptFrames.set(frame, false);
+            continue;
+        }
         let lead = i;
         while (lead > 0 && rows[lead-1].heading) lead--;
         let need = (rect.bottom + scrollY)*unit - origin - Math.min(rows[lead].start, (rect.top + scrollY)*unit - origin);
@@ -1285,24 +1302,50 @@ function lines(box, endsPage) {
         keptFrames.set(frame, need + baseline <= bodyHeight);
     }
     function keptFrame(el) {
-        const frame = el.closest('.latex-exam-solution');
+        const frame = frameFor(el);
         return frame && keptFrames.get(frame) ? frame : null;
     }
-    // The kept frame travels with its border and padding: widen its first and last rows to its edges.
+    // Sample the actual stroke (the class may use an offset outline) for the continuation bands.
+    const frames = new Map();
+    function frameEdges(pre) {
+        if (!frames.has(pre)) {
+            const rect = pre.getBoundingClientRect(), css = getComputedStyle(pre);
+            const outline = css.outlineStyle === 'none' ? 0 : parseFloat(css.outlineWidth);
+            const outset = outline ? (outline + parseFloat(css.outlineOffset))*zoom : 0;
+            const top = Math.max(0,(rect.top + scrollY)*unit-origin-outset);
+            const bottom = (rect.bottom + scrollY)*unit-origin+outset;
+            const upper = (outline || parseFloat(css.borderTopWidth))*zoom;
+            const lower = (outline || parseFloat(css.borderBottomWidth))*zoom;
+            const head = upper > 0 ? slice(box,Math.max(0,top-.75),top+upper+.75) : null;
+            const foot = lower > 0 ? slice(box,bottom-lower-.75,Math.min(origins[+box.dataset.flowStrip].height,bottom+.75)) : null;
+            for (const band of [head,foot]) if (band) listingRuleSlices.add(band.strip + '/' + band.start + '/' + band.end);
+            frames.set(pre, {top,bottom,head,foot});
+        }
+        return frames.get(pre);
+    }
+    // Include the original frame and padding on the first and last row, even for a long listing.
     for (const [i, r] of rows.entries()) {
-        const frame = keptFrame(r.element);
+        const pre = hasListings && r.element.closest('[data-flow-listing]');
+        const frame = pre || keptFrame(r.element);
         if (!frame) continue;
         const rect = frame.getBoundingClientRect();
-        if (i === 0 || keptFrame(rows[i-1].element) !== frame) {
-            r.start = Math.max(i ? rows[i-1].end : 0, Math.min(r.start, (rect.top + scrollY)*unit - origin));
+        const top = pre ? frameEdges(pre).top : (rect.top + scrollY)*unit-origin;
+        const bottom = pre ? frameEdges(pre).bottom : (rect.bottom + scrollY)*unit-origin;
+        if (!frame.contains(rows[i-1]?.element || null)) {
+            r.start = Math.max(i ? rows[i-1].end : 0, Math.min(r.start, top));
         }
-        if (i === rows.length - 1 || keptFrame(rows[i+1].element) !== frame) {
-            r.end = Math.min(i + 1 < rows.length ? rows[i+1].start : Infinity, Math.max(r.end, (rect.bottom + scrollY)*unit - origin));
+        if (!frame.contains(rows[i+1]?.element || null)) {
+            r.end = Math.min(i + 1 < rows.length ? rows[i+1].start : Infinity, Math.max(r.end, bottom));
         }
     }
     return rows.map((r,i) => {
+        const pre = hasListings && r.element.closest('[data-flow-listing]');
+        const edges = pre && frameEdges(pre);
         const [plus, minus] = conferenceGlue(rows[i-1],r);
-        return {slice:slice(box,r.start,r.end), brokenAfter:r.broken || undefined,
+        return {slice:slice(box,r.start,r.end),
+        repeatHead:edges && pre.contains(rows[i-1]?.element || null) ? edges.head : null,
+        repeatFoot:edges && pre.contains(rows[i+1]?.element || null) ? edges.foot : null,
+        brokenAfter:r.broken || undefined,
         bottomDepth:r.baseline != null && r.end-r.baseline > 0 && r.end-r.baseline < baseline/2 ? r.end-r.baseline : undefined,
         columnTopAdjustment:r.baseline != null && !r.element.closest('header') ? columnTopSkip - ((r.firstBaseline ?? r.baseline)-r.start) : undefined, notes:[...r.ids], wide:false,
         gap:i ? Math.max(0,r.start-rows[i-1].end) : r.start, stretchBefore:flushBottom && plus ? plus * texPoint : undefined,
@@ -1434,7 +1477,7 @@ for (const seg of segments) {
         return [item];
     });
 }
-globalThis.surimonoFlow = {strips, origins, unit, baseline};
+globalThis.surimonoFlow = {strips, origins, unit, baseline, listingRuleSlices};
 const probes = [];
 for (const a of body.querySelectorAll('[data-latex-page-target],[data-latex-probe],[data-flow-sample-place]')) {
     const box = a.closest('[data-flow-strip]');
