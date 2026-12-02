@@ -665,6 +665,7 @@ struct PrintSheetFlowTests {
 
         var outputs: [(DocumentViewModel.Output, RenderResult)] = []
         model.outputOverride = { outputs.append(($0, $1)) }
+        TestFixtures.confirmPrintOutputs(in: model)
         gate.isHeld = true
         switch output {
         case .exportPDF: model.exportPDF()

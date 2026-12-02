@@ -1,0 +1,34 @@
+\documentclass[a4paper]{jsarticle}
+\usepackage{amsmath,tikz}
+\title{一枚の紙のかたち}
+\author{紙の工作室}
+\date{}
+\begin{document}
+\maketitle
+\section{一度折る}
+長方形の紙の長辺を $a$、短辺を $b$ とする。長辺を半分に折ると、新しい紙の長辺は $b$、短辺は $a/2$ になる。折った後も縦横の比が変わらないための条件は、次の式で表せる。
+\[
+  \frac{a}{b} = \frac{b}{a/2}.
+\]
+\section{折っても変わらない比}
+元の紙の縦横の比を $r=a/b$ とおく。両辺を整理すると、
+\begin{align*}
+  a^2 &= 2b^2, \\
+  r^2 &= 2, \\
+  r &= \sqrt{2}.
+\end{align*}
+辺の長さを比べているので、正の平方根を取る。手元の A4 用紙は $297\,\mathrm{mm}$ と $210\,\mathrm{mm}$。比はおよそ $1.414$ で、一度折るだけで確かめられる。
+\section{折り目で確かめる}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\fill[blue!12] (0,0) rectangle (3.5,4.95);
+\draw[thick] (0,0) rectangle (7,4.95);
+\draw[dashed] (3.5,0) -- (3.5,4.95);
+\node at (1.75,2.47) {$a/2$};
+\node at (5.25,2.47) {$a/2$};
+\node[right] at (7,2.47) {$b$};
+\end{tikzpicture}
+\caption{破線は折り目。紙を開くと、同じ形の長方形が二つ並ぶ。}
+\end{figure}
+\end{document}

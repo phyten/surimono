@@ -1,373 +1,267 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "Save or copy %@…": {
+    "Confirm before printing": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save or copy %@…"
+            "value": "Confirm before printing"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@を保存またはコピー…"
+            "value": "印刷前に確認する"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ sichern oder kopieren…"
+            "value": "Vor dem Drucken bestätigen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardar o copiar %@…"
+            "value": "Pedir confirmación antes de imprimir"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrer ou copier %@…"
+            "value": "Demander confirmation avant d’imprimer"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 저장 또는 복사…"
+            "value": "인쇄 전 확인"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "存储或拷贝%@…"
+            "value": "打印前确认"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "儲存或拷貝%@…"
+            "value": "列印前確認"
           }
         }
       }
     },
-    "Copy as PNG": {
+    "Print this document?": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copy as PNG"
+            "value": "Print this document?"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "PNG としてコピー"
+            "value": "この文書を印刷しますか？"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als PNG kopieren"
+            "value": "Dieses Dokument drucken?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copiar como PNG"
+            "value": "¿Imprimir este documento?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copier au format PNG"
+            "value": "Imprimer ce document ?"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "PNG로 복사"
+            "value": "이 문서를 인쇄할까요?"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "拷贝为 PNG"
+            "value": "打印此文稿？"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "拷貝為 PNG"
+            "value": "要列印這份文件嗎？"
           }
         }
       }
     },
-    "Save as PNG…": {
+    "Print the front sides?": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save as PNG…"
+            "value": "Print the front sides?"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "PNG として保存…"
+            "value": "表面を印刷しますか？"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als PNG sichern…"
+            "value": "Die Vorderseiten drucken?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardar como PNG…"
+            "value": "¿Imprimir el anverso de las hojas?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrer au format PNG…"
+            "value": "Imprimer le recto des feuilles ?"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "PNG로 저장…"
+            "value": "앞면을 인쇄할까요?"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "存储为 PNG…"
+            "value": "打印正面？"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "儲存為 PNG…"
+            "value": "要列印正面嗎？"
           }
         }
       }
     },
-    "Graphics on This Page": {
+    "Printer: %1$@\nPages: %2$@\nCopies: %3$lld": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Graphics on This Page"
+            "value": "Printer: %1$@\nPages: %2$@\nCopies: %3$lld"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このページの図表"
+            "value": "プリンター：%1$@\nページ：%2$@\n部数：%3$lld"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Grafiken auf dieser Seite"
+            "value": "Drucker: %1$@\nSeiten: %2$@\nExemplare: %3$lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gráficos de esta página"
+            "value": "Impresora: %1$@\nPáginas: %2$@\nCopias: %3$lld"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Illustrations de cette page"
+            "value": "Imprimante : %1$@\nPages : %2$@\nCopies : %3$lld"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 페이지의 그래픽"
+            "value": "프린터: %1$@\n페이지: %2$@\n매수: %3$lld"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本页图表"
+            "value": "打印机：%1$@\n页码：%2$@\n份数：%3$lld"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "本頁圖表"
+            "value": "印表機：%1$@\n頁面：%2$@\n份數：%3$lld"
           }
         }
       }
     },
-    "Table %lld": {
+    "Review the print settings and try again.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Table %lld"
+            "value": "Review the print settings and try again."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "表 %lld"
+            "value": "印刷設定を確認して、もう一度印刷してください。"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tabelle %lld"
+            "value": "Prüfe die Druckeinstellungen und versuche es erneut."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tabla %lld"
+            "value": "Revisa los ajustes de impresión y vuelve a intentarlo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tableau %lld"
+            "value": "Vérifiez les réglages d’impression et réessayez."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "표 %lld"
+            "value": "인쇄 설정을 확인한 후 다시 시도하세요."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "表 %lld"
+            "value": "请检查打印设置后重试。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "表 %lld"
-          }
-        }
-      }
-    },
-    "Image %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Image %lld"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "画像 %lld"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bild %lld"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Imagen %lld"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Image %lld"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이미지 %lld"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "图像 %lld"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "影像 %lld"
-          }
-        }
-      }
-    },
-    "Diagram %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diagram %lld"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "図 %lld"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diagramm %lld"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diagrama %lld"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diagramme %lld"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "도표 %lld"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "图 %lld"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "圖 %lld"
+            "value": "請檢查列印設定後再試一次。"
           }
         }
       }
@@ -8892,6 +8786,112 @@
           "stringUnit": {
             "state": "translated",
             "value": "參考文獻過大，無法完整讀取。"
+          }
+        }
+      }
+    },
+    "Sample Documents": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sample Documents"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "見本の文書"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beispieldokumente"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documentos de ejemplo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exemples de documents"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "예제 문서"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "示例文稿"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "範例文件"
+          }
+        }
+      }
+    },
+    "Open %@ sample": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open %@ sample"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の見本を開く"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-Beispiel öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir el ejemplo de %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir l’exemple %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 예제 열기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 %@ 示例"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開 %@ 範例"
           }
         }
       }
@@ -37247,7 +37247,7 @@
         }
       }
     },
-    "Duplex, long edge" : {
+    "Duplex, long edge": {
       "extractionState": "manual",
       "localizations": {
         "de": {
@@ -37300,7 +37300,7 @@
         }
       }
     },
-    "Duplex, short edge" : {
+    "Duplex, short edge": {
       "extractionState": "manual",
       "localizations": {
         "de": {
@@ -43331,7 +43331,7 @@
         }
       }
     },
-    "%@ Booklet" : {
+    "%@ Booklet": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -50300,1358 +50300,1358 @@
         }
       }
     },
-    "%@ (submission)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (submission)"
+    "%@ (submission)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (submission)"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@（投稿用）"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（投稿用）"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@（投稿版）"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（投稿版）"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@（投稿版）"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（投稿版）"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@(제출용)"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@(제출용)"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (soumission)"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (soumission)"
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (Einreichung)"
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (Einreichung)"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (envío)"
-          }
-        }
-      }
-    },
-    "%@ (final)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (final)"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@（最終稿）"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@（终稿）"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@（定稿）"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@(최종본)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (version finale)"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (Endfassung)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (versión final)"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (envío)"
           }
         }
       }
     },
-    "%@ (preprint)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (preprint)"
+    "%@ (final)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (final)"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@（プレプリント）"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（最終稿）"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@（预印本）"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（终稿）"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@（預印本）"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（定稿）"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@(출판 전 원고)"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@(최종본)"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (prépublication)"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (version finale)"
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (Preprint)"
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (Endfassung)"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (prepublicación)"
-          }
-        }
-      }
-    },
-    "%@ (rebuttal)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (rebuttal)"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@（査読への回答）"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@（审稿回复）"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@（審稿答辯）"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@(심사 답변)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (réponse aux évaluateurs)"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (Stellungnahme)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (respuesta a la revisión)"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (versión final)"
           }
         }
       }
     },
-    "%@ (draft)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (draft)"
+    "%@ (preprint)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (preprint)"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@（草稿）"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（プレプリント）"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@（草稿）"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（预印本）"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@（草稿）"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（預印本）"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@(초안)"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@(출판 전 원고)"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (brouillon)"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (prépublication)"
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (Entwurf)"
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (Preprint)"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (borrador)"
-          }
-        }
-      }
-    },
-    "standard layout" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "standard layout"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "標準で代替"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "标准版式"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "標準版面"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "표준 레이아웃"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "mise en page standard"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Standardlayout"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "diseño estándar"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (prepublicación)"
           }
         }
       }
     },
-    "Shown as the document specifies (%@)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shown as the document specifies (%@)."
+    "%@ (rebuttal)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (rebuttal)"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "原稿の指定（%@）に基づいて表示しています。"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（査読への回答）"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按原稿的指定（%@）显示。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（审稿回复）"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "依原稿的指定（%@）顯示。"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（審稿答辯）"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "원고의 지정 사항(%@)에 따라 표시합니다."
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@(심사 답변)"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Affichage conforme à la déclaration du document (%@)."
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (réponse aux évaluateurs)"
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Darstellung folgt der Angabe im Dokument (%@)."
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (Stellungnahme)"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se muestra según lo indicado en el documento (%@)."
-          }
-        }
-      }
-    },
-    "The class “%@” is not supported, so the standard layout is used." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The class “%@” is not supported, so the standard layout is used."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "原稿で指定されたクラス「%@」には対応していないため、標準の体裁で表示しています。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不支持原稿指定的类“%@”，因此使用标准版式。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不支援原稿指定的類別「%@」，因此使用標準版面。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "원고에 지정된 ‘%@’ 클래스를 지원하지 않아 표준 레이아웃으로 표시합니다."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La classe « %@ » n’est pas prise en charge. La mise en page standard est utilisée."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Klasse „%@“ wird nicht unterstützt. Daher wird das Standardlayout verwendet."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La clase «%@» no es compatible. Se usa el diseño estándar."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (respuesta a la revisión)"
           }
         }
       }
     },
-    "The title, authors and text are read and shown in a generic layout, not as the document specifies (%@)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The title, authors and text are read and shown in a generic layout, not as the document specifies (%@)."
+    "%@ (draft)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (draft)"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "原稿の指定（%@）の体裁は再現せず、表題・著者・本文を読み取って汎用の体裁で表示しています。"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（草稿）"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不还原原稿的指定（%@），读取标题、作者和正文，以通用版式显示。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（草稿）"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不還原原稿的指定（%@），讀取標題、作者與內文，以通用版面顯示。"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（草稿）"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "원고의 지정 사항(%@)은 재현하지 않고, 제목·저자·본문을 읽어 범용 레이아웃으로 표시합니다."
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@(초안)"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Affichage dans une mise en page générique\u00a0: le titre, les auteurs et le texte sont lus, sans reproduire la déclaration du document (%@)."
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (brouillon)"
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Titel, Autoren und Text werden gelesen und in einem allgemeinen Layout angezeigt – nicht gemäß der Angabe im Dokument (%@)."
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (Entwurf)"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El título, los autores y el texto se leen y se muestran con un diseño genérico, no según lo indicado en el documento (%@)."
-          }
-        }
-      }
-    },
-    "Line and page breaks may differ from LaTeX output." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Line and page breaks may differ from LaTeX output."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LaTeX による出力とは、改行や改ページが異なる場合があります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "换行和分页可能与 LaTeX 的输出不同。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "換行與分頁可能與 LaTeX 的輸出不同。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "줄 바꿈과 페이지 나눔이 LaTeX 출력과 다를 수 있습니다."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les sauts de ligne et de page peuvent différer de ceux de LaTeX."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zeilen- und Seitenumbrüche können von der LaTeX-Ausgabe abweichen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los saltos de línea y de página pueden diferir de los de LaTeX."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (borrador)"
           }
         }
       }
     },
-    "Language" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "言語"
+    "standard layout": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "standard layout"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Language"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標準で代替"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "语言"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标准版式"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語言"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標準版面"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "언어"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "표준 레이아웃"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Langue"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mise en page standard"
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sprache"
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standardlayout"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Idioma"
-          }
-        }
-      }
-    },
-    "Appearance" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "外観"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Appearance"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "外观"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "外觀"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "화면 모드"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apparence"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erscheinungsbild"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apariencia"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "diseño estándar"
           }
         }
       }
     },
-    "Light" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライト"
+    "Shown as the document specifies (%@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shown as the document specifies (%@)."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Light"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原稿の指定（%@）に基づいて表示しています。"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "浅色"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按原稿的指定（%@）显示。"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "淺色"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依原稿的指定（%@）顯示。"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "라이트"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원고의 지정 사항(%@)에 따라 표시합니다."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clair"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affichage conforme à la déclaration du document (%@)."
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hell"
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Darstellung folgt der Angabe im Dokument (%@)."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claro"
-          }
-        }
-      }
-    },
-    "Dark" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ダーク"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dark"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "深色"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "深色"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "다크"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sombre"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dunkel"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oscuro"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se muestra según lo indicado en el documento (%@)."
           }
         }
       }
     },
-    "Match System" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "システムに合わせる"
+    "The class “%@” is not supported, so the standard layout is used.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The class “%@” is not supported, so the standard layout is used."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Match System"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原稿で指定されたクラス「%@」には対応していないため、標準の体裁で表示しています。"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "跟随系统"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不支持原稿指定的类“%@”，因此使用标准版式。"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "跟隨系統"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不支援原稿指定的類別「%@」，因此使用標準版面。"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "시스템 설정에 따름"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원고에 지정된 ‘%@’ 클래스를 지원하지 않아 표준 레이아웃으로 표시합니다."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Selon le système"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La classe « %@ » n’est pas prise en charge. La mise en page standard est utilisée."
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wie im System"
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Klasse „%@“ wird nicht unterstützt. Daher wird das Standardlayout verwendet."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Según el sistema"
-          }
-        }
-      }
-    },
-    "in" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "インチ"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "in"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "英寸"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "英吋"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "인치"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "po"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zoll"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "pulg."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clase «%@» no es compatible. Se usa el diseño estándar."
           }
         }
       }
     },
-    "%@ in" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ インチ"
+    "The title, authors and text are read and shown in a generic layout, not as the document specifies (%@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The title, authors and text are read and shown in a generic layout, not as the document specifies (%@)."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ in"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原稿の指定（%@）の体裁は再現せず、表題・著者・本文を読み取って汎用の体裁で表示しています。"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 英寸"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不还原原稿的指定（%@），读取标题、作者和正文，以通用版式显示。"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 英吋"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不還原原稿的指定（%@），讀取標題、作者與內文，以通用版面顯示。"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 인치"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원고의 지정 사항(%@)은 재현하지 않고, 제목·저자·본문을 읽어 범용 레이아웃으로 표시합니다."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ po"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affichage dans une mise en page générique : le titre, les auteurs et le texte sont lus, sans reproduire la déclaration du document (%@)."
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Zoll"
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titel, Autoren und Text werden gelesen und in einem allgemeinen Layout angezeigt – nicht gemäß der Angabe im Dokument (%@)."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ pulg."
-          }
-        }
-      }
-    },
-    "Margins (in)" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "余白（インチ）"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Margins (in)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "页边距（英寸）"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "邊界（英吋）"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "여백(인치)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Marges (po)"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ränder (Zoll)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Márgenes (pulg.)"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El título, los autores y el texto se leen y se muestran con un diseño genérico, no según lo indicado en el documento (%@)."
           }
         }
       }
     },
-    "Margins: %@ in" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "余白 %@ インチ"
+    "Line and page breaks may differ from LaTeX output.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line and page breaks may differ from LaTeX output."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Margins: %@ in"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LaTeX による出力とは、改行や改ページが異なる場合があります。"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "边距 %@ 英寸"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "换行和分页可能与 LaTeX 的输出不同。"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "邊界 %@ 英吋"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "換行與分頁可能與 LaTeX 的輸出不同。"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "여백 %@ 인치"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "줄 바꿈과 페이지 나눔이 LaTeX 출력과 다를 수 있습니다."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Marges : %@ po"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les sauts de ligne et de page peuvent différer de ceux de LaTeX."
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ränder: %@ Zoll"
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeilen- und Seitenumbrüche können von der LaTeX-Ausgabe abweichen."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Márgenes: %@ pulg."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los saltos de línea y de página pueden diferir de los de LaTeX."
           }
         }
       }
     },
-    "System" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "システム"
+    "Language": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "言語"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "System"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Language"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "系统"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语言"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "系統"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "語言"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "시스템"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "언어"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Système"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langue"
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "System"
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprache"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sistema"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idioma"
           }
         }
       }
     },
-    "Relaunch to Change Language?" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "言語を変えて再起動しますか？"
+    "Appearance": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外観"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Relaunch to Change Language?"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重新启动以更改语言？"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外观"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重新啟動以更改語言？"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外觀"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "언어를 변경하려면 다시 실행하겠습니까?"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 모드"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Relancer pour changer de langue ?"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apparence"
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zum Ändern der Sprache neu starten?"
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erscheinungsbild"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Reabrir para cambiar el idioma?"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apariencia"
           }
         }
       }
     },
-    "The new language takes effect after relaunch. Open windows will close; you may need to reopen your documents. Choose Later to keep working." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新しい言語は再起動後に反映されます。開いているウインドウは閉じるため、文書を開き直す必要がある場合があります。作業を続けるには「あとで」を選んでください。"
+    "Light": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライト"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The new language takes effect after relaunch. Open windows will close; you may need to reopen your documents. Choose Later to keep working."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新语言将在重新启动后生效。打开的窗口将关闭，你可能需要重新打开文档。选择“稍后”以继续工作。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浅色"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新語言將在重新啟動後生效。打開的視窗將關閉，你可能需要重新打開文件。選擇「稍後」以繼續工作。"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "淺色"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "새 언어는 다시 실행한 후 적용됩니다. 열린 창이 닫히며 문서를 다시 열어야 할 수 있습니다. 계속 작업하려면 ‘나중에’를 선택하세요."
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "라이트"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La nouvelle langue s’appliquera après la relance. Les fenêtres ouvertes seront fermées ; vous devrez peut-être rouvrir vos documents. Choisissez « Plus tard » pour continuer."
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clair"
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die neue Sprache gilt nach dem Neustart. Offene Fenster werden geschlossen; möglicherweise musst du Dokumente erneut öffnen. Wähle „Später“, um weiterzuarbeiten."
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hell"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El nuevo idioma se aplicará al reabrir. Las ventanas se cerrarán; puede que tengas que volver a abrir tus documentos. Elige «Más tarde» para seguir trabajando."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claro"
           }
         }
       }
     },
-    "Relaunch Now" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今すぐ再起動"
+    "Dark": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダーク"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Relaunch Now"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "立即重新启动"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深色"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "立即重新啟動"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深色"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "지금 다시 실행"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다크"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Relancer maintenant"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sombre"
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jetzt neu starten"
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dunkel"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reabrir ahora"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oscuro"
           }
         }
       }
     },
-    "Later" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "あとで"
+    "Match System": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムに合わせる"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Later"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Match System"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "稍后"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟随系统"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "稍後"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟隨系統"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "나중에"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 설정에 따름"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plus tard"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selon le système"
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Später"
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie im System"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Más tarde"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Según el sistema"
           }
         }
       }
     },
-    "No preview is available." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プレビューはありません。"
+    "in": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インチ"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No preview is available."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无可用预览。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "英寸"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無可用預覽。"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "英吋"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "미리보기를 사용할 수 없습니다."
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "인치"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun aperçu disponible."
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "po"
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keine Vorschau verfügbar."
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoll"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No hay vista previa disponible."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pulg."
           }
         }
       }
     },
-    "The language changes the next time you open Surimono." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The language changes the next time you open Surimono."
+    "%@ in": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ インチ"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "次回 Surimono を開いたときに言語が切り替わります。"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ in"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下次打开 Surimono 时，语言将会更改。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 英寸"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下次打開 Surimono 時，語言將會變更。"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 英吋"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "다음에 Surimono를 열면 언어가 변경됩니다."
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 인치"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La langue changera à la prochaine ouverture de Surimono."
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ po"
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Sprache ändert sich beim nächsten Öffnen von Surimono."
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Zoll"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El idioma cambiará la próxima vez que abras Surimono."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ pulg."
+          }
+        }
+      }
+    },
+    "Margins (in)": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "余白（インチ）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Margins (in)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "页边距（英寸）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "邊界（英吋）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여백(인치)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marges (po)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ränder (Zoll)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Márgenes (pulg.)"
+          }
+        }
+      }
+    },
+    "Margins: %@ in": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "余白 %@ インチ"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Margins: %@ in"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "边距 %@ 英寸"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "邊界 %@ 英吋"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여백 %@ 인치"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marges : %@ po"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ränder: %@ Zoll"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Márgenes: %@ pulg."
+          }
+        }
+      }
+    },
+    "System": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システム"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Système"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sistema"
+          }
+        }
+      }
+    },
+    "Relaunch to Change Language?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "言語を変えて再起動しますか？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relaunch to Change Language?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新启动以更改语言？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新啟動以更改語言？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "언어를 변경하려면 다시 실행하겠습니까?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relancer pour changer de langue ?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Ändern der Sprache neu starten?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Reabrir para cambiar el idioma?"
+          }
+        }
+      }
+    },
+    "The new language takes effect after relaunch. Open windows will close; you may need to reopen your documents. Choose Later to keep working.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい言語は再起動後に反映されます。開いているウインドウは閉じるため、文書を開き直す必要がある場合があります。作業を続けるには「あとで」を選んでください。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new language takes effect after relaunch. Open windows will close; you may need to reopen your documents. Choose Later to keep working."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新语言将在重新启动后生效。打开的窗口将关闭，你可能需要重新打开文档。选择“稍后”以继续工作。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新語言將在重新啟動後生效。打開的視窗將關閉，你可能需要重新打開文件。選擇「稍後」以繼續工作。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 언어는 다시 실행한 후 적용됩니다. 열린 창이 닫히며 문서를 다시 열어야 할 수 있습니다. 계속 작업하려면 ‘나중에’를 선택하세요."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La nouvelle langue s’appliquera après la relance. Les fenêtres ouvertes seront fermées ; vous devrez peut-être rouvrir vos documents. Choisissez « Plus tard » pour continuer."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die neue Sprache gilt nach dem Neustart. Offene Fenster werden geschlossen; möglicherweise musst du Dokumente erneut öffnen. Wähle „Später“, um weiterzuarbeiten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El nuevo idioma se aplicará al reabrir. Las ventanas se cerrarán; puede que tengas que volver a abrir tus documentos. Elige «Más tarde» para seguir trabajando."
+          }
+        }
+      }
+    },
+    "Relaunch Now": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今すぐ再起動"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relaunch Now"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即重新启动"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即重新啟動"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 다시 실행"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relancer maintenant"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt neu starten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reabrir ahora"
+          }
+        }
+      }
+    },
+    "Later": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あとで"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍后"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍後"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나중에"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus tard"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Später"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más tarde"
+          }
+        }
+      }
+    },
+    "No preview is available.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プレビューはありません。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No preview is available."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无可用预览。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無可用預覽。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "미리보기를 사용할 수 없습니다."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun aperçu disponible."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Vorschau verfügbar."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay vista previa disponible."
+          }
+        }
+      }
+    },
+    "The language changes the next time you open Surimono.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The language changes the next time you open Surimono."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次回 Surimono を開いたときに言語が切り替わります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次打开 Surimono 时，语言将会更改。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次打開 Surimono 時，語言將會變更。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음에 Surimono를 열면 언어가 변경됩니다."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La langue changera à la prochaine ouverture de Surimono."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Sprache ändert sich beim nächsten Öffnen von Surimono."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El idioma cambiará la próxima vez que abras Surimono."
           }
         }
       }
@@ -70932,2021 +70932,2021 @@
         }
       }
     },
-    "Make a Binder" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sammelband erstellen"
+    "Make a Binder": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sammelband erstellen"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Make a Binder"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make a Binder"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crear compilación"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear compilación"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Créer un recueil"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créer un recueil"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "合本にする"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合本にする"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "합본 만들기"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "합본 만들기"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "做成合订本"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "做成合订本"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "做成合訂本"
-          }
-        }
-      }
-    },
-    "Make a Binder and Add" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sammelband erstellen und hinzufügen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Make a Binder and Add"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crear compilación y añadir"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Créer un recueil et ajouter"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "合本にして足す"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "합본으로 만들어 추가"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "做成合订本并添加"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "做成合訂本並加入"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "做成合訂本"
           }
         }
       }
     },
-    "Add to Binder" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zum Sammelband hinzufügen"
+    "Make a Binder and Add": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sammelband erstellen und hinzufügen"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add to Binder"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make a Binder and Add"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir a la compilación"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear compilación y añadir"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter au recueil"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créer un recueil et ajouter"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "合本に足す"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合本にして足す"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "합본에 추가"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "합본으로 만들어 추가"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加到合订本"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "做成合订本并添加"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "加入合訂本"
-          }
-        }
-      }
-    },
-    "Add Images" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bilder hinzufügen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add Images"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir imágenes"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter des images"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "画像を足す"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이미지 추가"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加图像"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "加入影像"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "做成合訂本並加入"
           }
         }
       }
     },
-    "Open in a New Window" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In neuem Fenster öffnen"
+    "Add to Binder": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Sammelband hinzufügen"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open in a New Window"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to Binder"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir en una ventana nueva"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir a la compilación"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir dans une nouvelle fenêtre"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter au recueil"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新しいウインドウで開く"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合本に足す"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "새 창에서 열기"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "합본에 추가"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在新窗口中打开"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加到合订本"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在新視窗中打開"
-          }
-        }
-      }
-    },
-    "Show Its Window" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fenster nach vorne bringen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show Its Window"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar su ventana"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher sa fenêtre"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "そのウインドウを前へ出す"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "그 창을 앞으로"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示其窗口"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "顯示其視窗"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入合訂本"
           }
         }
       }
     },
-    "It is open in another window" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Es ist in einem anderen Fenster geöffnet"
+    "Add Images": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilder hinzufügen"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "It is open in another window"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Images"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Está abierto en otra ventana"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir imágenes"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il est ouvert dans une autre fenêtre"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter des images"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ほかのウインドウで開いています"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画像を足す"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "다른 창에서 열려 있습니다"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미지 추가"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已在其他窗口中打开"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加图像"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已在其他視窗中打開"
-          }
-        }
-      }
-    },
-    "%2$lld more after %1$@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$lld weitere nach %1$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$lld more after %1$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$lld más después de %1$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$lld de plus après %1$@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ のあとに %2$lld 文書を続けます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 뒤에 문서 %2$lld개를 잇습니다"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 %1$@ 之后接上 %2$lld 个文档"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 %1$@ 之後接上 %2$lld 份文件"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入影像"
           }
         }
       }
     },
-    "Turns the images into a binder and adds to the end" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Macht aus dem Bilderstapel einen Sammelband und fügt die Dokumente am Ende hinzu"
+    "Open in a New Window": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In neuem Fenster öffnen"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turns the images into a binder and adds to the end"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in a New Window"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Convierte las imágenes en una compilación y añade al final"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir en una ventana nueva"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transforme les images en recueil et ajoute à la fin"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir dans une nouvelle fenêtre"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "画像の束を合本にして末尾に足します"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいウインドウで開く"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이미지 묶음을 합본으로 바꾸고 끝에 추가합니다"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 창에서 열기"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "把图像集变为合订本，并添加到末尾"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在新窗口中打开"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "把影像集變為合訂本，並加到末尾"
-          }
-        }
-      }
-    },
-    "Adds %lld at the end" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fügt %lld am Ende hinzu"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adds %lld at the end"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añade %lld al final"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajoute %lld à la fin"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "末尾に %lld 文書を足します"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "끝에 문서 %lld개를 추가합니다"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在末尾添加 %lld 个文档"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在末尾加入 %lld 份文件"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在新視窗中打開"
           }
         }
       }
     },
-    "Puts %2$lld at position %1$lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Setzt %2$lld an Position %1$lld"
+    "Show Its Window": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fenster nach vorne bringen"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puts %2$lld at position %1$lld"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Its Window"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Coloca %2$lld en la posición %1$lld"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar su ventana"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Place %2$lld en position %1$lld"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher sa fenêtre"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld 番目に %2$lld 文書を入れます"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "そのウインドウを前へ出す"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld번째에 문서 %2$lld개를 넣습니다"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그 창을 앞으로"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在第 %1$lld 位放入 %2$lld 个文档"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示其窗口"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在第 %1$lld 位放入 %2$lld 份文件"
-          }
-        }
-      }
-    },
-    "Adds %lld images at the end" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fügt %lld Bilder am Ende hinzu"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adds %lld images at the end"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añade %lld imágenes al final"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajoute %lld images à la fin"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "末尾に %lld 枚を足します"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "끝에 이미지 %lld개를 추가합니다"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在末尾添加 %lld 张图像"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在末尾加入 %lld 張影像"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示其視窗"
           }
         }
       }
     },
-    "Puts %2$lld images at position %1$lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Setzt %2$lld Bilder an Position %1$lld"
+    "It is open in another window": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es ist in einem anderen Fenster geöffnet"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puts %2$lld images at position %1$lld"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is open in another window"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Coloca %2$lld imágenes en la posición %1$lld"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Está abierto en otra ventana"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Place %2$lld images en position %1$lld"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il est ouvert dans une autre fenêtre"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld 番目に %2$lld 枚を入れます"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかのウインドウで開いています"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld번째에 이미지 %2$lld개를 넣습니다"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 창에서 열려 있습니다"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在第 %1$lld 位放入 %2$lld 张图像"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在其他窗口中打开"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在第 %1$lld 位放入 %2$lld 張影像"
-          }
-        }
-      }
-    },
-    "Not added to the comparison" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wird nicht zum Vergleich hinzugefügt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not added to the comparison"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se añade a la comparación"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "N’est pas ajouté à la comparaison"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "見比べるスタイルの候補には足しません"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "비교 후보에는 추가하지 않습니다"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不会加入比较候选"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不會加入比較候選"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在其他視窗中打開"
           }
         }
       }
     },
-    "ZIP archives cannot join a binder" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ZIP-Archive können keinem Sammelband hinzugefügt werden"
+    "%2$lld more after %1$@": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld weitere nach %1$@"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ZIP archives cannot join a binder"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld more after %1$@"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los ZIP no se pueden añadir a una compilación"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld más después de %1$@"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les archives ZIP ne peuvent pas rejoindre un recueil"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld de plus après %1$@"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ZIP は合本に足せません"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ のあとに %2$lld 文書を続けます"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ZIP은 합본에 추가할 수 없습니다"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 뒤에 문서 %2$lld개를 잇습니다"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ZIP 无法加入合订本"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 %1$@ 之后接上 %2$lld 个文档"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ZIP 無法加入合訂本"
-          }
-        }
-      }
-    },
-    "%@ opens in another window" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ öffnet sich in einem anderen Fenster"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ opens in another window"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ se abre en otra ventana"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ s’ouvre dans une autre fenêtre"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ を別のウインドウで開きます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@을(를) 다른 창에서 엽니다"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在另一个窗口中打开 %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在另一個視窗中打開 %@"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 %1$@ 之後接上 %2$lld 份文件"
           }
         }
       }
     },
-    "Opens as an image bundle in another window" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Öffnet sich als Bilderstapel in einem anderen Fenster"
+    "Turns the images into a binder and adds to the end": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Macht aus dem Bilderstapel einen Sammelband und fügt die Dokumente am Ende hinzu"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opens as an image bundle in another window"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turns the images into a binder and adds to the end"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se abre como lote de imágenes en otra ventana"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convierte las imágenes en una compilación y añade al final"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "S’ouvre comme lot d’images dans une autre fenêtre"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transforme les images en recueil et ajoute à la fin"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "画像の束として別のウインドウで開きます"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画像の束を合本にして末尾に足します"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이미지 묶음으로 다른 창에서 엽니다"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미지 묶음을 합본으로 바꾸고 끝에 추가합니다"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作为图像集在另一个窗口中打开"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把图像集变为合订本，并添加到末尾"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作為影像集在另一個視窗中打開"
-          }
-        }
-      }
-    },
-    "Opens as a binder in another window" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Öffnet sich als Sammelband in einem anderen Fenster"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opens as a binder in another window"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se abre como compilación en otra ventana"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "S’ouvre comme recueil dans une autre fenêtre"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "合本として別のウインドウで開きます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "합본으로 다른 창에서 엽니다"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作为合订本在另一个窗口中打开"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作為合訂本在另一個視窗中打開"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把影像集變為合訂本，並加到末尾"
           }
         }
       }
     },
-    "%lld are in it already" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld sind schon enthalten"
+    "Adds %lld at the end": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fügt %lld am Ende hinzu"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld are in it already"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds %lld at the end"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ya están dentro"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade %lld al final"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld y sont déjà"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoute %lld à la fin"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 件はすでに入っています"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "末尾に %lld 文書を足します"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld개는 이미 들어 있습니다"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "끝에 문서 %lld개를 추가합니다"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 项已在其中"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在末尾添加 %lld 个文档"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 項已在其中"
-          }
-        }
-      }
-    },
-    "%lld cannot be added" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld können nicht hinzugefügt werden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld cannot be added"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld no se pueden añadir"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ne peuvent pas être ajoutés"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 件は足せません"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld개는 추가할 수 없습니다"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 项无法添加"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 項無法加入"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在末尾加入 %lld 份文件"
           }
         }
       }
     },
-    "This document is open here" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieses Dokument ist hier geöffnet"
+    "Puts %2$lld at position %1$lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setzt %2$lld an Position %1$lld"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This document is open here"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puts %2$lld at position %1$lld"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este documento está abierto aquí"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coloca %2$lld en la posición %1$lld"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce document est déjà ouvert ici"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place %2$lld en position %1$lld"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この文書はいま開いています"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 番目に %2$lld 文書を入れます"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 문서는 지금 열려 있습니다"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld번째에 문서 %2$lld개를 넣습니다"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此文档已在这里打开"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在第 %1$lld 位放入 %2$lld 个文档"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此文件已在這裡打開"
-          }
-        }
-      }
-    },
-    "Already in this window" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schon in diesem Fenster"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Already in this window"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ya está en esta ventana"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déjà dans cette fenêtre"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "すでに入っています"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이미 들어 있습니다"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已在此窗口中"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已在此視窗中"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在第 %1$lld 位放入 %2$lld 份文件"
           }
         }
       }
     },
-    "This cannot be opened" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dies lässt sich nicht öffnen"
+    "Adds %lld images at the end": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fügt %lld Bilder am Ende hinzu"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This cannot be opened"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds %lld images at the end"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esto no se puede abrir"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade %lld imágenes al final"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce fichier ne peut pas être ouvert"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoute %lld images à la fin"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開けないファイルです"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "末尾に %lld 枚を足します"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "열 수 없는 파일입니다"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "끝에 이미지 %lld개를 추가합니다"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法打开此文件"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在末尾添加 %lld 张图像"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法打開此檔案"
-          }
-        }
-      }
-    },
-    "Drop here to add" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zum Hinzufügen hier ablegen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Drop here to add"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suelta aquí para añadir"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déposez ici pour ajouter"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ここにドロップすると足せます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "여기에 놓으면 추가됩니다"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拖到这里即可添加"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拖到這裡即可加入"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在末尾加入 %lld 張影像"
           }
         }
       }
     },
-    "Undo" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Widerrufen"
+    "Puts %2$lld images at position %1$lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setzt %2$lld Bilder an Position %1$lld"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Undo"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puts %2$lld images at position %1$lld"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deshacer"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coloca %2$lld imágenes en la posición %1$lld"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Annuler"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place %2$lld images en position %1$lld"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "取り消す"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 番目に %2$lld 枚を入れます"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "실행 취소"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld번째에 이미지 %2$lld개를 넣습니다"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "撤销"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在第 %1$lld 位放入 %2$lld 张图像"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "還原"
-          }
-        }
-      }
-    },
-    "Add Documents" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dokumente hinzufügen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add Documents"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir documentos"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter des documents"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "文書を足す"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "문서 추가"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加文档"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "加入文件"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在第 %1$lld 位放入 %2$lld 張影像"
           }
         }
       }
     },
-    "Made a binder" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sammelband erstellt"
+    "Not added to the comparison": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird nicht zum Vergleich hinzugefügt"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Made a binder"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not added to the comparison"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compilación creada"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se añade a la comparación"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recueil créé"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "N’est pas ajouté à la comparaison"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "合本にしました"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "見比べるスタイルの候補には足しません"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "합본으로 만들었습니다"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "비교 후보에는 추가하지 않습니다"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已做成合订本"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不会加入比较候选"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已做成合訂本"
-          }
-        }
-      }
-    },
-    "Could not make the binder" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sammelband konnte nicht erstellt werden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could not make the binder"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo crear la compilación"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible de créer le recueil"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "合本にできませんでした"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "합본으로 만들 수 없습니다"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法做成合订本"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法做成合訂本"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不會加入比較候選"
           }
         }
       }
     },
-    "Documents cannot be added to this window" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zu diesem Fenster können keine Dokumente hinzugefügt werden"
+    "ZIP archives cannot join a binder": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZIP-Archive können keinem Sammelband hinzugefügt werden"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Documents cannot be added to this window"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZIP archives cannot join a binder"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pueden añadir documentos a esta ventana"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los ZIP no se pueden añadir a una compilación"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible d’ajouter des documents à cette fenêtre"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les archives ZIP ne peuvent pas rejoindre un recueil"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このウインドウには足せません"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZIP は合本に足せません"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 창에는 추가할 수 없습니다"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZIP은 합본에 추가할 수 없습니다"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法向此窗口添加文档"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZIP 无法加入合订本"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法向此視窗加入文件"
-          }
-        }
-      }
-    },
-    "Go back to the view to add documents" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zum Hinzufügen zur Ansicht zurückkehren"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Go back to the view to add documents"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vuelve a la vista para añadir documentos"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Revenez au mode lecture pour ajouter des documents"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "表示に戻ってから足してください"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "보기로 돌아간 뒤 추가하세요"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请返回查看模式后再添加"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請返回檢視模式後再加入"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZIP 無法加入合訂本"
           }
         }
       }
     },
-    "The images of a ZIP archive stay as they are" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Bilder eines ZIP-Archivs bleiben, wie sie sind"
+    "%@ opens in another window": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ öffnet sich in einem anderen Fenster"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The images of a ZIP archive stay as they are"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ opens in another window"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las imágenes de un ZIP se quedan como están"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ se abre en otra ventana"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les images d’une archive ZIP restent telles quelles"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ s’ouvre dans une autre fenêtre"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ZIP の画像の束には足せません"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を別のウインドウで開きます"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ZIP의 이미지 묶음에는 추가할 수 없습니다"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@을(를) 다른 창에서 엽니다"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法向 ZIP 图像集添加图像"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在另一个窗口中打开 %@"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法將檔案加入 ZIP 影像集"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在另一個視窗中打開 %@"
           }
         }
       }
     },
-    "A document without a file cannot join a binder" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein Dokument ohne Datei kann keinem Sammelband hinzugefügt werden"
+    "Opens as an image bundle in another window": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet sich als Bilderstapel in einem anderen Fenster"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A document without a file cannot join a binder"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens as an image bundle in another window"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un documento sin archivo no puede entrar en una compilación"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se abre como lote de imágenes en otra ventana"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un document sans fichier ne peut pas rejoindre un recueil"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S’ouvre comme lot d’images dans une autre fenêtre"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ファイルのない文書は合本にできません"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画像の束として別のウインドウで開きます"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "파일이 없는 문서는 합본으로 만들 수 없습니다"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미지 묶음으로 다른 창에서 엽니다"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有文件的文档无法加入合订本"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作为图像集在另一个窗口中打开"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沒有檔案的文件無法做成合訂本"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作為影像集在另一個視窗中打開"
           }
         }
       }
     },
-    "Slide handling" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Folienbehandlung"
+    "Opens as a binder in another window": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet sich als Sammelband in einem anderen Fenster"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slide handling"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens as a binder in another window"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tratamiento de diapositivas"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se abre como compilación en otra ventana"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Traitement des diapositives"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S’ouvre comme recueil dans une autre fenêtre"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "スライドの扱い"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合本として別のウインドウで開きます"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "슬라이드 처리"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "합본으로 다른 창에서 엽니다"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "幻灯片处理"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作为合订本在另一个窗口中打开"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "投影片處理"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作為合訂本在另一個視窗中打開"
           }
         }
       }
     },
-    "Change marks" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Änderungsmarken"
+    "%lld are in it already": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld sind schon enthalten"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Change marks"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld are in it already"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Marcas de cambio"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ya están dentro"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Marques de modification"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld y sont déjà"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "変更の印"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件はすでに入っています"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "변경 표시"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개는 이미 들어 있습니다"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更改标记"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 项已在其中"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "變更標記"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 項已在其中"
           }
         }
       }
     },
-    "Page breaks and contents" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seitenumbrüche und Inhaltsseite"
+    "%lld cannot be added": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld können nicht hinzugefügt werden"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Page breaks and contents"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld cannot be added"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saltos de página e índice"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld no se pueden añadir"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sauts de page et sommaire"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ne peuvent pas être ajoutés"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "改ページと目次ページ"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件は足せません"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "페이지 나누기와 목차 페이지"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개는 추가할 수 없습니다"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分页和目录页"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 项无法添加"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分頁和目錄頁"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 項無法加入"
           }
         }
       }
     },
-    "%@ do not apply in a binder" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ gelten in einem Sammelband nicht"
+    "This document is open here": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Dokument ist hier geöffnet"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ do not apply in a binder"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This document is open here"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ no se aplican en una compilación"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este documento está abierto aquí"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sans effet dans un recueil : %@"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce document est déjà ouvert ici"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ は合本には効きません"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この文書はいま開いています"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@은(는) 합본에 적용되지 않습니다"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 문서는 지금 열려 있습니다"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 在合订本中不起作用"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此文档已在这里打开"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 在合訂本中不適用"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此文件已在這裡打開"
           }
         }
       }
     },
-    "The page goes in as its file has it" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Seite kommt so hinein, wie sie in der Datei steht"
+    "Already in this window": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schon in diesem Fenster"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The page goes in as its file has it"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already in this window"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La página entra tal como está en su archivo"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya está en esta ventana"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La page est ajoutée telle qu’elle figure dans le fichier"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déjà dans cette fenêtre"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ウェブ表示での操作は入らず、ファイルの内容を読み込み直して入れます"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すでに入っています"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "웹에서 한 조작은 들어가지 않고 파일 내용을 다시 읽어 넣습니다"
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미 들어 있습니다"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "网页上的操作不会带入，将按文件内容重新载入"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在此窗口中"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "網頁上的操作不會帶入，將按檔案內容重新載入"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在此視窗中"
           }
         }
       }
     },
-    ". " : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ". "
+    "This cannot be opened": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dies lässt sich nicht öffnen"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ". "
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This cannot be opened"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ". "
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto no se puede abrir"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ". "
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce fichier ne peut pas être ouvert"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "。"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開けないファイルです"
           }
         },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ". "
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "열 수 없는 파일입니다"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开此文件"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "。"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法打開此檔案"
           }
         }
       }
     },
-    "%3$@ booklet, %4$@, from %2$@ of %1$@" : {
+    "Drop here to add": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Hinzufügen hier ablegen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop here to add"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suelta aquí para añadir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déposez ici pour ajouter"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここにドロップすると足せます"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여기에 놓으면 추가됩니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖到这里即可添加"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖到這裡即可加入"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widerrufen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deshacer"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り消す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실행 취소"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原"
+          }
+        }
+      }
+    },
+    "Add Documents": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dokumente hinzufügen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Documents"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir documentos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter des documents"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文書を足す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "문서 추가"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加文档"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入文件"
+          }
+        }
+      }
+    },
+    "Made a binder": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sammelband erstellt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Made a binder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compilación creada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recueil créé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合本にしました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "합본으로 만들었습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已做成合订本"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已做成合訂本"
+          }
+        }
+      }
+    },
+    "Could not make the binder": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sammelband konnte nicht erstellt werden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not make the binder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo crear la compilación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de créer le recueil"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合本にできませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "합본으로 만들 수 없습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法做成合订本"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法做成合訂本"
+          }
+        }
+      }
+    },
+    "Documents cannot be added to this window": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu diesem Fenster können keine Dokumente hinzugefügt werden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documents cannot be added to this window"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pueden añadir documentos a esta ventana"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’ajouter des documents à cette fenêtre"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このウインドウには足せません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 창에는 추가할 수 없습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法向此窗口添加文档"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法向此視窗加入文件"
+          }
+        }
+      }
+    },
+    "Go back to the view to add documents": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Hinzufügen zur Ansicht zurückkehren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go back to the view to add documents"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve a la vista para añadir documentos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revenez au mode lecture pour ajouter des documents"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示に戻ってから足してください"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보기로 돌아간 뒤 추가하세요"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请返回查看模式后再添加"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請返回檢視模式後再加入"
+          }
+        }
+      }
+    },
+    "The images of a ZIP archive stay as they are": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Bilder eines ZIP-Archivs bleiben, wie sie sind"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The images of a ZIP archive stay as they are"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las imágenes de un ZIP se quedan como están"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les images d’une archive ZIP restent telles quelles"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZIP の画像の束には足せません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZIP의 이미지 묶음에는 추가할 수 없습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法向 ZIP 图像集添加图像"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法將檔案加入 ZIP 影像集"
+          }
+        }
+      }
+    },
+    "A document without a file cannot join a binder": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Dokument ohne Datei kann keinem Sammelband hinzugefügt werden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A document without a file cannot join a binder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un documento sin archivo no puede entrar en una compilación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un document sans fichier ne peut pas rejoindre un recueil"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルのない文書は合本にできません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일이 없는 문서는 합본으로 만들 수 없습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有文件的文档无法加入合订本"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有檔案的文件無法做成合訂本"
+          }
+        }
+      }
+    },
+    "Slide handling": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folienbehandlung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide handling"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tratamiento de diapositivas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traitement des diapositives"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スライドの扱い"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "슬라이드 처리"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "幻灯片处理"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "投影片處理"
+          }
+        }
+      }
+    },
+    "Change marks": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungsmarken"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change marks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcas de cambio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marques de modification"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更の印"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "변경 표시"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更改标记"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "變更標記"
+          }
+        }
+      }
+    },
+    "Page breaks and contents": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seitenumbrüche und Inhaltsseite"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page breaks and contents"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saltos de página e índice"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sauts de page et sommaire"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改ページと目次ページ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지 나누기와 목차 페이지"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分页和目录页"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分頁和目錄頁"
+          }
+        }
+      }
+    },
+    "%@ do not apply in a binder": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gelten in einem Sammelband nicht"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ do not apply in a binder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no se aplican en una compilación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans effet dans un recueil : %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は合本には効きません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@은(는) 합본에 적용되지 않습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 在合订本中不起作用"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 在合訂本中不適用"
+          }
+        }
+      }
+    },
+    "The page goes in as its file has it": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Seite kommt so hinein, wie sie in der Datei steht"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The page goes in as its file has it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La página entra tal como está en su archivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La page est ajoutée telle qu’elle figure dans le fichier"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ウェブ表示での操作は入らず、ファイルの内容を読み込み直して入れます"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "웹에서 한 조작은 들어가지 않고 파일 내용을 다시 읽어 넣습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "网页上的操作不会带入，将按文件内容重新载入"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網頁上的操作不會帶入，將按檔案內容重新載入"
+          }
+        }
+      }
+    },
+    ". ": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ". "
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ". "
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ". "
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ". "
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ". "
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "。"
+          }
+        }
+      }
+    },
+    "%3$@ booklet, %4$@, from %2$@ of %1$@": {
       "extractionState": "manual",
       "localizations": {
         "de": {
@@ -72999,7 +72999,7 @@
         }
       }
     },
-    "%3$@ on %2$@ of %1$@" : {
+    "%3$@ on %2$@ of %1$@": {
       "extractionState": "manual",
       "localizations": {
         "de": {
@@ -73052,7 +73052,7 @@
         }
       }
     },
-    "Content That Will Not Print" : {
+    "Content That Will Not Print": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -73104,7 +73104,7 @@
         }
       }
     },
-    "Placement to Check" : {
+    "Placement to Check": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -73156,7 +73156,7 @@
         }
       }
     },
-    "Check Location" : {
+    "Check Location": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -73208,7 +73208,7 @@
         }
       }
     },
-    "Recent Binders" : {
+    "Recent Binders": {
       "extractionState": "manual",
       "localizations": {
         "de": {
@@ -73261,7 +73261,7 @@
         }
       }
     },
-    "Clear Menu" : {
+    "Clear Menu": {
       "extractionState": "manual",
       "localizations": {
         "de": {
@@ -83090,6 +83090,377 @@
           "stringUnit": {
             "state": "translated",
             "value": "按一下以檢視檔案夾"
+          }
+        }
+      }
+    },
+    "Save or copy %@…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save or copy %@…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@を保存またはコピー…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sichern oder kopieren…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar o copiar %@…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer ou copier %@…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 저장 또는 복사…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存储或拷贝%@…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存或拷貝%@…"
+          }
+        }
+      }
+    },
+    "Copy as PNG": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy as PNG"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG としてコピー"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als PNG kopieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar como PNG"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier au format PNG"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG로 복사"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷贝为 PNG"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷貝為 PNG"
+          }
+        }
+      }
+    },
+    "Save as PNG…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save as PNG…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG として保存…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als PNG sichern…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar como PNG…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer au format PNG…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG로 저장…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存储为 PNG…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存為 PNG…"
+          }
+        }
+      }
+    },
+    "Graphics on This Page": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graphics on This Page"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このページの図表"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grafiken auf dieser Seite"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gráficos de esta página"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Illustrations de cette page"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 페이지의 그래픽"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本页图表"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本頁圖表"
+          }
+        }
+      }
+    },
+    "Table %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Table %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表 %lld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabelle %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabla %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tableau %lld"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "표 %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表 %lld"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表 %lld"
+          }
+        }
+      }
+    },
+    "Image %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画像 %lld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imagen %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image %lld"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미지 %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图像 %lld"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "影像 %lld"
+          }
+        }
+      }
+    },
+    "Diagram %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagram %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "図 %lld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagramm %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagrama %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagramme %lld"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도표 %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图 %lld"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圖 %lld"
           }
         }
       }

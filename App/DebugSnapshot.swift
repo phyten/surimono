@@ -478,7 +478,11 @@
             }
             // Screenshots that leave the machine should not name the printers set up on it.
             if flag("SurimonoHidePrinters") { model.printerListSource = { .empty } }
-            if let name = argument("SurimonoPrinterName") { showPrinterName(name, in: model) }
+            if let name = argument("SurimonoPrinterName") {
+                showPrinterName(name, in: model)
+            } else if argument("SurimonoPopover") == "printConfirmation" {
+                showPrinterName("Sample Printer", in: model)
+            }
             // A made-up printer that takes A4 and smaller on one side only, to see the badges of what it cannot do.
             if flag("SurimonoPrinterLimits") {
                 model.printerListSource = { PrinterList(names: ["Printer"], defaultName: "Printer") }
@@ -524,6 +528,17 @@
                 complete(.notStarted)
             }
             model.manualDuplexSaveCorrection = { _ in }
+        }
+
+        /// Install all synthetic destinations immediately before firing the real command. Even a disabled
+        /// confirmation or a printer name matching installed hardware cannot submit a physical job.
+        static func requestPrintConfirmation(
+            in model: DocumentViewModel, printerName: String, sent: @escaping (String) -> Void = { _ in }
+        ) {
+            showPrinterName(printerName, in: model, sent: sent)
+            model.refreshPrinters()
+            guard model.preferences.confirmsBeforePrinting else { return }
+            model.performPrintCommand()
         }
 
         private static func isolateManualDuplex(_ model: DocumentViewModel) {
@@ -976,6 +991,21 @@
                         model.reviewPrintIssues()
                         try? await Task.sleep(for: .milliseconds(800))
                     }
+                    if argument("SurimonoPopover") == "printConfirmation" {
+                        guard model.preferences.confirmsBeforePrinting else {
+                            DebugSnapshotProgress.failed(
+                                CocoaError(
+                                    .userCancelled,
+                                    userInfo: [
+                                        NSLocalizedDescriptionKey:
+                                            "The print confirmation requires -confirmsBeforePrinting YES."
+                                    ]))
+                            if flag("SurimonoSnapshotQuit") { quitAfterCapture() }
+                            return
+                        }
+                        requestPrintConfirmation(
+                            in: model, printerName: argument("SurimonoPrinterName") ?? "Sample Printer")
+                    }
                     if argument("SurimonoPopover") == "printOptions" {
                         model.isPrintFinishPresented = true
                         try? await Task.sleep(for: .milliseconds(800))
@@ -1179,6 +1209,11 @@
                     ) {
                         if !doc, orgDefaultsFixture?.target != nil, window.attachedSheet?.isVisible != true {
                             return "Waiting for the Org defaults alert"
+                        }
+                        if argument("SurimonoPopover") == "printConfirmation",
+                            model.printConfirmation == nil || window.attachedSheet?.isVisible != true
+                        {
+                            return "Waiting for the print confirmation"
                         }
                         guard doc else { return nil }
                         if requestedMode == "print" && model.mode != .print { return "Waiting for the print tray" }
