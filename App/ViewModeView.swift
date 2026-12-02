@@ -53,7 +53,9 @@ struct ViewModeView: View {
                     VStack(spacing: 0) {
                         if model.offersOrgReading {
                             OrgReadingPanel(model: model)
-                        } else if model.binder == nil && model.format.usesFormatReadingSettings {
+                        } else if model.binder == nil
+                            && (model.format.usesFormatReadingSettings || model.format.supportsCJKEmphasis)
+                        {
                             FormatReadingPanel(model: model)
                         } else {
                             DocumentScopePanel(model: model)

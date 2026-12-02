@@ -22,7 +22,7 @@ public enum ReadingPDFExporter {
     /// Uses the same HTML and forward-only page matching as the Contents popover, when no reading outline is cached.
     public static func outline(
         of source: DocumentSource, in document: PDFDocument, proof: ProofMarks, includesSourceContents: Bool,
-        facts: DocumentFacts? = nil, orgReading: OrgReadingSettings = .init()
+        facts: DocumentFacts? = nil, orgReading: OrgReadingSettings = .init(), reading: FormatReadingSettings = .init()
     ) async -> (entries: [OutlineEntry], title: String?, headings: [DocumentHeading]) {
         if let facts, let entries = facts.beamerOutline {
             // Section names need not appear on any painted slide.
@@ -46,7 +46,8 @@ public enum ReadingPDFExporter {
         }
         let structure = await Task.detached(priority: .utility) {
             if let facts { return (facts.headings, facts.visibleContentsEntries, facts.title) }
-            let html = DocumentRenderer.structureHTML(of: source, proof: proof, orgReading: orgReading) ?? ""
+            let html =
+                DocumentRenderer.structureHTML(of: source, proof: proof, orgReading: orgReading, reading: reading) ?? ""
             return (
                 DocumentOutline.headings(inHTML: html),
                 includesSourceContents

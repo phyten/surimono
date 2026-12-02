@@ -258,11 +258,25 @@ final class DocumentViewModel {
     private(set) var orgFileInstructions: OrgFileInstructions?
     var orgDocumentReading = OrgDocumentReadingSettings()
     var readingChangedCount: Int {
-        if format.usesFormatReadingSettings {
-            guard contentsFacts != nil else { return 0 }
-            return DocumentsChapter.rows(for: format).count { readingResolution($0.id)?.isChanged == true }
+        if binder != nil {
+            return readingFormats.reduce(0) { count, scope in
+                let format = scope.format
+                let reading =
+                    format == .org
+                    ? orgDocumentReading.changedCount
+                    : DocumentsChapter.rows(for: format).count {
+                        formatReading.resolve($0.id, for: format, defaults: preferences.formatReadingDefaults)?
+                            .isChanged == true
+                    }
+                return count + reading + (localOpeningChoices[format.rawValue]?.count ?? 0)
+            }
         }
-        return orgChangedCount
+        let emphasis = format.supportsCJKEmphasis && formatReading.cjkEmphasis != nil ? 1 : 0
+        if format.usesFormatReadingSettings {
+            guard contentsFacts != nil else { return emphasis }
+            return emphasis + DocumentsChapter.rows(for: format).count { readingResolution($0.id)?.isChanged == true }
+        }
+        return emphasis + orgChangedCount
     }
     var orgChangedCount: Int {
         orgFileInstructions.map { orgDocumentReading.changedCount(file: $0) } ?? 0
@@ -1867,7 +1881,9 @@ final class DocumentViewModel {
                     let current = withFolderAccess(
                         DocumentSource(data: bytes, fileURL: fileURL, format: format).named(sourceFileName))
                     changes = await renderer.changeRequests(
-                        from: previous, to: current, finish: printFinish, orgReading: orgReading)
+                        from: previous, to: current, finish: printFinish, orgReading: orgReading,
+                        reading: renderSettings?.readingSettings
+                            ?? .init(document: formatReading, defaults: preferences.formatReadingDefaults))
                     guard !Task.isCancelled, reloadTasks.generation == generation else { return }
                 }
                 // A reader can turn off watching while the file or its diff is being read.
@@ -2611,6 +2627,18 @@ final class DocumentViewModel {
                     ? source.binderLineNumbers
                     : (source.codeBlock.lineNumbers != source.defaultCodeBlock.lineNumbers
                         ? source.codeBlock.lineNumbers : nil)
+            }
+        }
+        if binder != nil {
+            // The source document's reading choices become choices for its format when its window becomes a binder.
+            formatReading = source.formatReading
+            formatReading.cjkEmphasis = nil
+            orgDocumentReading = source.orgDocumentReading
+            localOpeningChoices = source.localOpeningChoices
+            if source.binder == nil {
+                formatReading = formatReading.restricted(to: [source.format])
+                formatReading.setAllowsFileChanges(false, for: source.format)
+                setCJKEmphasis(source.cjkEmphasis(for: source.format), for: source.format)
             }
         }
         if source.usesHTMLPreset { presetID = source.presetID }
@@ -5686,7 +5714,7 @@ final class DocumentViewModel {
                     let structure = await ReadingPDFExporter.outline(
                         of: source, in: prepared.logicalDocument, proof: settings.finish.proof,
                         includesSourceContents: includesSourceContents, facts: prepared.facts,
-                        orgReading: settings.orgReading)
+                        orgReading: settings.orgReading, reading: settings.readingSettings)
                     entries = structure.entries
                     headings = structure.headings
                     htmlTitle = structure.title

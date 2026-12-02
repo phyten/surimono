@@ -206,3 +206,24 @@ struct DocumentSettingsTests {
         #expect(ImageOrder.apply(saved, to: items) { $0.1 } == nil)
     }
 }
+
+extension DocumentSettingsTests {
+    @Test("和文強調は以前の保存記録で全体設定を継承し、明示したオンとオフを書き戻せる")
+    func cjkEmphasis() throws {
+        let old = Data(#"{"formatReading":{"markdown":{"preserveBreaks":{"present":true}}}}"#.utf8)
+        var saved = try JSONDecoder().decode(DocumentSettings.self, from: old)
+        let inherited = saved.formatReading
+        #expect(inherited.cjkEmphasis == nil)
+        for choice in [false, true] {
+            saved.formatReading.cjkEmphasis = choice
+            let read = try JSONDecoder().decode(DocumentSettings.self, from: JSONEncoder().encode(saved))
+            #expect(read == saved)
+            for format in [DocumentFormat.markdown, .org, .rMarkdown, .quarto, .notebook] {
+                #expect(read.formatReading.restricted(to: [format]).cjkEmphasis == choice)
+            }
+            #expect(read.formatReading.restricted(to: [.latex, .plainText]).isEmpty)
+        }
+        saved.formatReading.cjkEmphasis = nil
+        #expect(saved.formatReading == inherited)
+    }
+}

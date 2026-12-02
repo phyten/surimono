@@ -2,6 +2,7 @@ import SurimonoCore
 
 /// Only choices that affect a member's logical pages belong here. Sheet imposition belongs to the binder.
 public struct MemberOpening: Equatable, Sendable {
+    public var cjkEmphasis: Bool?
     public var sourceNumbers: CodeBlockOptions.LineNumbers?
     public var htmlCleanup: HTMLCleanupPreset?
     public var textScale: Double?
@@ -55,6 +56,7 @@ extension RenderSettings {
         if child.children == nil {
             opening = childSettings.memberOpening[child.format]
             childSettings.formatReading = childSettings.memberReading
+            childSettings.formatReading.cjkEmphasis = child.format.supportsCJKEmphasis ? opening?.cjkEmphasis : nil
             childSettings.formatReading.setAllowsFileChanges(false, for: child.format)
             childSettings.memberReading = .init()
             childSettings.memberOpening = [:]
@@ -77,8 +79,10 @@ extension RenderSettings {
         if let keep = opening?.keepHeadings { childSettings.finish.breaks.keepsHeadingsWithText = keep }
         if let keep = opening?.keepTables { childSettings.finish.breaks.keepsTablesWhole = keep }
         if let fit = opening?.fitTallImage { childSettings.splitsTallImages = !fit }
-        // Keep manuscript-only layout until this child's format has a reading default of its own.
-        if childSettings.formatReadingDefaults.isEmpty && childSettings.formatReading.isEmpty {
+        // Inline emphasis does not opt a manuscript into the newer contents layout.
+        if !childSettings.formatReadingDefaults.hasFormatSpecificChoices
+            && !childSettings.formatReading.hasFormatSpecificChoices
+        {
             childSettings.finish.legacyPresetContents = PaperTOC()
         } else {
             childSettings.finish.contents = ContentsFinish()

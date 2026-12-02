@@ -62,6 +62,7 @@ struct DocumentScopePanel: View {
                             DocumentFormatPresetPicker(model: model, format: format)
                             BinderInstructionDetails(model: model, format: format)
                             DocumentOpeningRows(model: model, format: format, includesOuter: false)
+                            if format.supportsCJKEmphasis { CJKEmphasisControl(model: model, format: format) }
                             if format == .org {
                                 OrgReadingRows(model: model, preferences: model.preferences)
                             } else {

@@ -77,9 +77,11 @@ public enum MarkdownChanges {
         return Lines(inserted: inserted, deletions: deletions)
     }
 
-    public static func marks(from old: String, to new: String, cellLimit: Int = 1_000_000) -> [MarkdownMarkRequest] {
+    public static func marks(
+        from old: String, to new: String, cellLimit: Int = 1_000_000, reading: FormatReadingSettings = .init()
+    ) -> [MarkdownMarkRequest] {
         guard let changes = lines(from: old, to: new, cellLimit: cellLimit) else { return [] }
-        let blocks = MarkdownConverter.convertWithSourceMap(new).blocks
+        let blocks = MarkdownConverter.convertWithSourceMap(new, reading: reading).blocks
         var selected: [String: Bool] = [:]
         var after = Set<String>()
         func innermost(at line: Int) -> MarkdownBlock? {

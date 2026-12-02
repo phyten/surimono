@@ -23,13 +23,14 @@ public enum OrgConverter {
 
     public static func convert(
         _ text: String, settings: OrgReadingSettings = .init(), fileName: String? = nil,
-        includesLeadContents: Bool = true, proposedLeadDepth: Int? = nil, recordsBlockSources: Bool = false
+        includesLeadContents: Bool = true, proposedLeadDepth: Int? = nil, cjkEmphasis: Bool = true,
+        recordsBlockSources: Bool = false
     ) -> HTMLFragment {
         StackSpace.onLargeStack {
             let (fragment, reachedLimit) = StackSpace.collectingLimit {
                 var fragment = convertInPlace(
                     text, settings: settings, fileName: fileName, includesLeadContents: includesLeadContents,
-                    recordsBlockSources: recordsBlockSources)
+                    cjkEmphasis: cjkEmphasis, recordsBlockSources: recordsBlockSources)
                 // A legacy front page need not have heading anchors. Read its proposed replacement separately
                 // so the comparison cannot change the legacy body or consume its in-text expansion budget.
                 if let proposedLeadDepth, let file = fragment.orgInstructions,
@@ -40,7 +41,8 @@ public enum OrgConverter {
                     proposed.set(.levels(proposedLeadDepth), for: .tableOfContents, file: file)
                     fragment.proposedLeadContents =
                         convertInPlace(
-                            text, settings: proposed, fileName: fileName, includesLeadContents: false
+                            text, settings: proposed, fileName: fileName, includesLeadContents: false,
+                            cjkEmphasis: cjkEmphasis
                         ).proposedLeadContents
                 }
                 return fragment
@@ -50,12 +52,12 @@ public enum OrgConverter {
     }
 
     private static func convertInPlace(
-        _ text: String, settings: OrgReadingSettings, fileName: String?, includesLeadContents: Bool,
+        _ text: String, settings: OrgReadingSettings, fileName: String?, includesLeadContents: Bool, cjkEmphasis: Bool,
         recordsBlockSources: Bool = false
     ) -> HTMLFragment {
         var parser = OrgParser(
             lines: TextDecoding.normalizeNewlines(text).components(separatedBy: "\n"),
-            context: OrgContext(defaults: settings.defaults, fileName: fileName))
+            context: OrgContext(defaults: settings.defaults, fileName: fileName, cjkEmphasis: cjkEmphasis))
         // Discover forward declarations before rendering headings or numbering any references.
         parser.context.commentEnds = parser.commentRanges()
         parser.context.discovering = true
@@ -102,7 +104,7 @@ public enum OrgConverter {
                 guard key != "LANGUAGE", !fields.contains(where: { $0.0 == key }),
                     value.contains("<") || value.contains("[")
                 else { return false }
-                let discovery = OrgContext()
+                let discovery = OrgContext(cjkEmphasis: cjkEmphasis)
                 discovery.discovering = true
                 _ = OrgInline.render(value, context: discovery)
                 return discovery.options.file.hasTaskOrDateElements
