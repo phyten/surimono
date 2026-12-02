@@ -43,4 +43,47 @@ struct OrgHeadingLayoutTests {
         let printed = pages.joined(separator: " ").split(whereSeparator: \.isWhitespace).filter { $0.hasPrefix("WORD") }
         #expect(printed.map(String.init) == words)
     }
+
+    @Test("括弧意匠のタグは横組みも縦組みも中黒の前後が均等に空く", arguments: ["academic", "tategaki"])
+    func centersTagSeparator(themeID: String) async throws {
+        let document = try await render("#+TITLE: 見本市\n* TODO 値札を用意する :販売:準備:", themeID: themeID)
+        let page = try #require(document.page(at: 0))
+        func bounds(_ word: String) throws -> CGRect {
+            let selection = try #require(document.findString(word, withOptions: []).first, "\(word)")
+            return selection.bounds(for: page)
+        }
+        let first = try bounds("売")
+        let dot = try bounds("・")
+        let second = try bounds("準")
+        let center = themeID == "tategaki" ? dot.midY : dot.midX
+        let between = themeID == "tategaki" ? (first.minY + second.maxY) / 2 : (first.maxX + second.minX) / 2
+        #expect(abs(center - between) < 1)
+
+        let single = try await render("#+TITLE: 見本市\n* TODO 値札を用意する :販売:", themeID: themeID)
+        let singlePage = try #require(single.page(at: 0))
+        let selection = try #require(single.findString("売", withOptions: []).first)
+        let alone = selection.bounds(for: singlePage)
+        let baselineShift = themeID == "tategaki" ? first.midX - alone.midX : first.midY - alone.midY
+        #expect(abs(baselineShift) < 1)
+    }
+
+    @Test("括弧意匠で一行を超えるタグ列は各タグを順に折り返す")
+    func wrapsTagList() async throws {
+        let tags = (1...24).map { String(format: "label%02d", $0) }
+        let manuscript = "#+TITLE: 見本市\n* TODO 展示 :" + tags.joined(separator: ":") + ":"
+        let document = try await render(manuscript, themeID: "academic")
+        let page = try #require(document.page(at: 0))
+        let bounds = try tags.map { word in
+            try #require(document.findString(word, withOptions: []).first).bounds(for: page)
+        }
+        let first = try #require(bounds.first)
+        let last = try #require(bounds.last)
+        #expect(last.midY < first.midY - 5)
+        for (previous, next) in zip(bounds, bounds.dropFirst()) {
+            #expect(next.midY < previous.midY - 1 || (abs(next.midY - previous.midY) <= 1 && next.minX > previous.maxX))
+        }
+        #expect(bounds.allSatisfy { page.bounds(for: .mediaBox).contains($0) })
+        let text = try #require(page.string)
+        #expect(text.filter { $0 == "・" }.count == tags.count - 1)
+    }
 }

@@ -12,6 +12,11 @@
 .format-org .org-progress::before { content: "【"; }
 .format-org .org-progress::after { content: "】"; }
 .format-org .org-tag { border: 0; padding-inline: 0.1em; }
+/* A wrapping flex line ignores the HTML space between tags. Its zero-width strut retains the heading baseline. */
+.format-org .org-tags:has(> .org-tag + .org-tag) { display: flex; flex-wrap: wrap; align-items: baseline; }
+.format-org .org-tags:has(> .org-tag + .org-tag)::before { content: "\200B" / ""; }
+.format-org .org-tag:has(+ .org-tag) { padding-inline-end: 0; }
+.format-org .org-tag + .org-tag { margin-inline-start: 0; padding-inline-start: 0; }
 .format-org .org-tag + .org-tag::before { content: "・"; }
 .format-org .surimono-vertical .org-progress { border-block-start: 0.18em solid currentColor; }
 .format-org .surimono-vertical .org-priority { text-combine-upright: all; }
