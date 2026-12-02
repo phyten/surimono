@@ -1571,6 +1571,7 @@ final class DocumentViewModel {
     }
 
     func stop() {
+        readingExportLifetime += 1
         roomWithoutPagesTask?.cancel()
         roomWithoutPagesTask = nil
         previewPrintRequest.cancel()
@@ -4883,7 +4884,8 @@ final class DocumentViewModel {
         didSet { if readingShare != nil { cancelReservedPrint() } }
     }
     private var readingExportTask: Task<Void, Never>?
-    @ObservationIgnored private var exportingSourceURLs: [URL] = []
+    @ObservationIgnored private(set) var exportingSourceURLs: [URL] = []
+    @ObservationIgnored private var readingExportLifetime = 0
 
     var readingExportName: String {
         let name =
@@ -4929,10 +4931,38 @@ final class DocumentViewModel {
         return true
     }
 
+    struct ReadingExportRevision {
+        let lifetime: Int
+        let reloadGeneration: Int
+        let data: Data
+        let sources: [URL]
+        let settings: RenderSettings?
+        let resultID: Int?
+    }
+
+    var readingExportRevision: ReadingExportRevision {
+        ReadingExportRevision(
+            lifetime: readingExportLifetime, reloadGeneration: reloadTasks.generation, data: data,
+            sources: sourceURLs, settings: renderSettings, resultID: result?.id)
+    }
+
+    func matchesReadingExportSource(_ revision: ReadingExportRevision) -> Bool {
+        !Task.isCancelled && readingExportLifetime == revision.lifetime
+            && data == revision.data && sourceURLs == revision.sources
+    }
+
+    func acceptsReadingExport(_ revision: ReadingExportRevision) -> Bool {
+        matchesReadingExportSource(revision) && isUpToDate
+            && reloadTasks.generation == revision.reloadGeneration
+            && renderSettings == revision.settings && result?.id == revision.resultID
+    }
+
     func beginThemedExport() async -> String? {
+        let revision = readingExportRevision
         let structure = readingOutline.document
         await readingOutline.task?.value
-        guard !Task.isCancelled, readingOutline.document === structure, canExportReadingPDF,
+        guard matchesReadingExportSource(revision),
+            readingOutline.document === structure, canExportReadingPDF,
             format.usesPrintTheme, binder == nil, imageBundle == nil, let result
         else { return nil }
         isExporting = true
@@ -4957,20 +4987,17 @@ final class DocumentViewModel {
     func beginReadingPDFExport(
         _ prepare: @MainActor (PreparedRender, RenderSettings) async throws -> Data
     ) async -> Bool {
-        let generation = reloadTasks.generation
+        let initial = readingExportRevision
+        let initialSources = protectedSourceURLs
         let structure = readingOutline.document
         await readingOutline.task?.value
-        guard !Task.isCancelled, generation == reloadTasks.generation, readingOutline.document === structure,
+        guard matchesReadingExportSource(initial),
+            reloadTasks.generation == initial.reloadGeneration, readingOutline.document === structure,
             canExportReadingPDF, let current = result, let settings = renderSettings(in: .view)
         else { return false }
-        let sources = protectedSourceURLs
-        let originalData = data
-        let originalURLs = sourceURLs
-        let originalSettings = renderSettings
-        func stillCurrent() -> Bool {
-            !Task.isCancelled && generation == reloadTasks.generation && isUpToDate && result?.id == current.id
-                && data == originalData && sourceURLs == originalURLs && renderSettings == originalSettings
-        }
+        let sources = initialSources + protectedSourceURLs
+        let revision = readingExportRevision
+        func stillCurrent() -> Bool { acceptsReadingExport(revision) }
         isExporting = true
         outputError = nil
         do {
@@ -4978,7 +5005,7 @@ final class DocumentViewModel {
             guard stillCurrent() else { throw CancellationError() }
             // The panel, share picker and PNG renderer must consume the very bytes that passed readback.
             pendingPDF = .reading(bytes)
-            exportingSourceURLs = sources
+            exportingSourceURLs = sources + protectedSourceURLs
             return true
         } catch {
             isExporting = false
@@ -4998,17 +5025,9 @@ final class DocumentViewModel {
         guard canExportReadingPDF, let current = result, let settings = renderSettings(in: .view) else {
             return nil
         }
-        let generation = reloadTasks.generation
-        let originalSettings = renderSettings
-        let originalData = data
+        let revision = readingExportRevision
         let originalURLs = protectedSourceURLs
-        let isCurrent = { [weak self] in
-            guard let self else { return false }
-            return !Task.isCancelled && reloadTasks.generation == generation && result?.id == current.id
-                && isUpToDate
-                && renderSettings == originalSettings && data == originalData
-                && protectedSourceURLs == originalURLs
-        }
+        let isCurrent = { [weak self] in self?.acceptsReadingExport(revision) == true }
         return ReadingPDFShare(name: readingExportName, protectedURLs: originalURLs) {
             [weak self, structureTask = readingOutline.task] in
             await structureTask?.value
