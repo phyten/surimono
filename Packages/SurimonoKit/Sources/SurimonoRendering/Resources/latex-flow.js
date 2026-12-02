@@ -1081,7 +1081,7 @@ function tableItems(box, table) {
     // after the alignment, including when the caption owns the outer margin.
     const outer = table.closest('figure.latex-longtable') || table;
     const post = parseFloat(getComputedStyle(outer).marginBottom) * zoom;
-    if (items.length && post) items.push({fil:0, gap:post, notes:[], wide:false, discardable:true});
+    if (items.length && post) items.at(-1).tablePostSkip = post;
     return items;
 }
 // A probe beside a block line would create a spurious extra line.
