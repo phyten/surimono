@@ -3685,38 +3685,18 @@ final class DocumentViewModel {
     }
 
     private func applicablePrintSettingSet(_ set: PrintSettingSet) -> PrintSettingSet {
-        var set = set.applicable(
-            to: Set(binder?.items.map(\.format) ?? [format]),
-            themeIDs: Set(availableThemes.map(\.id)), presetIDs: Set(library.presets.map(\.id)))
-        if themeFormat != .latex {
-            set.latexMargins = nil
-            set.latexFurniture = nil
-        }
-        if !offersNotes { set.notes = nil }
-        // A binder can hold texts and still have no page breaks or contents of its own to compare.
-        if !finishAppliesToText { set.finish = nil }
-        set.finish = set.finish?.preservingMigratedContents(from: printFinish)
-        if set.finish == nil || format == .latex { set.leadContents = nil }
-        return set
+        DocumentSettingProjection.applicable(
+            set, formats: Set(binder?.items.map(\.format) ?? [format]),
+            themeIDs: Set(availableThemes.map(\.id)), presetIDs: Set(library.presets.map(\.id)),
+            themeFormat: themeFormat, offersNotes: offersNotes, finishAppliesToText: finishAppliesToText,
+            printFinish: printFinish, format: format)
     }
 
     func matchesPrintSettingSet(_ set: PrintSettingSet) -> Bool {
-        var applicable = applicablePrintSettingSet(set)
-        if let legacyFinish = applicable.finish, legacyFinish.legacyTOC != nil, let contentsFacts {
-            var document = rememberedSettings
-            document.printFinish = legacyFinish
-            if document.migrateContents(
-                format: format, facts: contentsFacts, defaults: documentReadingDefaults,
-                orgDefaults: documentOrgDefaults)
-            {
-                applicable.finish = document.printFinish
-                if document.orgReading != rememberedSettings.orgReading || document.formatReading != formatReading {
-                    return false
-                }
-            }
-        }
-        if let choice = applicable.leadContents, !matchesLeadContents(choice) { return false }
-        return applicable.matches(rememberedSettings)
+        DocumentSettingProjection.matches(
+            applicablePrintSettingSet(set), snapshot: rememberedSettings, contentsFacts: contentsFacts,
+            format: format, formatReading: formatReading, readingDefaults: documentReadingDefaults,
+            orgDefaults: documentOrgDefaults, matchesLeadContents: matchesLeadContents)
     }
 
     func applyPrintSettingSet(_ set: PrintSettingSet) {
@@ -3781,58 +3761,16 @@ final class DocumentViewModel {
 
     private func defaultsWithDirectives(_ defaults: DocumentSettings) -> DocumentSettings {
         guard format == .markdown, binder == nil, imageBundle == nil else { return defaults }
-        var resolved = defaults
-        if let name = documentDirectives.setName,
-            let named = preferences.printSettingSets.first(where: { $0.name == name })
-        {
-            let set = applicablePrintSettingSet(named)
-            if let id = set.layoutID { resolved.layoutID = id }
-            if let orientation = set.paperOrientation { resolved.paperOrientation = orientation }
-            var options = resolved.printOptions ?? PrintOptions()
-            if let margins = set.margins { options.margins = margins }
-            if let links = set.linksMargins {
-                options.linksMargins = links
-            } else if set.margins != nil {
-                options.linksMargins = options.margins.uniformValue != nil
-            }
-            if let mirrors = set.mirrorsMargins { options.mirrorsMargins = mirrors }
-            if let furniture = set.furniture { options.furniture = furniture }
-            resolved.printOptions = options
-            if let finish = set.finish {
-                resolved.printFinish = finish
-                if let value = set.leadContents {
-                    resolved.setLeadContents(
-                        value, format: format, facts: contentsFacts, defaults: documentReadingDefaults,
-                        orgDefaults: documentOrgDefaults)
-                }
-            }
-            if let notes = set.notes { resolved.notes = notes == NotePages() ? nil : notes }
-            if let id = set.themeID { resolved.themeID = id }
-            if let face = set.typeface { resolved.typeface = face == .style ? nil : face }
-            if let scale = set.textScale { resolved.textScale = scale }
-        }
-        if let id = documentDirectives.layoutID,
-            let layout = PrintLayout.presets.first(where: { $0.id.caseInsensitiveCompare(id) == .orderedSame })
-        {
-            resolved.layoutID = layout.id
-        }
-        if let orientation = documentDirectives.orientation { resolved.paperOrientation = orientation }
-        if let margin = documentDirectives.marginMillimeters {
-            resolved.printOptions?.margins = PageMargins.uniform(margin)
-            resolved.printOptions?.linksMargins = true
-        }
-        if let style = documentDirectives.style,
-            let theme = availableThemes.first(where: {
-                [$0.id, $0.name, $0.localizedNames["ja"] ?? ""].contains {
-                    $0.caseInsensitiveCompare(style) == .orderedSame
-                }
-            })
-        {
-            resolved.themeID = theme.id
-        }
-        resolved.view = viewDefaults(forTheme: resolved.themeID)
-        if let scale = documentDirectives.textScale { resolved.textScale = scale }
-        return resolved
+        return DocumentSettingProjection.directiveDefaults(
+            defaults, directives: documentDirectives,
+            applicableSet: { name in
+                preferences.printSettingSets.first(where: { $0.name == name }).map(applicablePrintSettingSet)
+            }, availableThemes: availableThemes,
+            finishLead: { value, settings in
+                settings.setLeadContents(
+                    value, format: format, facts: contentsFacts, defaults: documentReadingDefaults,
+                    orgDefaults: documentOrgDefaults)
+            }, view: viewDefaults)
     }
 
     private func applyDirectiveDefaults() {
