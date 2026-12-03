@@ -275,7 +275,8 @@ struct BandArrangementRenderingTests {
         // contents 60, pages 50, 6, page turn 60. The chapter adds its 16 of chrome and the 6 before the pages.
         let cases: [(width: CGFloat, slider: Bool, long: CGFloat?, short: CGFloat?)] = [
             (404, false, nil, nil), (405, true, nil, nil), (484, true, nil, nil), (485, true, nil, nil),
-            (534, true, nil, nil), (535, true, nil, nil), (628, true, nil, nil), (629, true, 72, 40),
+            (534, true, nil, nil), (535, true, nil, nil), (596, true, nil, nil), (597, true, nil, 40),
+            (628, true, nil, 40), (629, true, 72, 40),
             (717, true, 160, 40), (900, true, 160, 40),
         ]
         for (width, slider, long, short) in cases {

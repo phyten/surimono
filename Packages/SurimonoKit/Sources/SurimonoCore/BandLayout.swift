@@ -400,9 +400,8 @@ public enum BandLayout {
             statusForm: plan.statusForm)
     }
 
-    /// The narrowest frame worth a chapter title: below it the title leaves the band rather than show a few letters.
-    /// The decision rests on the room, never on the current title's length, so that it does not come and go from page
-    /// to page with titles of different lengths.
+    /// The narrowest frame worth truncating a chapter title. A document whose widest title fits in a smaller
+    /// frame can use that width. The current page's title never changes the threshold.
     public static let chapterTitleMinimum: CGFloat = 72
     /// The widest frame a chapter title takes; a longer title ends with "…".
     public static let chapterTitleMaximum: CGFloat = 160
@@ -423,7 +422,7 @@ public enum BandLayout {
 
     /// Shares what a band leaves between the page slider and the current chapter's title. The slider comes first: it
     /// shows whenever the room holds it at its narrowest. The title then takes what remains, at most
-    /// `chapterTitleMaximum`, and only when that is at least `chapterTitleMinimum`. The slider grows into the rest.
+    /// `chapterTitleMaximum`, when its full width or a readable truncated width fits. The slider grows into the rest.
     /// - Parameters:
     ///   - room: What the other parts of the row leave, their gaps and the row's fixed room counted.
     ///   - scrubber: The slider at its narrowest with its room; nil where the band offers none.
@@ -436,8 +435,10 @@ public enum BandLayout {
     ) -> ChapterShare {
         if let scrubber, room < scrubber { return ChapterShare() }
         let frame = room - (scrubber ?? 0) - gap - chrome
-        // Chapters without a title to show leave their room to the slider.
-        let titleWidth = frame >= chapterTitleMinimum && title > 0 ? min(title, frame, chapterTitleMaximum) : nil
+        let readableWidth = min(title, chapterTitleMinimum)
+        let titleWidth =
+            title.isFinite && readableWidth > 0 && frame >= readableWidth
+            ? min(title, frame, chapterTitleMaximum) : nil
         let used = titleWidth.map { $0 + chrome + gap } ?? 0
         return ChapterShare(titleWidth: titleWidth, scrubberWidth: scrubber.map { _ in room - used })
     }

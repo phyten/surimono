@@ -101,4 +101,16 @@ struct BandResponsivePriorityTests {
         #expect(!row.showsScrubber)
         #expect(result.overflow.isEmpty)
     }
+
+    @Test("最長の章名が短ければスライダーと一緒に全文が入る幅から表示する", arguments: [40.0, 62.0])
+    func shortChapterFitsBelowTruncationMinimum(measured: Double) {
+        let title = CGFloat(measured)
+        let exact = 142 + 16 + 10 + title
+        let fit = BandLayout.shareChapterRoom(room: exact, scrubber: 142, title: title, chrome: 16, gap: 10)
+        #expect(fit.titleWidth == title)
+        #expect(fit.scrubberWidth == 142)
+        let under = BandLayout.shareChapterRoom(room: exact - 1, scrubber: 142, title: title, chrome: 16, gap: 10)
+        #expect(under.titleWidth == nil)
+        #expect(under.showsScrubber)
+    }
 }
