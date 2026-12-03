@@ -167,6 +167,42 @@ struct LongBlockPrintingTests {
         }
     }
 
+    @Test("折り返す本文の後でも長いOrg表は各ページに見出しを刷り、長すぎるコードは節見出しの下から始まる", .timeLimit(.minutes(1)))
+    func orgBlocksAfterWrappedParagraphs() async throws {
+        let notes = (1...31).map {
+            "第\($0)区。" + String(repeating: "水位と風向を記し、川辺の測点を順に見回った。", count: 7)
+        }.joined(separator: "\n\n")
+        let table = (1...19).map { String(format: "| T%02dX | 晴れ |", $0) }.joined(separator: "\n")
+        let code = (1...76).map { String(format: "let C%02dX = %d", $0, $0) }.joined(separator: "\n")
+        let manuscript = """
+            * 川辺の巡回記録
+
+            \(notes)
+
+            ** 巡回表
+            | Station | 天気 |
+            |---+---|
+            \(table)
+
+            ** 集計手順
+            #+begin_src swift
+            \(code)
+            #+end_src
+            """
+        let theme = try #require(PrintThemeLibrary.load().first { $0.id == "labnote" })
+        var settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: "None"))
+        settings.options.margins = .uniform(15)
+        settings.finish.breaks.keepsCodeBlocksWhole = true
+        let source = DocumentSource(data: Data(manuscript.utf8), format: .org)
+        let pdf = try await DocumentRenderer().prepare(source, settings: settings).logicalDocument
+        let pages = (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" }
+        let tablePages = pages.filter { $0.firstMatch(of: /T[0-9]{2}X/) != nil }
+        try #require(tablePages.count >= 2)
+        for page in tablePages { #expect(page.contains("Station")) }
+        let heading = try #require(pages.first { $0.contains("集計手順") })
+        #expect(heading.contains("C01X"))
+    }
+
     @Test("結合セルでつながった行を同じ紙面に置き、複数段の列見出しを続きの紙面にも刷る", .timeLimit(.minutes(1)))
     func joinedRows() async throws {
         let rows = (1...30).map { n in

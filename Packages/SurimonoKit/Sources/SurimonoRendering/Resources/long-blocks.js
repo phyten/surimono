@@ -298,7 +298,10 @@ if (candidates.length) globalThis.surimonoFinishBlocks = (through, room) => atPr
         const item = candidates[i];
         if (!item.start.isConnected) continue;
         const cut = i === through && Number.isFinite(room);
-        const offset = cut ? item.start.getBoundingClientRect().top - item.block.getBoundingClientRect().top : 0;
+        // After the width changes back from native printing, WebKit can retain the absolute link's
+        // static position from the previous layout. Its in-flow cell or code line tracks the block.
+        const offset = cut
+            ? item.start.parentElement.getBoundingClientRect().top - item.block.getBoundingClientRect().top : 0;
         item.start.remove();
         item.stop.remove();
         if (cut) split(item, room + offset);
