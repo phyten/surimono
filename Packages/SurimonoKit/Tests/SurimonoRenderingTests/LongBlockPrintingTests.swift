@@ -7,6 +7,33 @@ import Testing
 
 @MainActor
 struct LongBlockPrintingTests {
+    @Test("用紙の残りに収まらず次のページへ移った表は、1行で読める各行の高さがそろう", .timeLimit(.minutes(1)))
+    func movedTableRowHeights() async throws {
+        let mincho = try #require(PrintThemeLibrary.load().first { $0.id == "mincho" })
+        let theme = PrintTheme(
+            id: mincho.id, name: mincho.name, css: mincho.css + "\nh1 + p { height: 630px; }")
+        var settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: "None"))
+        settings.options.marginsInMillimeters = 15
+        settings.finish.breaks.keepsTablesWhole = true
+        let identifiers = (1...16).map { String(format: "A%02d", $0) }
+        let rows = identifiers.enumerated().map { index, id in
+            let site = index.isMultiple(of: 2) ? "観測の結果欄" : "砂丘"
+            let note = index.isMultiple(of: 4) ? "西の丘に設置した風速計の表示と測定した記録を読み合わせる" : "未記入の欄と再調査の時刻を記録する"
+            return "| \(id) | \(site) | \(note) | 未記入 |"
+        }
+        let org = ["* 観測区画", "", "準備の記録。", "", "| 符号 | 観測点 | 観測項目 | 記録 |", "|---+---+---+---|"] + rows
+        let source = DocumentSource(data: Data(org.joined(separator: "\n").utf8), format: .org)
+        let pdf = try await DocumentRenderer().render(source, settings: settings).logicalDocument
+        try #require(pdf.pageCount == 2)
+        let page = try #require(pdf.page(at: 1))
+        let positions = try identifiers.map { id in
+            try #require(pdf.findString(id).first { $0.pages.first == page }).bounds(for: page).midY
+        }
+        let pitches = zip(positions, positions.dropFirst()).map(-)
+        let spread = try #require(pitches.max()) - #require(pitches.min())
+        #expect(spread < 1, "行間 \(pitches)")
+    }
+
     @Test("長表の分割後に次の見出しを送っても、分割前に送った見出しは本文と一緒に残る", .timeLimit(.minutes(1)))
     func keepsBreaksUsedForCuts() async throws {
         let rows = (1...40).map { "<tr><td>Row\($0)X</td></tr>" }.joined()

@@ -634,6 +634,16 @@ public final class WebPaginator: NSObject {
             return data
         }
         func printHorizontal() async throws -> Result {
+            if fitsTables {
+                // Keep the staging view at the same CSS width as the native print. If cells wrap in the
+                // narrower view between passes, WebKit can leave space from that pagination in a moved row.
+                let printed = margins.wholeColumn(in: pageSize)
+                let column = floor(pageSize.width - printed.left - printed.right)
+                let width = column * Self.printPixelsPerPoint
+                if width.isFinite, width > session.webView.bounds.width {
+                    session.webView.frame.size.width = width
+                }
+            }
             if checksVerticalLaTeXInk || latexFlow {
                 let width = (pageSize.width - margins.left - margins.right) * Self.printPixelsPerPoint
                 // Failure of the ink measurement also needs a fresh single-column DOM.
