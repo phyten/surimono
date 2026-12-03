@@ -396,7 +396,7 @@ final class DocumentViewModel {
     /// The frame was set by AppKit. Let normal page fitting keep its top edge and current height.
     /// Pagination can finish after state decoding, and the source may have fewer pages now.
     func restoreReadingPage(_ page: Int) {
-        hasSizedWindow = true
+        windowSizing.markSized()
         pendingRestoredPage = max(0, page)
         applyRestoredPageIfReady()
     }
@@ -427,31 +427,12 @@ final class DocumentViewModel {
     var bandVisibility: BandVisibility {
         didSet {
             guard bandVisibility != oldValue else { return }
-            let previous = Self.bandRoom(of: menuArrangement, oldValue, revealed: revealedBandRoom, top: topBandHeight)
-            // Bands that always show keep their room; the pointer no longer gives or takes it.
-            revealedBandRoom = BandRoom()
-            areHoverBandsShown = false
-            pendsBandRoomRelease = false
-            bandRoomDidChange(from: previous, animate: false)
+            windowSizing.visibilityDidChange(self, from: oldValue)
         }
     }
-    /// The room bands that show on pointing have made for themselves: the window grew by it around the paper.
-    private(set) var revealedBandRoom = BandRoom()
-    /// Whether bands that show on pointing are out, which they can be without any room: at the top of the screen they
-    /// lie over the paper.
-    @ObservationIgnored private var areHoverBandsShown = false
-    /// The bands hid while the reader was resizing the window; their room goes when the resize ends.
-    @ObservationIgnored private var pendsBandRoomRelease = false
-    /// From the start of entering full screen until it has been left: the frame is the system's then, so the view
-    /// mode's sizing leaves it alone and catches up once the window is back.
-    /// Observed: the top band takes its plain height while there are no traffic lights to line up with.
-    private(set) var isInFullScreen = false
-    /// The room of the bands in the frame the system gives back on leaving full screen.
-    @ObservationIgnored private var fullScreenReturnRoom: BandRoom?
-    /// The paper the window showed before full screen, remembered for the document in place of the screen's size.
-    @ObservationIgnored private var paperSizeBeforeFullScreen: CGSize?
-    /// Counts the attempts to enter full screen, so that a late check finds out whether it is still about its own.
-    @ObservationIgnored private var fullScreenAttempt = 0
+    private let windowSizing = DocumentWindowSizing()
+    var revealedBandRoom: BandRoom { windowSizing.revealedBandRoom }
+    var isInFullScreen: Bool { windowSizing.isInFullScreen }
     var isAlwaysOnTop: Bool
     var showsOnAllSpaces: Bool
     private var readerOpenedDrawer = false {
@@ -864,17 +845,9 @@ final class DocumentViewModel {
     @ObservationIgnored private var pendingImageOrder: [String]?
     /// What the last reset took away, until it is brought back.
     @ObservationIgnored private(set) var resetOrigin: ResetOrigin?
-    @ObservationIgnored private var restoredPaperSize: CGSize?
-    /// The paper's height before the screen's width made it shorter; it comes back once the pages fit at that height.
-    @ObservationIgnored private var heightBeforeScreenLimit: CGFloat?
     /// The view mode's paper size when the print mode began; the tray's size is not the document's window size.
     @ObservationIgnored private(set) var viewPaperSizeBeforePrinting: CGSize?
-    /// An undo on a stage brought back a size for the view mode, which the window takes on the way back.
-    @ObservationIgnored private var returnsToRestoredPaperSize = false
-    /// The bands' room when a stage took the window. The stage keeps its own frame, so a toolbar turned on or off there
-    /// is applied to the view mode's frame on the way back.
-    @ObservationIgnored private var stageBandRoom: BandRoom?
-    @ObservationIgnored private(set) var hasSizedWindow = false
+    var hasSizedWindow: Bool { windowSizing.hasSizedWindow }
     /// A window that opens without a size of its own (a file's window starts invisible, until the pages size it) is
     /// given a plain one when its document fails or its pages are slow to come.
     @ObservationIgnored var needsRoomWithoutPages = false
@@ -2620,7 +2593,7 @@ final class DocumentViewModel {
         isAlwaysOnTop = source.isAlwaysOnTop
         showsOnAllSpaces = source.showsOnAllSpaces
         currentPageIndex = source.currentPageIndex
-        restoredPaperSize = source.currentPaperSize ?? source.viewPaperSizeBeforePrinting
+        windowSizing.restoredPaperSize = source.currentPaperSize ?? source.viewPaperSizeBeforePrinting
         viewPaperSizeBeforePrinting = source.viewPaperSizeBeforePrinting
         // The pages are made for where they will be shown.
         if source.mode == .print { mode = .print }
@@ -2629,7 +2602,7 @@ final class DocumentViewModel {
     /// This window opens on the tray, in the place of a window that was there.
     func settleOnTray() {
         guard mode == .print, let window else { return }
-        hasSizedWindow = true
+        windowSizing.markSized()
         refreshPrinters()
         rememberStageBandRoom()
         ViewerWindow.setTrafficLightsVisible(true, in: window)
@@ -2676,7 +2649,7 @@ final class DocumentViewModel {
 
     /// Back where a window was before a binder took its place.
     func restoreWindow(_ origin: BinderOrigin) {
-        hasSizedWindow = true
+        windowSizing.markSized()
         currentPageIndex = origin.pageIndex
         paper.goToPage(index: origin.pageIndex)
         guard let window else { return }
@@ -2929,14 +2902,7 @@ final class DocumentViewModel {
         PrintModeWindow.enter(window, size: traySize)
     }
 
-    /// Switching from one stage to the other keeps the room of the view mode the window left.
-    private func rememberStageBandRoom() {
-        if stageBandRoom == nil { stageBandRoom = currentBandRoom }
-        // The view mode's bands start hidden again on the way back, where the remembered room is given back.
-        revealedBandRoom = BandRoom()
-        areHoverBandsShown = false
-        pendsBandRoomRelease = false
-    }
+    private func rememberStageBandRoom() { windowSizing.rememberStageBandRoom(self) }
 
     /// The tray keeps the list beside the sheets, which need their own room next to it.
     var traySize: NSSize {
@@ -2993,7 +2959,7 @@ final class DocumentViewModel {
         waitingOutput.cancel()
         guard let window else {
             resetPrintChoices()
-            stageBandRoom = nil
+            windowSizing.stageBandRoom = nil
             mode = .view
             resumePrintIssueNavigation()
             return
@@ -3012,14 +2978,14 @@ final class DocumentViewModel {
                 return
             }
             // The frame is the one from before the stage, or the stage's own; either holds the room the bands had then.
-            if let room = stageBandRoom {
-                stageBandRoom = nil
-                if room != currentBandRoom { bandRoomDidChange(from: room, animate: false) }
+            if let room = windowSizing.stageBandRoom {
+                windowSizing.stageBandRoom = nil
+                if room != currentBandRoom { windowSizing.bandRoomDidChange(self, from: room, animate: false) }
             }
             // The view mode shows only the paper, and the print layout may have changed the pages' shape on the
             // stage, so the window keeps its height and takes the pages' width again.
-            if returnsToRestoredPaperSize {
-                returnsToRestoredPaperSize = false
+            if windowSizing.returnsToRestoredPaperSize {
+                windowSizing.returnsToRestoredPaperSize = false
                 applyRestoredPaperSize()
             } else {
                 // In the same step as the frame from before the stage: a fit animated after it showed the window
@@ -4076,7 +4042,7 @@ final class DocumentViewModel {
             pendingImageOrder = order
         }
         if let size = saved.windowSize, size.width > 0, size.height > 0 {
-            restoredPaperSize = size
+            windowSizing.restoredPaperSize = size
             if hasSizedWindow { applyRestoredPaperSize() }
         }
     }
@@ -4123,7 +4089,7 @@ final class DocumentViewModel {
         }
         // A resize or another choice can be saved before the ZIP has finished hashing its images.
         if validatesMigratedContent, let pendingImageOrder { settings.imageOrder = pendingImageOrder }
-        settings.windowSize = currentPaperSize ?? viewPaperSizeBeforePrinting ?? restoredPaperSize
+        settings.windowSize = currentPaperSize ?? viewPaperSizeBeforePrinting ?? windowSizing.restoredPaperSize
         do {
             try settingsSession.writeRecord(settings, for: contentHash)
             hasSavedSettings = true
@@ -4141,7 +4107,7 @@ final class DocumentViewModel {
         let origin = ResetOrigin(
             settings: rememberedSettings, chosenReadingOrder: chosenReadingOrder, wasSaved: hasSavedSettings,
             selectedSettingSetID: selectedSettingSetID,
-            paperSize: currentPaperSize ?? viewPaperSizeBeforePrinting ?? restoredPaperSize,
+            paperSize: currentPaperSize ?? viewPaperSizeBeforePrinting ?? windowSizing.restoredPaperSize,
             openingSettings: openingSettings, defaultTextScale: defaultTextScale, defaultTypeface: defaultTypeface,
             defaultPaperOrientation: defaultPaperOrientation, defaultBandVisibility: defaultBandVisibility,
             openingViewDefaults: openingViewDefaults, defaultViewOptions: defaultViewOptions)
@@ -4196,13 +4162,13 @@ final class DocumentViewModel {
     /// The size is the view mode's. On a stage the window is the stage's, so the size waits for the way back and
     /// is what a save there takes in.
     private func restoreViewPaperSize(_ size: CGSize?) {
-        restoredPaperSize = size
+        windowSizing.restoredPaperSize = size
         guard let size else { return }
         if mode == .view {
             applyRestoredPaperSize()
         } else {
             viewPaperSizeBeforePrinting = size
-            returnsToRestoredPaperSize = true
+            windowSizing.returnsToRestoredPaperSize = true
         }
     }
 
@@ -4288,8 +4254,8 @@ final class DocumentViewModel {
         transitionFollows = documentKind
         validatesMigratedContent = false
         pendingImageOrder = nil
-        restoredPaperSize = nil
-        returnsToRestoredPaperSize = false
+        windowSizing.restoredPaperSize = nil
+        windowSizing.returnsToRestoredPaperSize = false
         documentFormatPresets = [:]
         defaultTypeface = preferences.defaultTypeface
         defaultTextScale = openingDefaults.textScale
@@ -4387,259 +4353,32 @@ final class DocumentViewModel {
 
     var menuArrangement: MenuArrangement { preferences.menuArrangement }
 
-    /// The room the bands take beside the paper.
     var bandInset: CGFloat { currentBandRoom.total }
+    var currentBandRoom: BandRoom { windowSizing.currentBandRoom(self) }
+    var topBandHeight: CGFloat { windowSizing.topBandHeight }
+    var currentPaperSize: CGSize? { windowSizing.currentPaperSize(self) }
 
-    var currentBandRoom: BandRoom {
-        Self.bandRoom(of: menuArrangement, bandVisibility, revealed: revealedBandRoom, top: topBandHeight)
-    }
+    func bandRevealDidChange(_ shown: Bool) { windowSizing.bandRevealDidChange(self, shown) }
+    func windowWillEnterFullScreen() { windowSizing.windowWillEnterFullScreen(self) }
+    func windowDidExitFullScreen() { windowSizing.windowDidExitFullScreen(self) }
 
-    /// The top band's height: the title band's in a window, the plain band's in full screen, where the system shows the
-    /// traffic lights elsewhere.
-    var topBandHeight: CGFloat { isInFullScreen ? ViewerWindow.bandHeight : ViewerWindow.titleBandHeight }
-
-    /// Bands that always show have room of their own. Bands that show on pointing take theirs only while they show, so
-    /// that the window is the paper alone while they are hidden.
-    private static func bandRoom(
-        of arrangement: MenuArrangement, _ visibility: BandVisibility, revealed: BandRoom, top: CGFloat
-    ) -> BandRoom {
-        visibility == .always ? BandRoom.full(for: arrangement, top: top) : revealed
-    }
-
-    /// Bands that show on pointing came out or went away. Coming out, they take their room where the window can grow
-    /// around the paper without moving it; where it cannot (at the top of the screen, in full screen, while the reader
-    /// resizes), they lie over the paper's edges instead.
-    func bandRevealDidChange(_ shown: Bool) {
-        guard bandVisibility == .onHover, let window else { return }
-        areHoverBandsShown = shown
-        if shown {
-            pendsBandRoomRelease = false
-            // A band shown for a drag lies over the paper: growing the window under the pointer would move the place
-            // the files are dropped on, and the window would shrink again once the drag is over.
-            guard revealedBandRoom == BandRoom(), mode == .view, hasSizedWindow, !drop.isActive else { return }
-            let room = roomToGrow(window, wanted: BandRoom.full(for: menuArrangement), around: BandRoom())
-            guard room != BandRoom() else { return }
-            revealedBandRoom = room
-            bandRoomDidChange(from: BandRoom(), animate: false)
-        } else {
-            guard revealedBandRoom != BandRoom() else { return }
-            guard !window.inLiveResize else {
-                pendsBandRoomRelease = true
-                return
-            }
-            let previous = currentBandRoom
-            revealedBandRoom = BandRoom()
-            bandRoomDidChange(from: previous, animate: false)
-        }
-    }
-
-    /// Each band grows the window on its own edge where the screen has room beside the paper; the other lies over the
-    /// paper. `existing` is the room the window already has, which is measured from the paper rather than the frame.
-    private func roomToGrow(_ window: NSWindow, wanted: BandRoom, around existing: BandRoom) -> BandRoom {
-        guard !isInFullScreen, !window.styleMask.contains(.fullScreen), !window.inLiveResize,
-            let visible = (window.screen ?? NSScreen.main)?.visibleFrame
-        else { return BandRoom() }
-        let paperTop = window.frame.maxY - existing.top
-        let paperBottom = window.frame.minY + existing.bottom
-        return BandRoom(
-            top: paperTop + wanted.top <= visible.maxY + 0.5 ? wanted.top : 0,
-            bottom: paperBottom - wanted.bottom >= visible.minY - 0.5 ? wanted.bottom : 0)
-    }
-
-    func windowWillEnterFullScreen() {
-        guard !isInFullScreen, let window else { return }
-        paperSizeBeforeFullScreen = currentPaperSize
-        // A stage keeps its own frame, which the way back to reading reads as holding the stage's remembered room.
-        fullScreenReturnRoom = mode == .view ? currentBandRoom : stageBandRoom ?? currentBandRoom
-        isInFullScreen = true
-        // In full screen the bands lie over the paper; the room they had stays in the frame the system gives back.
-        revealedBandRoom = BandRoom()
-        pendsBandRoomRelease = false
-        // There is no notification for a failed attempt; a window still not in full screen a while later stayed out.
-        // The check belongs to this attempt only: leaving and entering again starts another.
-        fullScreenAttempt += 1
-        let attempt = fullScreenAttempt
-        Task { @MainActor [weak self, weak window] in
-            try? await Task.sleep(for: .seconds(3))
-            guard let self, let window, attempt == fullScreenAttempt, isInFullScreen,
-                !window.styleMask.contains(.fullScreen)
-            else { return }
-            windowDidExitFullScreen()
-        }
-    }
-
-    /// The frame is the one from before full screen again: it takes the bands' room as they are now and the pages'
-    /// shape, which may have changed meanwhile.
-    func windowDidExitFullScreen() {
-        applyWindowSpacesAfterUpdate()
-        guard isInFullScreen else { return }
-        fullScreenAttempt += 1
-        isInFullScreen = false
-        let room = fullScreenReturnRoom ?? currentBandRoom
-        fullScreenReturnRoom = nil
-        paperSizeBeforeFullScreen = nil
-        guard mode == .view else {
-            // Back on a stage, the frame read on the way back to reading is this one.
-            stageBandRoom = room
-            return
-        }
-        stageBandRoom = nil
-        if room != currentBandRoom { bandRoomDidChange(from: room, animate: false) }
-        if returnsToRestoredPaperSize {
-            returnsToRestoredPaperSize = false
-            applyRestoredPaperSize()
-        } else {
-            sizeWindowToPaper(keepHeight: true)
-        }
-        giveRoomWithoutPagesIfDue()
-    }
-
-    /// The paper the window shows in the view mode. Before the first pages fit the window to the paper, its size is
-    /// only where it opened, and remembering that would open the document that small next time.
-    var currentPaperSize: CGSize? {
-        if isInFullScreen { return paperSizeBeforeFullScreen }
-        guard mode == .view, hasSizedWindow, let window else { return nil }
-        let content = window.contentRect(forFrameRect: window.frame).size
-        return CGSize(width: (content.width - sideInset).rounded(), height: (content.height - bandInset).rounded())
-    }
-
-    /// Fits the window to the paper: the first time at a comfortable or remembered size, later keeping the height.
-    /// `animate` defaults to animating the changes that keep the height.
     func sizeWindowToPaper(
         keepHeight: Bool = false, initialOnly: Bool = false, keepsRightEdge: Bool = false, animate: Bool? = nil
     ) {
-        guard !initialOnly || !hasSizedWindow, !isInFullScreen else { return }
-        guard mode == .view, let window, let unit = paperUnitSize else { return }
-        guard hasSizedWindow else {
-            hasSizedWindow = true
-            if restoredPaperSize != nil {
-                applyRestoredPaperSize()
-            } else {
-                ViewerWindow.setPaperSize(
-                    ViewerWindow.initialPaperSize(unit: unit, on: window.screen, side: sideInset), band: bandInset,
-                    of: window,
-                    animate: false, side: sideInset)
-            }
-            // A web page opens at the paper's size but reflows to any shape the reader gives the window.
-            if isWebPresentation { applyWebShape(animate: false) }
-            return
-        }
-        guard !isWebPresentation else { return applyWebShape() }
-        let height = ViewerWindow.paperHeight(of: window, band: bandInset)
-        ViewerWindow.setPaperSize(
-            paperSize(unit: unit, height: height, in: window), band: bandInset, of: window,
-            animate: animate ?? keepHeight, keepsRightEdge: keepsRightEdge, side: sideInset)
+        windowSizing.sizeWindowToPaper(
+            self, keepHeight: keepHeight, initialOnly: initialOnly, keepsRightEdge: keepsRightEdge, animate: animate)
     }
 
-    /// The paper of the unit's shape at `height`. A window stopped at the screen's edge at full height would leave
-    /// empty room above and below the paper, so the height gives way too.
-    private func paperSize(unit: CGSize, height: CGFloat, in window: NSWindow) -> CGSize {
-        let wanted = heightBeforeScreenLimit ?? height
-        let size = ViewerWindow.paperSize(unit: unit, height: wanted, on: window.screen, widthShare: 1, side: sideInset)
-        heightBeforeScreenLimit = size.height < wanted - 1 ? wanted : nil
-        return size
-    }
-
-    private func applyRestoredPaperSize() {
-        guard !isInFullScreen else {
-            returnsToRestoredPaperSize = true
-            return
-        }
-        guard let window, let unit = paperUnitSize, let size = restoredPaperSize else { return }
-        // Keep the remembered height; the width follows the pages as they are now.
-        ViewerWindow.setPaperSize(
-            paperSize(unit: unit, height: size.height, in: window), band: bandInset, of: window, animate: false,
-            side: sideInset)
-    }
-
+    private func applyRestoredPaperSize() { windowSizing.applyRestoredPaperSize(self) }
     func menuArrangementDidChange(from previous: MenuArrangement) {
-        let before = Self.bandRoom(of: previous, bandVisibility, revealed: revealedBandRoom, top: topBandHeight)
-        // Shown bands of the new arrangement take room where the screen has it beside the paper, as they do on showing,
-        // also when the old ones had none.
-        if bandVisibility == .onHover, areHoverBandsShown, mode == .view, let window {
-            revealedBandRoom = roomToGrow(window, wanted: BandRoom.full(for: menuArrangement), around: before)
-        }
-        bandRoomDidChange(from: before, animate: true)
+        windowSizing.menuArrangementDidChange(self, from: previous)
     }
 
-    /// The paper keeps its size and place when the bands' room changes: the window grows or shrinks around it.
-    private func bandRoomDidChange(from previous: BandRoom, animate: Bool) {
-        guard mode == .view, hasSizedWindow, !isInFullScreen, let window else { return }
-        let room = currentBandRoom
-        let content = window.contentRect(forFrameRect: window.frame).size
-        let paper = CGSize(width: content.width - sideInset, height: content.height - previous.total)
-        ViewerWindow.setPaperSize(
-            paper, band: room.total, of: window, animate: animate, side: sideInset,
-            topGrowth: room.top - previous.top)
-        // Only the resizing rule follows the new room: the live page keeps the size the reader gave it, even past the
-        // share of the screen that a newly shaped window takes.
-        guard isWebPresentation else { return }
-        if let deck = slideDeck {
-            ViewerWindow.lockAspectRatio(of: window, unit: deck.size, band: bandInset)
-        } else {
-            ViewerWindow.unlockAspectRatio(of: window)
-        }
-    }
-
-    /// The bands' narrowest width (`BandPlans.minimumWidth`). A window narrower than it grows to it after SwiftUI's
-    /// update, as one of the app's own resizes, so nothing is saved for it; on a stage and in full screen it waits
-    /// until reading resumes, when the view mode reports the width again.
     func bandMinimumWidthDidChange(_ width: CGFloat, in window: NSWindow? = nil) {
-        guard let window = window ?? self.window else { return }
-        ViewerWindow.setBandMinimumWidth(width, of: window)
-        Task { @MainActor [weak self] in self?.fitWindowToBands() }
+        windowSizing.bandMinimumWidthDidChange(self, width, in: window)
     }
 
-    private func fitWindowToBands(attempt: Int = 0) {
-        guard mode == .view, hasSizedWindow, !isInFullScreen, let window, !window.styleMask.contains(.fullScreen),
-            !window.inLiveResize
-        else { return }
-        let content = window.contentRect(forFrameRect: window.frame).size
-        guard content.width + 0.5 < ViewerWindow.bandMinimumWidth(of: window) else { return }
-        // A stage's frame on its way back to reading would overwrite this one.
-        guard !ViewerWindow.isResizingProgrammatically(window) else {
-            guard attempt < 5 else { return }
-            Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .milliseconds(300))
-                self?.fitWindowToBands(attempt: attempt + 1)
-            }
-            return
-        }
-        ViewerWindow.setPaperSize(
-            CGSize(width: content.width - sideInset, height: content.height - bandInset), band: bandInset,
-            of: window, animate: false, side: sideInset)
-        // A live page keeps its free shape; only a slide deck keeps the slide's.
-        guard isWebPresentation else { return }
-        if let deck = slideDeck {
-            ViewerWindow.lockAspectRatio(of: window, unit: deck.size, band: bandInset)
-        } else {
-            ViewerWindow.unlockAspectRatio(of: window)
-        }
-    }
-
-    func windowDidEndLiveResize() {
-        defer {
-            if pendsBandRoomRelease {
-                pendsBandRoomRelease = false
-                bandRevealDidChange(false)
-            }
-        }
-        // The window size remembered is the paper's; the web page takes whatever size the reader likes.
-        guard mode == .view, !isWebPresentation, !isInFullScreen, let window,
-            !ViewerWindow.isResizingProgrammatically(window),
-            let unit = paperUnitSize
-        else { return }
-        heightBeforeScreenLimit = nil
-        // The aspect ratio can only approximate "paper plus fixed bands"; settle on the exact size for the width the
-        // user chose.
-        let width = window.contentRect(forFrameRect: window.frame).width - sideInset
-        ViewerWindow.setPaperSize(
-            CGSize(width: width, height: (width * unit.height / unit.width).rounded()), band: bandInset,
-            of: window, animate: false, side: sideInset)
-        guard contentHash != nil, settingsBaseline != nil else { return }
-        didResizeWindow = true
-        scheduleSave()
-    }
+    func windowDidEndLiveResize() { windowSizing.windowDidEndLiveResize(self) }
 
     func withFolderAccess(_ source: DocumentSource) -> DocumentSource {
         var source = source
@@ -5827,5 +5566,18 @@ final class DocumentViewModel {
             return String(localized: "The document could not be paginated. Try reloading it.")
         case .composition: return String(localized: "The pages could not be arranged on the paper.")
         }
+    }
+}
+
+extension DocumentViewModel: DocumentWindowSizingContext {
+    var windowSizingSlideSize: CGSize? { slideDeck?.size }
+    var isWindowSizingDropActive: Bool { drop.isActive }
+
+    func finishWindowSizingReturn() { giveRoomWithoutPagesIfDue() }
+
+    func recordManualWindowResize() {
+        guard contentHash != nil, settingsBaseline != nil else { return }
+        didResizeWindow = true
+        scheduleSave()
     }
 }
