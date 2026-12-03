@@ -10,6 +10,37 @@ import SurimonoRendering
 /// across the palette does not lay out every theme on the way, and a newer request cancels an older one.
 @Observable
 final class ThemeTrial {
+    struct ChosenPreview {
+        let themeID: String
+        let codePaletteID: String
+        let settings: RenderSettings?
+        let document: PDFDocument
+        let changeMarks: [ChangeMark]
+        let furniture: [Int: FurniturePlacement]
+        let diagrams: [RenderedDiagram]
+        let formulaIndex: PaperFormulaIndex?
+    }
+
+    /// Paper and overlays remain together until an accepted document render replaces them.
+    private(set) var chosen: ChosenPreview?
+
+    func keepPreview(matching trialID: String, themeID: String, codePaletteID: String) {
+        guard self.themeID == trialID, let document else { return }
+        chosen = ChosenPreview(
+            themeID: themeID, codePaletteID: codePaletteID, settings: requestedSettings, document: document,
+            changeMarks: changeMarks, furniture: furniture, diagrams: diagrams, formulaIndex: formulaIndex)
+    }
+
+    // Do not subscribe the paper to the look IDs before it has a chosen preview to check.
+    func chosenPreview(themeID: @autoclosure () -> String, codePaletteID: @autoclosure () -> String) -> ChosenPreview? {
+        guard let chosen, chosen.themeID == themeID(), chosen.codePaletteID == codePaletteID() else { return nil }
+        return chosen
+    }
+
+    func discardChosenPreview() {
+        chosen = nil
+    }
+
     /// What is being tried, from the moment the pointer rests on it: a theme's id, or a code palette's
     /// (`DocumentViewModel.codeTrialID(_:)`).
     private(set) var themeID: String?
