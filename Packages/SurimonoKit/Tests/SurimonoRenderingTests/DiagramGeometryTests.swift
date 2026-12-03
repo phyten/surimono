@@ -223,16 +223,27 @@ struct DiagramGeometryTests {
         #expect(!collects)
     }
 
-    @Test("縦組みの表は組版済みの切片に投影し、同じ矩形の本文をPNGにする", .timeLimit(.minutes(1)))
-    func verticalTable() async throws {
+    @Test("縦組みの表で見出しを選べて、表全体を取得できる場合だけPNGにできる", .timeLimit(.minutes(1)), arguments: [1, 65])
+    func verticalTable(rows: Int) async throws {
         _ = NSApplication.shared
         let theme = try #require(PrintThemeLibrary.load().first { $0.id == "tategaki" })
+        let body = (1...rows).map { "|PaperToken|\($0)|" }.joined(separator: "\n")
         let source = DocumentSource(
-            data: Data("前書き。\n\n|品名|数|\n|---|---|\n|PaperToken|23|\n\n後書き。".utf8), format: .markdown)
+            data: Data("前書き。\n\n|品名|数|\n|---|---|\n\(body)\n\n後書き。".utf8), format: .markdown)
         let settings = RenderSettings(
             layout: .a4Single, theme: theme, preset: HTMLCleanupPreset(id: "none", name: "None"))
         let rendered = try await DocumentRenderer().prepare(source, settings: settings)
         let table = try #require(rendered.diagrams.first { $0.kind == .table })
+        #expect(table.canSetTableHeader && !table.canSetBlockBreak)
+        #expect(table.canExportGraphic == (rows == 1))
+        if rows > 1 {
+            let tiles = rendered.diagrams.filter { $0.blockID == table.blockID }
+            #expect(tiles.count > 1)
+            await #expect(throws: PageImageExporter.ExportError.invalidPage) {
+                try await PageImageExporter.graphicPNG(in: rendered.viewDocument, pieces: tiles)
+            }
+            return
+        }
         let page = try #require(rendered.viewDocument.page(at: table.pageIndex))
         #expect(page.selection(for: table.rect)?.string?.contains("PaperToken") == true)
         let png = try await PageImageExporter.graphicPNG(in: rendered.viewDocument, pieces: [table])

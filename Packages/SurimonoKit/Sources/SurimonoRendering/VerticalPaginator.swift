@@ -212,17 +212,39 @@ enum VerticalPaginator {
                     context.endPDFPage()
                 }
                 // The original header stays selectable. Repeated furniture is ink only, including any links.
-                var headerImage: (CGRect, CGImage)?
-                @MainActor func repeatedHeader(_ source: CGRect) async throws -> CGImage {
-                    if let headerImage, headerImage.0 == source { return headerImage.1 }
+                var headerImage: (CGRect, Int?, CGImage)?
+                @MainActor func repeatedHeader(_ source: CGRect, template: Int?) async throws -> CGImage {
+                    if let headerImage, headerImage.0 == source, headerImage.1 == template { return headerImage.2 }
                     let config = WKPDFConfiguration()
                     config.rect = source
-                    let data = try await webView.pdfForPrinting(configuration: config, until: deadline)
+                    let data: Data
+                    if let template {
+                        func show(_ index: Int) async throws -> [CGFloat]? {
+                            try await webView.evaluateForPrinting(
+                                "return globalThis.surimonoShowVerticalTableHead(index, sourceX);",
+                                arguments: ["index": index, "sourceX": source.minX], until: deadline) as? [CGFloat]
+                        }
+                        do {
+                            guard let sample = try await show(template), sample.count == 4 else {
+                                throw WebPaginator.PaginationError.printFailed
+                            }
+                            config.rect = CGRect(
+                                x: sample[0], y: source.minY + sample[1], width: source.width * sample[3],
+                                height: source.height)
+                            data = try await webView.pdfForPrinting(configuration: config, until: deadline)
+                        } catch {
+                            _ = try? await show(-1)
+                            throw error
+                        }
+                        _ = try await show(-1)
+                    } else {
+                        data = try await webView.pdfForPrinting(configuration: config, until: deadline)
+                    }
                     guard let page = StandalonePage.first(of: data) else {
                         throw WebPaginator.PaginationError.printFailed
                     }
                     let image = try PageImageExporter.image(page, dpi: 288)
-                    headerImage = (source, image)
+                    headerImage = (source, template, image)
                     return image
                 }
                 for page in selected {
@@ -246,7 +268,8 @@ enum VerticalPaginator {
                             rect, from: webView, into: target, in: context, deadline: deadline)
                         recordSlice?(slice.index, .init(source: rect, paper: target, page: page))
                         if let header = slice.header {
-                            let image = try await repeatedHeader(header.offsetBy(dx: 0, dy: originY))
+                            let image = try await repeatedHeader(
+                                header.offsetBy(dx: 0, dy: originY), template: slice.headTemplate)
                             context.draw(
                                 image,
                                 in: CGRect(

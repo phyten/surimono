@@ -20,6 +20,7 @@ struct FormatBlockBreakTests {
             let rows = SettingsCatalogue.rows.filter { $0.section == .documents && $0.format == format }
             for (option, applies): (FormatDefaultOption, Bool) in [
                 (.keepTables, both.contains(format) || format == .csv), (.keepCodeBlocks, both.contains(format)),
+                (.repeatTableHeaders, both.contains(format) || format == .csv),
             ] {
                 #expect(rows.contains { $0.label == option.label.key } == applies, "\(format) \(option)")
                 prefs.setFormatDefault(option, for: format, to: "true")

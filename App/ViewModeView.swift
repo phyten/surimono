@@ -60,6 +60,13 @@ struct ViewModeView: View {
                         } else {
                             DocumentScopePanel(model: model)
                         }
+                        if !model.tableHeaderOverrides.isEmpty {
+                            Button("Reset All Table Header Choices") { model.clearTableHeaders() }
+                                .controlSize(.small)
+                                .padding(8)
+                                .frame(width: ReadingPanelMetrics.width)
+                                .background(PrintPalette.raised)
+                        }
                         if !model.blockBreakOverrides.isEmpty {
                             Button("Reset All Block Page Breaks") { model.clearBlockBreaks() }
                                 .controlSize(.small)
@@ -260,6 +267,10 @@ private struct PaperArea: View {
                     onBlockBreak: { [weak model, weak document] diagram, choice in
                         guard let model, let document, model.paperDocument === document else { return }
                         model.setBlockBreak(diagram, to: choice)
+                    },
+                    onTableHeader: { [weak model, weak document] diagram, choice in
+                        guard let model, let document, model.paperDocument === document else { return }
+                        model.setTableHeader(diagram, to: choice)
                     },
                     onDiagram: { [weak model, weak document] diagram, action in
                         guard let model, let document, model.paperDocument === document, !model.isWindowClosed else {

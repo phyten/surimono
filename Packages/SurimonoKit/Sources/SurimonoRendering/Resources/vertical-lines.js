@@ -458,20 +458,64 @@ function ruleColor(value) {
         probe.remove();
     }
 }
+// A distinct longtable header is normally hidden. Measure and capture its own rows in the
+// original table so the theme, column tracks and spans also apply to the continuation.
+const alternateHeads = [];
+let restoreHead;
+globalThis.surimonoShowVerticalTableHead = (index, sourceX = 0) => {
+    restoreHead?.();
+    restoreHead = null;
+    const template = alternateHeads[index];
+    if (!template) return null;
+    const table = template.parentElement, first = table.tHead;
+    const origin = (first || table).getBoundingClientRect();
+    const x = origin.left + scrollX, y = origin.top + scrollY;
+    const firstStyle = first?.style.cssText, templateStyle = template.style.cssText, tableStyle = table.style.cssText;
+    const width = getComputedStyle(table).width;
+    restoreHead = () => {
+        template.hidden = true;
+        table.style.cssText = tableStyle;
+        template.style.cssText = templateStyle;
+        if (first) first.style.cssText = firstStyle;
+    };
+    table.style.setProperty('width', width, 'important');
+    if (first) first.style.setProperty('display', 'none', 'important');
+    template.hidden = false;
+    template.style.setProperty('display', 'table-header-group', 'important');
+    const rect = template.getBoundingClientRect();
+    // An unbreakable label can still force the sample wider. Project the entire matching
+    // horizontal interval into the original column instead of cropping the end of the label.
+    const scaleX = rect.width / origin.width || 1;
+    const left = (rect.left + scrollX) * unit + (sourceX - x * unit) * scaleX;
+    return [left, (rect.top + scrollY - y) * unit, rect.height * unit, scaleX];
+};
 function tableRegion(table, paint, stripTop, trace) {
     trace.call = 'table/header getBoundingClientRect';
-    const r = table.getBoundingClientRect(), head = table.tHead?.getBoundingClientRect();
+    const r = table.getBoundingClientRect();
+    const repeats = !table.hasAttribute('data-flow-omit-table-head');
+    const first = table.tHead?.getBoundingClientRect();
+    const template = repeats && table.querySelector(':scope > [data-latex-repeat-head][hidden]');
+    const head = repeats && (first || (template && r));
+    let headHeight = head ? head.height * unit : null, headTemplate;
+    if (template) {
+        headTemplate = alternateHeads.push(template) - 1;
+        try { headHeight = globalThis.surimonoShowVerticalTableHead(headTemplate)[2]; }
+        finally { globalThis.surimonoShowVerticalTableHead(-1); }
+    }
     // The first cell of the last row supplies the rule; collapsed-border conflicts and hidden are ignored, and zero width uses 2/3px.
-    const cell = table.rows[table.rows.length - 1]?.cells[0];
+    const lastGroup = table.tFoot || [...table.tBodies].findLast(group => !group.hidden && group.rows.length);
+    const cell = lastGroup?.rows[lastGroup.rows.length - 1]?.cells[0];
     trace.call = 'table bottom border computed style';
     const style = getComputedStyle(cell || table);
     const color = ruleColor(style.borderBottomColor);
     return {leftInset: (r.left - paint.left) * unit + 1, width: r.width * unit,
         top: (r.top - stripTop) * unit, bottom: (r.bottom - stripTop) * unit,
-        headTop: head && (head.top - stripTop) * unit, headHeight: head && head.height * unit,
+        headTop: head ? (head.top - stripTop) * unit : null, headHeight, headTemplate,
+        firstHeadEnd: template ? ((first?.bottom ?? r.top) - stripTop) * unit : undefined,
         ruleWidth: (parseFloat(style.borderBottomWidth) || 2/3) * zoom, color};
 }
 function measureLayout(trace) {
+    alternateHeads.length = 0;
     trace.call = 'stabilize line edges';
     strip.style.left = '';
     strip.style.top = '';

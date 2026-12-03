@@ -8,6 +8,7 @@ public struct MemberOpening: Equatable, Sendable {
     public var textScale: Double?
     public var blockNumbers: CodeBlockOptions.LineNumbers?
     public var keepHeadings: Bool?
+    public var repeatTableHeaders: Bool?
     public var keepTables: Bool?
     public var keepCodeBlocks: Bool?
     public var fitTallImage: Bool?
@@ -78,6 +79,9 @@ extension RenderSettings {
         if let cleanup = opening?.htmlCleanup { childSettings.preset = cleanup }
         if let numbers = opening?.blockNumbers { childSettings.code.block.lineNumbers = numbers }
         if let keep = opening?.keepHeadings { childSettings.finish.breaks.keepsHeadingsWithText = keep }
+        if let repeatHeaders = opening?.repeatTableHeaders {
+            childSettings.finish.breaks.repeatsTableHeaders = repeatHeaders
+        }
         if let keep = opening?.keepTables { childSettings.finish.breaks.keepsTablesWhole = keep }
         if let keep = opening?.keepCodeBlocks { childSettings.finish.breaks.keepsCodeBlocksWhole = keep }
         if let fit = opening?.fitTallImage { childSettings.splitsTallImages = !fit }

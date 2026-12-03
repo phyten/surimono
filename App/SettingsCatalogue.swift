@@ -172,6 +172,7 @@ enum SettingsCatalogue {
             .init(.printing, "Paper Orientation"),
             .init(.printing, "Text Margins", words: ["paper"]),
             .init(.printing, "Do Not Split Tables", heading: "Tables, Code, and Images"),
+            .init(.printing, "Repeat Column Headers on Following Pages", heading: "Tables, Code, and Images"),
             .init(.printing, "Do Not Split Code Blocks", heading: "Tables, Code, and Images"),
             .init(.printing, "Fit Tall Images on One Page", heading: "Tables, Code, and Images"),
             .init(.printing, "Rotate Back Sides 180°"),

@@ -50,15 +50,20 @@ struct LongBlockPrintingTests {
         }
         paginator.didFinishPrinting = { events.append("finish") }
         let rows = (1...80).map { "<tr><td>Row\($0)X</td></tr>" }.joined()
+        var rules = PageBreakRules()
+        rules.repeatsTableHeaders = false
         let pdf = try await paginator.paginateWithResult(
-            .html("<table>\(rows)</table>", baseURL: nil), pageSize: PaperSize.a4.size,
-            margins: .uniform(millimeters: 20), allowsJavaScript: false, blockBreaks: .init(),
+            .html("<table><thead><tr><th>Station</th></tr></thead><tbody>\(rows)</tbody></table>", baseURL: nil),
+            pageSize: PaperSize.a4.size,
+            margins: .uniform(millimeters: 20), allowsJavaScript: false, blockBreaks: rules,
             keepsHeadingsWithText: true
         ).document
         #expect(events == ["start", "finish", "start", "finish"])
         #expect(paginator.openSessionCount == 0)
         try #require(pdf.pageCount > 1)
         let pages = (0..<pdf.pageCount).compactMap { pdf.page(at: $0) }
+        #expect(pages.first?.string?.contains("Station") == true)
+        #expect(pages.dropFirst().allSatisfy { $0.string?.contains("Station") == false })
         let text = pages.compactMap(\.string).joined()
         for row in 1...80 { #expect(text.ranges(of: "Row\(row)X").count == 1) }
         for annotation in pages.flatMap(\.annotations) {
@@ -67,8 +72,10 @@ struct LongBlockPrintingTests {
         }
     }
 
-    @Test("同じ観測手帳で見出しの下から表・コードが始まり、続く用紙にも上下罫と全行を刷る", .timeLimit(.minutes(1)), arguments: [true, false])
-    func fieldNotes(table: Bool) async throws {
+    @Test(
+        "同じ観測手帳で見出しの下から表・コードが始まり、続く用紙にも上下罫と全行を刷る", .timeLimit(.minutes(1)),
+        arguments: [(true, true), (true, false), (false, true)])
+    func fieldNotes(table: Bool, repeats: Bool) async throws {
         let url = try #require(
             Bundle.module.url(
                 forResource: table ? "field-table" : "field-code", withExtension: table ? "qmd" : "md",
@@ -83,6 +90,7 @@ struct LongBlockPrintingTests {
         var settings = RenderSettings(
             layout: .a4Single, theme: theme, preset: HTMLCleanupPreset(id: "none", name: "None"))
         settings.code = CodeStyle(block: CodeBlockOptions(frame: .rule, lineNumbers: .all))
+        settings.finish.breaks.repeatsTableHeaders = repeats
         let last = table ? 24 : 32
         func token(_ n: Int) -> String { String(format: table ? "T%02dX" : "C%02dX", n) }
         let renderer = DocumentRenderer()
@@ -111,8 +119,9 @@ struct LongBlockPrintingTests {
                 }
                 all += rows
                 if index == 0 { #expect(text.contains(table ? "浜辺の観測一覧" : "集計の手順")) }
-                if table { #expect(text.ranges(of: "観測番号").count == 1) }
-                let first = table ? "観測番号" : token(try #require(rows.first))
+                let hasHeader = table && (repeats || index == 0)
+                if table { #expect(text.ranges(of: "観測番号").count == (hasHeader ? 1 : 0)) }
+                let first = hasHeader ? "観測番号" : token(try #require(rows.first))
                 if !table, index > 0 { try assertNumber(try #require(rows.first), beside: first, on: page) }
                 let finalRow = try #require(rows.last)
                 // A wrapped source line ends at its last token, which can be several baselines below its first.

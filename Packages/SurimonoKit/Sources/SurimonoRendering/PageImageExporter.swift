@@ -62,6 +62,7 @@ public enum PageImageExporter {
 
     /// Rasterizes only the printed graphic. A table or tall image crossing a page boundary joins at the cut.
     public static func graphicPNG(in document: PDFDocument, pieces: [RenderedDiagram]) async throws -> Data {
+        guard pieces.allSatisfy(\.canExportGraphic) else { throw ExportError.invalidPage }
         let pieces = pieces.sorted { $0.pageIndex < $1.pageIndex }
         let size = CGSize(width: pieces.map(\.rect.width).max() ?? 0, height: pieces.reduce(0) { $0 + $1.rect.height })
         guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0 else {

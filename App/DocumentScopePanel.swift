@@ -298,7 +298,7 @@ private struct DocumentOpeningRows: View {
                 }
             }
             ForEach(options, id: \.self) { option in
-                if model.binder != nil || option == .fitTallImage {
+                if model.binder != nil || option == .fitTallImage || option == .repeatTableHeaders {
                     memberRow(option)
                 } else if option == .textSize {
                     ReadingChoiceRow(

@@ -240,6 +240,17 @@ struct LaTeXReviewRegressionTests {
         #expect(html.components(separatedBy: "Continuation").count == 2)
     }
 
+    @Test("longtable の初回だけの見出しと、見出しを持たない継続罫を区別する")
+    func firstHeadOnly() {
+        let first = body(#"\begin{longtable}{l}First\\\endfirsthead A\\\end{longtable}"#)
+        #expect(first.contains("data-latex-paged-table"))
+        #expect(!first.contains("data-latex-repeat-first"))
+        #expect(!first.contains("data-latex-repeat-head"))
+        let rule = body(#"\begin{longtable}{l}First\\\endfirsthead \hline\endhead A\\\end{longtable}"#)
+        #expect(rule.contains("data-latex-repeat-head hidden"))
+        #expect(rule.contains("data-latex-rule-only"))
+    }
+
     @Test("longtable は endhead だけでも先頭を見出しにし境界だけの空行を出さない")
     func longtableSingleHead() {
         let html = body("\\begin{longtable}{l}名前\\\\\\endhead\\endfoot\\endlastfoot 甲\\\\\\end{longtable}")

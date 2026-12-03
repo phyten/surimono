@@ -542,6 +542,8 @@ struct SettingsView: View {
                 Section {
                     Toggle("Do Not Split Tables", isOn: $preferences.keepsTablesWhole)
                         .settingSearchRow("Do Not Split Tables")
+                    Toggle("Repeat Column Headers on Following Pages", isOn: $preferences.repeatsTableHeaders)
+                        .settingSearchRow("Repeat Column Headers on Following Pages")
                     Toggle("Do Not Split Code Blocks", isOn: $preferences.keepsCodeBlocksWhole)
                         .settingSearchRow("Do Not Split Code Blocks")
                     Toggle("Fit Tall Images on One Page", isOn: $preferences.fitsTallImagesOnOnePage)

@@ -139,10 +139,13 @@ public struct DocumentSource: Equatable, Sendable {
 }
 
 public struct RenderSettings: Equatable, Sendable {
+    public var tableHeaderOverrides: [String: Bool] = [:]
     public var blockBreakOverrides: [String: BlockBreakChoice] = [:]
     var blockScope: String? = ""
     var blockPlan: BlockPaginationPlan {
-        BlockPaginationPlan(rules: finish.breaks, scope: blockScope, overrides: blockBreakOverrides)
+        BlockPaginationPlan(
+            rules: finish.breaks, scope: blockScope, overrides: blockBreakOverrides,
+            headerOverrides: tableHeaderOverrides)
     }
     public var paperOrientation: PaperOrientation
     public var layout: PrintLayout
@@ -1180,10 +1183,13 @@ public final class DocumentRenderer {
                 let directives = child.binderManuscriptDirectives
                 var childSettings = settings.settingsForBinderChild(child, directives: directives)
                 let scope = ContentHash.of(Data(key.utf8)).hex + ":"
+                childSettings.tableHeaderOverrides = settings.tableHeaderOverrides.filter { $0.key.hasPrefix(scope) }
                 childSettings.blockBreakOverrides = settings.blockBreakOverrides.filter { $0.key.hasPrefix(scope) }
                 childSettings.blockScope = uniqueBlockScopes.contains(key) ? scope : nil
                 if childSettings.blockScope == nil {
                     output.blockMatches.ambiguous.formUnion(childSettings.blockBreakOverrides.keys)
+                    output.blockMatches.ambiguous.formUnion(childSettings.tableHeaderOverrides.keys)
+                    childSettings.tableHeaderOverrides = [:]
                     childSettings.blockBreakOverrides = [:]
                 }
                 let prepared = try await renderer.prepare(child, settings: childSettings)
@@ -1502,7 +1508,8 @@ public final class DocumentRenderer {
                         allowsJavaScript: false,
                         preparationScript: preparation,
                         readsPageRules: false, drawsBackground: !separatesPaper,
-                        blockBreaks: (page.hasPaginatableBlocks || !settings.blockBreakOverrides.isEmpty)
+                        blockBreaks: (page.hasPaginatableBlocks || !settings.blockBreakOverrides.isEmpty
+                            || !settings.tableHeaderOverrides.isEmpty)
                             ? settings.blockPlan : nil,
                         fitsTables: TableFit.applies(
                             to: source.format, flow: flow, theme: settings.theme,
@@ -2086,7 +2093,8 @@ public final class DocumentRenderer {
                     source: sandboxSource(.html(html, baseURL: directory), for: source), pageSize: pageSize,
                     margins: margins, allowsJavaScript: false, preparationScript: preparation,
                     readsPageRules: false, drawsBackground: !WebPaginator.drawsClearPages,
-                    blockBreaks: (page.hasPaginatableBlocks || !settings.blockBreakOverrides.isEmpty)
+                    blockBreaks: (page.hasPaginatableBlocks || !settings.blockBreakOverrides.isEmpty
+                        || !settings.tableHeaderOverrides.isEmpty)
                         ? settings.blockPlan : nil,
                     fitsTables: TableFit.applies(
                         to: source.format, flow: .horizontal, theme: settings.theme,

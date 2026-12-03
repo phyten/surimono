@@ -90,22 +90,47 @@ const pageBlocks = new Map();
 globalThis.surimonoPageBlocks = pageBlocks;
 const excluded = 'td,th,nav,[hidden],[data-latex-float],.latex-minipage,.latex-box-row,.latex-graphic-box,' +
     '.mermaid-block,.graphviz-block,.plantuml-block,.beamer-frame,.latex-fbox,[data-latex-tcolorbox]:not([data-latex-breakable])';
+function continuationHead(table) {
+    return table.querySelector(':scope > [data-latex-repeat-head]') ||
+        ((!table.hasAttribute('data-latex-paged-table') || table.hasAttribute('data-latex-repeat-first')) && table.tHead);
+}
 function collect(block) {
-    if (block.parentElement.closest(excluded)) return;
     const table = block.tagName === 'TABLE';
+    if (block.parentElement.closest(excluded)) return;
     const code = table ? null : block.querySelector(':scope > code');
     const latex = document.body.classList.contains('format-latex');
     const figure = block.closest('figure');
     if (figure && !figure.matches('.table-figure,.org-figure,.latex-longtable,.latex-listing')) return;
     if (latex && (table ? !block.matches('.latex-longtable') : !code?.hasAttribute('data-latex-listing'))) return;
-    if (table && block.tHead?.querySelector('img,svg,canvas,object,iframe')) return;
     if (table && block.parentElement.closest('table')) return;
+    const position = globalThis.surimonoBlockPositions?.get(block);
+    const id = Number.isInteger(position) ? keys[position] : null;
+    const head = table && continuationHead(block);
+    // A LaTeX continuation band can consist solely of a horizontal rule.
+    const hasHeader = head && head.querySelector(':scope > tr:not([data-latex-rule-only])');
+    const canSetTableHeader = !!(id && hasHeader);
+    const headerOverride = canSetTableHeader ? (headerOverrides[id] ?? null) : null;
+    if (table) {
+        const repeats = !hasHeader || (headerOverride ?? repeatHeaders);
+        // WebKit may paginate natively if probing is skipped or runs out of time. The original
+        // heading keeps its cells and borders, but an ordinary row group is printed only once.
+        if (block.tHead && (!head || !repeats || head !== block.tHead)) {
+            block.tHead.style.setProperty('display', 'table-row-group', 'important');
+        }
+        if (!repeats || !head) block.setAttribute('data-flow-omit-table-head', '');
+        else block.removeAttribute('data-flow-omit-table-head');
+    }
+    function register(canSetBlockBreak, rule) {
+        const token = prefix + position;
+        block.dataset.surimonoPageBlock = token;
+        pageBlocks.set(token, {id, rule, canSetBlockBreak, canSetTableHeader, headerOverride, inheritedHeader:repeatHeaders});
+    }
+    if (canSetTableHeader) register(false, null);
+    if (vertical || (table && block.tHead?.querySelector('img,svg,canvas,object,iframe'))) return;
     const box = block.getBoundingClientRect();
     if (!(box.height > 0)) return;
     const wrapper = block.closest('.table-figure,figure.org-figure,figure.latex-longtable,figure.latex-listing');
     if (wrapper && wrapper.querySelector('img,svg:not(.source-no):not(.source-digits),canvas')) return;
-    const position = globalThis.surimonoBlockPositions?.get(block);
-    const id = Number.isInteger(position) ? keys[position] : null;
     const safeRows = id && (table ? tableUnits(block).length >= 2 : code &&
         (code.querySelector(':scope > .code-line ~ .code-line,:scope > .source-line ~ .source-line') ||
          code.textContent.replace(/\r?\n$/, '').includes('\n')));
@@ -114,9 +139,7 @@ function collect(block) {
     const choice = mayChoose ? (overrides[id] || null) : null;
     if (mayChoose) {
         // The random marker survives print-only clones. Only this isolated world's map can authorize an action.
-        const token = prefix + position;
-        block.dataset.surimonoPageBlock = token;
-        pageBlocks.set(token, {id,rule:choice});
+        register(true, choice);
     }
     const keep = choice ? choice === 'keep' : table ? keepTables : keepCode;
     if (latexFlow) {
@@ -209,10 +232,9 @@ function pageCuts(bounds, room, top, bottom, continuedTop, continuedBottom) {
 }
 function split(item, room) {
     const {block, table, code, units} = item;
-    const paged = table && block.hasAttribute('data-latex-paged-table');
     const template = role => table && block.querySelector(':scope > [data-latex-' + role + ']');
     const lastFoot = template('last-foot');
-    const nextHead = template('repeat-head') || (table && (!paged || block.hasAttribute('data-latex-repeat-first')) && block.tHead);
+    const nextHead = table && !block.hasAttribute('data-flow-omit-table-head') && continuationHead(block);
     const nextFoot = template('repeat-foot') || (table && block.hasAttribute('data-latex-repeat-last') && lastFoot);
     function band(template, tag) {
         const section = document.createElement(tag);
@@ -289,6 +311,10 @@ function split(item, room) {
         }
         previous = part;
     }
+}
+if (vertical) {
+    for (const table of document.querySelectorAll('table')) collect(table);
+    return 0;
 }
 atPrintWidth(() => {
     for (const block of document.querySelectorAll('table,pre:has(> code)')) collect(block);

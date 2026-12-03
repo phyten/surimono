@@ -37,6 +37,7 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
     public var localOpening: [String: [String: String]] = [:]
     /// Explicit page-break choices for identified source blocks in this document only.
     public var blockBreakOverrides: [String: BlockBreakChoice] = [:]
+    public var tableHeaderOverrides: [String: Bool] = [:]
     public var formatReading: FormatReadingChoices
     public var orgReading: OrgDocumentReadingSettings?
     public var contentsPanel: ContentsPanel?
@@ -133,6 +134,7 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
             typeface, presetID, smartRemoval,
             printOptions, printFinish, imageOrder
         case htmlPresentation, ignoresSlides, binderOrder, binderStartsOnFront, codePaletteID, codeBlock
+        case tableHeaderOverrides
         case blockBreakOverrides, latexComposition, bandVisibility, paperSeries, notes, bookletBinding, pageRange,
             bookmarks
     }
@@ -158,6 +160,7 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
         try values.encodeIfPresent(binderUsesFormatNumbers, forKey: .binderUsesFormatNumbers)
         if !documentFormatPresets.isEmpty { try values.encode(documentFormatPresets, forKey: .documentFormatPresets) }
         if !localOpening.isEmpty { try values.encode(localOpening, forKey: .localOpening) }
+        if !tableHeaderOverrides.isEmpty { try values.encode(tableHeaderOverrides, forKey: .tableHeaderOverrides) }
         if !blockBreakOverrides.isEmpty { try values.encode(blockBreakOverrides, forKey: .blockBreakOverrides) }
         if !formatReading.isEmpty { try values.encode(formatReading, forKey: .formatReading) }
         if let orgReading, orgReading != .init() { try values.encode(orgReading, forKey: .orgReading) }
@@ -205,6 +208,7 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
         documentFormatPresets =
             field([String: PresetEntry].self, .documentFormatPresets)?.compactMapValues(\.value) ?? [:]
         localOpening = field([String: [String: String]].self, .localOpening) ?? [:]
+        tableHeaderOverrides = field([String: Bool].self, .tableHeaderOverrides) ?? [:]
         blockBreakOverrides = field([String: BlockBreakChoice].self, .blockBreakOverrides) ?? [:]
         formatReading = field(FormatReadingChoices.self, .formatReading) ?? .init()
         orgReading = field(OrgDocumentReadingSettings.self, .orgReading)

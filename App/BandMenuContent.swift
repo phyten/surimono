@@ -359,6 +359,9 @@ private struct PaperGraphicMenu: View {
             let graphics = model.paperDiagrams.filter {
                 pages.contains($0.pageIndex) && seen.insert($0.number).inserted
             }
+            if !model.tableHeaderOverrides.isEmpty {
+                Button("Reset All Table Header Choices") { model.clearTableHeaders() }
+            }
             if !model.blockBreakOverrides.isEmpty {
                 Button("Reset All Block Page Breaks") { model.clearBlockBreaks() }
             }
@@ -370,7 +373,7 @@ private struct PaperGraphicMenu: View {
                 ) {
                     ForEach(graphics, id: \.number) { graphic in
                         Menu(graphic.exportLabel) {
-                            if graphic.blockID != nil {
+                            if graphic.canSetBlockBreak {
                                 Picker(
                                     "Page Breaks for Printing",
                                     selection: Binding(
@@ -382,6 +385,22 @@ private struct PaperGraphicMenu: View {
                                     )
                                 ) {
                                     ForEach(PaperBlockBreakMenu.allCases, id: \.self) { Text($0.title).tag($0) }
+                                }
+                            }
+                            if graphic.canSetTableHeader {
+                                Picker(
+                                    "Column Headers",
+                                    selection: Binding(
+                                        get: { PaperTableHeaderMenu(when: graphic.tableHeaderOverride) },
+                                        set: { option in
+                                            guard model.paperDocument === document else { return }
+                                            model.setTableHeader(graphic, to: option.value)
+                                        })
+                                ) {
+                                    ForEach(PaperTableHeaderMenu.allCases, id: \.self) { option in
+                                        Text(verbatim: option.title(inheriting: graphic.inheritedTableHeader)).tag(
+                                            option)
+                                    }
                                 }
                             }
                             ForEach(PaperDiagramAction.actions(for: graphic), id: \.self) { action in

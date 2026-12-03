@@ -1024,7 +1024,7 @@ function tableItems(box, table) {
         return rect.height > 0 ? slice(box, (rect.top + scrollY) * unit - origin, (rect.bottom + scrollY) * unit - origin) : null;
     }
     const lastFoot = table.querySelector(':scope > [data-latex-last-foot]');
-    const headGroup = table.querySelector(':scope > [data-latex-repeat-head]');
+    const headGroup = !table.hasAttribute('data-flow-omit-table-head') && table.querySelector(':scope > [data-latex-repeat-head]');
     const head = bounds(headGroup);
     const footGroup = table.querySelector(':scope > [data-latex-repeat-foot]');
     const foot = bounds(footGroup);

@@ -313,10 +313,26 @@ final class DocumentViewModel {
     @ObservationIgnored private var validatesMissingBlockRules = false
     @ObservationIgnored private var undoBlockChange: (() -> Void)?
     var blockBreakOverrides: [String: BlockBreakChoice] = [:]
+    var tableHeaderOverrides: [String: Bool] = [:]
     /// Where a text breaks and how it shows its contents; only texts have any.
     var printFinish: PrintFinish {
-        get { openingSettings.finish.value }
-        set { openingSettings.finish.choice = newValue }
+        get {
+            var finish = openingSettings.finish.value
+            if binder == nil, FormatDefaultOption.repeatTableHeaders.applies(to: format) {
+                // Store this choice separately so editing other finish controls preserves inheritance.
+                let value =
+                    localOpening(.repeatTableHeaders, for: format)
+                    ?? inheritedMemberValue(.repeatTableHeaders, for: format)
+                if let repeats = value.flatMap(Bool.init) { finish.breaks.repeatsTableHeaders = repeats }
+            }
+            return finish
+        }
+        set {
+            if binder == nil, newValue.breaks.repeatsTableHeaders != printFinish.breaks.repeatsTableHeaders {
+                setLocalOpening(.repeatTableHeaders, for: format, to: String(newValue.breaks.repeatsTableHeaders))
+            }
+            openingSettings.finish.choice = newValue
+        }
     }
     /// Pages to write on among the document's own. They belong to the paper, so the reading view leaves them out.
     var notes = NotePages()
@@ -1227,6 +1243,7 @@ final class DocumentViewModel {
         settings.binderStartsOnFront = binder != nil && binderStartsOnFront && settings.layout.hasFacingPages
         settings.splitsTallImages = !openingDefaults.fitsTallImages
         settings.blockBreakOverrides = blockBreakOverrides
+        settings.tableHeaderOverrides = tableHeaderOverrides
         if finishAppliesToText {
             settings.finish = printFinish
             settings.formatReading = formatReading
@@ -2424,13 +2441,14 @@ final class DocumentViewModel {
         // source block, on the other hand, keeps its rule across changes in reading or printing settings.
         if input.matchesContent(dataGeneration), input.matchesFiles(sourceURLs), !input.isLiveSnapshot,
             prepared.requiredFolderAccess == nil, prepared.unreadableDocumentURLs.isEmpty,
-            settings.blockBreakOverrides == blockBreakOverrides
+            settings.blockBreakOverrides == blockBreakOverrides, settings.tableHeaderOverrides == tableHeaderOverrides
         {
             let absent = validatesMissingBlockRules ? prepared.blockMatches.missing : []
             let obsolete = prepared.blockMatches.ambiguous.union(absent)
             validatesMissingBlockRules = false
             if !obsolete.isEmpty {
                 blockBreakOverrides = blockBreakOverrides.filter { !obsolete.contains($0.key) }
+                tableHeaderOverrides = tableHeaderOverrides.filter { !obsolete.contains($0.key) }
                 rememberedSettingsDidChange()
             }
         }
@@ -3665,6 +3683,7 @@ final class DocumentViewModel {
         values.documentFormatPresets = documentFormatPresets
         values.localOpening = localOpeningChoices
         values.blockBreakOverrides = blockBreakOverrides
+        values.tableHeaderOverrides = tableHeaderOverrides
         return RememberedDocumentSettings.project(values, context: rememberedContext)
     }
 
@@ -3769,6 +3788,7 @@ final class DocumentViewModel {
             // Reapplying an equivalent legacy finish must not feed its migrated Org lead back into the old reader.
             if finish.legacyTOC == nil || !matchesPrintSettingSet(set.keeping([.finish])) {
                 printFinish = finish
+                setLocalOpening(.repeatTableHeaders, for: format, to: String(finish.breaks.repeatsTableHeaders))
             }
             if let choice = set.leadContents { setLeadContents(choice) }
         }
@@ -3979,7 +3999,8 @@ final class DocumentViewModel {
         guard let loaded = settingsSession.readSettings(for: hash, allowsLocationFallback: openFailure == nil)
         else { return nil }
         if loaded.migratedFromLocation {
-            validatesMissingBlockRules = !loaded.settings.blockBreakOverrides.isEmpty
+            validatesMissingBlockRules =
+                !loaded.settings.blockBreakOverrides.isEmpty || !loaded.settings.tableHeaderOverrides.isEmpty
             let saved = loaded.settings
             validatesMigratedContent = saved.imageOrder != nil || saved.smartRemoval?.keptIDs.isEmpty == false
         }
@@ -4033,6 +4054,7 @@ final class DocumentViewModel {
 
     private func apply(_ saved: DocumentSettings) {
         blockBreakOverrides = saved.blockBreakOverrides
+        tableHeaderOverrides = saved.tableHeaderOverrides
         restoreContentsPanel(saved.contentsPanel)
         binderStartsOnFront = saved.binderStartsOnFront ?? false
         bandVisibility = saved.bandVisibility ?? defaultBandVisibility
@@ -4086,7 +4108,7 @@ final class DocumentViewModel {
             }
             printOptions = options
         }
-        if let finish = saved.printFinish, finishAppliesToText { printFinish = finish }
+        if let finish = saved.printFinish, finishAppliesToText { openingSettings.finish.choice = finish }
         if let notes = saved.notes, offersNotes { self.notes = notes }
         if let range = saved.pageRange { setPageRange(range) }
         if let presentation = saved.htmlPresentation { setHTMLPresentation(presentation, capturesWeb: false) }
@@ -4230,43 +4252,60 @@ final class DocumentViewModel {
         }
     }
 
-    func setBlockBreak(_ graphic: RenderedDiagram, to value: BlockBreakChoice?) {
+    private func editableBlockID(_ graphic: RenderedDiagram) -> String? {
         guard !isWindowClosed, mode == .view, !showsWeb, !isRendering, readingPreview == nil,
-            renderedSettings == renderSettings, let id = graphic.blockID,
-            paperDiagrams.contains(graphic), blockBreakOverrides[id] != value
-        else { return }
+            renderedSettings == renderSettings, paperDiagrams.contains(graphic)
+        else { return nil }
+        return graphic.blockID
+    }
+
+    func setBlockBreak(_ graphic: RenderedDiagram, to value: BlockBreakChoice?) {
+        guard graphic.canSetBlockBreak, let id = editableBlockID(graphic) else { return }
         var updated = blockBreakOverrides
         updated[id] = value
-        replaceBlockBreaks(updated)
+        replacePaperRules(\.blockBreakOverrides, with: updated, title: String(localized: "Page Breaks for Printing"))
     }
 
     func clearBlockBreaks() {
-        guard !isWindowClosed, !blockBreakOverrides.isEmpty else { return }
-        replaceBlockBreaks([:])
+        replacePaperRules(\.blockBreakOverrides, with: [:], title: String(localized: "Page Breaks for Printing"))
     }
 
-    private func replaceBlockBreaks(_ values: [String: BlockBreakChoice]) {
-        let previous = blockBreakOverrides
+    func setTableHeader(_ graphic: RenderedDiagram, to value: Bool?) {
+        guard graphic.canSetTableHeader, let id = editableBlockID(graphic) else { return }
+        var updated = tableHeaderOverrides
+        updated[id] = value
+        replacePaperRules(\.tableHeaderOverrides, with: updated, title: String(localized: "Column Headers"))
+    }
+
+    func clearTableHeaders() {
+        replacePaperRules(\.tableHeaderOverrides, with: [:], title: String(localized: "Column Headers"))
+    }
+
+    private func replacePaperRules<Value: Equatable>(
+        _ rules: ReferenceWritableKeyPath<DocumentViewModel, [String: Value]>, with values: [String: Value],
+        title: String
+    ) {
+        let previous = self[keyPath: rules]
+        guard !isWindowClosed, values != previous else { return }
         let generation = dataGeneration
         let files = sourceURLs
         let restore: (DocumentViewModel) -> Void = { model in
             guard !model.isWindowClosed, model.dataGeneration == generation, model.sourceURLs == files,
-                model.blockBreakOverrides == values
+                model[keyPath: rules] == values
             else { return }
-            model.replaceBlockBreaks(previous)
+            model.replacePaperRules(rules, with: previous, title: title)
         }
         if let history = settingsHistory {
             history.registerUndo(withTarget: self, handler: restore)
-            history.setActionName(String(localized: "Page Breaks for Printing"))
+            history.setActionName(title)
         } else {
             // A file window's document undo manager would mark the manuscript as edited.
             undoBlockChange = { [weak self] in if let self { restore(self) } }
             showToast(
-                Toast(
-                    systemImage: "rectangle.split.1x2", title: String(localized: "Page Breaks for Printing"),
-                    action: .undoBlockBreak), dismissAfter: Self.undoNoticeDuration)
+                Toast(systemImage: "rectangle.split.1x2", title: title, action: .undoBlockBreak),
+                dismissAfter: Self.undoNoticeDuration)
         }
-        blockBreakOverrides = values
+        self[keyPath: rules] = values
         rememberedSettingsDidChange()
     }
 
@@ -4320,6 +4359,7 @@ final class DocumentViewModel {
         presetID = Self.defaultPresetID(preferences, library)
         printOptions = preferences.printOptions.defaults(for: themeFormat)
         blockBreakOverrides = [:]
+        tableHeaderOverrides = [:]
         notes = NotePages()
         setPageRange(.all)
         isWritingFurniture = false

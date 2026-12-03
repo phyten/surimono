@@ -23,6 +23,8 @@ enum FlowPageCuts {
         var bottom: CGFloat
         var headTop: CGFloat?
         var headHeight: CGFloat?
+        var firstHeadEnd: CGFloat?
+        var headTemplate: Int?
         var ruleWidth: CGFloat
         var color: [CGFloat]
     }

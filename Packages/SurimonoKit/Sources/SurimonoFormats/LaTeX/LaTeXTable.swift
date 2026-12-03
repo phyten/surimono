@@ -134,7 +134,7 @@ struct LaTeXTable {
         let flexible = columns.filter { $0.paragraph == "X" }.count
         let tableWidth = flexible == 0 ? nil : targetWidth
         let verticalRule = usesMeasuredRules ? Rule.measuredCSS : Rule.thinCSS
-        let (rows, repeatFirst, repeatLast) = tableRows(reserve: reserve)
+        let (rows, hasSections, repeatFirst, repeatLast) = tableRows(reserve: reserve)
         var pendingRowspans: [Int: Int] = [:]
         var head = ""
         var bodyHTML = ""
@@ -282,7 +282,8 @@ struct LaTeXTable {
             }
             let attr = spacing.isEmpty ? "" : " class=\"\(spacing.dropFirst())\""
             let depth = row.extraDepth.map { " style=\"--latex-row-skip: \($0)\"" } ?? ""
-            let rowHTML = "<tr\(attr)\(depth)>\(cells)</tr>\n"
+            let ruleOnly = row.ruleOnly ? " data-latex-rule-only" : ""
+            let rowHTML = "<tr\(attr)\(depth)\(ruleOnly)>\(cells)</tr>\n"
             if !row.group.isEmpty {
                 groups[row.group, default: ""] += rowHTML
             } else if isLongtable && row.isHeader {
@@ -337,7 +338,7 @@ struct LaTeXTable {
         }
         let repeatAttributes =
             (repeatFirst ? " data-latex-repeat-first" : "") + (repeatLast ? " data-latex-repeat-last" : "")
-        let paged = sections.isEmpty && repeatAttributes.isEmpty ? "" : " data-latex-paged-table" + repeatAttributes
+        let paged = hasSections ? " data-latex-paged-table" + repeatAttributes : ""
         let html =
             "<table\(direction) class=\"\(cssClass)\"\(sized)\(style)\(paged)>\(tracks)\(thead)<tbody>\n\(bodyHTML)</tbody>\(sections)</table>\n"
         let wrapper = spacingCSS.isEmpty ? "" : " style=\"\(spacingCSS)\""
@@ -502,11 +503,11 @@ struct LaTeXTable {
         return kept.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : kept
     }
 
-    private func tableRows(reserve: (Int) -> Bool) -> ([Row], Bool, Bool) {
+    private func tableRows(reserve: (Int) -> Bool) -> ([Row], Bool, Bool, Bool) {
         func rows(in body: String, detectHeader: Bool = true) -> (rows: [Row], trailingRule: Rule?) {
             self.rows(in: body, detectHeader: detectHeader, reserve: reserve)
         }
-        guard isLongtable else { return (rows(in: body).rows, false, false) }
+        guard isLongtable else { return (rows(in: body).rows, false, false, false) }
         let boundaries = ["\\endfirsthead", "\\endhead", "\\endfoot", "\\endlastfoot"]
         let parts = LaTeXLexer.split(body, at: boundaries, keepingSeparators: true, protectingEnvironments: true)
         var sections: [String: String] = [:]
@@ -552,7 +553,7 @@ struct LaTeXTable {
             appendGroup(foot, as: "repeat-foot")
         }
         return (
-            headRows + bodyRows + extra, first == nil && continuing != nil,
+            headRows + bodyRows + extra, !sections.isEmpty, first == nil && continuing != nil,
             sections["\\endlastfoot"] == nil && sections["\\endfoot"] != nil
         )
     }
