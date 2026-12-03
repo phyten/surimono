@@ -912,16 +912,13 @@ final class DocumentViewModel {
     private let reloadTasks = DocumentReloadTasks()
     var beforeWatcherCheck: @Sendable () -> Void = {}
     @ObservationIgnored private var keepsCaptureOnWebRestart = false
-    var readReloadData: @Sendable (URL, DocumentFormat) async throws -> Data = { url, format in
-        try await Task.detached(priority: .utility) { try SourceFileOpening.read(url, format: format) }.value
+    var readReloadData: DocumentReloadTasks.Reader {
+        get { reloadTasks.readReloadData }
+        set { reloadTasks.readReloadData = newValue }
     }
-    var compareReloadArchive: @Sendable (URL, Data) async throws -> Bool = { url, snapshot in
-        let comparison = Task.detached(priority: .utility) { try ConfinedFile.matches(url, snapshot: snapshot) }
-        return try await withTaskCancellationHandler {
-            try await comparison.value
-        } onCancel: {
-            comparison.cancel()
-        }
+    var compareReloadArchive: DocumentReloadTasks.ArchiveComparator {
+        get { reloadTasks.compareReloadArchive }
+        set { reloadTasks.compareReloadArchive = newValue }
     }
     private(set) var displayedChangeSource: DocumentSource?
     /// A failed reload can leave the last readable pages on screen. Their source still belongs to those pages.
@@ -1710,38 +1707,20 @@ final class DocumentViewModel {
         switch event {
         case .check:
             guard preferences.reloadsChangedFiles, let fileURL else { return }
-            let precedingReload = reloadTasks.reload
-            let generation = reloadTasks.generation
-            let reader = readReloadData
-            let compareArchive = compareReloadArchive
             let archiveSnapshot = imageBundle?.archiveURL == nil ? nil : data
-            let readFormat = format
+            let input = reloadTasks.reconciliationInput(url: fileURL, format: format, archiveSnapshot: archiveSnapshot)
             reloadTasks.cancelReconciliation()
             pauseWebCapture()
-            reloadTasks.reconciliation = Task { [weak self] in
-                // A manual reload may have already sampled an older version. Reconcile after it finishes,
-                // without cancelling its progress or releasing deferred output between reads.
-                await precedingReload?.value
-                guard !Task.isCancelled, self?.reloadTasks.generation == generation else { return }
-                // Initial registration is not evidence of a change: leave an in-flight layout alone.
-                let archiveMatch: Bool?
-                let bytes: Data?
-                if let archiveSnapshot {
-                    archiveMatch = try? await compareArchive(fileURL, archiveSnapshot)
-                    bytes = nil
-                } else {
-                    bytes = try? await reader(fileURL, readFormat)
-                    archiveMatch = nil
-                }
-                guard let self, !Task.isCancelled, generation == reloadTasks.generation else { return }
-                let matches = archiveSnapshot != nil ? archiveMatch : bytes.map { $0 == data }
+            reloadTasks.reconcile(input) { [weak self] comparison in
+                guard let self else { return }
+                let matches = comparison.matches(data)
                 // Release this task's slot without cancelling the work that resumes output below.
                 reloadTasks.reconciliation = nil
                 if matches == true {
                     resumeOutputAfterSourceCheck(restartsLayout: false)
                 } else {
                     let waiting = discardOutputWaitingForSource()
-                    if preferences.reloadsChangedFiles, matches == false, archiveSnapshot != nil {
+                    if preferences.reloadsChangedFiles, matches == false, comparison.isArchive {
                         showArchiveChanged(cancelledOutput: waiting)
                         startWebCaptureIfReady()
                     } else if preferences.reloadsChangedFiles, matches == false {
@@ -1829,93 +1808,87 @@ final class DocumentViewModel {
             applyReload(reloadsWeb: reloadsWeb)
             return
         }
-        // Detached I/O keeps large files off the main actor; generation checks reject superseded reads.
-        let reader = readReloadData
-        let readFormat = format
-        reloadTasks.reload = Task { [weak self] in
-            do {
-                let bytes = try await reader(fileURL, readFormat)
-                guard let self, !Task.isCancelled, reloadTasks.generation == generation else { return }
-                // A `.plist` saved again as binary, or a `.ts` replaced by a video: the last pages stay, and the
-                // reader is told, as for a file that could not be read.
-                if SourceFileOpening.refuses(bytes, at: fileURL, format: format) { throw SourceFileError.notText }
-                if bytes != data {
-                    let waiting = discardOutputWaitingForSource()
-                    if waiting { showSourceOutputRetryNotice() }
-                    if preferences.reloadsChangedFiles {
-                        reloadedPages = .reading
-                        refreshPageUpdate()
-                    }
+        reloadTasks.read(url: fileURL, format: format, generation: generation) { [weak self] bytes in
+            guard let self, reloadTasks.accepts(generation) else { return }
+            // A `.plist` saved again as binary, or a `.ts` replaced by a video: the last pages stay, and the
+            // reader is told, as for a file that could not be read.
+            if SourceFileOpening.refuses(bytes, at: fileURL, format: format) { throw SourceFileError.notText }
+            if bytes != data {
+                let waiting = discardOutputWaitingForSource()
+                if waiting { showSourceOutputRetryNotice() }
+                if preferences.reloadsChangedFiles {
+                    reloadedPages = .reading
+                    refreshPageUpdate()
                 }
-                var changes: [MarkdownMarkRequest] = []
-                if let previous = displayedChangeSource, previous.format == format, previous.data != bytes,
-                    reloadTasks.requiresRefresh || (preferences.reloadsChangedFiles && bytes != data)
-                {
-                    let current = withFolderAccess(
-                        DocumentSource(data: bytes, fileURL: fileURL, format: format).named(sourceFileName))
-                    changes = await renderer.changeRequests(
-                        from: previous, to: current, finish: printFinish, orgReading: orgReading,
-                        reading: renderSettings?.readingSettings
-                            ?? .init(document: formatReading, defaults: preferences.formatReadingDefaults))
-                    guard !Task.isCancelled, reloadTasks.generation == generation else { return }
-                }
-                // A reader can turn off watching while the file or its diff is being read.
-                if reloadTasks.keepsCurrentPages(watching: preferences.reloadsChangedFiles, sameSource: bytes == data) {
-                    reloadTasks.clearReload()
-                    reloadTasks.ownsProgress = false
-                    reloadTasks.clearWebRefresh()
-                    if reloadedPages == .reading {
-                        reloadedPages = .unchanged
-                        refreshPageUpdate()
-                    }
-                    // If a still-running layout was cancelled at the reload boundary, finish that same content.
-                    if bytes == data {
-                        resumeOutputAfterSourceCheck(restartsLayout: true)
-                    } else {
-                        // A new command might have arrived during the asynchronous change calculation.
-                        if discardOutputWaitingForSource() {
-                            showSourceOutputRetryNotice()
-                        }
-                        if isRendering { render() }
-                        startWebCaptureIfReady()
-                    }
-                    return
-                }
-                markdownChanges = changes
-                hasUnannouncedChanges = !changes.isEmpty
-                if toast?.action == .nextChange { dismissToast() }
+            }
+            var changes: [MarkdownMarkRequest] = []
+            if let previous = displayedChangeSource, previous.format == format, previous.data != bytes,
+                reloadTasks.requiresRefresh || (preferences.reloadsChangedFiles && bytes != data)
+            {
+                let current = withFolderAccess(
+                    DocumentSource(data: bytes, fileURL: fileURL, format: format).named(sourceFileName))
+                changes = await renderer.changeRequests(
+                    from: previous, to: current, finish: printFinish, orgReading: orgReading,
+                    reading: renderSettings?.readingSettings
+                        ?? .init(document: formatReading, defaults: preferences.formatReadingDefaults))
+                guard reloadTasks.accepts(generation) else { return }
+            }
+            // A reader can turn off watching while the file or its diff is being read.
+            if reloadTasks.keepsCurrentPages(watching: preferences.reloadsChangedFiles, sameSource: bytes == data) {
                 reloadTasks.clearReload()
-                let contentIsUnchanged = bytes == data
-                if !contentIsUnchanged {
-                    // An output may have arrived while the changes were being computed.
+                reloadTasks.ownsProgress = false
+                reloadTasks.clearWebRefresh()
+                if reloadedPages == .reading {
+                    reloadedPages = .unchanged
+                    refreshPageUpdate()
+                }
+                // If a still-running layout was cancelled at the reload boundary, finish that same content.
+                if bytes == data {
+                    resumeOutputAfterSourceCheck(restartsLayout: true)
+                } else {
+                    // A new command might have arrived during the asynchronous change calculation.
                     if discardOutputWaitingForSource() {
                         showSourceOutputRetryNotice()
                     }
+                    if isRendering { render() }
+                    startWebCaptureIfReady()
                 }
-                let refreshesPage = reloadTasks.refreshesWeb(
-                    sameSource: contentIsUnchanged, onlyIfChanged: onlyIfChanged, reloadsWeb: reloadsWeb,
-                    watching: preferences.reloadsChangedFiles)
-                data = bytes
-                applyReload(reloadsWeb: refreshesPage, preservesWaitingOutput: contentIsUnchanged)
-            } catch {
-                guard let self, !Task.isCancelled, reloadTasks.generation == generation else { return }
-                reloadTasks.clearReload()
-                let cancelledOutput = discardOutputWaitingForSource()
-                if reloadTasks.ownsProgress { isRendering = false }
-                reloadedPages = .failed
-                refreshPageUpdate()
-                reloadTasks.ownsProgress = false
-                reloadTasks.clearRefresh()
-                showToast(
-                    Toast(
-                        systemImage: "exclamationmark.triangle",
-                        title: String(
-                            localized: "The file could not be reloaded. The last preview is still available."),
-                        detail: cancelledOutput || previouslyCancelledOutput
-                            ? sourceOutputRetryTitle + "\n" + error.localizedDescription : error.localizedDescription),
-                    dismissAfter: nil)
-                startWebCaptureIfReady()
+                return
             }
+            markdownChanges = changes
+            hasUnannouncedChanges = !changes.isEmpty
+            if toast?.action == .nextChange { dismissToast() }
+            reloadTasks.clearReload()
+            let contentIsUnchanged = bytes == data
+            if !contentIsUnchanged {
+                // An output may have arrived while the changes were being computed.
+                if discardOutputWaitingForSource() {
+                    showSourceOutputRetryNotice()
+                }
+            }
+            let refreshesPage = reloadTasks.refreshesWeb(
+                sameSource: contentIsUnchanged, onlyIfChanged: onlyIfChanged, reloadsWeb: reloadsWeb,
+                watching: preferences.reloadsChangedFiles)
+            data = bytes
+            applyReload(reloadsWeb: refreshesPage, preservesWaitingOutput: contentIsUnchanged)
+        } onFailure: { [weak self] error in
+            guard let self else { return }
+            reloadTasks.clearReload()
+            let cancelledOutput = discardOutputWaitingForSource()
+            if reloadTasks.ownsProgress { isRendering = false }
+            reloadedPages = .failed
+            refreshPageUpdate()
+            reloadTasks.ownsProgress = false
+            reloadTasks.clearRefresh()
+            showToast(
+                Toast(
+                    systemImage: "exclamationmark.triangle",
+                    title: String(
+                        localized: "The file could not be reloaded. The last preview is still available."),
+                    detail: cancelledOutput || previouslyCancelledOutput
+                        ? sourceOutputRetryTitle + "\n" + error.localizedDescription : error.localizedDescription),
+                dismissAfter: nil)
+            startWebCaptureIfReady()
         }
     }
 
