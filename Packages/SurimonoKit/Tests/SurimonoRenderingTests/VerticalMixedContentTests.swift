@@ -403,7 +403,8 @@ struct VerticalMixedContentTests {
         }
         let rows: String
         if fixture == .spanningColumnGroup || fixture == .fixedColspan {
-            rows = (0..<67).map { "<tr><td colspan='2'>結合 \($0)</td></tr>" }.joined()
+            let edge = fixture == .spanningColumnGroup ? "border-left:12px solid #124560" : ""
+            rows = (0..<67).map { "<tr><td colspan='2' style='\(edge)'>結合 \($0)</td></tr>" }.joined()
         } else {
             let rightRule = fixture == .individualColumns ? "1px solid #16886b" : "hidden"
             rows =

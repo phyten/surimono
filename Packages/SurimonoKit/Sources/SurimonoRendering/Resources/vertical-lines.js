@@ -632,14 +632,19 @@ function tableClosingRules(table, bounds, group, row) {
     // along increasing physical x, so the sweep doesn't compare every cell to every column.
     if (cells.length + columns.length + columnGroups.length > limit) throw new Error('Vertical layout exceeds the fragment limit');
     const tracks = [cells, columns, columnGroups].map(entries => entries.filter(t => t.right > t.left));
-    const side = value => ((parseFloat(value) || 0) / 2 + 1) * zoom / unit;
+    for (const entries of tracks) entries.sort((a,b) => a.left - b.left || a.right - b.right);
+    function side(property, choose) {
+        const owners = [table, group, row, ...tracks.map(entries => choose(entries)?.element)];
+        const width = owners.reduce((w, owner) => Math.max(w, parseFloat(css(owner)?.[property]) || 0), 0);
+        return (width / 2 + 1) * zoom / unit;
+    }
+    const leftEdge = side('borderLeftWidth', entries => entries[0]);
+    const rightEdge = side('borderRightWidth', entries => entries.at(-1));
     for (const entries of tracks) {
-        entries.sort((a,b) => a.left - b.left || a.right - b.right);
         const first = entries[0], last = entries.at(-1);
-        // Rects can end at the middle of a collapsed outside border. Include only that
-        // narrow margin, not unoccupied columns at the end of an incomplete row.
-        if (first && first.left - bounds.left <= side(outer.borderLeftWidth)) first.left = bounds.left;
-        if (last && bounds.right - last.right <= side(outer.borderRightWidth)) last.right = bounds.right;
+        // Include the outer half of the winning edge, not unoccupied logical columns.
+        if (first && first.left - bounds.left <= leftEdge) first.left = bounds.left;
+        if (last && bounds.right - last.right <= rightEdge) last.right = bounds.right;
     }
     const edges = [bounds.left, bounds.right];
     for (const entries of tracks) {
