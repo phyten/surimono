@@ -632,8 +632,7 @@ final class DocumentViewModel {
     var palettePreviewThemeID: String?
     /// The theme the pointer rests on in the palette, laid out on the paper.
     let themeTrial: ThemeTrial
-    /// A trial the user then chose: the paper keeps it until the document's own pages in that theme are ready.
-    private(set) var chosenTrial: ChosenTrial?
+    var chosenTrial: ThemeTrial.ChosenPreview? { themeTrial.chosen }
     /// The candidates on the comparison stage, kept while the window lives.
     var themeComparison: ThemeComparison?
     /// Where the stage's pages start, kept with the candidates; nil is the first page.
@@ -1132,41 +1131,6 @@ final class DocumentViewModel {
 
     var language: String { Bundle.main.preferredLocalizations.first ?? "en" }
 
-    /// The user picked a print theme, so it also becomes the most recent one in every window's menu.
-    func selectTheme(_ id: String) {
-        guard !isWindowClosed, theme(id) != nil else { return }
-        // The pages of a trial of the same theme stay on the paper until the document's own are laid out.
-        if id != themeID, themeTrial.themeID == id, let document = themeTrial.document {
-            chosenTrial = (
-                id, codePaletteID, themeTrial.requestedSettings, document, themeTrial.changeMarks, themeTrial.furniture,
-                themeTrial.diagrams, themeTrial.formulaIndex
-            )
-        }
-        themeTrial.end()
-        themeComparison?.choose(id)
-        themeID = id
-        preferences.recordThemeChoice(id)
-    }
-
-    /// The user picked a code palette. The pages of a trial of it stay on the paper as they do for a theme.
-    func selectCodePalette(_ id: String) {
-        guard !isWindowClosed else { return }
-        if id != codePaletteID, themeTrial.themeID == Self.codeTrialID(id), let document = themeTrial.document {
-            chosenTrial = (
-                themeID, id, themeTrial.requestedSettings, document, themeTrial.changeMarks, themeTrial.furniture,
-                themeTrial.diagrams, themeTrial.formulaIndex
-            )
-        }
-        themeTrial.end()
-        codePaletteID = id
-        if library.codePalette(id)?.group == .inkHeavy {
-            showToast(
-                Toast(
-                    systemImage: "drop.fill", title: String(localized: "Dark code blocks use a lot of ink"),
-                    detail: String(localized: "About seven times the ink of code on white paper.")))
-        }
-    }
-
     var isFavoriteTheme: Bool { preferences.favoriteThemeIDs.contains(themeID) }
 
     func toggleFavoriteTheme() {
@@ -1578,7 +1542,7 @@ final class DocumentViewModel {
         printResult = nil
         result = nil
         readingOutline.clearDocument()
-        chosenTrial = nil
+        themeTrial.discardChosenPreview()
         themeTrial.clear()
         renderer.clearCache()
         onFirstRender = nil
@@ -2420,7 +2384,7 @@ final class DocumentViewModel {
         pendingPrint = nil
         pendingPrintIssue = nil
         waitingOutput.cancel()
-        chosenTrial = nil
+        themeTrial.discardChosenPreview()
         isRendering = false
         finishFirstRender(succeeded: false)
     }
@@ -2470,7 +2434,7 @@ final class DocumentViewModel {
             detectedSourceLanguage = facts.sourceLanguage
         }
         if source.format.supportsChangeMarks { displayedChangeSource = source }
-        chosenTrial = nil
+        themeTrial.discardChosenPreview()
         // Pages laid out on the tray are the ones read unless the tray added or changed some, so the outline
         // and the place read follow them there too and stay right on the way back, where nothing renders.
         let forReading = mode == .view || showsReadingPages(settings, fromSnapshot: input.isLiveSnapshot)
@@ -2734,7 +2698,7 @@ final class DocumentViewModel {
     func setTypeface(_ value: Typeface) {
         guard usesPrintTheme, typeface != value else { return }
         themeTrial.end()
-        chosenTrial = nil
+        themeTrial.discardChosenPreview()
         typeface = value
     }
 

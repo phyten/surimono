@@ -1,8 +1,10 @@
 import Foundation
+import Observation
 import PDFKit
 import SurimonoCore
 import SurimonoRendering
 import SwiftUI
+import Synchronization
 import Testing
 import UniformTypeIdentifiers
 
@@ -299,6 +301,113 @@ struct ThemePaletteTests {
         try await waitUntil { !model.isRendering }
         #expect(model.paperDocument === model.result?.logicalDocument)
         #expect(model.paperDocument?.pageCount == 1)
+    }
+
+    @Test(
+        "一つ前のテーマの組版が遅れて成功・失敗しても、新しい試しの紙面を置き換えない",
+        .timeLimit(.minutes(1)), arguments: [false, true])
+    func staleRenderDoesNotReplaceNewChosenTrial(fails: Bool) async throws {
+        struct LateFailure: Error {}
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        var gate: CheckedContinuation<Void, Never>?
+        var holdsOldRender = false
+        let official = DocumentRenderer(paginate: { _ in
+            if holdsOldRender {
+                holdsOldRender = false
+                await withCheckedContinuation { gate = $0 }
+                if fails { throw LateFailure() }
+                return try #require(PDFDocument(data: TestFixtures.pdf("Stale", pages: 4)))
+            }
+            return try #require(PDFDocument(data: TestFixtures.pdf("Current", pages: 1)))
+        })
+        let model = DocumentViewModel(
+            data: Data("# Theme transition fixture".utf8), fileURL: nil, format: .markdown,
+            preferences: AppPreferences(defaults: suite.defaults), library: library(), renderer: official,
+            trialRenderer: renderer(pages: 3))
+        defer { gate?.resume() }
+        model.render()
+        let firstTask = try #require(model.renderTask)
+        await firstTask.value
+        let initial = try #require(model.result?.viewDocument)
+
+        // Warm B's hover preview, so its real UI path can show it even while A's layout is busy.
+        model.tryTheme("modern")
+        try await waitUntil { model.themeTrial.document != nil }
+        let b = try #require(model.themeTrial.document)
+        model.tryTheme("mincho")
+        try await waitUntil { model.themeTrial.document != nil }
+        model.selectTheme("mincho")
+
+        holdsOldRender = true
+        model.render()
+        let oldTask = try #require(model.renderTask)
+        try await waitUntil { gate != nil }
+
+        model.tryTheme("modern")
+        #expect(model.paperDocument === b)
+        model.selectTheme("modern")
+        #expect(model.paperDocument === b)
+        var next: CheckedContinuation<Void, Never>?
+        defer { next?.resume() }
+        model.beforePrepare = { await withCheckedContinuation { next = $0 } }
+        model.render()
+        let newTask = try #require(model.renderTask)
+        try await waitUntil { next != nil }
+
+        let finishOld = try #require(gate)
+        gate = nil
+        finishOld.resume()
+        await oldTask.value
+        #expect(model.result?.viewDocument === initial)
+        #expect(model.isRendering)
+        #expect(model.error == nil)
+        #expect(model.paperDocument === b)
+
+        let finishNew = try #require(next)
+        next = nil
+        finishNew.resume()
+        await newTask.value
+        #expect(model.error == nil)
+        #expect(model.paperDocument === model.result?.viewDocument)
+        #expect(model.paperDocument !== b)
+        #expect(model.paperDocument !== initial)
+        #expect(model.paperDocument?.pageCount == 1)
+    }
+
+    @Test("確定した試しの紙面の変更は通知し、試しがないときはテーマ識別子の変更だけで紙面を通知しない")
+    func paperObservesOnlyTheActivePreview() async throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let model = model(suite)
+        model.render()
+        let render = try #require(model.renderTask)
+        await render.value
+
+        let noTrial = Mutex(false)
+        withObservationTracking {
+            _ = model.paperDocument
+        } onChange: {
+            noTrial.withLock { $0 = true }
+        }
+        model.themeID = "modern"
+        #expect(!noTrial.withLock { $0 })
+        model.themeID = "standard"
+
+        model.tryTheme("mincho")
+        try await waitUntil { model.themeTrial.document != nil }
+        let preview = try #require(model.themeTrial.document)
+        model.selectTheme("mincho")
+        try #require(model.paperDocument === preview)
+
+        let chosen = Mutex(false)
+        withObservationTracking {
+            _ = model.paperDocument
+        } onChange: {
+            chosen.withLock { $0 = true }
+        }
+        model.themeTrial.discardChosenPreview()
+        #expect(chosen.withLock { $0 })
     }
 
     @Test("試しのページが出ているあいだは、読んでいるページを書き換えない", .timeLimit(.minutes(1)))

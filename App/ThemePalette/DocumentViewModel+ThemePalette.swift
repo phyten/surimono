@@ -3,17 +3,44 @@ import SurimonoCore
 import SurimonoRendering
 
 extension DocumentViewModel {
-    typealias ChosenTrial = (
-        themeID: String, codePaletteID: String, settings: RenderSettings?, document: PDFDocument,
-        changeMarks: [ChangeMark],
-        furniture: [Int: FurniturePlacement], diagrams: [RenderedDiagram], formulaIndex: PaperFormulaIndex?
-    )
+    // Use the same identity check for the PDF and all of its overlays.
+    private var visibleChosenTrial: ThemeTrial.ChosenPreview? {
+        themeTrial.chosenPreview(themeID: themeID, codePaletteID: codePaletteID)
+    }
+
+    /// The user picked a print theme, so it also becomes the most recent one in every window's menu.
+    func selectTheme(_ id: String) {
+        guard !isWindowClosed, theme(id) != nil else { return }
+        if id != themeID {
+            themeTrial.keepPreview(matching: id, themeID: id, codePaletteID: codePaletteID)
+        }
+        themeTrial.end()
+        themeComparison?.choose(id)
+        themeID = id
+        preferences.recordThemeChoice(id)
+    }
+
+    /// The user picked a code palette. The pages of a trial of it stay on the paper as they do for a theme.
+    func selectCodePalette(_ id: String) {
+        guard !isWindowClosed else { return }
+        if id != codePaletteID {
+            themeTrial.keepPreview(matching: Self.codeTrialID(id), themeID: themeID, codePaletteID: id)
+        }
+        themeTrial.end()
+        codePaletteID = id
+        if library.codePalette(id)?.group == .inkHeavy {
+            showToast(
+                Toast(
+                    systemImage: "drop.fill", title: String(localized: "Dark code blocks use a lot of ink"),
+                    detail: String(localized: "About seven times the ink of code on white paper.")))
+        }
+    }
 
     /// The pages the paper shows: a theme being tried, a trial just chosen, or the document's own pages.
     var paperDocument: PDFDocument? {
         if let readingPreview { return readingPreview.document }
         if themeTrial.themeID != nil, let document = themeTrial.document { return document }
-        if let chosenTrial, isCurrentLook(chosenTrial) { return chosenTrial.document }
+        if let chosenTrial = visibleChosenTrial { return chosenTrial.document }
         return result?.viewDocument
     }
 
@@ -24,7 +51,7 @@ extension DocumentViewModel {
         if let document = themeTrial.document {
             return themeTrial.requestedSettings?.theme.flow == .vertical ? document : nil
         }
-        if let chosenTrial, isCurrentLook(chosenTrial), chosenTrial.settings?.theme.flow == .vertical {
+        if let chosenTrial = visibleChosenTrial, chosenTrial.settings?.theme.flow == .vertical {
             return chosenTrial.document
         }
         return nil
@@ -52,14 +79,14 @@ extension DocumentViewModel {
     var paperFormulaIndex: PaperFormulaIndex? {
         if readingPreview != nil { return nil }
         if themeTrial.themeID != nil, themeTrial.document != nil { return themeTrial.formulaIndex }
-        if let chosenTrial, isCurrentLook(chosenTrial) { return chosenTrial.formulaIndex }
+        if let chosenTrial = visibleChosenTrial { return chosenTrial.formulaIndex }
         return result?.formulaIndex
     }
 
     var paperDiagrams: [RenderedDiagram] {
         if readingPreview != nil { return [] }
         if themeTrial.themeID != nil, themeTrial.document != nil { return themeTrial.diagrams }
-        if let chosenTrial, isCurrentLook(chosenTrial) { return chosenTrial.diagrams }
+        if let chosenTrial = visibleChosenTrial { return chosenTrial.diagrams }
         return result?.diagrams ?? []
     }
 
@@ -68,7 +95,7 @@ extension DocumentViewModel {
         let marks: [ChangeMark]
         if themeTrial.themeID != nil, themeTrial.document != nil {
             marks = themeTrial.changeMarks
-        } else if let chosenTrial, isCurrentLook(chosenTrial) {
+        } else if let chosenTrial = visibleChosenTrial {
             marks = chosenTrial.changeMarks
         } else {
             marks = result?.changeMarks ?? []
@@ -86,12 +113,8 @@ extension DocumentViewModel {
     var paperFurniture: [Int: FurniturePlacement] {
         if let readingPreview { return readingPreview.furniture }
         if themeTrial.themeID != nil, themeTrial.document != nil { return themeTrial.furniture }
-        if let chosenTrial, isCurrentLook(chosenTrial) { return chosenTrial.furniture }
+        if let chosenTrial = visibleChosenTrial { return chosenTrial.furniture }
         return shownFurniture
-    }
-
-    private func isCurrentLook(_ trial: ChosenTrial) -> Bool {
-        trial.themeID == themeID && trial.codePaletteID == codePaletteID
     }
 
     /// The paper shows pages of a trial rather than the document's own.
