@@ -2473,11 +2473,12 @@ final class DocumentViewModel {
     }
 
     private func resumeDeferredOutput(settings: RenderSettings) {
-        guard !isCheckingSourceForOutput, !isCapturingWeb, isUpToDate,
-            let output = outputAfterReview, mode == .print || output.readsPages,
-            settings == renderSettings
+        guard
+            DeferredOutput.canResume(
+                settings, isCheckingSource: isCheckingSourceForOutput, isCapturingWeb: isCapturingWeb,
+                isUpToDate: isUpToDate, action: outputAfterReview, mode: mode, currentSettings: renderSettings),
+            let readyOutput = waitingOutput.take()
         else { return }
-        guard let readyOutput = waitingOutput.take() else { return }
         run(readyOutput)
     }
 
@@ -4672,20 +4673,7 @@ final class DocumentViewModel {
 
     // MARK: - Output
 
-    enum Output: Equatable {
-        case print(quick: Bool)
-        case manualDuplex
-        case exportPDF
-        case exportReadingPDF
-        case additional(ReadingExportKind)
-
-        var readsPages: Bool {
-            switch self {
-            case .exportReadingPDF, .additional: true
-            default: false
-            }
-        }
-    }
+    typealias Output = DeferredOutput.Action
 
     /// Sheet outputs use the tray's settings even when requested from the reader.
     private func deferUntilPrintMode(_ output: Output) -> Bool {
