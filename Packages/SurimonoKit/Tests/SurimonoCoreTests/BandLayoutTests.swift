@@ -62,7 +62,8 @@ struct BandLayoutTests {
         #expect(plan(260)?.forms[.pageIndicator] == .full)
         #expect(plan(220)?.showsScrubber == true)
         #expect(plan(220)?.forms == [.style: .full, .pageIndicator: .withoutSuffix])
-        #expect(plan(100)?.forms == [.style: .full, .pageIndicator: .withoutSuffix])
+        #expect(plan(190)?.showsScrubber == true && plan(189)?.showsScrubber == false)
+        #expect(plan(100)?.forms == [.style: .compact, .pageIndicator: .withoutSuffix])
         #expect(plan(50)?.forms == [.pageIndicator: .withoutSuffix])
         #expect(plan(30)?.minimumWidth == 50)
     }

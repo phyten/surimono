@@ -253,8 +253,10 @@ struct BandMeasurementAgreementTests {
         #expect(abs(frame.width - full) <= 1 && frame.maxX <= layout.minX)
         try #require(row.showsScrubber)
         try await settle(fixture, width: row.requiredWidth.rounded(.up) - 1)
-        #expect(fixture.plan?.bottom?.showsScrubber == false)
-        #expect(fixture.plan?.bottom?.forms[.thumbnails] == .full)
+        let tighter = try #require(fixture.plan?.bottom)
+        #expect(tighter.showsScrubber)
+        #expect(tighter.forms.values.contains(.compact))
+        #expect(tighter.requiredWidth <= fixture.menu.bandWidth)
 
         // Use the measured labels for this locale to locate the fold, then actually resize and draw it.
         let width = try #require(
