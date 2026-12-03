@@ -4,6 +4,39 @@ import Observation
 /// Owns the reload and watcher reconciliation work for a single document window.
 @Observable
 final class DocumentReloadTasks {
+    private(set) var requiresRefresh = false
+    private var requiresWebRefresh = false
+    var ownsProgress = false
+
+    /// A competing watcher read inherits an outstanding manual refresh, but does not turn a library refresh
+    /// into a WebKit reload of the same bytes.
+    func recordRefresh(onlyIfChanged: Bool, reloadsWeb: Bool) {
+        requiresRefresh = requiresRefresh || !onlyIfChanged
+        requiresWebRefresh = requiresWebRefresh || (reloadsWeb && !onlyIfChanged)
+    }
+
+    func clearRefresh() {
+        requiresRefresh = false
+        clearWebRefresh()
+    }
+
+    func clearWebRefresh() {
+        requiresWebRefresh = false
+    }
+
+    /// Keep the current paper when a watcher saw the same source, or stopped being relevant during the read.
+    func keepsCurrentPages(
+        watching: @autoclosure () -> Bool, sameSource: @autoclosure () -> Bool
+    ) -> Bool {
+        !requiresRefresh && (!watching() || sameSource())
+    }
+
+    func refreshesWeb(
+        sameSource: Bool, onlyIfChanged: Bool, reloadsWeb: Bool, watching: @autoclosure () -> Bool
+    ) -> Bool {
+        requiresWebRefresh || (onlyIfChanged && reloadsWeb && watching() && !sameSource)
+    }
+
     private(set) var generation = 0
     var reload: Task<Void, Never>? {
         didSet { releaseSourceCheckWaiters() }

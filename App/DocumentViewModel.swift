@@ -911,10 +911,7 @@ final class DocumentViewModel {
     private var watcher: FileWatcher?
     private let reloadTasks = DocumentReloadTasks()
     var beforeWatcherCheck: @Sendable () -> Void = {}
-    private var reloadRequiresRefresh = false
-    private var reloadRequiresWebRefresh = false
     @ObservationIgnored private var keepsCaptureOnWebRestart = false
-    private var reloadOwnsProgress = false
     var readReloadData: @Sendable (URL, DocumentFormat) async throws -> Data = { url, format in
         try await Task.detached(priority: .utility) { try SourceFileOpening.read(url, format: format) }.value
     }
@@ -1683,9 +1680,8 @@ final class DocumentViewModel {
         readingExportTask = nil
         flushPendingSettings()
         reloadTasks.invalidateReload()
-        reloadRequiresRefresh = false
-        reloadRequiresWebRefresh = false
-        reloadOwnsProgress = false
+        reloadTasks.clearRefresh()
+        reloadTasks.ownsProgress = false
         reloadTasks.clearReconciliation()
         includeTask?.cancel()
         watcher?.stop()
@@ -1766,12 +1762,11 @@ final class DocumentViewModel {
             reloadTasks.invalidateReload()
             reloadTasks.clearReconciliation()
             let cancelledOutput = discardOutputWaitingForSource()
-            reloadRequiresRefresh = false
-            reloadRequiresWebRefresh = false
-            if reloadOwnsProgress { isRendering = false }
+            reloadTasks.clearRefresh()
+            if reloadTasks.ownsProgress { isRendering = false }
             reloadedPages = .failed
             refreshPageUpdate()
-            reloadOwnsProgress = false
+            reloadTasks.ownsProgress = false
             showToast(
                 Toast(
                     systemImage: "exclamationmark.triangle",
@@ -1810,10 +1805,7 @@ final class DocumentViewModel {
             }
             return
         }
-        reloadRequiresRefresh = reloadRequiresRefresh || !onlyIfChanged
-        // Only an explicit file refresh may restart WebKit without a byte change. A watcher read can
-        // supersede a library read, but cannot turn that library refresh into an explicit page reload.
-        reloadRequiresWebRefresh = reloadRequiresWebRefresh || (reloadsWeb && !onlyIfChanged)
+        reloadTasks.recordRefresh(onlyIfChanged: onlyIfChanged, reloadsWeb: reloadsWeb)
         let generation = reloadTasks.beginReload()
         reloadTasks.clearReconciliation()
         previewPrintRequest.cancel()
@@ -1827,8 +1819,8 @@ final class DocumentViewModel {
             // A watcher event is not yet proof that the manuscript changed.
             pauseWebCapture()
         }
-        reloadOwnsProgress = true
-        if reloadRequiresRefresh {
+        reloadTasks.ownsProgress = true
+        if reloadTasks.requiresRefresh {
             reloadedPages = .reading
             refreshPageUpdate()
             isRendering = true
@@ -1857,7 +1849,7 @@ final class DocumentViewModel {
                 }
                 var changes: [MarkdownMarkRequest] = []
                 if let previous = displayedChangeSource, previous.format == format, previous.data != bytes,
-                    reloadRequiresRefresh || (preferences.reloadsChangedFiles && bytes != data)
+                    reloadTasks.requiresRefresh || (preferences.reloadsChangedFiles && bytes != data)
                 {
                     let current = withFolderAccess(
                         DocumentSource(data: bytes, fileURL: fileURL, format: format).named(sourceFileName))
@@ -1868,10 +1860,10 @@ final class DocumentViewModel {
                     guard !Task.isCancelled, reloadTasks.generation == generation else { return }
                 }
                 // A reader can turn off watching while the file or its diff is being read.
-                if !reloadRequiresRefresh && (!preferences.reloadsChangedFiles || bytes == data) {
+                if reloadTasks.keepsCurrentPages(watching: preferences.reloadsChangedFiles, sameSource: bytes == data) {
                     reloadTasks.clearReload()
-                    reloadOwnsProgress = false
-                    reloadRequiresWebRefresh = false
+                    reloadTasks.ownsProgress = false
+                    reloadTasks.clearWebRefresh()
                     if reloadedPages == .reading {
                         reloadedPages = .unchanged
                         refreshPageUpdate()
@@ -1900,21 +1892,20 @@ final class DocumentViewModel {
                         showSourceOutputRetryNotice()
                     }
                 }
-                let refreshesPage =
-                    reloadRequiresWebRefresh
-                    || (onlyIfChanged && reloadsWeb && preferences.reloadsChangedFiles && !contentIsUnchanged)
+                let refreshesPage = reloadTasks.refreshesWeb(
+                    sameSource: contentIsUnchanged, onlyIfChanged: onlyIfChanged, reloadsWeb: reloadsWeb,
+                    watching: preferences.reloadsChangedFiles)
                 data = bytes
                 applyReload(reloadsWeb: refreshesPage, preservesWaitingOutput: contentIsUnchanged)
             } catch {
                 guard let self, !Task.isCancelled, reloadTasks.generation == generation else { return }
                 reloadTasks.clearReload()
                 let cancelledOutput = discardOutputWaitingForSource()
-                if reloadOwnsProgress { isRendering = false }
+                if reloadTasks.ownsProgress { isRendering = false }
                 reloadedPages = .failed
                 refreshPageUpdate()
-                reloadOwnsProgress = false
-                reloadRequiresRefresh = false
-                reloadRequiresWebRefresh = false
+                reloadTasks.ownsProgress = false
+                reloadTasks.clearRefresh()
                 showToast(
                     Toast(
                         systemImage: "exclamationmark.triangle",
@@ -1943,9 +1934,8 @@ final class DocumentViewModel {
         cancelAdditionalExport()
         pendingPrintIssue = nil
         dropSpot()
-        reloadOwnsProgress = false
-        reloadRequiresRefresh = false
-        reloadRequiresWebRefresh = false
+        reloadTasks.ownsProgress = false
+        reloadTasks.clearRefresh()
         cancelRender()
         renderer.clearCache()
         themeTrial.clear()
@@ -2198,7 +2188,7 @@ final class DocumentViewModel {
         composingSheets = false
         renderStartCount += 1
         renderingSettings = nil
-        reloadOwnsProgress = false
+        reloadTasks.ownsProgress = false
         cancelRender()
         // A trial was laid out under the previous settings or file.
         themeTrial.end()
