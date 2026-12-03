@@ -85,15 +85,11 @@ struct Toast: Equatable, Identifiable {
 
 @Observable
 final class DocumentViewModel {
-    private var folderLease: FolderAccess.Lease?
-    /// Folders allowed for this document that do not hold it, as a far folder its images were expected in.
-    private var otherFolderLeases: [FolderAccess.Lease] = []
-    /// Access to files handed in from outside the app, which this window reads for as long as it is open.
-    private var fileAccess: [FolderAccess.Lease] = []
-    /// Whether the window of this model has registered and so had its turn to take the access that waited for its
-    /// file. A model that ends before that gives the waiting access up; one that ends after it leaves alone what
-    /// waits, which is then for a newer request to open the same file.
-    @ObservationIgnored var hasTakenItsFileAccess = false
+    private let folderAccess = DocumentFolderAccess()
+    var hasTakenItsFileAccess: Bool {
+        get { folderAccess.hasTakenItsFileAccess }
+        set { folderAccess.hasTakenItsFileAccess = newValue }
+    }
     let fileURL: URL?
     let isStreamingPreview: Bool
     /// The file name a document came with when it has no file of that name (a file handed over by Shortcuts),
@@ -1522,18 +1518,13 @@ final class DocumentViewModel {
     func start() {
         guard !isWindowClosed else { return }
         // Inside the sandbox a grant lets the document read even its own folder; outside it, folders beyond that.
-        if folderLease == nil, let fileURL,
-            let lease = FolderAccess.shared.acquire(for: fileURL)
-        {
+        if let lease = folderAccess.acquireDocumentFolderIfNeeded(fileURL) {
             useDocumentFolder(lease)
             web.reload()
         }
-        if otherFolderLeases.isEmpty, let fileURL {
-            otherFolderLeases = FolderAccess.shared.acquireOthers(for: fileURL)
-            if !otherFolderLeases.isEmpty {
-                web.allowedResourceFolders = readableFolders
-                web.reload()
-            }
+        if folderAccess.acquireAdditionalFoldersIfNeeded(fileURL) {
+            web.allowedResourceFolders = readableFolders
+            web.reload()
         }
         web.onZoomChange = windowAction { $0.webZoom = $1 }
         web.onPrintRequest = { [weak self] in
@@ -1665,18 +1656,13 @@ final class DocumentViewModel {
         themeTrial.end()
         themeSamples.invalidate()
         specimenSamples.invalidate()
-        folderLease?.close()
-        folderLease = nil
-        for lease in otherFolderLeases { lease.close() }
-        otherFolderLeases = []
-        for lease in fileAccess { lease.close() }
-        fileAccess = []
+        folderAccess.close()
         // A window that goes away before it took the access waiting for its file would leave it waiting for ever.
         if !hasTakenItsFileAccess, let fileURL { DocumentWindows.shared.router.giveUpAccess(for: fileURL) }
     }
 
     func keep(_ access: [FolderAccess.Lease]) {
-        fileAccess += access
+        folderAccess.keep(access)
     }
 
     func handleFileEvent(_ event: FileWatcher.Event) {
@@ -1982,7 +1968,7 @@ final class DocumentViewModel {
         }
         let data = data
         // A sandboxed app cannot look next to the file before the folder is allowed, so all it names counts until then.
-        let canReadFolder = !SandboxEnvironment.isSandboxed || folderLease != nil
+        let canReadFolder = !SandboxEnvironment.isSandboxed || folderAccess.hasDocumentFolder
         includeTask = Task { [weak self] in
             let plan = await Task.detached(priority: .utility) {
                 MarkdownIncludes(markdown: TextDecoding.decode(data).text).map {
@@ -2011,7 +1997,7 @@ final class DocumentViewModel {
     func openIncludesAsBinder() {
         guard includePlan != nil, let fileURL else { return }
         dismissToast()
-        if SandboxEnvironment.isSandboxed, folderLease == nil {
+        if SandboxEnvironment.isSandboxed, !folderAccess.hasDocumentFolder {
             opensIncludesWithAccess = true
             allowFolderAccess()
             return
@@ -4387,11 +4373,10 @@ final class DocumentViewModel {
     }
 
     /// Every folder the reader allowed for this document: the one that holds it first.
-    var readableFolders: [URL] { (folderLease.map { [$0.url] } ?? []) + otherFolderLeases.map(\.url) }
+    var readableFolders: [URL] { folderAccess.readableFolders }
 
     func useDocumentFolder(_ lease: FolderAccess.Lease) {
-        folderLease?.close()
-        folderLease = lease
+        folderAccess.replaceDocumentFolder(lease)
         web.allowedResourceFolders = readableFolders
         refreshMissingFolders()
         guard themeFormat == .latex else { return }
@@ -4510,38 +4495,21 @@ final class DocumentViewModel {
 
     // MARK: - Folders to allow
 
-    /// The folders that could let this document read what the last layout could not, one row each, worked out
-    /// again when the layout or the allowed folders change (`refreshMissingFolders`). A binder and an image bundle
-    /// list none: their notice asks for a folder as before.
-    private(set) var missingFolders: [MissingResourceFolder] = []
+    var missingFolders: [MissingResourceFolder] { folderAccess.missingFolders }
+    var lastFolderGrant: (folder: URL, sources: Set<URL>)? { folderAccess.lastFolderGrant }
 
     func refreshMissingFolders() {
-        let rows: [MissingResourceFolder]
-        if imageBundle == nil, binder == nil, let fileURL, let issues = result?.issues {
-            rows = MissingResourceFolders.rows(
-                in: issues, documentURL: fileURL, permitted: readableFolders, searchesUpward: themeFormat == .latex)
-        } else {
-            rows = []
-        }
-        if rows != missingFolders { missingFolders = rows }
+        folderAccess.refreshMissingFolders(
+            hasDocument: imageBundle == nil && binder == nil, fileURL: fileURL, issues: result?.issues,
+            searchesUpward: themeFormat == .latex)
     }
 
-    /// The folder last allowed from the list and the files it was for (as the issues name them), so that a row
-    /// still listing one of them can say the folder did not hold it.
-    private(set) var lastFolderGrant: (folder: URL, sources: Set<URL>)?
-    /// Whether the list goes on showing after the layout that follows a grant from it.
-    private var reopensMissingFolders = false
-
-    /// The folder last allowed, when it did not hold a file of this row.
-    func unfoundFolder(for row: MissingResourceFolder) -> String? {
-        guard let grant = lastFolderGrant, row.sources.contains(where: grant.sources.contains) else { return nil }
-        return grant.folder.lastPathComponent
-    }
+    func unfoundFolder(for row: MissingResourceFolder) -> String? { folderAccess.unfoundFolder(for: row) }
 
     private func followMissingFolders() {
         let rows = missingFolders
         // A file the chosen folder did not hold, which no row lists any more, is told once in a short notice.
-        if reopensMissingFolders, let grant = lastFolderGrant,
+        if folderAccess.reopensMissingFolders, let grant = lastFolderGrant,
             !rows.contains(where: { $0.sources.contains(where: grant.sources.contains) }),
             result?.issues.contains(where: { ($0.resourceURL ?? $0.outsideURL).map(grant.sources.contains) == true })
                 == true
@@ -4553,11 +4521,11 @@ final class DocumentViewModel {
         }
         if rows.isEmpty {
             isMissingFoldersPresented = false
-            lastFolderGrant = nil
-        } else if reopensMissingFolders, showsFolderAccessOnBand, window?.attachedSheet == nil {
+            folderAccess.clearGrant()
+        } else if folderAccess.reopensMissingFolders, showsFolderAccessOnBand, window?.attachedSheet == nil {
             isMissingFoldersPresented = true
         }
-        reopensMissingFolders = false
+        folderAccess.finishGrantReview()
     }
 
     /// Asks for one row's folder, starting where the files are expected. The folder chosen is allowed with its
@@ -4565,17 +4533,10 @@ final class DocumentViewModel {
     func allowFolder(for row: MissingResourceFolder) {
         guard let window, window.attachedSheet == nil else { return }
         isMissingFoldersPresented = false
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.canCreateDirectories = false
-        panel.allowsMultipleSelection = false
-        panel.directoryURL = row.folder
-        panel.prompt = String(localized: "Allow Access")
-        panel.beginSheetModal(for: window) { [weak self] response in
-            guard let self, response == .OK, let selected = panel.url else { return }
+        folderAccess.chooseFolder(in: window, startingAt: row.folder) { [weak self] selected in
+            guard let self, let selected else { return }
             do {
-                try FolderAccess.shared.remember(selected, for: fileURL)
+                try folderAccess.rememberAdditionalFolder(selected, for: fileURL)
                 try grantFolder(selected, covering: row.sources, lease: nil)
             } catch {
                 showToast(
@@ -4590,31 +4551,13 @@ final class DocumentViewModel {
     /// permission (the debug grant); without it the saved one is taken.
     func grantFolder(_ folder: URL, covering files: [URL], lease: FolderAccess.Lease?) throws {
         guard let fileURL else { return }
-        if LocalResourceAccess.contains(fileURL.deletingLastPathComponent(), in: folder) {
-            guard let lease = lease ?? FolderAccess.shared.acquire(for: fileURL) else {
-                throw CocoaError(.fileReadNoPermission)
-            }
-            useDocumentFolder(lease)
-        } else if let lease {
-            // A debug grant adds to the others, so that several can stand together.
-            for old in otherFolderLeases where old.url == lease.url { old.close() }
-            otherFolderLeases.removeAll { $0.url == lease.url }
-            otherFolderLeases.append(lease)
-            web.allowedResourceFolders = readableFolders
+        if let primary = try folderAccess.grant(folder, for: fileURL, lease: lease) {
+            useDocumentFolder(primary)
         } else {
-            let saved = FolderAccess.shared.acquireOthers(for: fileURL)
-            // Only a folder that can really be read counts as allowed.
-            guard saved.contains(where: { LocalResourceAccess.contains(folder, in: $0.url) }) else {
-                for lease in saved { lease.close() }
-                throw CocoaError(.fileReadNoPermission)
-            }
-            for old in otherFolderLeases { old.close() }
-            otherFolderLeases = saved
             web.allowedResourceFolders = readableFolders
         }
         refreshMissingFolders()
-        lastFolderGrant = (folder, Set(files))
-        reopensMissingFolders = true
+        folderAccess.markGrant(folder: folder, files: files)
         folderAccessNotice = nil
         closedFolderAccessNotice = false
         liveFolderAccessRefused = false
@@ -4662,40 +4605,26 @@ final class DocumentViewModel {
     func allowFolderAccess(for target: FolderAccessTarget? = nil) {
         guard let fileURL = target?.document ?? fileNeedingFolderAccess, let window else { return }
         let folder = fileURL.deletingLastPathComponent()
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.canCreateDirectories = false
-        panel.allowsMultipleSelection = false
         let outside = target?.outsideFiles ?? outsideFiles
         let refused = target?.refused ?? result?.issues.compactMap(\.outsideURL) ?? []
-        // Open where one folder holds both the document and the files where they really are, links followed. Only
-        // where the panel starts: what may be read is still checked when it is read.
-        panel.directoryURL = refused.reduce(folder.resolvingSymlinksInPath()) {
-            let shared = zip($0.pathComponents, $1.resolvingSymlinksInPath().deletingLastPathComponent().pathComponents)
-                .prefix { $0 == $1 }.map(\.0)
-            return URL(fileURLWithPath: NSString.path(withComponents: shared), isDirectory: true)
-        }
-        panel.message =
+        let message =
             outside.isEmpty
             ? String(
                 localized: "Choose the document’s folder or a parent folder to display images and other resources.")
             : String(localized: "Choose a folder that contains both this document and the files it refers to.")
-        panel.prompt = String(localized: "Allow Access")
-        panel.beginSheetModal(for: window) { [weak self] response in
+        folderAccess.chooseFolder(
+            in: window, startingAt: folderAccess.suggestedDirectory(folder, for: refused), message: message
+        ) { [weak self] selected in
             let opensIncludes = self?.opensIncludesWithAccess == true
             self?.opensIncludesWithAccess = false
-            guard let self, response == .OK, let selected = panel.url else { return }
+            guard let self, let selected else { return }
             guard LocalResourceAccess.contains(folder, in: selected) else {
                 showToast(
                     Toast(systemImage: "folder", title: String(localized: "Choose a folder containing this document")))
                 return
             }
             do {
-                try FolderAccess.shared.remember(selected)
-                guard let lease = FolderAccess.shared.acquire(for: fileURL) else {
-                    throw CocoaError(.fileReadNoPermission)
-                }
+                let lease = try folderAccess.rememberDocumentFolder(selected, for: fileURL)
                 folderAccessNotice = nil
                 closedFolderAccessNotice = false
                 liveFolderAccessRefused = false
