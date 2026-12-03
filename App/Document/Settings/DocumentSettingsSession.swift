@@ -4,7 +4,7 @@ import SurimonoCore
 
 typealias DocumentSettingsStore = KeyedRecordStore<DocumentSettings>
 
-/// Owns one window's pending save and claims on persisted records. The window still decides which values to save.
+/// Owns one window's content-hash work, pending save and record claims. The window decides which values to save.
 @MainActor
 final class DocumentSettingsSession {
     private static let logger = Logger(subsystem: "app.surimono.Surimono", category: "DocumentSettings")
@@ -12,6 +12,31 @@ final class DocumentSettingsSession {
     private let store: DocumentSettingsStore?
     private let location: (key: String, store: KeyedRecordStore<ContentHash>)?
     private var saveTask: Task<Void, Never>?
+    private var hashTask: Task<Void, Never>?
+
+    @discardableResult
+    func computeHash(
+        for snapshot: @autoclosure () -> Data,
+        using hash: @escaping @Sendable (Data) async -> ContentHash = { bytes in
+            await Task.detached(priority: .userInitiated) { ContentHash.of(bytes) }.value
+        },
+        receive: @escaping @MainActor (ContentHash) -> Void
+    ) -> Task<Void, Never> {
+        cancelHash()
+        let snapshot = snapshot()
+        let task = Task {
+            let value = await hash(snapshot)
+            guard !Task.isCancelled else { return }
+            receive(value)
+        }
+        hashTask = task
+        return task
+    }
+
+    func cancelHash() {
+        hashTask?.cancel()
+    }
+
     /// A record from before, or one used in another window since our write, may belong to a copy of the file.
     private var ownedRecordTokens: [String: DocumentSettingsStore.Token] = [:]
 
@@ -77,6 +102,18 @@ final class DocumentSettingsSession {
         let owns = before == nil || before == ownedRecordTokens[key]
         try store.save(settings, for: key)
         ownedRecordTokens[key] = owns ? store.token(for: key) : nil
+    }
+
+    /// A save is complete for retirement purposes only when the record and its location both persisted.
+    func writeSettings(_ settings: DocumentSettings, for hash: ContentHash, didWriteRecord: () -> Void) -> Bool {
+        do {
+            try writeRecord(settings, for: hash)
+            didWriteRecord()
+            return rememberLocation(for: hash)
+        } catch {
+            Self.logger.error("Saving document settings failed: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
     }
 
     func ownsRecord(for hash: ContentHash) -> Bool {

@@ -860,7 +860,6 @@ final class DocumentViewModel {
     @ObservationIgnored private var didResizeWindow = false
     /// The files `contentHash` was computed from.
     @ObservationIgnored private var hashedSourceURLs: Set<URL> = []
-    @ObservationIgnored private var hashTask: Task<Void, Never>?
     @ObservationIgnored private var openFailure: String?
     @ObservationIgnored private var retriedChangedImages = false
     @ObservationIgnored private var hasShownBundleSummary = false
@@ -1622,7 +1621,7 @@ final class DocumentViewModel {
         dropSpot()
         cancelRender()
         toastTask?.cancel()
-        hashTask?.cancel()
+        settingsSession.cancelHash()
         readingOutline.cancel()
         readingExportTask?.cancel()
         readingExportTask = nil
@@ -3672,11 +3671,7 @@ final class DocumentViewModel {
     /// Single files and ZIPs are keyed by their bytes; a bundle of image files once its images are read.
     private func computeContentHash() {
         guard binder == nil, imageBundle == nil || imageBundle?.archiveURL != nil else { return }
-        hashTask?.cancel()
-        let data = data
-        hashTask = Task { [weak self] in
-            let hash = await Task.detached(priority: .userInitiated) { ContentHash.of(data) }.value
-            guard !Task.isCancelled else { return }
+        settingsSession.computeHash(for: data) { [weak self] hash in
             self?.didComputeHash(hash)
         }
     }
@@ -3930,15 +3925,10 @@ final class DocumentViewModel {
         // A resize or another choice can be saved before the ZIP has finished hashing its images.
         if validatesMigratedContent, let pendingImageOrder { settings.imageOrder = pendingImageOrder }
         settings.windowSize = currentPaperSize ?? viewPaperSizeBeforePrinting ?? windowSizing.restoredPaperSize
-        do {
-            try settingsSession.writeRecord(settings, for: contentHash)
+        return settingsSession.writeSettings(settings, for: contentHash) {
             hasSavedSettings = true
             didResizeWindow = false
             settingsBaseline = rememberedSettings
-            return settingsSession.rememberLocation(for: contentHash)
-        } catch {
-            Self.logger.error("Saving document settings failed: \(error.localizedDescription, privacy: .public)")
-            return false
         }
     }
 
