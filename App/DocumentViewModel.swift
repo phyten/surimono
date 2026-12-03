@@ -834,8 +834,12 @@ final class DocumentViewModel {
     /// The wait has passed or the first render failed; the window takes the plain size once back in the view mode.
     @ObservationIgnored private var roomWithoutPagesIsDue = false
     @ObservationIgnored private var roomWithoutPagesTask: Task<Void, Never>?
+    @ObservationIgnored private let viewerStage = DocumentViewerStage()
     /// The tray was asked for before the first pages were there.
-    @ObservationIgnored private(set) var isPrintModeRequested = false
+    private(set) var isPrintModeRequested: Bool {
+        get { viewerStage.isPrintRequested }
+        set { viewerStage.isPrintRequested = newValue }
+    }
     @ObservationIgnored private var didResizeWindow = false
     /// The files `contentHash` was computed from.
     @ObservationIgnored private var hashedSourceURLs: Set<URL> = []
@@ -2712,8 +2716,13 @@ final class DocumentViewModel {
         if case .layout(let id) = destination { layoutID = id }
         pendingPrintIssue = nil
         dropSpot()
-        guard mode != .print else { return }
-        guard mode == .view, isWebPresentation || isCapturingWeb || webCaptureFailed else { return showPrintTray() }
+        let route = viewerStage.printRoute(
+            mode: mode, needsWebCopy: isWebPresentation || isCapturingWeb || webCaptureFailed)
+        switch route {
+        case .unchanged: return
+        case .showTray: return showPrintTray()
+        case .copyWeb: break
+        }
         // The tray prints the page as it is now. One request waits for the copy at a time, and it opens the tray
         // only if the reader has not chosen something else since.
         guard !(isCapturingWeb && webCapture.opensTray) else { return }
@@ -2755,8 +2764,7 @@ final class DocumentViewModel {
     }
 
     func enterRequestedPrintMode() {
-        guard isPrintModeRequested, !isRendering else { return }
-        isPrintModeRequested = false
+        guard viewerStage.takePrintRequest(whileRendering: isRendering) else { return }
         enterPrintMode()
     }
 
@@ -2784,10 +2792,7 @@ final class DocumentViewModel {
                 settings: settings, data: data, sourceURLs: sourceURLs, sheetCount: output.plan.sheetCount,
                 paper: output.plan.paper.shortName)
         }
-        guard let window else { return }
-        // Stage controls need free resizing and visible traffic lights.
-        ViewerWindow.setTrafficLightsVisible(true, in: window)
-        PrintModeWindow.enter(window, size: traySize)
+        viewerStage.enter(window, size: traySize)
     }
 
     private func rememberStageBandRoom() { windowSizing.rememberStageBandRoom(self) }
@@ -2824,9 +2829,7 @@ final class DocumentViewModel {
         compareFilterID = themeMenu.sections.first(where: \.isFormatSpecific)?.id ?? "featured"
         rememberStageBandRoom()
         mode = .compare
-        guard let window else { return }
-        ViewerWindow.setTrafficLightsVisible(true, in: window)
-        PrintModeWindow.enter(window, size: PrintModeWindow.compareSize)
+        viewerStage.enter(window, size: PrintModeWindow.compareSize)
     }
 
     /// Back to the view mode, by the same way as from the print tray.
@@ -2855,7 +2858,7 @@ final class DocumentViewModel {
         resetPrintChoices()
         // The mode changes in the completion, after AppKit has restored the window.
         cancelReservedPrint()
-        PrintModeWindow.exit(window) { [weak self] in
+        viewerStage.exit(window) { [weak self] in
             guard let self else { return }
             ViewerWindow.markResizing(window, for: 0.3)
             mode = .view
