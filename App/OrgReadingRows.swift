@@ -380,9 +380,7 @@ struct OrgReadingRows: View {
     private func resetNotation() {
         let keys: [OrgSetting<Bool>] = [.styleTodo, .styleTags, .styleDates, .stylePriority, .styleProgress]
         if let model {
-            var settings = model.orgReading
-            for key in keys { settings.set(settings.defaults[keyPath: key.fallback], for: key, file: file) }
-            model.orgDocumentReading = settings.document
+            model.resetOrgNotation(keys, file: file)
         } else {
             var defaults = preferences.orgReadingDefaults ?? .surimono
             for key in keys { defaults[keyPath: key.fallback] = OrgReadingDefaults.surimono[keyPath: key.fallback] }

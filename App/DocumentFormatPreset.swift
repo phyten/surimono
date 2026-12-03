@@ -55,12 +55,7 @@ extension DocumentViewModel {
         guard binder != nil || openingFormat == format, readingFormats.contains(where: { $0.format == format }) else {
             return
         }
-        documentFormatPresets[format.rawValue] = preset
-        // CJK emphasis is a document choice independent of format presets.
-        let emphasis = localOpeningChoices[format.rawValue]?["cjkEmphasis"]
-        localOpeningChoices[format.rawValue] = emphasis.map { ["cjkEmphasis": $0] }
-        formatReading.replaceDefaults(for: format, with: .init())
-        if format == .org { orgDocumentReading.resetValues() }
+        readingPreferences.selectPreset(preset, for: format)
         if binder == nil { applySingleReadingPreset(for: format, replacingBreakChoices: true) }
     }
 }

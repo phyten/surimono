@@ -47,6 +47,12 @@ extension DocumentViewModel {
         return .finished
     }
 
+    func resetOrgNotation(_ keys: [OrgSetting<Bool>], file: OrgFileInstructions) {
+        var settings = orgReading
+        for key in keys { settings.set(settings.defaults[keyPath: key.fallback], for: key, file: file) }
+        orgDocumentReading = settings.document
+    }
+
     func resetOrgValues() {
         guard offersOrgReading else { return }
         if orgReading.resolve(.tableOfContents, file: orgFileInstructions ?? .init()).layer == .document {
