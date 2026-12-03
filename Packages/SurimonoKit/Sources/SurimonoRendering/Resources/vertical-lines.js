@@ -236,6 +236,7 @@ function paintBounds(element, box = element.getBoundingClientRect()) {
 // Measure first and then change zoom together. Interleaving reads and writes lays out the entire novel for each box.
 const fits = [];
 const readableBoxes = new WeakSet();
+const fullSheetCode = new WeakSet();
 const retryAtFloor = [];
 const bodyFont = parseFloat(getComputedStyle(strip).fontSize);
 trace.call = 'fit boxes / Range bounds';
@@ -245,7 +246,14 @@ for (const box of strip.querySelectorAll(atomic)) {
     if (!rect.width || !rect.height) continue;
     const line = box.closest('.horizontal-box-line');
     const padding = line ? 2 * parseFloat(getComputedStyle(line).paddingTop) * zoom : 0;
-    const scale = Math.min(width / (rect.width * unit), Math.max(1, height - padding) / (rect.height * unit));
+    // Short listings and nested examples still flow beside the prose. A top-level listing
+    // that practically fills a row's width and cannot fit its height gets both rows.
+    const spans = fullHeight > height && !latex &&
+        box.matches('pre.vertical-code') && box.parentElement === line && line?.parentElement === strip &&
+        rect.width * unit >= 0.9 * width && rect.height * unit + padding > height;
+    if (spans) fullSheetCode.add(box);
+    const capacity = spans ? fullHeight : height;
+    const scale = Math.min(width / (rect.width * unit), Math.max(1, capacity - padding) / (rect.height * unit));
     if (scale >= 1) continue;
     const textBoxes = box.matches('table,pre') ? [box] : [...box.querySelectorAll('table,pre')];
     if (line && textBoxes.length) {
@@ -271,7 +279,10 @@ for (const [box, property, value] of fits) box.style[property] = value;
 function overflowsRow(rect) {
     return rect.height * unit > height || rect.width * unit > width;
 }
-const retries = retryAtFloor.filter(([box]) => overflowsRow(paintBounds(box)));
+const retries = retryAtFloor.filter(([box]) => {
+    const rect = paintBounds(box);
+    return rect.height * unit > (fullSheetCode.has(box) ? fullHeight : height) || rect.width * unit > width;
+});
 for (const [, floors] of retries) {
     for (const [box, floor] of floors) box.style.fontSize = floor + 'px';
 }
@@ -593,11 +604,15 @@ function measureLayout(trace) {
             const paint = paintBounds(n);
             const layout = layoutRect(n);
             const emphasis = n.closest(annotations) || n.querySelector(latex ? 'em:not([data-vertical-latin]),.kenten,.bousen' : 'em:not([data-vertical-latin])');
-            const split = readableBoxes.has(n) && overflowsRow(paint);
+            // Slice indexing does not change these atomic blocks, but do not keep a
+            // full-sheet break if a later measurement shows the listing already fits.
+            const fullSheet = fullSheetCode.has(n) && overflowsRow(paint);
+            const split = fullSheet || (readableBoxes.has(n) && overflowsRow(paint));
             // Collapsed cell borders can paint beyond the measured bottom edge. Extend only
             // the last capture, so internal row boundaries and the measured type size stay intact.
             const continuation = split ? {
                 breaks: horizontalBreaks(n, stripTop, trace),
+                fullSheet: fullSheet || undefined,
                 gap: Math.max(0, parseFloat(getComputedStyle(n.parentElement).marginBlockStart) || 0) * zoom,
                 bottomBleed: n.matches('table') || n.querySelector('table') ? 2 : 0,
                 tables: (n.matches('table') ? [n] : [...n.querySelectorAll('table')].filter(t => !t.parentElement.closest('table')))

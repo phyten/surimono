@@ -402,6 +402,55 @@ struct VerticalMixedContentTests {
         }
     }
 
+    @Test("十分に幅のある長いコードはA4で段をまたぎ、A5でも行を失わない", .timeLimit(.minutes(1)), arguments: [false, true], [23, 34])
+    func wideCodeUsesWholeSheet(a4: Bool, lineCount: Int) async throws {
+        _ = NSApplication.shared
+        let theme = try #require(PrintThemeLibrary.load().first { $0.id == "tategaki" })
+        let lines = (0..<lineCount).map { index in
+            String(format: "WIDECODE%03d  ", index) + String(repeating: "ABCDEFGHIJ ", count: 11)
+                + String(format: " TAILCODE%03d", index)
+        }
+        let fence = String(repeating: "`", count: 3)
+        let source = "前書き。\n\n" + fence + "\n" + lines.joined(separator: "\n") + "\n" + fence + "\n\n後書き。"
+        let html = HTMLDocumentBuilder.build(
+            fragment: MarkdownConverter.convert(source), format: .markdown, theme: theme)
+        let paper = a4 ? PaperSize.a4.size : PaperSize.a5.size
+        let view = WKWebView(frame: CGRect(origin: .zero, size: paper))
+        let navigation = NavigationTracker()
+        view.navigationDelegate = navigation
+        view.loadHTMLString(html, baseURL: nil)
+        try await WebPaginator.waitUntil(timeout: .seconds(10)) { navigation.state != .loading }
+        try #require(navigation.state == .finished)
+        let document = try await VerticalPaginator.pages(
+            in: view, pageSize: paper, margins: .uniform(millimeters: 13), timeout: .seconds(30))
+        var locations: [Int] = []
+        var vertical: [CGFloat] = []
+        for index in lines.indices {
+            for edge in ["WIDECODE", "TAILCODE"] {
+                let token = String(format: "%@%03d", edge, index)
+                let hits = document.findString(token)
+                try #require(hits.count == 1, "一度だけ印刷する行端 \(token)")
+                let hit = try #require(hits.first)
+                let page = try #require(hit.pages.first)
+                let number = document.index(for: page)
+                let y = hit.bounds(for: page).midY
+                if a4, number == locations.last, let previousY = vertical.last {
+                    #expect(y <= previousY + 0.25, "同一ページ内の行順 \(token)")
+                }
+                locations.append(number)
+                vertical.append(y)
+            }
+        }
+        #expect(locations == locations.sorted())
+        #expect((0..<document.pageCount).allSatisfy { document.page(at: $0)?.string?.isEmpty == false })
+        if a4 {
+            #expect(Set(locations).count == (lineCount == 23 ? 1 : 2), "上下段への分割ではなく版面の高さを使う")
+            let highest = try #require(vertical.max())
+            let lowest = try #require(vertical.min())
+            #expect(highest - lowest > paper.height * 0.39, "段高より背の高い横組みコード")
+        }
+    }
+
     @Test("分割した表とコードの各行と元の見出しを完成 PDF から一度ずつ検索できる", .timeLimit(.minutes(1)))
     func selectableContinuations() async throws {
         _ = NSApplication.shared

@@ -107,6 +107,7 @@ enum VerticalPaginator {
         }
 
         func top(of row: Int) -> CGFloat { firstTop - CGFloat(row) * (height + gap) }
+        var fullHeight: CGFloat { top(of: 0) - top(of: rows - 1) + height }
     }
 
     /// The optional sample position is an x coordinate in the prepared strip, measured after the theme took effect.
@@ -167,8 +168,10 @@ enum VerticalPaginator {
             let frame = Frame(pageSize: pageSize, margins: margins, textScale: textScale, manuscript: manuscript)
             let width = frame.width * pixelsPerPoint
             let height = frame.height * pixelsPerPoint
+            let fullHeight = frame.fullHeight * pixelsPerPoint
             var (plan, originY) = try await measure(
-                in: webView, script: measurement, width: width, height: height, font: frame.font,
+                in: webView, script: measurement, width: width, height: height, fullHeight: fullHeight,
+                font: frame.font,
                 booklet: booklet, rows: frame.rows, until: deadline)
             try Task.checkCancellation()
             if let beforeCapture {
@@ -188,6 +191,7 @@ enum VerticalPaginator {
                     guard remeasures else { break }
                     (plan, originY) = try await measure(
                         in: webView, script: "return surimonoRemeasureVertical(trace)", width: width, height: height,
+                        fullHeight: fullHeight,
                         font: frame.font, booklet: booklet, rows: frame.rows, until: deadline,
                         stage: "remeasure after page references")
                     try Task.checkCancellation()
@@ -318,19 +322,20 @@ enum VerticalPaginator {
     enum ReferencePass { case fill, settle }
 
     private static func measure(
-        in webView: WKWebView, script: String, width: CGFloat, height: CGFloat, font: CGFloat,
+        in webView: WKWebView, script: String, width: CGFloat, height: CGFloat, fullHeight: CGFloat, font: CGFloat,
         booklet: Bool, rows: Int, until deadline: ContinuousClock.Instant, stage: String = "prepare vertical strip"
     ) async throws -> (VerticalCapturePlan, CGFloat) {
         let value = try await webView.evaluateForPrinting(
             diagnosed(script, stage: stage),
             arguments: [
-                "width": width, "height": height, "font": font, "booklet": booklet, "inkEdges": punctuationEdges,
+                "width": width, "height": height, "fullHeight": fullHeight, "font": font, "booklet": booklet,
+                "inkEdges": punctuationEdges,
             ],
             until: deadline)
         try Task.checkCancellation()
         guard var json = value as? String else { throw WebPaginator.PaginationError.printFailed }
         while true {
-            let result = try await cuts(from: json, width: width, height: height, rows: rows)
+            let result = try await cuts(from: json, width: width, height: height, rows: rows, fullHeight: fullHeight)
             let slices = result.0.sources.map { band in
                 let rect = VerticalCapturePlan.captureRect(band, height: height)
                 return [band.start, band.end, rect.maxX, rect.minX, rect.minY, rect.maxY]
@@ -344,7 +349,9 @@ enum VerticalPaginator {
         }
     }
 
-    @concurrent private static func cuts(from json: String, width: CGFloat, height: CGFloat, rows: Int) async throws
+    @concurrent private static func cuts(
+        from json: String, width: CGFloat, height: CGFloat, rows: Int, fullHeight: CGFloat
+    ) async throws
         -> (VerticalCapturePlan, CGFloat)
     {
         struct Measurement: Decodable {
@@ -355,7 +362,9 @@ enum VerticalPaginator {
         try Task.checkCancellation()
         let chapters = chapterGroups(for: measurement.bands, capacity: width)
         return (
-            try VerticalCapturePlan(chapters: chapters, width: width, height: height, rows: rows), measurement.originY
+            try VerticalCapturePlan(
+                chapters: chapters, width: width, height: height, rows: rows, fullHeight: fullHeight),
+            measurement.originY
         )
     }
 

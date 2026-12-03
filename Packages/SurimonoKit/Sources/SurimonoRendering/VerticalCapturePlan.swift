@@ -32,7 +32,7 @@ struct VerticalCapturePlan {
         return CGRect(x: -left, y: top, width: left - right, height: bottom - top)
     }
 
-    init(chapters: [[Band]], width: CGFloat, height: CGFloat, rows: Int) throws {
+    init(chapters: [[Band]], width: CGFloat, height: CGFloat, rows: Int, fullHeight: CGFloat? = nil) throws {
         var count = 0
         for groups in chapters {
             var page: [Slice] = []
@@ -100,6 +100,35 @@ struct VerticalCapturePlan {
                     let index = sources.count
                     sources.append(group)
                     let ink = Self.captureRect(group, height: height)
+                    if continuation.fullSheet == true, let fullHeight, rows == 2, fullHeight > height {
+                        var firstTile = true
+                        // Earlier prose can share the right margin of the upper row only if it does not
+                        // occupy the code's horizontal extent. Each full-height piece uses both rows.
+                        try Self.tiles(in: ink, continuation: continuation, width: width, height: fullHeight) {
+                            tile, header, template, rules in
+                            let inset = used > 0 ? used + gap : 0
+                            let sharesPrevious = firstTile && row == 0 && width >= inset + tile.width - 0.01
+                            if !sharesPrevious, !page.isEmpty {
+                                pages.append(page)
+                                page = []
+                            }
+                            row = 0
+                            try append(
+                                tile, index: index,
+                                offset: CGPoint(x: -(sharesPrevious ? inset : 0) - tile.width, y: tile.height),
+                                fit: 1, header: header, headTemplate: template, rules: rules)
+                            firstTile = false
+                            used = 0
+                            if tile.maxY >= ink.maxY, tile.maxX >= ink.maxX, tile.height <= height {
+                                // The final short piece leaves the lower row available for following prose.
+                                row = 1
+                            } else {
+                                pages.append(page)
+                                page = []
+                            }
+                        }
+                        continue
+                    }
                     // The one-pixel side allowance protects ink and must not charge the row for extra layout width.
                     let fullWidth = ink.width <= width + 2
                     let leading = fullWidth ? min(1, group.start + ink.maxX) : 0

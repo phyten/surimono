@@ -34,6 +34,7 @@ enum FlowPageCuts {
         var gap: CGFloat = 0
         var bottomBleed: CGFloat = 0
         var tables: [TableRegion]?
+        var fullSheet: Bool?
     }
 
     struct Band: Decodable, Equatable {
