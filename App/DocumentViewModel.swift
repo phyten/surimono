@@ -469,7 +469,12 @@ final class DocumentViewModel {
             if !isOutlinePresented { outlineFilter.setQuery("", entries: outlineEntries) }
         }
     }
-    var outlineFilter = OutlineFilterState()
+    @ObservationIgnored private let contentsPresentation = DocumentContentsPresentation()
+    var outlineFilter: OutlineFilterState {
+        get { contentsPresentation.filter }
+        set { contentsPresentation.filter = newValue }
+        _modify { yield &contentsPresentation.filter }
+    }
     #if DEBUG
         var snapshotProseReady = false
         var snapshotOutlineDrawer = false
@@ -479,19 +484,19 @@ final class DocumentViewModel {
     var isOutlineDrawerOpen = false {
         didSet { if isOutlineDrawerOpen && !oldValue { cancelReservedPrint() } }
     }
-    var contentsPanel = DocumentSettings.ContentsPanel()
+    var contentsPanel: DocumentSettings.ContentsPanel {
+        get { contentsPresentation.record }
+        set { contentsPresentation.record = newValue }
+        _modify { yield &contentsPresentation.record }
+    }
     var contentsTab: DocumentSettings.ContentsPanel.Tab {
         #if DEBUG
             if let snapshotContentsTab, snapshotContentsTab != .prose || offersProse { return snapshotContentsTab }
         #endif
-        if drop.isListSprung && imageBundle != nil && mode == .view { return .pages }
-        if offersProse {
-            return contentsPanel.tab ?? (hasOutline || (pageCount <= 1 && !bookmarkPages.isEmpty) ? .contents : .pages)
-        }
-        guard pageCount > 1 else { return .contents }
-        guard hasOutline || !bookmarkPages.isEmpty else { return .pages }
-        if let tab = contentsPanel.tab, tab != .prose { return tab }
-        return hasOutline ? .contents : .pages
+        return contentsPresentation.selectedTab(
+            springShowsPages: drop.isListSprung && imageBundle != nil && mode == .view,
+            offersProse: offersProse, pageCount: pageCount, hasOutline: hasOutline, hasBookmarks: !bookmarkPages.isEmpty
+        )
     }
     var offersProse: Bool {
         guard mode == .view, !isStreamingPreview, imageBundle == nil, binder == nil else { return false }
@@ -508,7 +513,7 @@ final class DocumentViewModel {
         if !isOutlineShown { toggleOutline() }
     }
 
-    var contentsWidth: CGFloat { min(400, max(176, contentsPanel.width ?? SidePanelMetrics.width)) }
+    var contentsWidth: CGFloat { contentsPresentation.width }
     func selectContentsTab(_ tab: DocumentSettings.ContentsPanel.Tab) {
         if tab != .prose { dismissProseMark() }
         contentsPanel.tab = tab
@@ -871,12 +876,11 @@ final class DocumentViewModel {
     /// The table of contents, with the page of each entry as laid out for reading.
     private(set) var outlineEntries: [OutlineEntry] = [] {
         didSet {
-            headingTops = [:]
+            contentsPresentation.clearHeadingPositions()
             outlineFilter.reload(entries: outlineEntries)
         }
     }
     /// Where on its page each heading starts, as a fraction of the page's height, for the pages looked at so far.
-    @ObservationIgnored private var headingTops: [Int: [Int: Double]] = [:]
     /// How far down its page the reader is while the paper scrolls; nil when it turns a page or spread at a time.
     var readingSpot: ReadingSpot?
     /// The amount of text; only documents laid out from text have one.
@@ -3011,26 +3015,8 @@ final class DocumentViewModel {
         return ReadingSpot(page: lastVisiblePageIndex, fraction: 1.0 / 3)
     }
 
-    /// The headings starting on `page`: where their source placed them (a PDF's bookmark), or else the heading lines
-    /// of the page's text, read once for the page. A heading found neither way counts as starting at its top.
     private func tops(onPage page: Int) -> [Int: Double] {
-        if let known = headingTops[page] { return known }
-        var tops: [Int: Double] = [:]
-        let indices = outlineEntries.indices.filter { outlineEntries[$0].pageIndex == page }
-        var unplaced: [Int] = []
-        for index in indices {
-            if let top = outlineEntries[index].topFraction { tops[index] = top } else { unplaced.append(index) }
-        }
-        if !unplaced.isEmpty, let pdfPage = readingOutline.document?.page(at: page), let text = pdfPage.string {
-            let box = pdfPage.bounds(for: .mediaBox)
-            let lines = DocumentOutline.headingLines(of: unplaced.map { outlineEntries[$0].title }, inPageText: text)
-            for (index, line) in zip(unplaced, lines) {
-                guard box.height > 0, let line, let selection = pdfPage.selection(for: line) else { continue }
-                tops[index] = min(max((box.maxY - selection.bounds(for: pdfPage).maxY) / box.height, 0), 1)
-            }
-        }
-        headingTops[page] = tops
-        return tops
+        contentsPresentation.tops(onPage: page, entries: outlineEntries, document: readingOutline.document)
     }
 
     var isOutlineShown: Bool { isOutlinePresented || showsOutlineDrawer || (imageBundle != nil && showsSideList) }

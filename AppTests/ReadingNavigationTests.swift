@@ -7,6 +7,26 @@ import Testing
 
 @MainActor
 struct ReadingNavigationTests {
+    @Test("画像の並べ替え中だけ一時的にページを表示し、保存されたタブには触らない")
+    func springOpenDoesNotSaveTemporaryTab() {
+        let presentation = DocumentContentsPresentation()
+        presentation.record.tab = .contents
+        presentation.record.isOpen = false
+        func unexpected() -> Bool {
+            Issue.record("A spring-open list must not read the normal panel choices")
+            return false
+        }
+        func unexpectedPageCount() -> Int { unexpected() ? 3 : 0 }
+        let duringDrag = presentation.selectedTab(
+            springShowsPages: true, offersProse: unexpected(), pageCount: unexpectedPageCount(),
+            hasOutline: unexpected(),
+            hasBookmarks: unexpected())
+        let afterDrag = presentation.selectedTab(
+            springShowsPages: false, offersProse: false, pageCount: 3, hasOutline: false, hasBookmarks: true)
+        #expect(duringDrag == .pages && afterDrag == .contents)
+        #expect(presentation.record.tab == .contents && presentation.record.isOpen == false)
+    }
+
     @MainActor
     private final class Fixture {
         let suite = TestDefaultsSuite()
