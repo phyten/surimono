@@ -626,9 +626,9 @@ final class DocumentViewModel {
     /// The web page's own zoom, apart from the paper's.
     var webZoom: Double = 1
     /// The live page is being copied for paper or printing.
-    private(set) var isCapturingWeb = false
+    var isCapturingWeb: Bool { webCapture.isCapturing }
     /// The last copy of the live page failed, so the pages on paper may show an earlier state and do not print.
-    private(set) var webCaptureFailed = false
+    var webCaptureFailed: Bool { webCapture.failed }
     /// The tray's 「最初の状態で刷る」: print the page as the file opens instead of its current state. It belongs to the
     /// visit to the tray and is never saved.
     private(set) var printsOriginalPage = false
@@ -814,19 +814,13 @@ final class DocumentViewModel {
 
     @ObservationIgnored let paper = PaperController()
     @ObservationIgnored let web = WebPageController()
-    /// The live page's state as last copied; paper and printing are made from it instead of the file.
-    private var liveSnapshot: HTMLSnapshot?
+    private let webCapture = DocumentWebCapture()
     /// Whether the pages shown were made from the copy of the live page rather than the file.
     private var renderedFromSnapshot = false
     /// Set while an output that waited for the copy of the live page runs, so that it does not wait again.
     @ObservationIgnored private var isRunningCapturedOutput = false
-    @ObservationIgnored private var captureTask: Task<Void, Never>?
-    /// Everyone waiting for the copy in flight: switching to paper, the print tray, and outputs.
-    @ObservationIgnored private var captureCompletions: [(forOutput: Bool, complete: (CaptureOutcome) -> Void)] = []
     /// Stands in for the live page in tests.
     @ObservationIgnored var snapshotSource: (() async -> WebPageController.Snapshot)?
-    /// The copy in flight already opens the print tray when it arrives.
-    @ObservationIgnored private var captureOpensTray = false
     /// The key of the remembered settings: the content hash of the file, of the ZIP, or of the set of images.
     private(set) var contentHash: ContentHash?
     private(set) var hasSavedSettings = false
@@ -1141,7 +1135,7 @@ final class DocumentViewModel {
         reading.opensDetails = false
         reading.pageRange = settings.pageRange
         reading.options.rotatesBackSides = settings.options.rotatesBackSides
-        return reading == settings && fromSnapshot == (usesHTMLPresentation && liveSnapshot != nil)
+        return reading == settings && fromSnapshot == (usesHTMLPresentation && webCapture.snapshot != nil)
     }
 
     func renderSettings(in mode: ViewerMode) -> RenderSettings? {
@@ -1200,11 +1194,11 @@ final class DocumentViewModel {
         return settings
     }
     /// Paper and printing show the copy of the live page, unless there is none or the tray asks for the file.
-    var rendersSnapshot: Bool { usesHTMLPresentation && liveSnapshot != nil && !printsOriginalPage }
+    var rendersSnapshot: Bool { usesHTMLPresentation && webCapture.snapshot != nil && !printsOriginalPage }
     /// The tray tells what it prints when the page has a state of its own.
-    var offersOriginalPage: Bool { usesHTMLPresentation && liveSnapshot != nil }
+    var offersOriginalPage: Bool { usesHTMLPresentation && webCapture.snapshot != nil }
     /// The details the copy of the live page has closed, which print closed unless opened on the tray.
-    var closedDetailsCount: Int { rendersSnapshot ? liveSnapshot?.closedDetailsCount ?? 0 : 0 }
+    var closedDetailsCount: Int { rendersSnapshot ? webCapture.snapshot?.closedDetailsCount ?? 0 : 0 }
     /// The pages shown were drawn from the current file and settings.
     var isUpToDate: Bool {
         result != nil && readingPreview == nil && !isRendering && error == nil && renderedSettings == renderSettings
@@ -1535,7 +1529,7 @@ final class DocumentViewModel {
         web.onRestart = { [weak self] in
             guard let self, !isWindowClosed else { return }
             if !keepsCaptureOnWebRestart { cancelCapture() }
-            liveSnapshot = nil
+            webCapture.snapshot = nil
             slideDeckDidChange(nil)
             // Pages of the old copy would no longer count as up to date, so they are made from the file again.
             if renderedFromSnapshot { render() }
@@ -1906,7 +1900,7 @@ final class DocumentViewModel {
             // The explicit reload already dropped capture requests for the old page. When the
             // source is unchanged, requests made during the read belong to the incoming page.
             if !preservesWaitingOutput { cancelCapture() }
-            liveSnapshot = nil
+            webCapture.snapshot = nil
             // Reload can synchronously invoke onRestart. For equal bytes keep only the work
             // submitted after explicit reload (the older callbacks were cleared at its entry).
             keepsCaptureOnWebRestart = preservesWaitingOutput
@@ -2173,7 +2167,7 @@ final class DocumentViewModel {
         let fromSnapshot = rendersSnapshot
         let singleSource =
             fromSnapshot
-            ? DocumentSource.liveSnapshot(liveSnapshot?.html ?? "", of: fileURL)
+            ? DocumentSource.liveSnapshot(webCapture.snapshot?.html ?? "", of: fileURL)
             : DocumentSource(data: data, fileURL: fileURL, format: format, htmlBaseURL: htmlBaseURL).named(
                 sourceFileName)
         let started = ContinuousClock.now
@@ -2442,7 +2436,7 @@ final class DocumentViewModel {
     private func discardOutputWaitingForSource(replacesLivePage: Bool = false) -> Bool {
         let hadWaitingOutput =
             outputAfterReview != nil || pendingPrint != nil || printConfirmation != nil
-            || captureCompletions.contains { $0.forOutput }
+            || webCapture.hasWaitingOutput
             || preparingReadingOutput > 0 || readingAdditionalOperation != nil
             || (isExporting && (pendingPDF == nil || additionalExportTask != nil))
         invalidateSourceOutput()
@@ -2451,10 +2445,7 @@ final class DocumentViewModel {
             cancelCapture()
         } else {
             waitingOutput.cancel()
-            captureCompletions.removeAll { $0.forOutput }
-            captureOpensTray = false
-            isCapturingWeb = !captureCompletions.isEmpty
-            if captureCompletions.isEmpty { pauseWebCapture() }
+            webCapture.discardOutputRequests()
             // Do not authorize an older snapshot of the same page after a capture failure.
         }
         return hadWaitingOutput
@@ -2814,11 +2805,11 @@ final class DocumentViewModel {
         guard mode == .view, isWebPresentation || isCapturingWeb || webCaptureFailed else { return showPrintTray() }
         // The tray prints the page as it is now. One request waits for the copy at a time, and it opens the tray
         // only if the reader has not chosen something else since.
-        guard !(isCapturingWeb && captureOpensTray) else { return }
-        captureOpensTray = true
+        guard !(isCapturingWeb && webCapture.opensTray) else { return }
+        webCapture.opensTray = true
         captureWeb(forOutput: true) { [weak self] outcome in
-            guard let self, captureOpensTray else { return }
-            captureOpensTray = false
+            guard let self, webCapture.opensTray else { return }
+            webCapture.opensTray = false
             if outcome == .failed {
                 waitingOutput.cancel()
                 showCaptureFailure()
@@ -3018,7 +3009,7 @@ final class DocumentViewModel {
     /// being copied for the tray is already on its way there. A copy made for another reason (the failure notice's
     /// Try Again) does not open the tray, so the first request during it joins that copy.
     func pageDidRequestPrint() {
-        guard showsWeb, !(isCapturingWeb && captureOpensTray), isWindowActive else { return }
+        guard showsWeb, !(isCapturingWeb && webCapture.opensTray), isWindowActive else { return }
         enterPrintMode()
     }
 
@@ -3051,7 +3042,7 @@ final class DocumentViewModel {
         setHTMLPresentation(.paper)
         waitingOutput.cancel()
         // A tray waiting for the copy would close the review as soon as the copy arrived.
-        captureOpensTray = false
+        webCapture.opensTray = false
         if mode == .print { exitPrintMode() }
         isReviewingSmartRemoval = true
     }
@@ -3336,50 +3327,46 @@ final class DocumentViewModel {
         ViewerWindow.setPaperSize(size, band: bandInset, of: window, animate: animate)
     }
 
-    enum CaptureOutcome: Equatable {
-        /// The pages show the page's current state.
-        case ready
-        /// Pages of the current state are on the way.
-        case rendering
-        case failed
-    }
+    typealias CaptureOutcome = DocumentWebCapture.Outcome
 
     /// Copies the live page and makes paper from the copy. A request while a copy is in flight waits for the same copy.
     func captureWeb(forOutput: Bool = false, _ completion: @escaping (CaptureOutcome) -> Void) {
-        captureCompletions.append((forOutput, completion))
-        isCapturingWeb = true
+        webCapture.request(forOutput: forOutput, completion)
         startWebCaptureIfReady()
     }
 
     private func startWebCaptureIfReady() {
-        guard captureTask == nil, !captureCompletions.isEmpty, !isCheckingSourceForOutput else { return }
-        captureTask = Task { [weak self] in
-            guard let snapshot = await self?.takeSnapshot(), !Task.isCancelled, let self else { return }
-            captureTask = nil
-            isCapturingWeb = false
-            let completions = captureCompletions
-            captureCompletions = []
-            let taskBeforeCompletions = renderTask
-            webCaptureFailed = snapshot == .failed
-            var needsRender = false
-            if case .captured(let copy) = snapshot, copy != liveSnapshot {
-                liveSnapshot = copy
-                // The pages of the previous state must not show or print in the meantime.
-                result = nil
-                printResult = nil
-                printTray = nil
-                printTraySettings = nil
-                printTraySourceURLs = nil
-                needsRender = true
-                isRendering = true
-            }
-            let outcome: CaptureOutcome = snapshot == .failed ? .failed : isRendering ? .rendering : .ready
-            for completion in completions { completion.complete(outcome) }
-            // Entering the tray may already have started rendering this copy with its final settings.
-            if needsRender, renderTask == taskBeforeCompletions { render() }
-            if outcome == .ready, let settings = renderedSettings {
-                resumeDeferredOutput(settings: settings)
-            }
+        webCapture.start(
+            sourceIsBeingChecked: isCheckingSourceForOutput,
+            take: { [weak self] in await self?.takeSnapshot() },
+            accept: { [weak self] snapshot, completions in self?.acceptWebSnapshot(snapshot, completions: completions) }
+        )
+    }
+
+    /// Only the window can replace the pages and resume the print tray or a pending export.
+    private func acceptWebSnapshot(
+        _ snapshot: WebPageController.Snapshot, completions: [DocumentWebCapture.Completion]
+    ) {
+        let taskBeforeCompletions = renderTask
+        webCapture.recordOutcome(snapshot)
+        var needsRender = false
+        if case .captured(let copy) = snapshot, copy != webCapture.snapshot {
+            webCapture.snapshot = copy
+            // The pages of the previous state must not show or print in the meantime.
+            result = nil
+            printResult = nil
+            printTray = nil
+            printTraySettings = nil
+            printTraySourceURLs = nil
+            needsRender = true
+            isRendering = true
+        }
+        let outcome: CaptureOutcome = snapshot == .failed ? .failed : isRendering ? .rendering : .ready
+        for complete in completions { complete(outcome) }
+        // Entering the tray may already have started rendering this copy with its final settings.
+        if needsRender, renderTask == taskBeforeCompletions { render() }
+        if outcome == .ready, let settings = renderedSettings {
+            resumeDeferredOutput(settings: settings)
         }
     }
 
@@ -3389,19 +3376,14 @@ final class DocumentViewModel {
     }
 
     /// A copy of a page that has since started over, or of a window that closed, must not replace what follows.
-    private func pauseWebCapture() {
-        captureTask?.cancel()
-        captureTask = nil
-    }
+    private func pauseWebCapture() { webCapture.pause() }
 
     private func cancelCapture(preservingFailure: Bool = false) {
-        pauseWebCapture()
-        captureCompletions = []
+        webCapture.pause()
+        webCapture.discardRequests()
         // A request waiting on this capture must not survive a reload and run on a later visit to the tray.
         waitingOutput.cancel()
-        isCapturingWeb = false
-        captureOpensTray = false
-        if !preservingFailure { webCaptureFailed = false }
+        webCapture.finishCancellation(preservingFailure: preservingFailure)
     }
 
     /// The failure notice's Try Again: copy the page again and show paper from the new copy.
@@ -4566,7 +4548,7 @@ final class DocumentViewModel {
         themeSamples.invalidate()
         themeTrial.end()
         cancelCapture()
-        liveSnapshot = nil
+        webCapture.snapshot = nil
         web.reload()
         render()
     }
@@ -4641,7 +4623,7 @@ final class DocumentViewModel {
                 themeSamples.invalidate()
                 themeTrial.end()
                 cancelCapture()
-                liveSnapshot = nil
+                webCapture.snapshot = nil
                 web.reload()
                 render()
                 if opensIncludes { openIncludesAsBinder() }
@@ -5326,8 +5308,8 @@ final class DocumentViewModel {
         -> @MainActor () async throws -> Data
     {
         let singleSource = withFolderAccess(
-            usesHTMLPresentation && liveSnapshot != nil
-                ? DocumentSource.liveSnapshot(liveSnapshot?.html ?? "", of: fileURL)
+            usesHTMLPresentation && webCapture.snapshot != nil
+                ? DocumentSource.liveSnapshot(webCapture.snapshot?.html ?? "", of: fileURL)
                 : DocumentSource(data: data, fileURL: fileURL, format: format, htmlBaseURL: htmlBaseURL)
                     .named(sourceFileName))
         var readingSettings = settings
