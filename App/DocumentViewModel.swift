@@ -913,21 +913,12 @@ final class DocumentViewModel {
     private(set) var documentStatistics: DocumentStatistics?
     @ObservationIgnored private let readingOutline = ReadingOutlinePreparation()
     var shortcutListFocused = false
-    enum PendingPDF {
-        case reading(Data)
-        case sheets(PDFDocument)
-
-        @MainActor func bytes() throws -> Data {
-            switch self {
-            case .reading(let bytes): return bytes
-            case .sheets(let document):
-                guard let data = document.dataRepresentation() else { throw CocoaError(.fileWriteUnknown) }
-                return data
-            }
-        }
+    private let pdfExport = DocumentPDFExport()
+    typealias PendingPDF = DocumentPDFExport.PendingPDF
+    var pendingPDF: PendingPDF? {
+        get { pdfExport.pending }
+        set { pdfExport.pending = newValue }
     }
-
-    var pendingPDF: PendingPDF?
 
     init(
         data: Data, fileURL: URL?, format: DocumentFormat,
@@ -1611,7 +1602,7 @@ final class DocumentViewModel {
 
     func stop() {
         cancelPrintConfirmation()
-        readingExportLifetime += 1
+        pdfExport.endLifetime()
         roomWithoutPagesTask?.cancel()
         roomWithoutPagesTask = nil
         previewPrintRequest.cancel()
@@ -2439,7 +2430,7 @@ final class DocumentViewModel {
         let hadWaitingOutput =
             outputAfterReview != nil || pendingPrint != nil || printConfirmation != nil
             || webCapture.hasWaitingOutput
-            || preparingReadingOutput > 0 || readingAdditionalOperation != nil
+            || pdfExport.isPreparingReadingOutput || readingAdditionalOperation != nil
             || (isExporting && (pendingPDF == nil || additionalExportTask != nil))
         invalidateSourceOutput()
         pendingPrint = nil
@@ -4995,15 +4986,11 @@ final class DocumentViewModel {
     private var readingExportTask: Task<Void, Never>?
     @ObservationIgnored private var readingExportCommandID: UUID?
     @ObservationIgnored private var readingPDFPreparationID: UUID?
-    @ObservationIgnored private(set) var exportingSourceURLs: [URL] = []
-    @ObservationIgnored private var readingExportLifetime = 0
-    // Unlike the reload generation, this changes only when pending output has been invalidated.
-    @ObservationIgnored private var sourceOutputVersion = 0
-    @ObservationIgnored private var preparingReadingOutput = 0
+    var exportingSourceURLs: [URL] { pdfExport.protectedAtPreparation }
 
     private func invalidateSourceOutput() {
         cancelPrintConfirmation()
-        sourceOutputVersion += 1
+        pdfExport.invalidateSource()
         if readingAdditionalCommandID != nil {
             readingAdditionalCommandID = nil
             additionalExportTask?.cancel()
@@ -5083,15 +5070,15 @@ final class DocumentViewModel {
 
     var readingExportRevision: ReadingExportRevision {
         ReadingExportRevision(
-            lifetime: readingExportLifetime,
-            sourceOutputVersion: sourceOutputVersion, data: data, sources: sourceURLs, settings: renderSettings,
+            lifetime: pdfExport.lifetime,
+            sourceOutputVersion: pdfExport.sourceVersion, data: data, sources: sourceURLs, settings: renderSettings,
             resultID: result?.id)
     }
 
     func matchesReadingExportSource(_ revision: ReadingExportRevision) -> Bool {
         !Task.isCancelled
             && revision.matchesSource(
-                lifetime: readingExportLifetime, version: sourceOutputVersion, data: data, sources: sourceURLs)
+                lifetime: pdfExport.lifetime, version: pdfExport.sourceVersion, data: data, sources: sourceURLs)
     }
 
     func acceptsReadingExport(_ revision: ReadingExportRevision) -> Bool {
@@ -5119,8 +5106,8 @@ final class DocumentViewModel {
     }
 
     func beginThemedExport() async -> String? {
-        preparingReadingOutput += 1
-        defer { preparingReadingOutput -= 1 }
+        pdfExport.beginReadingPreparation()
+        defer { pdfExport.endReadingPreparation() }
         let revision = readingExportRevision
         let structure = readingOutline.document
         await readingOutline.task?.value
@@ -5137,8 +5124,7 @@ final class DocumentViewModel {
     }
 
     func endReadingExport() {
-        pendingPDF = nil
-        exportingSourceURLs = []
+        pdfExport.clearSelection()
         isExporting = false
     }
 
@@ -5151,8 +5137,8 @@ final class DocumentViewModel {
     func beginReadingPDFExport(
         _ prepare: @MainActor (PreparedRender, RenderSettings) async throws -> Data
     ) async -> Bool {
-        preparingReadingOutput += 1
-        defer { preparingReadingOutput -= 1 }
+        pdfExport.beginReadingPreparation()
+        defer { pdfExport.endReadingPreparation() }
         let initial = readingExportRevision
         let initialSources = protectedSourceURLs
         let structure = readingOutline.document
@@ -5182,8 +5168,7 @@ final class DocumentViewModel {
             await waitForSourceCheck(revision)
             guard stillCurrent() else { throw CancellationError() }
             // The panel, share picker and PNG renderer must consume the very bytes that passed readback.
-            pendingPDF = .reading(bytes)
-            exportingSourceURLs = sources + protectedSourceURLs
+            pdfExport.freeze(.reading(bytes), protecting: sources + protectedSourceURLs)
             return true
         } catch {
             if error is CancellationError { return false }
@@ -5210,8 +5195,8 @@ final class DocumentViewModel {
         let isCurrent = { [weak self] in self?.acceptsReadingExport(revision) == true }
         return ReadingPDFShare(name: readingExportName, protectedURLs: originalURLs) {
             [weak self, structureTask = readingOutline.task] in
-            self?.preparingReadingOutput += 1
-            defer { self?.preparingReadingOutput -= 1 }
+            self?.pdfExport.beginReadingPreparation()
+            defer { self?.pdfExport.endReadingPreparation() }
             await structureTask?.value
             await Self.waitForSourceCheck(
                 { [weak self] in self?.reloadTasks.sourceCheckChange() },
@@ -5247,51 +5232,21 @@ final class DocumentViewModel {
         let initialTitle = format == .html ? readingOutline.title : nil
         let includesSourceContents = !finishAppliesToText || settings.finish.legacyTOC?.showsSourceContents != false
         let fallbackTitle = String(readingExportName.dropLast(4))
-        return { [outlineEntries, format, fileURL, binder, imageBundle, themeFormat, readingSettings] in
-            try Task.checkCancellation()
-            let prepared: PreparedRender
-            var entries = outlineEntries
-            var headings = initialHeadings
-            var htmlTitle = initialTitle
-            if usesCurrent {
-                prepared = current
-            } else {
-                // Tray notes, ranges and slide selections must never enter a reading copy.
-                let source: DocumentSource
-                if let binder {
-                    source = try await binder.source()
-                } else if let imageBundle {
-                    source = try await imageBundle.source()
-                } else {
-                    source = singleSource
-                }
-                prepared = try await DocumentRenderer().prepare(source, settings: readingSettings)
-                if binder == nil, imageBundle == nil, source.format.isWebRendered {
-                    let structure = await ReadingPDFExporter.outline(
-                        of: source, in: prepared.logicalDocument, proof: settings.finish.proof,
-                        includesSourceContents: includesSourceContents, facts: prepared.facts,
-                        orgReading: settings.orgReading, reading: settings.readingSettings)
-                    entries = structure.entries
-                    headings = structure.headings
-                    htmlTitle = structure.title
-                }
-            }
-            try Task.checkCancellation()
-            let document = prepared.viewDocument
-            let candidates = [
-                prepared.facts?.title, htmlTitle,
-                format == .pdf
-                    ? document.documentAttributes?[PDFDocumentAttribute.titleAttribute] as? String : nil,
-                prepared.facts?.headings.first?.text, entries.first?.title,
-            ]
-            let metadataTitle =
-                candidates.compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .first { !$0.isEmpty } ?? fallbackTitle
-            return try await ReadingPDFExporter.data(
-                from: document, entries: entries, title: metadataTitle, preservesOutline: format == .pdf,
-                headings: headings, sourceURL: fileURL,
-                furniture: themeFormat == .latex ? prepared.viewFurniture : [:])
+        let source: DocumentPDFExport.ReadingInput.Source
+        if let binder {
+            source = .binder(binder)
+        } else if let imageBundle {
+            source = .imageBundle(imageBundle)
+        } else {
+            source = .document(singleSource)
         }
+        return DocumentPDFExport.ReadingInput(
+            current: current, usesCurrent: usesCurrent, source: source,
+            settings: settings, readingSettings: readingSettings, format: format, themeFormat: themeFormat,
+            fileURL: fileURL, initialEntries: outlineEntries, initialHeadings: initialHeadings,
+            initialTitle: initialTitle,
+            includesSourceContents: includesSourceContents, fallbackTitle: fallbackTitle
+        ).produce
     }
 
     func exportPDF() {
@@ -5313,8 +5268,7 @@ final class DocumentViewModel {
     func beginPDFExport() -> Bool {
         guard canOutput, let result = printResult else { return false }
         // Keep the selected output stable even if the file reloads while the save panel is open.
-        pendingPDF = .sheets(result.sheetDocument)
-        exportingSourceURLs = protectedSourceURLs
+        pdfExport.freeze(.sheets(result.sheetDocument), protecting: protectedSourceURLs)
         isExporting = true
         outputError = nil
         return true
@@ -5323,33 +5277,19 @@ final class DocumentViewModel {
     func completePDFExport(to url: URL?) {
         guard isExporting, let pendingPDF else { return }
         defer {
-            self.pendingPDF = nil
-            exportingSourceURLs = []
+            pdfExport.clearSelection()
             isExporting = false
         }
         guard let url else { return }
         do {
-            let sources = protectedSourceURLs + exportingSourceURLs
-            guard Self.canExport(to: url, sourceURLs: sources) else { throw CocoaError(.fileWriteNoPermission) }
-            let data = try pendingPDF.bytes()
-            try data.write(to: url, options: .atomic)
+            try pdfExport.write(pendingPDF, to: url, alsoProtecting: protectedSourceURLs)
         } catch {
             outputError = String(localized: "The PDF could not be exported.") + "\n" + error.localizedDescription
         }
     }
 
     static func canExport(to destination: URL, sourceURLs: [URL]) -> Bool {
-        let destination = destination.resolvingSymlinksInPath().standardizedFileURL
-        let destinationID = try? destination.resourceValues(forKeys: [.fileResourceIdentifierKey])
-            .fileResourceIdentifier
-        return !sourceURLs.contains { source in
-            if source.resolvingSymlinksInPath().standardizedFileURL == destination { return true }
-            // File identity also catches alternate casing and hard links on the same volume.
-            guard let destinationID = destinationID as? NSObject,
-                let sourceID = try? source.resourceValues(forKeys: [.fileResourceIdentifierKey]).fileResourceIdentifier
-            else { return false }
-            return destinationID.isEqual(sourceID)
-        }
+        DocumentPDFExport.canExport(to: destination, sourceURLs: sourceURLs)
     }
 
     static func exportName(fileURL: URL?, layout: PrintLayout, language: String, title: String? = nil) -> String {
