@@ -492,6 +492,11 @@ public final class WebPaginator: NSObject {
             if indexesFormulas { try await installFormulaIndex() }
             var layout = PrintedFragmentLinks.VerticalLayout()
             let webView = session.webView
+            var blockMatches = BlockBreakMatches()
+            if let blockBreaks {
+                blockMatches = try await LongBlockPagination.prepareVertical(
+                    in: webView, plan: blockBreaks, deadline: .now + timeout)
+            }
             // The contents' page fields must be in the strip before it is measured. Their numbers fit in the
             // room the fields reserve, so filling them after the cuts are known leaves every line in place.
             var installation: LaTeXPageReferences.Installation?
@@ -521,6 +526,7 @@ public final class WebPaginator: NSObject {
             var result = Result(
                 document: document, preparationResult: preparationResult, pageRules: pageRules,
                 requiredFolderAccess: session.localHandler?.requiredFolderAccess)
+            result.blockMatches = blockMatches
             result.finishing.latexPages = measured.pages
             if measured.incomplete { result.issues.append(.unresolvedLaTeXPages) }
             if indexesFormulas {
@@ -531,7 +537,7 @@ public final class WebPaginator: NSObject {
                     in: webView, timeout: timeout),
                     let sources = try? JSONDecoder().decode([DiagramGeometry.Source].self, from: Data(json.utf8))
                 {
-                    result.diagrams = DiagramGeometry.vertical(sources, layout: layout)
+                    result.diagrams = try DiagramGeometry.vertical(sources, layout: layout)
                 }
                 try Task.checkCancellation()
             }

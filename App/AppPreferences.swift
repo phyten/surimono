@@ -436,6 +436,7 @@ final class AppPreferences {
     /// New documents keep a table that fits on a page whole, leaving the rest of the page before it blank. Off, a
     /// table breaks between its rows to fill the page (`PageBreakRules.keepsTablesWhole`).
     var keepsTablesWhole: Bool { didSet { defaults.set(keepsTablesWhole, forKey: "keepsTablesWhole") } }
+    var repeatsTableHeaders: Bool { didSet { defaults.set(repeatsTableHeaders, forKey: "repeatsTableHeaders") } }
     var keepsCodeBlocksWhole: Bool { didSet { defaults.set(keepsCodeBlocksWhole, forKey: "keepsCodeBlocksWhole") } }
     /// An image file far taller than its page shrinks to one page, as it once did, rather than running on over pages.
     var fitsTallImagesOnOnePage: Bool {
@@ -762,6 +763,7 @@ final class AppPreferences {
         keepsTablesWhole =
             defaults.object(forKey: "keepsTablesWhole") as? Bool ?? storedFinish?.finish.breaks.keepsTablesWhole
             ?? false
+        repeatsTableHeaders = defaults.object(forKey: "repeatsTableHeaders") as? Bool ?? true
         keepsCodeBlocksWhole =
             defaults.object(forKey: "keepsCodeBlocksWhole") as? Bool ?? storedFinish?.finish.breaks.keepsCodeBlocksWhole
             ?? false
@@ -1005,6 +1007,7 @@ final class AppPreferences {
     private func withBlockDefaults(_ finish: PrintFinish) -> PrintFinish {
         var finish = finish
         finish.breaks.keepsTablesWhole = keepsTablesWhole
+        finish.breaks.repeatsTableHeaders = repeatsTableHeaders
         finish.breaks.keepsCodeBlocksWhole = keepsCodeBlocksWhole
         return finish
     }
@@ -1015,6 +1018,7 @@ final class AppPreferences {
         options.rotatesBackSides = false
         finishDefaults = PrintFinishDefaults(options: options, finish: finish.forNewDocuments)
         keepsTablesWhole = finish.breaks.keepsTablesWhole
+        repeatsTableHeaders = finish.breaks.repeatsTableHeaders
         keepsCodeBlocksWhole = finish.breaks.keepsCodeBlocksWhole
         if let margin = options.margins.uniformValue { self.margin = margin }
         defaultFurniture = options.furniture

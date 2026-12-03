@@ -17,6 +17,7 @@ struct VerticalCapturePlan {
         let offset: CGPoint
         let fit: CGFloat
         var header: CGRect?
+        var headTemplate: Int?
         var bottomRule: ClosingRule?
     }
 
@@ -43,13 +44,14 @@ struct VerticalCapturePlan {
 
             func append(
                 _ rect: CGRect, index: Int, offset: CGPoint, fit: CGFloat, header: CGRect? = nil,
-                rule: ClosingRule? = nil
+                headTemplate: Int? = nil, rule: ClosingRule? = nil
             ) throws {
                 count += 1
                 guard count <= 250_000 else { throw WebPaginator.PaginationError.printFailed }
                 page.append(
                     Slice(
-                        rect: rect, index: index, row: row, offset: offset, fit: fit, header: header, bottomRule: rule))
+                        rect: rect, index: index, row: row, offset: offset, fit: fit, header: header,
+                        headTemplate: headTemplate, bottomRule: rule))
             }
 
             // Contiguous prose on the same row needs only one WebKit capture, including ruby overhang.
@@ -103,14 +105,14 @@ struct VerticalCapturePlan {
                     let leading = fullWidth ? min(1, group.start + ink.maxX) : 0
                     let trailing = fullWidth ? min(1, -ink.minX - group.end) : 0
                     try Self.tiles(in: ink, continuation: continuation, width: width, height: height) {
-                        tile, header, rule in
+                        tile, header, headTemplate, rule in
                         let inset = try reserve(min(tile.width - leading - trailing, width), gap: gap)
                         var paint = tile
                         if tile.maxY >= ink.maxY { paint.size.height += continuation.bottomBleed }
                         try append(
                             paint, index: index,
                             offset: CGPoint(x: leading - inset - tile.width, y: paint.height + (header?.height ?? 0)),
-                            fit: 1, header: header, rule: rule)
+                            fit: 1, header: header, headTemplate: headTemplate, rule: rule)
                         gap = continuation.gap
                     }
                 } else {
@@ -132,7 +134,7 @@ struct VerticalCapturePlan {
     /// Consecutive viewports share an edge even for a single cell taller or wider than the paper.
     private static func tiles(
         in ink: CGRect, continuation: FlowPageCuts.Continuation, width: CGFloat, height: CGFloat,
-        place: (CGRect, CGRect?, ClosingRule?) throws -> Void
+        place: (CGRect, CGRect?, Int?, ClosingRule?) throws -> Void
     ) throws {
         var top = ink.minY
         let breaks = continuation.breaks
@@ -149,7 +151,8 @@ struct VerticalCapturePlan {
             let repeated = tables.first { table in
                 guard let y = table.headTop, let depth = table.headHeight else { return false }
                 // An oversized header is already present in the original slices. Keep space for body ink.
-                return top > ink.minY && top >= y + depth - 0.01 && top < table.bottom && depth > 0
+                return top > ink.minY && top >= (table.firstHeadEnd ?? (y + depth)) - 0.01 && top < table.bottom
+                    && depth > 0
                     && depth < height - 1
             }
             let limit = top + height - (repeated?.headHeight ?? 0)
@@ -179,7 +182,7 @@ struct VerticalCapturePlan {
                         ClosingRule(rect: $0, color: table.color)
                     }
                 }
-                try place(tile, header, rule)
+                try place(tile, header, repeated?.headTemplate, rule)
                 left = right
             }
             top = bottom

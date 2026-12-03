@@ -16,6 +16,7 @@ public struct PageBreakRules: Codable, Hashable, Sendable {
     /// A line of the reader's own that stands for a page break.
     public var customLine = ""
     public var keepsHeadingsWithText = true
+    public var repeatsTableHeaders = true
     public var keepsTablesWhole = false
     public var keepsCodeBlocksWhole = false
 
@@ -34,7 +35,7 @@ public struct PageBreakRules: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case h1, h2, h3, ignoredSyntaxes, breaksAtThematicBreaks, customLine, keepsHeadingsWithText, keepsTablesWhole
-        case keepsCodeBlocksWhole
+        case keepsCodeBlocksWhole, repeatsTableHeaders
     }
 
     public init(from decoder: any Decoder) throws {
@@ -48,6 +49,7 @@ public struct PageBreakRules: Codable, Hashable, Sendable {
         customLine = (try? values.decodeIfPresent(String.self, forKey: .customLine)) ?? ""
         keepsHeadingsWithText = (try? values.decodeIfPresent(Bool.self, forKey: .keepsHeadingsWithText)) ?? true
         keepsCodeBlocksWhole = (try? values.decodeIfPresent(Bool.self, forKey: .keepsCodeBlocksWhole)) ?? false
+        repeatsTableHeaders = (try? values.decodeIfPresent(Bool.self, forKey: .repeatsTableHeaders)) ?? true
         keepsTablesWhole = (try? values.decodeIfPresent(Bool.self, forKey: .keepsTablesWhole)) ?? false
     }
 
@@ -61,6 +63,7 @@ public struct PageBreakRules: Codable, Hashable, Sendable {
         try values.encode(customLine, forKey: .customLine)
         try values.encode(keepsHeadingsWithText, forKey: .keepsHeadingsWithText)
         if keepsCodeBlocksWhole { try values.encode(true, forKey: .keepsCodeBlocksWhole) }
+        if !repeatsTableHeaders { try values.encode(false, forKey: .repeatsTableHeaders) }
         try values.encode(keepsTablesWhole, forKey: .keepsTablesWhole)
     }
 }

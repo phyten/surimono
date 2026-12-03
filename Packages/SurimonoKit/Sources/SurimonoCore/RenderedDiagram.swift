@@ -7,6 +7,12 @@ public enum BlockBreakChoice: String, Codable, Sendable { case split, keep }
 public struct RenderedDiagram: Equatable, Sendable {
     public enum Kind: String, Codable, Sendable { case diagram, image, illustration, table, code }
     public var blockID: String?
+    /// A hit region may identify a printed table even when that region contains only part of its ink.
+    public var canExportGraphic = true
+    public var canSetBlockBreak = false
+    public var canSetTableHeader = false
+    public var inheritedTableHeader = true
+    public var tableHeaderOverride: Bool?
     public var blockRule: BlockBreakChoice?
     public let kind: Kind
     public var number: Int
@@ -32,8 +38,13 @@ public struct RenderedDiagram: Equatable, Sendable {
     /// Images, author-supplied SVGs and tables export from the already rendered paper.
     public init(
         number: Int, pageIndex: Int, rect: CGRect, kind: Kind, blockID: String? = nil,
-        blockRule: BlockBreakChoice? = nil
+        blockRule: BlockBreakChoice? = nil, canSetBlockBreak: Bool? = nil, canSetTableHeader: Bool = false,
+        inheritedTableHeader: Bool = true, tableHeaderOverride: Bool? = nil
     ) {
+        self.canSetBlockBreak = canSetBlockBreak ?? (blockID != nil)
+        self.canSetTableHeader = canSetTableHeader
+        self.inheritedTableHeader = inheritedTableHeader
+        self.tableHeaderOverride = tableHeaderOverride
         self.blockID = blockID
         self.blockRule = blockRule
         self.kind = kind

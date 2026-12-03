@@ -266,8 +266,8 @@ struct VerticalMixedContentTests {
         }
     }
 
-    @Test("長い表の本文行は一度ずつ、見出しと下罫は各切片に印刷し、同じ段に段落を続ける", .timeLimit(.minutes(1)))
-    func tableContinuesAcrossRow() async throws {
+    @Test("縦組みの長表の本文と下罫を保ち、指定したときだけ次の切片に見出しを刷る", .timeLimit(.minutes(1)), arguments: [false, true])
+    func tableContinuesAcrossRow(repeats: Bool) async throws {
         _ = NSApplication.shared
         let theme = try #require(PrintThemeLibrary.load().first { $0.id == "tategaki" })
         let rows = (0..<40).map { "| \(marker($0)) 行\($0) |" }.joined(separator: "\n")
@@ -301,6 +301,10 @@ struct VerticalMixedContentTests {
             """
             CanvasRenderingContext2D.prototype.getImageData = () => { throw new DOMException('', 'InvalidStateError'); };
             """, until: .now + .seconds(5))
+        var rules = PageBreakRules()
+        rules.repeatsTableHeaders = repeats
+        _ = try await LongBlockPagination.prepareVertical(
+            in: view, plan: .init(rules: rules, scope: nil, overrides: [:]), deadline: .now + .seconds(5))
         let document = try await VerticalPaginator.pages(
             in: view, pageSize: paper, margins: .init(top: 36, left: 36, bottom: 36, right: 36), timeout: .seconds(30))
         let headings = try await view.evaluateForPrinting(
@@ -342,7 +346,7 @@ struct VerticalMixedContentTests {
                     return max(ink.red, ink.green, ink.blue) < 100
                 }
             }
-            #expect(header, "先頭行の上の見出し \(first)")
+            #expect(header == (first == columnStarts.first || repeats), "先頭行の上の見出し \(first)")
             let closed = stride(from: last.maxY, through: last.maxY + 15, by: 0.25).contains { y in
                 // Scan across the cell interior; a side rule or a single tinted pixel cannot close a fragment.
                 stride(from: last.minX, through: last.minX + 60, by: 1).allSatisfy { x in
@@ -351,6 +355,50 @@ struct VerticalMixedContentTests {
                 }
             }
             #expect(closed, "末行の下の罫 \(last)")
+        }
+    }
+
+    @Test("縦組みの長表で初回と継続の見出しを刷り分け、個別指定と継承を切り替えられる", .timeLimit(.minutes(1)))
+    func distinctLongtableHeaders() async throws {
+        let rows = (1...65).map { "R\($0)X \\\\" }.joined(separator: "\n")
+        let tex = #"""
+            \documentclass{article}\usepackage{longtable}\begin{document}
+            \begin{longtable}{l}FIRSTMARK\\\endfirsthead
+            NEXTMARK\\SECONDLINEWITHEXTRAWIDTH\textcolor{red}{Z}\\\hline\endhead
+            LASTMARK\\\endlastfoot
+            \#(rows)
+            \end{longtable}\end{document}
+            """#
+        let standard = try #require(PrintThemeLibrary.load().first { $0.id == "tategaki" })
+        // Only the glyphs of the explicitly declared continuation header carry this color.
+        let ink = "[data-latex-repeat-head] th {color: #d300cd !important}"
+        let theme = PrintTheme(id: standard.id, name: standard.name, css: standard.css + "\n" + ink, flow: .vertical)
+        let source = DocumentSource(data: Data(tex.utf8), format: .latex)
+        var settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""))
+        let renderer = DocumentRenderer()
+        var id: String?
+        for choice: Bool? in [nil, false, true] {
+            if let id { settings.tableHeaderOverrides[id] = choice }
+            let result = try await renderer.prepare(source, settings: settings)
+            let table = try #require(result.diagrams.first { $0.kind == .table && $0.canSetTableHeader })
+            id = table.blockID
+            #expect(table.tableHeaderOverride == choice)
+            let doc = result.logicalDocument
+            var sawContinuation = false
+            var sawLastGlyph = false
+            var text = ""
+            for i in 0..<doc.pageCount {
+                let page = try #require(doc.page(at: i))
+                let pixels = try PagePixels(page)
+                if pixels.bounds(where: { r, g, b in r > 130 && b > 120 && g < 60 }) != nil { sawContinuation = true }
+                if pixels.bounds(where: { r, g, b in r > 140 && g < 80 && b < 80 }) != nil { sawLastGlyph = true }
+                text += (page.string ?? "").filter { !$0.isWhitespace }
+            }
+            #expect(sawContinuation == (choice ?? true))
+            #expect(sawLastGlyph == (choice ?? true))
+            #expect(text.ranges(of: "FIRSTMARK").count == 1)
+            #expect(text.ranges(of: "LASTMARK").count == 1)
+            for row in 1...65 { #expect(text.ranges(of: "R\(row)X").count == 1) }
         }
     }
 

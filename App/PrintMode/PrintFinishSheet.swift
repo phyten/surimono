@@ -460,6 +460,26 @@ struct PrintFinishSheet: View {
                 "Keep Headings with Their Text", isOn: model.controlBinding(\.printFinish.breaks.keepsHeadingsWithText))
             if FormatDefaultOption.keepTables.applies(to: model.format) {
                 switchRow("Do Not Split Tables", isOn: model.controlBinding(\.printFinish.breaks.keepsTablesWhole))
+                choiceRow {
+                    Text("Repeat Column Headers on Following Pages").font(.system(size: 13))
+                } choice: {
+                    let inherited = model.fallbackMemberValue(.repeatTableHeaders, for: model.format) == "true"
+                    Picker(
+                        "Repeat Column Headers on Following Pages",
+                        selection: model.controlBinding(
+                            get: { $0.localOpening(.repeatTableHeaders, for: $0.format) },
+                            set: { $0.setLocalOpening(.repeatTableHeaders, for: $0.format, to: $1) })
+                    ) {
+                        Text(inherited ? "Use Default (Repeat)" : "Use Default (Do Not Repeat)")
+                            .tag(nil as String?)
+                        Divider()
+                        Text("Repeat").tag(Optional("true"))
+                        Text("Do Not Repeat").tag(Optional("false"))
+                    }
+                    .labelsHidden()
+                    .controlSize(.small)
+                    .tint(PrintPalette.ai)
+                }
             }
             if FormatDefaultOption.keepCodeBlocks.applies(to: model.format) {
                 switchRow(

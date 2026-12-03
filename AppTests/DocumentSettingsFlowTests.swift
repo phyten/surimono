@@ -122,6 +122,99 @@ struct DocumentSettingsFlowTests {
         #expect(try Data(contentsOf: url) == noCode)
     }
 
+    @Test("表見出しの文書指定は同値でも保存し、継承へ戻すと形式の設定に従う")
+    func documentTableHeaders() throws {
+        let env = try environment()
+        defer { env.cleanUp() }
+        let model = DocumentViewModel(
+            data: Data("name,value\nA,1".utf8), fileURL: nil, format: .csv,
+            preferences: env.preferences, library: env.library, settingsStore: env.store)
+        defer { model.stop() }
+        #expect(model.printFinish.breaks.repeatsTableHeaders)
+        model.setLocalOpening(.repeatTableHeaders, for: .csv, to: "true")
+        let saved = model.rememberedSettings
+        #expect(saved.localOpening["csv"]?["repeatTableHeaders"] == "true")
+        env.preferences.setFormatDefault(.repeatTableHeaders, for: .csv, to: "false")
+        model.restoreClosedDocument(saved)
+        #expect(model.renderSettings(in: .print)?.finish.breaks.repeatsTableHeaders == true)
+        model.setLocalOpening(.repeatTableHeaders, for: .csv, to: nil)
+        #expect(model.localOpening(.repeatTableHeaders, for: .csv) == nil)
+        #expect(model.renderSettings(in: .view)?.finish.breaks.repeatsTableHeaders == false)
+    }
+
+    @Test("表ごとの見出しと分割指定は独立し、再開・取り消し・重複時の解除に対応する", .timeLimit(.minutes(1)))
+    func rememberedTableHeaders() async throws {
+        let env = try environment()
+        defer { env.cleanUp() }
+        let table = "| Region | Count |\n| --- | --- |\n| Coast | 12 |\n| Inland | 8 |"
+        let raw = Data(table.utf8)
+        let url = try env.file(raw, named: "regions.md")
+        func make(_ bytes: Data) -> DocumentViewModel {
+            DocumentViewModel(
+                data: bytes, fileURL: url, format: .markdown, preferences: env.preferences,
+                library: env.library, settingsStore: env.store)
+        }
+        let first = make(raw)
+        try await open(first)
+        let graphic = try #require(first.paperDiagrams.first { $0.canSetTableHeader })
+        let id = try #require(graphic.blockID)
+        first.setTableHeader(graphic, to: false)
+        first.undoLastBlockBreak()
+        #expect(first.tableHeaderOverrides.isEmpty)
+        first.setTableHeader(graphic, to: false)
+        #expect(first.rememberedSettings.tableHeaderOverrides == [id: false])
+        first.closeWindow()
+        #expect(try Data(contentsOf: url) == raw)
+
+        let next = make(raw)
+        defer { next.closeWindow() }
+        try await open(next)
+        #expect(next.tableHeaderOverrides == [id: false])
+        // The document view observes settings restored after the first render and requests the updated paper.
+        next.renderForChangedSettings()
+        try await waitUntil { next.isUpToDate && next.paperDiagrams.contains { $0.tableHeaderOverride == false } }
+        let restored = try #require(next.paperDiagrams.first { $0.blockID == id && $0.canSetBlockBreak })
+        next.setBlockBreak(restored, to: .keep)
+        #expect(next.renderSettings(in: .print)?.tableHeaderOverrides == [id: false])
+        #expect(next.renderSettings(in: .print)?.blockBreakOverrides == [id: .keep])
+        next.clearTableHeaders()
+        #expect(next.tableHeaderOverrides.isEmpty)
+        #expect(next.blockBreakOverrides == [id: .keep])
+        next.undoLastBlockBreak()
+        #expect(next.tableHeaderOverrides == [id: false])
+        try Data((table + "\n\n" + table).utf8).write(to: url)
+        next.reload()
+        try await waitUntil {
+            next.tableHeaderOverrides.isEmpty && next.blockBreakOverrides.isEmpty && !next.isRendering
+        }
+    }
+
+    @Test("合本では形式の列見出しの既定を継承し、同じ表を持つ別の原稿に個別指定を移さない", .timeLimit(.minutes(1)))
+    func binderTableHeaders() async throws {
+        let env = try environment()
+        defer { env.cleanUp() }
+        let raw = Data("| Region | Count |\n| --- | --- |\n| Coast | 12 |\n| Inland | 8 |".utf8)
+        let urls = try ["spring.md", "autumn.md"].map { try env.file(raw, named: $0) }
+        let model = DocumentViewModel(
+            data: Data(), fileURL: nil, format: .pdf, preferences: env.preferences, library: env.library,
+            settingsStore: env.store, binder: BinderModel(orderedURLs: urls))
+        defer { model.closeWindow() }
+        model.setLocalOpening(.repeatTableHeaders, for: .markdown, to: "false")
+        try await open(model)
+        let tables = model.paperDiagrams.filter(\.canSetTableHeader)
+        let ids = Set(tables.compactMap(\.blockID))
+        try #require(ids.count == 2)
+        #expect(tables.allSatisfy { !$0.inheritedTableHeader })
+        let first = try #require(tables.first)
+        let id = try #require(first.blockID)
+        model.setTableHeader(first, to: true)
+        #expect(model.renderSettings(in: .print)?.memberOpening[.markdown]?.repeatTableHeaders == false)
+        #expect(model.renderSettings(in: .print)?.tableHeaderOverrides == [id: true])
+        model.render()
+        try await waitUntil { !model.isRendering && model.paperDiagrams.contains { $0.tableHeaderOverride == true } }
+        #expect(Set(model.paperDiagrams.filter { $0.tableHeaderOverride == true }.compactMap(\.blockID)) == [id])
+    }
+
     @Test("合本の表示・印刷でも一方の原稿にだけ個別指定を渡し、一括解除できる", .timeLimit(.minutes(1)))
     func binderBlockBreaks() async throws {
         let env = try environment()

@@ -187,6 +187,38 @@ struct PaperLinkClickTests {
         withExtendedLifetime(window) {}
     }
 
+    @Test("個別の列見出しメニューは文書の実効値を示し、分割を選べない表でも単独で使える")
+    func tableHeaderMenu() throws {
+        let (view, window, _) = try paper()
+        var table = RenderedDiagram(
+            number: 1, pageIndex: 0, rect: CGRect(x: 250, y: 400, width: 100, height: 50), kind: .table,
+            blockID: "grid", canSetBlockBreak: false, canSetTableHeader: true, inheritedTableHeader: false,
+            tableHeaderOverride: true)
+        table.canExportGraphic = false
+        view.diagrams = [table]
+        let menu = try #require(view.menu(for: event(.rightMouseDown, view, window, at: Self.onLink)))
+        #expect(menu.items.map(\.title) == [String(localized: "Column Headers")])
+        let headers = try #require(menu.item(withTitle: String(localized: "Column Headers"))?.submenu)
+        #expect(
+            headers.items.map(\.title) == [
+                String(localized: "Use Document Setting (Do Not Repeat)"), String(localized: "Repeat"),
+                String(localized: "Do Not Repeat"),
+            ])
+        #expect(headers.items.map(\.state) == [.off, .on, .off])
+        var selected: [Bool?] = []
+        view.onTableHeader = { graphic, value in
+            #expect(graphic.blockID == "grid")
+            selected.append(value)
+        }
+        let inherit = try #require(headers.items.first)
+        let action = try #require(inherit.action)
+        _ = NSApp.sendAction(action, to: inherit.target, from: inherit)
+        view.diagrams = []
+        _ = NSApp.sendAction(action, to: inherit.target, from: inherit)
+        #expect(selected == [nil])
+        withExtendedLifetime(window) {}
+    }
+
     @Test("右余白のない横長の表では本文にボタンを重ねず右クリックで保存できる")
     func fullWidthTable() throws {
         let (view, window, _) = try paper()

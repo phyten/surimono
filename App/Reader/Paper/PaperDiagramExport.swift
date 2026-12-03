@@ -7,7 +7,7 @@ enum PaperDiagramAction: CaseIterable {
     case saveSVG, savePNG, copyPNG, copySource
 
     static func actions(for graphic: RenderedDiagram) -> [Self] {
-        if graphic.kind == .code { return [] }
+        if graphic.kind == .code || !graphic.canExportGraphic { return [] }
         if graphic.kind != .diagram { return [.savePNG, .copyPNG] }
         return graphic.formulaSource == nil ? [.saveSVG, .savePNG, .copyPNG] : allCases
     }

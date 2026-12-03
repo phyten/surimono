@@ -23,6 +23,7 @@ struct PaperView: NSViewRepresentable {
     var formulaIndex: PaperFormulaIndex?
     var diagrams: [RenderedDiagram] = []
     var onBlockBreak: (RenderedDiagram, BlockBreakChoice?) -> Void = { _, _ in }
+    var onTableHeader: (RenderedDiagram, Bool?) -> Void = { _, _ in }
     var onDiagram: (RenderedDiagram, PaperDiagramAction) -> Void = { _, _ in }
     /// The header and footer the sheets draw on a logical page, by its index.
     var furniture: [Int: FurniturePlacement] = [:]
@@ -90,6 +91,7 @@ struct PaperView: NSViewRepresentable {
         view.formulaIndex = formulaIndex
         view.diagrams = diagrams
         view.onBlockBreak = onBlockBreak
+        view.onTableHeader = onTableHeader
         view.onDiagram = onDiagram
         view.narrowsLoneCover = narrowsLoneCover
         view.configure(

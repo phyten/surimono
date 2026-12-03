@@ -1420,8 +1420,10 @@ extension LaTeXFlowPrintingTests {
         #expect(abs(head - last) <= 1)
     }
 
-    @Test("長表は継続見出しと送りの脚を改ページ時だけ刷る", .timeLimit(.minutes(1)), arguments: [true, false])
-    func continuedTable(distinctEnds: Bool) async throws {
+    @Test(
+        "長表は指定した継続見出しと送りの脚を改ページ時だけ刷る", .timeLimit(.minutes(1)),
+        arguments: [(true, true), (true, false), (false, true), (false, false)])
+    func continuedTable(distinctEnds: Bool, repeats: Bool) async throws {
         let rows = (1...65).map { "Entry\($0) \\\\" }.joined(separator: "\n")
         let first = distinctEnds ? #"FIRSTHEAD\\\endfirsthead "# : ""
         let last = distinctEnds ? #" LASTFOOT\\\endlastfoot"# : ""
@@ -1434,6 +1436,7 @@ extension LaTeXFlowPrintingTests {
             """#
         let theme = try #require(PrintThemeLibrary.load().first { $0.id == "latex-article" })
         var settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""))
+        settings.finish.breaks.repeatsTableHeaders = repeats
         settings.options.latexMargins = .style
         let pdf = try await DocumentRenderer().prepare(
             DocumentSource(data: Data(tex.utf8), format: .latex), settings: settings
@@ -1444,7 +1447,7 @@ extension LaTeXFlowPrintingTests {
             let text = try #require(pdf.page(at: i)?.string)
             entries += text.matches(of: /Entry([0-9]+)/).compactMap { Int($0.1) }
             #expect(text.contains("FIRSTHEAD") == (distinctEnds && i == 0))
-            #expect(text.contains("NEXTHEAD") == (!distinctEnds || i > 0))
+            #expect(text.contains("NEXTHEAD") == (i == 0 ? !distinctEnds : repeats))
             #expect(text.contains("NEXTFOOT") == (!distinctEnds || i < pdf.pageCount - 1))
             #expect(text.contains("LASTFOOT") == (distinctEnds && i == pdf.pageCount - 1))
         }

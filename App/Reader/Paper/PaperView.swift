@@ -232,6 +232,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
             if let point = graphicHoverPoint { updateGraphicHover(at: point) }
         }
     }
+    var onTableHeader: ((RenderedDiagram, Bool?) -> Void)?
     var onBlockBreak: ((RenderedDiagram, BlockBreakChoice?) -> Void)?
     var onDiagram: ((RenderedDiagram, PaperDiagramAction) -> Void)?
 
@@ -327,13 +328,23 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         }
         let appears = hoveredGraphic == nil
         hoveredGraphic = graphic
-        let action =
-            graphic.blockID == nil
-            ? String(localized: "Save or copy \(graphic.exportLabel)…")
-            : choice(graphic.exportLabel, PaperBlockBreakMenu.title(for: graphic.blockRule))
-        graphicButton.configureSymbol(
-            graphic.blockRule != nil
-                ? "checkmark.circle" : graphic.kind == .code ? "rectangle.split.1x2" : "square.and.arrow.down")
+        var action = graphic.exportLabel
+        if graphic.canSetBlockBreak { action = choice(action, PaperBlockBreakMenu.title(for: graphic.blockRule)) }
+        if graphic.canSetTableHeader {
+            let selection = PaperTableHeaderMenu(when: graphic.tableHeaderOverride).title(
+                inheriting: graphic.inheritedTableHeader)
+            action = choice(action, choice(String(localized: "Column Headers"), selection))
+        }
+        if graphic.blockID == nil && graphic.canExportGraphic {
+            action = String(localized: "Save or copy \(graphic.exportLabel)…")
+        }
+        let symbol: String =
+            if graphic.blockRule != nil || graphic.tableHeaderOverride != nil {
+                "checkmark.circle"
+            } else if graphic.kind == .code { "rectangle.split.1x2" } else if !graphic.canExportGraphic {
+                "tablecells"
+            } else { "square.and.arrow.down" }
+        graphicButton.configureSymbol(symbol)
         graphicButton.setAccessibilityLabel(action)
         graphicButton.toolTip = action
         graphicButton.target = self
@@ -406,7 +417,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         guard let diagram else { return existing }
         let menu = existing?.copy() as? NSMenu ?? NSMenu()
         if !menu.items.isEmpty { menu.addItem(.separator()) }
-        if diagram.blockID != nil {
+        if diagram.canSetBlockBreak {
             let inline = diagram.kind == .code && menu.items.isEmpty
             let breaks = inline ? menu : NSMenu()
             if inline { breaks.addItem(.sectionHeader(title: String(localized: "Page Breaks for Printing"))) }
@@ -422,10 +433,27 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
                     title: String(localized: "Page Breaks for Printing"), action: nil, keyEquivalent: "")
                 parent.submenu = breaks
                 menu.addItem(parent)
-                if !PaperDiagramAction.actions(for: diagram).isEmpty { menu.addItem(.separator()) }
+
             }
         }
-        for action in PaperDiagramAction.actions(for: diagram) {
+        if diagram.canSetTableHeader {
+            let headers = NSMenu()
+            for option in PaperTableHeaderMenu.allCases {
+                let item = NSMenuItem(
+                    title: option.title(inheriting: diagram.inheritedTableHeader),
+                    action: #selector(chooseTableHeader(_:)), keyEquivalent: "")
+                item.target = self
+                item.state = option.value == diagram.tableHeaderOverride ? .on : .off
+                item.representedObject = (diagram, option, sourceDocument)
+                headers.addItem(item)
+            }
+            let parent = NSMenuItem(title: String(localized: "Column Headers"), action: nil, keyEquivalent: "")
+            parent.submenu = headers
+            menu.addItem(parent)
+        }
+        let actions = PaperDiagramAction.actions(for: diagram)
+        if !actions.isEmpty && (diagram.canSetBlockBreak || diagram.canSetTableHeader) { menu.addItem(.separator()) }
+        for action in actions {
             let item = NSMenuItem(
                 title: action.title(for: diagram), action: #selector(chooseDiagramAction(_:)), keyEquivalent: "")
             item.target = self
@@ -441,6 +469,15 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
             source === sourceDocument, !isRetired, diagrams.contains(graphic)
         {
             onBlockBreak?(graphic, option.value)
+        }
+    }
+
+    @objc private func chooseTableHeader(_ sender: NSMenuItem) {
+        if let (graphic, option, source) = sender.representedObject
+            as? (RenderedDiagram, PaperTableHeaderMenu, PDFDocument?),
+            source === sourceDocument, !isRetired, diagrams.contains(graphic)
+        {
+            onTableHeader?(graphic, option.value)
         }
     }
 

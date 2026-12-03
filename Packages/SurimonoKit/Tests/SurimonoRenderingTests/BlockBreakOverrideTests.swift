@@ -12,6 +12,41 @@ struct BlockBreakOverrideTests {
         return RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: "None"))
     }
 
+    @Test(
+        "表ごとの見出しの指定は改ページと独立し、継承に戻すと文書の設定に従う", .timeLimit(.minutes(1)),
+        arguments: [DocumentFormat.markdown, .org])
+    func tableHeaderOverrides(format: DocumentFormat) async throws {
+        func table(_ name: String) -> String {
+            let separator = format == .org ? "|---+---|" : "|---|---|"
+            let rows = (1...65).map { "| \(name)\($0)X | 晴れ |" }
+            return (["| \(name)Header | 観測結果 |", separator] + rows).joined(separator: "\n")
+        }
+        let source = DocumentSource(data: Data((table("Bay") + "\n\n" + table("Dune")).utf8), format: format)
+        let renderer = DocumentRenderer()
+        var settings = try settings()
+        settings.finish.breaks.repeatsTableHeaders = false
+        let initial = try await renderer.prepare(source, settings: settings)
+        let id = try #require(initial.diagrams.first { $0.canSetTableHeader }?.blockID)
+        settings.blockBreakOverrides[id] = .split
+        for override: Bool? in [true, nil] {
+            settings.tableHeaderOverrides[id] = override
+            let result = try await renderer.prepare(source, settings: settings)
+            #expect(
+                result.diagrams.contains {
+                    $0.blockID == id && $0.blockRule == .split && $0.canSetTableHeader && !$0.inheritedTableHeader
+                        && $0.tableHeaderOverride == override
+                })
+            let pdf = result.logicalDocument
+            let pages = (0..<pdf.pageCount).compactMap { pdf.page(at: $0)?.string?.filter { !$0.isWhitespace } }
+            for name in ["Bay", "Dune"] {
+                let tablePages = pages.filter { $0.range(of: name + "[0-9]+X", options: .regularExpression) != nil }
+                try #require(tablePages.count >= 2)
+                let headers = tablePages.filter { $0.contains(name + "Header") }.count
+                #expect(headers == (override == true && name == "Bay" ? tablePages.count : 1))
+            }
+        }
+    }
+
     @Test("選んだ表のみをまとめ、継承に戻すと分割し、本文の追記で別の表へ移らない")
     func appliesOnlyToMatchingTable() async throws {
         let url = try #require(

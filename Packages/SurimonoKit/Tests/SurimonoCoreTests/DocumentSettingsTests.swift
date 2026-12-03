@@ -4,6 +4,23 @@ import SurimonoCore
 import Testing
 
 struct DocumentSettingsTests {
+    @Test("古い記録は表見出しを繰り返し、文書と個別の指定を独立して保存する")
+    func tableHeaderStorage() throws {
+        let decoder = JSONDecoder()
+        var rules = try decoder.decode(PageBreakRules.self, from: Data("{}".utf8))
+        #expect(rules.repeatsTableHeaders)
+        rules.repeatsTableHeaders = false
+        var saved = try decoder.decode(DocumentSettings.self, from: Data("{}".utf8))
+        #expect(saved.tableHeaderOverrides.isEmpty)
+        saved.tableHeaderOverrides = ["bay": true, "ridge": false]
+        var finish = PrintFinish()
+        finish.breaks = rules
+        saved.printFinish = finish
+        let restored = try decoder.decode(DocumentSettings.self, from: JSONEncoder().encode(saved))
+        #expect(restored.printFinish?.breaks.repeatsTableHeaders == false)
+        #expect(restored.tableHeaderOverrides == ["bay": true, "ridge": false])
+    }
+
     @Test("選んでいない送り方が従った文書の種類を書いて読み戻し、古い記録と未知の種類は選んだ送り方として読む")
     func transitionFollowsKind() throws {
         let decoder = JSONDecoder()

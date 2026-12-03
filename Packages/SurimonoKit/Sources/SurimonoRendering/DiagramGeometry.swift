@@ -23,8 +23,19 @@ enum DiagramGeometry {
         var formulaSource: String?
         var blockID: String?
         var blockRule: BlockBreakChoice?
+        var canSetBlockBreak: Bool?
+        var canSetTableHeader: Bool?
+        var inheritedTableHeader: Bool?
+        var tableHeaderOverride: Bool?
         var kind: RenderedDiagram.Kind?
         var verticalBox: PrintedFragmentLinks.Box?
+
+        func graphic(number: Int, page: Int, rect: CGRect, kind: RenderedDiagram.Kind) -> RenderedDiagram {
+            RenderedDiagram(
+                number: number, pageIndex: page, rect: rect, kind: kind, blockID: blockID, blockRule: blockRule,
+                canSetBlockBreak: canSetBlockBreak, canSetTableHeader: canSetTableHeader ?? false,
+                inheritedTableHeader: inheritedTableHeader ?? true, tableHeaderOverride: tableHeaderOverride)
+        }
     }
 
     @MainActor
@@ -78,9 +89,7 @@ enum DiagramGeometry {
                 for (index, rect) in graphicRects {
                     if let kind = sources[index].kind {
                         diagrams.append(
-                            RenderedDiagram(
-                                number: index + 1, pageIndex: pageIndex, rect: rect, kind: kind,
-                                blockID: sources[index].blockID, blockRule: sources[index].blockRule))
+                            sources[index].graphic(number: index + 1, page: pageIndex, rect: rect, kind: kind))
                     }
                 }
             }
@@ -89,14 +98,28 @@ enum DiagramGeometry {
         }
     }
 
-    static func vertical(_ sources: [Source], layout: PrintedFragmentLinks.VerticalLayout) -> [RenderedDiagram] {
-        sources.enumerated().compactMap { index, source in
-            guard let box = source.verticalBox, let hit = layout.wholeRegion(box) else { return nil }
-            if let kind = source.kind {
-                return RenderedDiagram(number: index + 1, pageIndex: hit.page, rect: hit.bounds, kind: kind)
+    static func vertical(_ sources: [Source], layout: PrintedFragmentLinks.VerticalLayout) throws -> [RenderedDiagram] {
+        var diagrams: [RenderedDiagram] = []
+        for (index, source) in sources.enumerated() {
+            guard let box = source.verticalBox else { continue }
+            if let hit = layout.wholeRegion(box) {
+                if let kind = source.kind {
+                    diagrams.append(source.graphic(number: index + 1, page: hit.page, rect: hit.bounds, kind: kind))
+                } else {
+                    diagrams.append(
+                        RenderedDiagram(number: index + 1, pageIndex: hit.page, rect: hit.bounds, svg: source.svg))
+                }
+            } else if source.kind == .table, source.canSetTableHeader == true {
+                // The paper can identify a tile, but stitching these rectangles would lose repeated
+                // headers and could put horizontally tiled columns underneath one another.
+                for hit in try layout.regions([box]) {
+                    var tile = source.graphic(number: index + 1, page: hit.page, rect: hit.bounds, kind: .table)
+                    tile.canExportGraphic = false
+                    diagrams.append(tile)
+                }
             }
-            return RenderedDiagram(number: index + 1, pageIndex: hit.page, rect: hit.bounds, svg: source.svg)
         }
+        return diagrams
     }
 
     static let placeAnchors = """
@@ -213,6 +236,8 @@ enum DiagramGeometry {
             index = sources.length;
             if (block) indices.set(block.id,index);
             sources.push({svg:'',heightToWidth:box.height / box.width,kind,blockID:block?.id,blockRule:block?.rule,
+              canSetBlockBreak:block?.canSetBlockBreak,canSetTableHeader:block?.canSetTableHeader,
+              inheritedTableHeader:block?.inheritedHeader,tableHeaderOverride:block?.headerOverride,
               verticalBox:vertical ? globalThis.surimonoVerticalFragment(box) : undefined});
           }
           const href = 'surimono-diagram:\(token)/' + index;

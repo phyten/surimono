@@ -86,7 +86,8 @@ extension DocumentViewModel {
         }
         if preset == nil, let value = preferences.formatDefault(option, for: format) { return value }
         switch option {
-        case .keepHeadings, .keepTables, .keepCodeBlocks: return preferences.inheritedValue(option, for: format)
+        case .keepHeadings, .keepTables, .repeatTableHeaders, .keepCodeBlocks:
+            return preferences.inheritedValue(option, for: format)
         default: return nil
         }
     }
@@ -97,7 +98,7 @@ extension DocumentViewModel {
         switch option {
         case .textSize: return String(TextScale.percent(textScale))
         case .blockNumbers: return codeBlock.lineNumbers.rawValue
-        case .keepHeadings, .keepTables, .keepCodeBlocks, .fitTallImage, .pageTurn, .printLayout:
+        case .keepHeadings, .keepTables, .repeatTableHeaders, .keepCodeBlocks, .fitTallImage, .pageTurn, .printLayout:
             return preferences.inheritedValue(option, for: format)
         }
     }
@@ -132,6 +133,7 @@ extension DocumentViewModel {
             opening.blockNumbers = value(.blockNumbers).flatMap(CodeBlockOptions.LineNumbers.init(rawValue:))
             opening.keepHeadings = value(.keepHeadings).flatMap(Bool.init)
             opening.keepTables = value(.keepTables).flatMap(Bool.init)
+            opening.repeatTableHeaders = value(.repeatTableHeaders).flatMap(Bool.init)
             opening.keepCodeBlocks = value(.keepCodeBlocks).flatMap(Bool.init)
             opening.fitTallImage = value(.fitTallImage).flatMap(Bool.init)
             if format == .plainText {

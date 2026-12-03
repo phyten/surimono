@@ -128,9 +128,7 @@ Page layout supports plain text up to 30 MB, CSV and TSV up to 60,000 rows inclu
 
 Source pages show line numbers by default. Choose **View > Go to Line…** (⌃G) and enter `120` or `120:8` to jump to line 120 and briefly highlight it. The column is optional and ignored. You can change the key in **Settings > Keyboard Shortcuts**.
 
-### Not supported
-
-- Repeating column headings on later pages of a printed LaTeX table.
+When a table spans pages, Surimono repeats its column headings on continuation pages by default. Change this in print settings for all documents or for the current document, or right-click a table to change it just for that table. LaTeX `longtable` uses the continuation heading supplied by the author.
 
 ## Requirements
 
