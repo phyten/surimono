@@ -26,7 +26,8 @@ package enum LaTeXJournalStyle: String, Sendable {
             case .opaque(let source): return source
             case .text(let text):
                 guard svgDepth == 0 else { return text }
-                return text.replacing(/&[#a-zA-Z0-9]+;|([a-z]+)/) { match in
+                // Deferred references and citations must survive intact until their targets are known.
+                return text.replacing(/\u{E000}[a-z]+[A-Z]+[0-9]+\u{E001}|&[#a-zA-Z0-9]+;|([a-z]+)/) { match in
                     guard match.1 != nil, document.reserveExpansion(characters: 40) else { return String(match.0) }
                     return "<span class=\"latex-ams-small-cap\">\(match.0)</span>"
                 }

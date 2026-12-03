@@ -2642,7 +2642,8 @@ final class LaTeXReader {
         default:
             // The document's own theorems first, then a package's, then the conventional names.
             if let theorem = document.theorem(name) ?? conventionalTheorem(name) {
-                self.theorem(name, theorem, body: body)
+                let reader = LaTeXReader(body, document: document, isBlock: false)
+                self.theorem(name, theorem, reader: reader, note: reader.optionalOnLine())
             } else if LaTeXSymbols.sizes[base] != nil {
                 // \begin{small}…\end{small} is the size declaration scoped to the environment.
                 readEnvironmentGroup("\\" + base + " " + body)
@@ -2658,6 +2659,7 @@ final class LaTeXReader {
                     expandEnvironment(name, local, body: body)
                 }
             } else {
+                if name == "restatable", readRestatable(body) { return }
                 document.recordUnknown(name)
                 let reader = LaTeXReader(body, document: document, isBlock: true)
                 while reader.optional() != nil {}
@@ -2898,10 +2900,20 @@ final class LaTeXReader {
 
     // MARK: - Theorems and the bibliography
 
+    /// thm-restate's original statement uses the wrapped theorem's counter and label destination.
+    private func readRestatable(_ body: String) -> Bool {
+        let reader = LaTeXReader(body, document: document, isBlock: false)
+        let note = reader.optional()
+        guard let name = reader.argument(), reader.argument() != nil,
+            let declaration = document.theorem(name) ?? conventionalTheorem(name)
+        else { return false }
+        theorem(name, declaration, reader: reader, note: note)
+        return true
+    }
+
     /// A theorem-like environment: its heading and number in front of the first paragraph. amsthm's plain style
     /// sets the body in italics; a Japanese document keeps it upright, as its fonts have no italics.
-    private func theorem(_ name: String, _ theorem: LaTeXDocument.Theorem, body: String) {
-        let reader = LaTeXReader(body, document: document, isBlock: false)
+    private func theorem(_ name: String, _ theorem: LaTeXDocument.Theorem, reader: LaTeXReader, note: String?) {
         var anchor = ""
         var numberHTML = ""
         var targetID: String?
@@ -2914,7 +2926,7 @@ final class LaTeXReader {
             numberHTML = " " + HTML.escape(number)
             anchor = " id=\"\(id)\""
         }
-        let note = reader.optionalOnLine().map { inline($0) }
+        let note = note.map { inline($0) }
         var head: String
         if let cached = document.theoremHeadings[name] {
             head = cached

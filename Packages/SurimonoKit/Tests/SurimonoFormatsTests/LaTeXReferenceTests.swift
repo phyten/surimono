@@ -70,6 +70,32 @@ struct LaTeXReferenceTests {
         #expect(!html.contains("\u{E000}"))
     }
 
+    @Test("小型大文字の見出しで再掲用の定理を指すと共有カウンターの番号へリンクする")
+    func smallCapsHeadingReference() {
+        let html = LaTeXConverter.convert(
+            #"""
+            \documentclass{article}
+            \usepackage{iclr2025_conference,times}
+            \usepackage{thm-restate}
+            \newtheorem{theorem}{Theorem}
+            \newtheorem{corollary}[theorem]{Corollary}
+            \iclrfinalcopy
+            \begin{document}
+            \section{Trail notes}
+            \subsection{Proof of \Cref{route}}
+            Each mark records a stop along the trail.
+            \begin{restatable}{corollary}{TrailMark}Every stop has a mark.\end{restatable}
+            \begin{restatable}[Closed route]{theorem}{TrailRoute}\label{route}The path returns to its start.\end{restatable}
+            \end{document}
+            """#
+        ).body
+        #expect(
+            html.contains(
+                ##"<span class="latex-ams-small-cap">of</span> <a class="latex-number-ref" href="#thm-2">Theorem 2</a></h3>"##
+            ))
+        #expect(html.contains(##"id="thm-2""##))
+    }
+
     @Test("自分を指す見出し名の参照は未確定の印で止まる", .timeLimit(.minutes(1)))
     func cyclicTitle() {
         let html = LaTeXConverter.convert(#"\section{\nameref{x}}\label{x}"#).body
