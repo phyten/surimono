@@ -239,13 +239,18 @@ const readableBoxes = new WeakSet();
 const fullSheetCode = new WeakSet();
 const retryAtFloor = [];
 const bodyFont = parseFloat(getComputedStyle(strip).fontSize);
+function boxPadding(line) {
+    if (!line) return 0;
+    const style = getComputedStyle(line);
+    return ((parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0)) * zoom;
+}
 trace.call = 'fit boxes / Range bounds';
 for (const box of strip.querySelectorAll(atomic)) {
     if (box.parentElement.closest(atomic)) continue;
     const rect = paintBounds(box);
     if (!rect.width || !rect.height) continue;
     const line = box.closest('.horizontal-box-line');
-    const padding = line ? 2 * parseFloat(getComputedStyle(line).paddingTop) * zoom : 0;
+    const padding = boxPadding(line);
     // Short listings and nested examples still flow beside the prose. A top-level listing
     // that practically fills a row's width and cannot fit its height gets both rows.
     const spans = fullHeight > height && !latex &&
@@ -606,7 +611,8 @@ function measureLayout(trace) {
             const emphasis = n.closest(annotations) || n.querySelector(latex ? 'em:not([data-vertical-latin]),.kenten,.bousen' : 'em:not([data-vertical-latin])');
             // Slice indexing does not change these atomic blocks, but do not keep a
             // full-sheet break if a later measurement shows the listing already fits.
-            const fullSheet = fullSheetCode.has(n) && overflowsRow(paint);
+            const fullSheet = fullSheetCode.has(n) &&
+                paint.height * unit + boxPadding(n.parentElement) > height;
             const split = fullSheet || (readableBoxes.has(n) && overflowsRow(paint));
             // Collapsed cell borders can paint beyond the measured bottom edge. Extend only
             // the last capture, so internal row boundaries and the measured type size stay intact.
