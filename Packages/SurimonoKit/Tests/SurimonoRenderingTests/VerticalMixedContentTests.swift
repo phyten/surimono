@@ -362,14 +362,108 @@ struct VerticalMixedContentTests {
                 }
             }
             #expect(header == (first == columnStarts.first || repeats), "先頭行の上の見出し \(first)")
-            let closed = stride(from: last.maxY, through: last.maxY + 15, by: 0.25).contains { y in
-                // Scan across the cell interior; a side rule or a single tinted pixel cannot close a fragment.
+            let stroke = stride(from: last.maxY, through: last.maxY + 15, by: 0.25).filter { y in
+                // A side rule or a single tinted pixel cannot close a fragment.
                 stride(from: last.minX, through: last.minX + 60, by: 1).allSatisfy { x in
                     let c = pixels.color(atX: x, y: y)
+                    if closingRule == .hidden { return max(c.red, c.green, c.blue) < 210 }
                     return border(c.red, c.green, c.blue)
                 }
             }
-            #expect(closed == (closingRule != .hidden), "末行の下の罫 \(last)")
+            #expect(stroke.isEmpty == (closingRule == .hidden), "末行の下の罫 \(last)")
+            if closingRule == .widerTable {
+                #expect(stroke.count >= 7, "細いセル罫ではなく太い表罫を描く \(last)")
+            }
+        }
+    }
+
+    enum ClosingEdgeFixture: CaseIterable {
+        case spanningCell, individualColumns, spanningColumnGroup, fixedColspan, separateSpacing
+    }
+
+    @Test(
+        "終端を占める結合セルと列の罫線を切片ごとに保持する",
+        .timeLimit(.minutes(1)), arguments: ClosingEdgeFixture.allCases)
+    func tableClosingEdgeUsesSpansAndColumns(fixture: ClosingEdgeFixture) async throws {
+        _ = NSApplication.shared
+        let theme = try #require(PrintThemeLibrary.load().first { $0.id == "tategaki" })
+        let columnRules: String
+        switch fixture {
+        case .spanningCell, .separateSpacing: columnRules = ""
+        case .individualColumns:
+            columnRules =
+                "<colgroup><col style='border-bottom:hidden'><col style='border-bottom:3px solid #263ff0'></colgroup>"
+        case .spanningColumnGroup:
+            columnRules = "<colgroup style='border-bottom:hidden'><col><col></colgroup>"
+        case .fixedColspan:
+            columnRules = """
+                <colgroup><col style="width:60px;border-bottom:hidden">
+                <col style="width:110px;border-bottom:3px solid #263ff0"></colgroup>
+                """
+        }
+        let rows: String
+        if fixture == .spanningColumnGroup || fixture == .fixedColspan {
+            rows = (0..<67).map { "<tr><td colspan='2'>結合 \($0)</td></tr>" }.joined()
+        } else {
+            let rightRule = fixture == .individualColumns ? "1px solid #16886b" : "hidden"
+            rows =
+                (0..<65).map { "<tr><td>左 \($0)</td><td>右 \($0)</td></tr>" }.joined() + """
+                    <tr><td rowspan="2" style="border-bottom:2px solid #e02030">結合した左</td><td>右 上</td></tr>
+                    <tr><td style="border-bottom:\(rightRule)">右 下</td></tr>
+                    <tr style="display:none"><td colspan="2" style="border-bottom:10px solid black">表示しない行</td></tr>
+                    """
+        }
+        let tableStyle: String
+        switch fixture {
+        case .fixedColspan: tableStyle = ";table-layout:fixed"
+        case .separateSpacing: tableStyle = ";border-collapse:separate;border-spacing:4px;border-bottom:none"
+        default: tableStyle = ""
+        }
+        let source = """
+            <table style="width:170px;border-bottom:1px solid #16886b\(tableStyle)">
+            \(columnRules)
+            <tbody>\(rows)</tbody></table>
+            """
+        let html = HTMLDocumentBuilder.build(
+            fragment: MarkdownConverter.convert(source), format: .markdown, theme: theme)
+        let paper = PaperSize.a4.size
+        let view = WKWebView(frame: CGRect(origin: .zero, size: paper))
+        let navigation = NavigationTracker()
+        view.navigationDelegate = navigation
+        view.loadHTMLString(html, baseURL: nil)
+        try await WebPaginator.waitUntil(timeout: .seconds(10)) { navigation.state != .loading }
+        try #require(navigation.state == .finished)
+        _ = try await VerticalPaginator.pages(
+            in: view, pageSize: paper, margins: .uniform(millimeters: 13), timeout: .seconds(30))
+        let measurement = try await view.evaluateForPrinting(
+            "return surimonoRemeasureVertical({call:''});", until: .now + .seconds(5))
+        struct Measurement: Decodable { let bands: [FlowPageCuts.Band] }
+        let json = try #require(measurement as? String)
+        let bands = try JSONDecoder().decode(Measurement.self, from: Data(json.utf8)).bands
+        let tables = bands.compactMap(\.continuation).flatMap { $0.tables ?? [] }
+        let table = try #require(tables.first)
+        let segments = table.ruleSegments
+        func rule(at fraction: CGFloat) throws -> FlowPageCuts.TableRuleSegment {
+            let x = table.width * fraction
+            return try #require(segments.first { $0.inset <= x && x < $0.inset + $0.width })
+        }
+        let left = try rule(at: 0.25)
+        let right = try rule(at: 0.75)
+        switch fixture {
+        case .individualColumns, .fixedColspan:
+            #expect(left.ruleWidth == 0)
+            #expect(right.ruleWidth > 2.5)
+            #expect(right.color[2] > 0.85 && right.color[0] < 0.2)
+        case .spanningCell:
+            #expect(left.ruleWidth > 1.5)
+            #expect(left.color[0] > 0.75 && left.color[2] < 0.3)
+            #expect(right.ruleWidth == 0)
+        case .spanningColumnGroup:
+            #expect(!segments.isEmpty && segments.allSatisfy { $0.ruleWidth == 0 })
+        case .separateSpacing:
+            // No outer border: retain the cell color on one continuous closing stroke, including the gaps.
+            #expect(segments.count == 1)
+            #expect(left.color == right.color)
         }
     }
 

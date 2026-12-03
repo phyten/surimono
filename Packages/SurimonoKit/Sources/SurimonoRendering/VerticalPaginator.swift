@@ -276,7 +276,7 @@ enum VerticalPaginator {
                                     x: target.minX + (header.minX - rect.minX) * scale, y: target.maxY,
                                     width: header.width * scale, height: header.height * scale))
                         }
-                        if let rule = slice.bottomRule, rule.color.count == 4 {
+                        for rule in slice.bottomRules where rule.color.count == 4 {
                             context.setFillColor(
                                 CGColor(
                                     srgbRed: rule.color[0], green: rule.color[1],

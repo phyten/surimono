@@ -134,7 +134,7 @@ struct FlowPageCutsTests {
                 tables: [
                     .init(
                         leftInset: 1, width: 40, top: 0, bottom: 95, headTop: 0, headHeight: 5, ruleWidth: 1,
-                        color: [0, 0, 0, 1])
+                        ruleSegments: [.init(inset: 0, width: 40, ruleWidth: 1, color: [0, 0, 0, 1])])
                 ]))
         let slices = try VerticalCapturePlan(chapters: [[table]], width: 100, height: 36, rows: 2).pages.flatMap { $0 }
         #expect(slices.map(\.rect.minY) == [0, 35, 65])
@@ -142,7 +142,7 @@ struct FlowPageCutsTests {
         let header = CGRect(x: 0, y: 0, width: 40, height: 5)
         #expect(slices.map(\.header) == [nil, header, header])
         #expect(
-            slices.map { $0.bottomRule?.rect } == [
+            slices.map { $0.bottomRules.first?.rect } == [
                 CGRect(x: 0, y: 35, width: 40, height: 1), CGRect(x: 0, y: 65, width: 40, height: 1), nil,
             ])
         #expect(slices.map(\.offset.y) == [35, 35, 37])

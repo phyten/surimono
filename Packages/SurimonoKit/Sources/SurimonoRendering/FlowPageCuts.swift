@@ -16,6 +16,13 @@ enum FlowPageCuts {
         }
     }
 
+    struct TableRuleSegment: Decodable, Equatable {
+        var inset: CGFloat
+        var width: CGFloat
+        var ruleWidth: CGFloat
+        var color: [CGFloat]
+    }
+
     struct TableRegion: Decodable, Equatable {
         var leftInset: CGFloat
         var width: CGFloat
@@ -26,7 +33,7 @@ enum FlowPageCuts {
         var firstHeadEnd: CGFloat?
         var headTemplate: Int?
         var ruleWidth: CGFloat
-        var color: [CGFloat]
+        var ruleSegments: [TableRuleSegment]
     }
 
     struct Continuation: Decodable, Equatable {

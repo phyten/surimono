@@ -489,32 +489,185 @@ globalThis.surimonoShowVerticalTableHead = (index, sourceX = 0) => {
     const left = (rect.left + scrollX) * unit + (sourceX - x * unit) * scaleX;
     return [left, (rect.top + scrollY - y) * unit, rect.height * unit, scaleX];
 };
-// One rule closes a continuation. Use the actual bottom edge's precedence at the
-// leading cell, rather than assuming the cell won against the authored outer border.
+// Resolve the authored lower edge in strips: a rowspan can own the final edge
+// even when its cell is not part of the last row's DOM children.
 const collapsedBorderRank = ['none','inset','groove','outset','ridge','dotted','dashed','solid','double'];
-function tableClosingRule(table, group, row, cell) {
-    const outer = getComputedStyle(table);
-    const fallback = cell ? getComputedStyle(cell) : outer;
-    let winner;
-    let width = 0;
-    let rank = 0;
-    const collapsed = outer.borderCollapse === 'collapse';
-    // In collapsed tables the later owner wins equal width and style. In separate
-    // tables, the outer rule surrounds the cells and is preferred when present.
-    const candidates = collapsed ? [table, group, row, cell] : [cell, table];
-    for (const element of candidates.filter(Boolean)) {
-        const style = element === table ? outer : (element === cell ? fallback : getComputedStyle(element));
-        const kind = style.borderBottomStyle;
-        if (kind === 'hidden' && collapsed) return {width: 0, color: [0, 0, 0, 0]};
-        const candidateWidth = parseFloat(style.borderBottomWidth);
-        const candidateRank = collapsedBorderRank.indexOf(kind);
-        if (!(candidateWidth > 0) || candidateRank <= 0) continue;
-        if (collapsed && (candidateWidth < width || (candidateWidth === width && candidateRank < rank))) continue;
-        winner = style;
-        width = candidateWidth;
-        rank = candidateRank;
+// WebKit supplies no DOMRects for <col> or <colgroup>. Locate their logical
+// boundaries using cells that actually expose each edge, never equal-width guesses.
+function tableColumns(table, bounds, rtl) {
+    const columns = [], groups = [];
+    let offset = 0;
+    for (const group of table.querySelectorAll(':scope > colgroup')) {
+        const groupStart = offset;
+        const children = group.querySelectorAll(':scope > col');
+        if (!children.length) offset += group.span;
+        for (const element of children) {
+            const start = offset;
+            offset += element.span;
+            columns.push({start, end: offset, element, group});
+        }
+        groups.push({start: groupStart, end: offset, element: group});
     }
-    return {width: (winner ? width : 2/3) * zoom, color: ruleColor((winner || fallback).borderBottomColor)};
+    if (!groups.length) return [[], []];
+    if (columns.length + groups.length > limit) throw new Error('Vertical layout exceeds the fragment limit');
+    const wanted = new Set([...columns, ...groups].flatMap(c => [c.start, c.end]));
+    const edges = new Map();
+    const remember = (index, x) => {
+        if (wanted.delete(index)) edges.set(index, Math.min(bounds.right, Math.max(bounds.left, x)));
+    };
+    remember(0, rtl ? bounds.right : bounds.left);
+    let group, active = [], seen = 0;
+    for (const row of table.rows) {
+        if (!wanted.size) break;
+        if (row.parentElement !== group) { group = row.parentElement; active = []; }
+        const index = row.sectionRowIndex;
+        active = active.filter(a => a.until > index).sort((a,b) => a.start - b.start);
+        let col = 0, span = 0;
+        const next = [];
+        for (const cell of row.cells) {
+            if (++seen > limit) throw new Error('Vertical layout exceeds the fragment limit');
+            const r = cell.getBoundingClientRect();
+            // Zero-width layout cells still occupy logical tracks. Hidden, non-layout cells do not.
+            if ((!r.width || !r.height) && !cell.getClientRects().length) continue;
+            while (active[span] && active[span].start <= col) {
+                col = Math.max(col, active[span++].end);
+            }
+            const end = col + cell.colSpan;
+            remember(col, rtl ? r.right : r.left);
+            remember(end, rtl ? r.left : r.right);
+            if (cell.rowSpan !== 1) {
+                next.push({start: col, end, until: cell.rowSpan === 0 ? group.rows.length : index + cell.rowSpan});
+            }
+            col = end;
+        }
+        active = active.concat(next);
+    }
+    // In a fixed table, explicitly sized columns can expose an otherwise hidden colspan edge.
+    // Accept those sizes only when they reconcile with the actual measured group width.
+    if (wanted.size && getComputedStyle(table).tableLayout === 'fixed') {
+        const explicit = new Map();
+        for (const col of columns) {
+            if (!explicit.has(col.group)) explicit.set(col.group, []);
+            explicit.get(col.group).push(col);
+        }
+        for (const group of groups) {
+            const x1 = edges.get(group.start), x2 = edges.get(group.end);
+            const children = explicit.get(group.element) ?? [];
+            if (x1 === undefined || x2 === undefined || !children.length) continue;
+            const widths = children.map(c => {
+                const used = getComputedStyle(c.element).width;
+                // WebKit also reports a zero used width for columns with no layout rectangle.
+                const value = parseFloat(used) > 0 ? used : c.element.style.width;
+                return c.end - c.start === 1 && value.endsWith('px') ? parseFloat(value) * zoom / unit : NaN;
+            });
+            const total = widths.reduce((sum, w) => sum + w, 0);
+            if (!Number.isFinite(total) || total <= 0 || Math.abs(total - Math.abs(x2-x1)) > 1) continue;
+            let advance = 0;
+            for (let i = 0; i < children.length - 1; ++i) {
+                advance += widths[i];
+                remember(children[i].end, x1 + (x2-x1) * advance / total);
+            }
+        }
+    }
+    // Group bounds can be known even when colspan hides a boundary between its columns.
+    return [columns, groups].map(entries => entries.flatMap(c => {
+        const x1 = edges.get(c.start), x2 = edges.get(c.end);
+        if (x1 === undefined || x2 === undefined || x1 === x2) return [];
+        return [{left: Math.min(x1,x2), right: Math.max(x1,x2), element: c.element}];
+    }));
+}
+function tableClosingRules(table, bounds, group, row) {
+    const style = new Map();
+    const colors = new Map();
+    function css(element) {
+        if (!element) return null;
+        if (!style.has(element)) style.set(element, getComputedStyle(element));
+        return style.get(element);
+    }
+    const outer = css(table);
+    const collapsed = outer.borderCollapse === 'collapse';
+    function resolve(cell, column, columnGroup) {
+        const fallback = css(cell) || outer;
+        let winner, width = 0, rank = 0;
+        // Collapsed ties go to the more specific owner. Separate tables prefer their own edge.
+        const candidates = collapsed ? [table, columnGroup, column, group, row, cell] : [cell, table];
+        for (const element of candidates) {
+            if (!element) continue;
+            const candidate = css(element);
+            const kind = candidate.borderBottomStyle;
+            if (kind === 'hidden' && collapsed) return {ruleWidth: 0, color: [0, 0, 0, 0]};
+            const points = parseFloat(candidate.borderBottomWidth);
+            const candidateRank = collapsedBorderRank.indexOf(kind);
+            if (!(points > 0) || candidateRank <= 0) continue;
+            if (collapsed && (points < width || (points === width && candidateRank < rank))) continue;
+            winner = candidate;
+            width = points;
+            rank = candidateRank;
+        }
+        const color = (winner || fallback).borderBottomColor;
+        if (!colors.has(color)) colors.set(color, ruleColor(color));
+        return {ruleWidth: (winner ? width : 2/3) * zoom, color: colors.get(color)};
+    }
+    // A separate table already has an independent outer border. Preserve the
+    // continuous closing rule across its spacing when only cell borders exist.
+    if (!collapsed || !row || !bounds.width) {
+        return [{inset: 0, width: bounds.width * unit, ...resolve(row?.cells[0], null, null)}];
+    }
+
+    const last = row.sectionRowIndex;
+    function track(element, columnGroup) {
+        const r = element.getBoundingClientRect();
+        return {left: Math.max(bounds.left, r.left), right: Math.min(bounds.right, r.right), element, columnGroup};
+    }
+    const cells = [...row.cells].map(cell => track(cell, null));
+    // Only cells with a rowspan can reach the final row from earlier in this group.
+    for (const cell of group.querySelectorAll(':scope > tr > :is(td,th)[rowspan]')) {
+        const owner = cell.parentElement;
+        if (owner.sectionRowIndex < last && (cell.rowSpan === 0 || owner.sectionRowIndex + cell.rowSpan > last)) {
+            cells.push(track(cell, null));
+        }
+    }
+    const [columns, columnGroups] = tableColumns(table, bounds, outer.direction === 'rtl');
+    // Build a common boundary list for colspan / colgroup edges. Track cursors advance
+    // along increasing physical x, so the sweep doesn't compare every cell to every column.
+    if (cells.length + columns.length + columnGroups.length > limit) throw new Error('Vertical layout exceeds the fragment limit');
+    const tracks = [cells, columns, columnGroups].map(entries => entries.filter(t => t.right > t.left));
+    const side = value => ((parseFloat(value) || 0) / 2 + 1) * zoom / unit;
+    for (const entries of tracks) {
+        entries.sort((a,b) => a.left - b.left || a.right - b.right);
+        const first = entries[0], last = entries.at(-1);
+        // Rects can end at the middle of a collapsed outside border. Include only that
+        // narrow margin, not unoccupied columns at the end of an incomplete row.
+        if (first && first.left - bounds.left <= side(outer.borderLeftWidth)) first.left = bounds.left;
+        if (last && bounds.right - last.right <= side(outer.borderRightWidth)) last.right = bounds.right;
+    }
+    const edges = [bounds.left, bounds.right];
+    for (const entries of tracks) {
+        for (const t of entries) if (t.right > t.left) edges.push(t.left, t.right);
+    }
+    edges.sort((a,b) => a-b);
+    const cursor = tracks.map(() => 0);
+    function at(x, index) {
+        const list = tracks[index];
+        while (cursor[index] < list.length && list[cursor[index]].right <= x) ++cursor[index];
+        const t = list[cursor[index]];
+        return t && t.left <= x ? t : null;
+    }
+    const result = [];
+    for (let i = 1; i < edges.length; ++i) {
+        const left = edges[i-1], right = edges[i];
+        if (right <= left) continue;
+        const x = (left + right) / 2;
+        const rule = resolve(at(x, 0)?.element, at(x, 1)?.element, at(x, 2)?.element);
+        const width = (right - left) * unit;
+        const previous = result.at(-1);
+        if (previous && previous.ruleWidth === rule.ruleWidth && previous.color.every((c, j) => c === rule.color[j])) {
+            previous.width += width;
+        } else {
+            result.push({inset: (left - bounds.left) * unit, width, ...rule});
+        }
+    }
+    return result;
 }
 function tableRegion(table, paint, stripTop, trace) {
     trace.call = 'table/header getBoundingClientRect';
@@ -529,16 +682,20 @@ function tableRegion(table, paint, stripTop, trace) {
         try { headHeight = globalThis.surimonoShowVerticalTableHead(headTemplate)[2]; }
         finally { globalThis.surimonoShowVerticalTableHead(-1); }
     }
-    const hasRows = group => group && !group.hidden && group.rows.length;
-    const lastGroup = hasRows(table.tFoot) ? table.tFoot : [...table.tBodies].findLast(hasRows);
-    const lastRow = lastGroup?.rows[lastGroup.rows.length - 1];
+    let lastGroup, lastRow;
+    for (const group of [table.tFoot, ...[...table.tBodies].reverse()]) {
+        if (!group || group.hidden || !group.getClientRects().length) continue;
+        const row = [...group.rows].findLast(row => row.getBoundingClientRect().height > 0);
+        if (row) { lastGroup = group; lastRow = row; break; }
+    }
     trace.call = 'table bottom border computed style';
-    const rule = tableClosingRule(table, lastGroup, lastRow, lastRow?.cells[0]);
+    const ruleSegments = tableClosingRules(table, r, lastGroup, lastRow);
+    const ruleWidth = ruleSegments.reduce((width, rule) => Math.max(width, rule.ruleWidth), 0);
     return {leftInset: (r.left - paint.left) * unit + 1, width: r.width * unit,
         top: (r.top - stripTop) * unit, bottom: (r.bottom - stripTop) * unit,
         headTop: head ? (head.top - stripTop) * unit : null, headHeight, headTemplate,
         firstHeadEnd: template ? ((first?.bottom ?? r.top) - stripTop) * unit : undefined,
-        ruleWidth: rule.width, color: rule.color};
+        ruleWidth, ruleSegments};
 }
 function measureLayout(trace) {
     alternateHeads.length = 0;

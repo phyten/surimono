@@ -18,7 +18,7 @@ struct VerticalCapturePlan {
         let fit: CGFloat
         var header: CGRect?
         var headTemplate: Int?
-        var bottomRule: ClosingRule?
+        var bottomRules: [ClosingRule] = []
     }
 
     private(set) var sources: [Band] = []
@@ -44,14 +44,14 @@ struct VerticalCapturePlan {
 
             func append(
                 _ rect: CGRect, index: Int, offset: CGPoint, fit: CGFloat, header: CGRect? = nil,
-                headTemplate: Int? = nil, rule: ClosingRule? = nil
+                headTemplate: Int? = nil, rules: [ClosingRule] = []
             ) throws {
                 count += 1
                 guard count <= 250_000 else { throw WebPaginator.PaginationError.printFailed }
                 page.append(
                     Slice(
                         rect: rect, index: index, row: row, offset: offset, fit: fit, header: header,
-                        headTemplate: headTemplate, bottomRule: rule))
+                        headTemplate: headTemplate, bottomRules: rules))
             }
 
             // Contiguous prose on the same row needs only one WebKit capture, including ruby overhang.
@@ -105,14 +105,14 @@ struct VerticalCapturePlan {
                     let leading = fullWidth ? min(1, group.start + ink.maxX) : 0
                     let trailing = fullWidth ? min(1, -ink.minX - group.end) : 0
                     try Self.tiles(in: ink, continuation: continuation, width: width, height: height) {
-                        tile, header, headTemplate, rule in
+                        tile, header, headTemplate, rules in
                         let inset = try reserve(min(tile.width - leading - trailing, width), gap: gap)
                         var paint = tile
                         if tile.maxY >= ink.maxY { paint.size.height += continuation.bottomBleed }
                         try append(
                             paint, index: index,
                             offset: CGPoint(x: leading - inset - tile.width, y: paint.height + (header?.height ?? 0)),
-                            fit: 1, header: header, headTemplate: headTemplate, rule: rule)
+                            fit: 1, header: header, headTemplate: headTemplate, rules: rules)
                         gap = continuation.gap
                     }
                 } else {
@@ -134,7 +134,7 @@ struct VerticalCapturePlan {
     /// Consecutive viewports share an edge even for a single cell taller or wider than the paper.
     private static func tiles(
         in ink: CGRect, continuation: FlowPageCuts.Continuation, width: CGFloat, height: CGFloat,
-        place: (CGRect, CGRect?, Int?, ClosingRule?) throws -> Void
+        place: (CGRect, CGRect?, Int?, [ClosingRule]) throws -> Void
     ) throws {
         var top = ink.minY
         let breaks = continuation.breaks
@@ -167,6 +167,8 @@ struct VerticalCapturePlan {
                 nextBreak += 1
             }
             if bottom < ink.maxY && lastBreak > top { bottom = lastBreak }
+            let closingTable = tables.first { bottom > $0.top && bottom < $0.bottom - 0.01 }
+            var ruleIndex = 0
             var left = ink.minX
             while left < ink.maxX {
                 // The capture includes one extra CSS pixel of ink on each side.
@@ -177,12 +179,30 @@ struct VerticalCapturePlan {
                     strip(table, y: table.headTop ?? 0, depth: table.headHeight ?? 0, within: tile)
                 }
                 // Stroke outside the body crop so a cell taller than the row keeps all its ink.
-                let rule = tables.first { bottom > $0.top && bottom < $0.bottom - 0.01 }.flatMap { table in
-                    strip(table, y: bottom, depth: min(table.ruleWidth, limit - bottom), within: tile).map {
-                        ClosingRule(rect: $0, color: table.color)
+                var rules: [ClosingRule] = []
+                if let table = closingTable {
+                    let start = ink.minX + table.leftInset
+                    let segments = table.ruleSegments
+                    while ruleIndex < segments.count
+                        && start + segments[ruleIndex].inset + segments[ruleIndex].width <= left
+                    {
+                        ruleIndex += 1
+                    }
+                    var cursor = ruleIndex
+                    while cursor < segments.count && start + segments[cursor].inset < right {
+                        let segment = segments[cursor]
+                        var region = table
+                        region.leftInset += segment.inset
+                        region.width = segment.width
+                        if let rect = strip(
+                            region, y: bottom, depth: min(segment.ruleWidth, limit - bottom), within: tile)
+                        {
+                            rules.append(ClosingRule(rect: rect, color: segment.color))
+                        }
+                        cursor += 1
                     }
                 }
-                try place(tile, header, repeated?.headTemplate, rule)
+                try place(tile, header, repeated?.headTemplate, rules)
                 left = right
             }
             top = bottom
