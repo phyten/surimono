@@ -386,11 +386,22 @@ struct PaperLinkClickTests {
         let blank = CGPoint(x: table.rect.maxX - 2, y: point.y)
         try #require(!formula.rect.contains(blank))
         let tableMenu = try #require(rightClick(blank))
-        #expect(tableMenu.items.map(\.title) == [PaperDiagramAction.savePNG, .copyPNG].map { $0.title(for: table) })
+        let headerTitle = String(localized: "Column Headers")
+        let breakTitle = String(localized: "Page Breaks for Printing")
+        #expect(table.canSetTableHeader && !table.canSetBlockBreak)
+        #expect(
+            tableMenu.items.filter { !$0.isSeparatorItem }.map(\.title)
+                == [headerTitle] + [PaperDiagramAction.savePNG, .copyPNG].map { $0.title(for: table) })
+        let headers = try #require(tableMenu.item(withTitle: headerTitle)?.submenu)
+        #expect(
+            headers.items.map(\.title)
+                == PaperTableHeaderMenu.allCases.map { $0.title(inheriting: table.inheritedTableHeader) })
 
-        let splittable = try #require(view.diagrams.first { $0.kind == .table && $0.blockID != nil })
-        let breaks = try #require(rightClick(CGPoint(x: splittable.rect.midX, y: splittable.rect.midY)))
-        #expect(breaks.items.first?.submenu?.items.map(\.title) == PaperBlockBreakMenu.allCases.map(\.title))
+        let splittable = try #require(view.diagrams.first { $0.kind == .table && $0.canSetBlockBreak })
+        let splitMenu = try #require(rightClick(CGPoint(x: splittable.rect.midX, y: splittable.rect.midY)))
+        let breaks = try #require(splitMenu.item(withTitle: breakTitle)?.submenu)
+        #expect(breaks.items.map(\.title) == PaperBlockBreakMenu.allCases.map(\.title))
+        #expect(splitMenu.item(withTitle: headerTitle)?.submenu != nil)
     }
 
     // MARK: - Helpers

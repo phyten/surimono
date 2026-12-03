@@ -59745,7 +59745,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用文稿设置（不重复）"
+            "value": "使用文档设置（不重复）"
           }
         },
         "zh-Hant": {
@@ -59798,7 +59798,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用文稿设置（重复）"
+            "value": "使用文档设置（重复）"
           }
         },
         "zh-Hant": {
