@@ -11,7 +11,11 @@ body {
 }
 body > :first-child { margin-top: 0; }
 h1, h2, h3, h4, h5, h6 { font-family: "Avenir Next Condensed", "Hiragino Sans", sans-serif; font-weight: 600; line-height: 1.3; color: #1d4e89; text-transform: uppercase; letter-spacing: 0.06em; }
-h1 { font-size: 1.9em; margin: 0 0 0.7em; padding: 0.3em 0.5em; border: 1.5pt solid #1d4e89; outline: 0.5pt solid #1d4e89; outline-offset: 2pt; }
+h1 { font-size: 1.9em; margin: 0 0 0.7em; padding: 0.3em 0.5em; border: 1.5pt solid transparent; position: relative; }
+/* Keep the double frame with the heading: WebKit can paint a frame that extends beyond its box on the preceding page. */
+h1::before, h1::after { content: ""; position: absolute; pointer-events: none; }
+h1::before { inset: 2.5pt; border: 1.5pt solid #1d4e89; }
+h1::after { inset: 0; border: 0.5pt solid #1d4e89; }
 h2 { font-size: 1.35em; margin: 1.5em 0 0.5em; padding-bottom: 0.15em; border-bottom: 1pt solid #1d4e89; }
 h2::before { content: "▸ "; }
 h3 { font-size: 1.1em; margin: 1.1em 0 0.4em; border-bottom: 0.5pt dashed #4a7fc1; display: table; }
