@@ -257,6 +257,9 @@ struct BandMeasurementAgreementTests {
         #expect(tighter.showsScrubber)
         #expect(tighter.forms.values.contains(.compact))
         #expect(tighter.requiredWidth <= fixture.menu.bandWidth)
+        #expect(fixture.model.scrubber.frame.width > 0)
+        let pageFrame = try #require(fixture.model.bandAnchors.frames[.item(.pageIndicator)])
+        #expect(pageFrame.width > 0 && pageFrame.maxX <= fixture.menu.bandWidth + 1)
 
         // Use the measured labels for this locale to locate the fold, then actually resize and draw it.
         let width = try #require(

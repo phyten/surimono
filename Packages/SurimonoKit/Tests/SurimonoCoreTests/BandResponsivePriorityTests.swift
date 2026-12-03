@@ -80,4 +80,25 @@ struct BandResponsivePriorityTests {
         #expect(tooNarrow.forms[.readingSettings] == .compact)
         #expect(tooNarrow.forms[.pageIndicator] == .full)
     }
+
+    @Test("スライダーのために下段の印刷ラベルを畳まない")
+    func keepsPrintLabelInBottomBand() throws {
+        let result = BandLayout.resolve(
+            arrangement: .init(bottomLeft: [.readingSettings], bottomRight: [.pageIndicator, .print]),
+            mode: .split, availableItems: [.readingSettings, .pageIndicator, .print],
+            measurements: .init(
+                items: [
+                    .readingSettings: .init(full: 110, compact: 25),
+                    .pageIndicator: .init(full: 48),
+                    .print: .init(full: 72, compact: 34),
+                ], name: 0, scrubber: 120),
+            metrics: .init(topFixed: 0, bottomFixed: 0, separator: 0, titleGap: 0, toolGap: 0, outerGap: 0),
+            availableWidth: 264)
+        let row = try #require(result.bottom)
+        #expect(row.forms[.readingSettings] == .compact)
+        #expect(row.forms[.pageIndicator] == .full)
+        #expect(row.forms[.print] == .full)
+        #expect(!row.showsScrubber)
+        #expect(result.overflow.isEmpty)
+    }
 }
