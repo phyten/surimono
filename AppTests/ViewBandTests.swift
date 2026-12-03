@@ -151,6 +151,42 @@ struct ViewBandTests {
         #expect(size == model.currentPaperSize)
     }
 
+    @Test("全画面中の自動リサイズは元の用紙寸法を保ち、設定に保存しない")
+    func fullScreenSizingPreservesTheReadingPaper() async throws {
+        let environment = Environment()
+        defer { environment.cleanUp() }
+        let model = environment.model(TestFixtures.pdf("Full screen"))
+        defer { model.closeWindow() }
+        let window = NSWindow(
+            contentRect: NSRect(x: 100, y: 100, width: 500, height: 400),
+            styleMask: [.titled, .resizable, .fullSizeContentView], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        model.window = window
+        try await open(model)
+        model.sizeWindowToPaper(initialOnly: true)
+        let remembered = try #require(model.currentPaperSize)
+        let originalFrame = window.frame
+        let hash = try #require(model.contentHash).hex
+
+        model.windowWillEnterFullScreen()
+        #expect(model.isInFullScreen)
+        let fullScreenFrame = originalFrame.insetBy(dx: -40, dy: -30)
+        window.setFrame(fullScreenFrame, display: false)
+        model.sizeWindowToPaper()
+        model.windowDidEndLiveResize()
+        model.flushPendingSettings()
+        #expect(window.frame == fullScreenFrame)
+        #expect(model.currentPaperSize == remembered)
+        #expect(environment.store.record(for: hash) == nil)
+
+        window.setFrame(originalFrame, display: false)
+        model.windowDidExitFullScreen()
+        #expect(!model.isInFullScreen)
+        #expect(model.currentPaperSize == remembered)
+        model.flushPendingSettings()
+        #expect(environment.store.record(for: hash) == nil)
+    }
+
     @Test("即時の枠変更と刷り台の出入りを挟んでも、元の自動リサイズの期限まで印が残る")
     func immediateFramesPreserveTimedResize() {
         let window = NSWindow(
