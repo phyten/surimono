@@ -680,12 +680,12 @@ final class DocumentViewModel {
     @ObservationIgnored var outputOverride: ((Output, RenderResult) -> Void)?
     /// Replaces submission after resolving the destination and matching its settings to the composed sheets.
     @ObservationIgnored var printSubmit: ((RenderResult, PrintRequest, PrintPageOrder) -> Void)?
-    private struct PendingPrint {
-        var request: PrintRequest
-        let intent: PrintIntent
+    private let printSubmission = DocumentPrintSubmission()
+    private var pendingPrint: DocumentPrintSubmission.Pending? {
+        get { printSubmission.pending }
+        set { printSubmission.pending = newValue }
     }
-    private var pendingPrint: PendingPrint?
-    private(set) var printConfirmation: PrintConfirmation?
+    var printConfirmation: PrintConfirmation? { printSubmission.confirmation }
     /// Tests can hold the same confirmation and respond without presenting a document window.
     @ObservationIgnored var printConfirmationPresenter: ((PrintConfirmation) -> Void)?
     var manualDuplexSession: ManualDuplexSession? {
@@ -5255,7 +5255,7 @@ final class DocumentViewModel {
         guard canOutput else { return }
         let knownIssue = issue(sending: printerLayout, to: selectedPrinterName)
         let intent = knownIssue != nil && knownIssue != .duplexNotAvailable ? PrintIntent.systemDialog : intent
-        pendingPrint = PendingPrint(
+        pendingPrint = .init(
             request: PrintRequest(printerName: selectedPrinterName, showsPanel: intent == .systemDialog), intent: intent
         )
         resumePendingPrint()
@@ -5291,18 +5291,12 @@ final class DocumentViewModel {
         pendingPrint = nil
         if !request.showsPanel && preferences.confirmsBeforePrinting {
             guard window != nil || printConfirmationPresenter != nil else { return }
-            let confirmation = PrintConfirmation(
-                route: route, intent: pending.intent, request: request, pageOrder: pageOrder,
-                result: result, language: language)
-            printConfirmation = confirmation
-            if let printConfirmationPresenter {
-                printConfirmationPresenter(confirmation)
-            } else if let window {
-                let id = confirmation.id
-                confirmation.present(in: window, language: language) { [weak self] print, suppress in
+            printSubmission.confirm(
+                route: route, intent: pending.intent, request: request, pageOrder: pageOrder, result: result,
+                language: language, presenter: printConfirmationPresenter, window: window,
+                answer: { [weak self] id, print, suppress in
                     self?.answerPrintConfirmation(id, print: print, suppress: suppress)
-                }
-            }
+                })
             return
         }
         sendPrint(
@@ -5310,24 +5304,21 @@ final class DocumentViewModel {
             intent: pending.intent)
     }
 
-    private func cancelPrintConfirmation() {
-        let confirmation = printConfirmation
-        printConfirmation = nil
-        confirmation?.dismiss()
-    }
+    private func cancelPrintConfirmation() { printSubmission.cancelConfirmation() }
 
     func answerPrintConfirmation(_ id: UUID, print approved: Bool, suppress: Bool = false) {
-        guard let confirmation = printConfirmation, confirmation.id == id else { return }
-        cancelPrintConfirmation()
-        guard approved, !isWindowClosed, mode == .print else { return }
+        guard let confirmation = printSubmission.takeConfirmation(id),
+            approved, !isWindowClosed, mode == .print
+        else { return }
         refreshPrinters()
         let request = confirmation.request
-        guard canStartPrint, selectedPrinterName == request.printerName, copies == request.copies,
-            printPageOrder == confirmation.pageOrder, let result = printResult,
-            result.id == confirmation.renderID, ObjectIdentifier(result.sheetDocument) == confirmation.sheetIdentity,
-            PrintRoute.resolve(
-                intent: confirmation.intent, request: request, layout: printerLayout,
-                issue: issue(sending: printerLayout, to: selectedPrinterName)) == confirmation.route
+        guard
+            let result = printSubmission.approvedResult(
+                confirmation, canStart: canStartPrint, printer: selectedPrinterName, copies: copies,
+                pageOrder: printPageOrder, result: printResult,
+                route: PrintRoute.resolve(
+                    intent: confirmation.intent, request: request, layout: printerLayout,
+                    issue: issue(sending: printerLayout, to: selectedPrinterName)))
         else {
             showToast(
                 Toast(systemImage: "printer", title: String(localized: "Review the print settings and try again.")))
@@ -5365,20 +5356,13 @@ final class DocumentViewModel {
         if let outputOverride { return outputOverride(output ?? .print(quick: !request.showsPanel), result) }
         guard let window else { return }
         outputError = nil
-        let destination = request.printerName.flatMap(NSPrinter.init(name:))
-        // Without a printer the system dialog still offers saving a PDF or adding a printer.
-        let quick = !request.showsPanel && destination != nil
-        guard
-            let operation = makePrintOperation(for: result, request: request, pageOrder: pageOrder, jobTitle: jobTitle)
-        else {
+        if !printSubmission.submit(
+            result, request: request, in: window,
+            operation: { makePrintOperation(for: result, request: request, pageOrder: pageOrder, jobTitle: jobTitle) },
+            begin: { beginSheetPrint(quickPrinter: $0) })
+        {
             outputError = String(localized: "The print job could not be created.")
-            return
         }
-        // The sheets are already the pages asked for, so a page range left over from another job must not cut them.
-        operation.printInfo.dictionary()[NSPrintInfo.AttributeKey.allPages] = true
-        PrintJobSubmission.run(
-            operation, document: result.sheetDocument, in: window,
-            completion: beginSheetPrint(quickPrinter: quick ? operation.printInfo.printer.name : nil))
     }
 
     func beginSheetPrint(quickPrinter: String?) -> (Bool) -> Void {

@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import Observation
 import PDFKit
 import SurimonoCore
 import SurimonoRendering
@@ -138,6 +139,61 @@ struct PageRangeFlowTests {
         model.printDocument(quick: false)
         try #require(submissions.count == 2)
         #expect(submissions[1].1 == PrintRequest(printerName: "Office Laser", showsPanel: true, copies: 3))
+    }
+
+    @Test("確認の表示と同時に応答が届いても、用紙と送信先を一度だけ確定する")
+    func reentrantPrintApprovalConsumesItsConfirmation() async throws {
+        let env = environment()
+        defer { env.cleanUp() }
+        let model = try await trayModel(env, pages: 2, layout: .a4Single)
+        defer { model.stop() }
+        model.printerListSource = { .init(names: ["Office"], defaultName: "Office") }
+        model.refreshPrinters()
+        let expectedDocument = try #require(model.printResult?.sheetDocument)
+        let expectedOrder = model.printPageOrder
+        var submitted: [PrintRequest] = []
+        model.printSubmit = { result, request, order in
+            #expect(result.sheetDocument === expectedDocument)
+            #expect(order == expectedOrder)
+            submitted.append(request)
+        }
+        model.printConfirmationPresenter = { [weak model] shown in
+            guard let model else { return }
+            #expect(model.printConfirmation?.id == shown.id)
+            model.answerPrintConfirmation(shown.id, print: true)
+            #expect(model.printConfirmation == nil)
+            model.answerPrintConfirmation(shown.id, print: true, suppress: true)
+        }
+
+        model.performPrintCommand()
+
+        #expect(submitted == [PrintRequest(printerName: "Office", showsPanel: false, copies: 1)])
+        #expect(model.preferences.confirmsBeforePrinting)
+    }
+
+    @Test("確認の観測時に表示先が変わったら、新しい表示先で確認する")
+    func observesLatestPresenterAfterRegistration() async throws {
+        let env = environment()
+        defer { env.cleanUp() }
+        let model = try await trayModel(env, pages: 2, layout: .a4Single)
+        defer { model.stop() }
+        model.printerListSource = { .init(names: ["Office"], defaultName: "Office") }
+        model.refreshPrinters()
+        model.printConfirmationPresenter = { _ in Issue.record("The old presenter must not be called") }
+        withObservationTracking {
+            _ = model.printConfirmation
+        } onChange: { [weak model] in
+            MainActor.assumeIsolated {
+                guard let model else { return }
+                model.printConfirmationPresenter = { [weak model] shown in
+                    model?.answerPrintConfirmation(shown.id, print: false)
+                }
+            }
+        }
+
+        model.performPrintCommand()
+
+        #expect(model.printConfirmation == nil)
     }
 
     @Test("確認の取り消しと古い応答は送信も省略の保存もせず、明示の印刷時だけ次回から省略する")
