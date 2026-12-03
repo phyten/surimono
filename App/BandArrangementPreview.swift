@@ -81,25 +81,41 @@ struct BandArrangementPreview: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text("Sample Document"))
                 .accessibilityIdentifier("bandArrangement.sample")
-                .accessibilityValue(Text(verbatim: accessibilitySummary(plan)))
+                .accessibilityValue(Text(verbatim: Self.accessibilitySummary(plan)))
                 .allowsHitTesting(false)
             }
             .frame(height: mode == .split ? 61 : 30)
         }
     }
 
-    private func accessibilitySummary(_ plan: BandResolvedPlan) -> String {
-        let zones: [(BandZoneID, [BandLayout.Item])] = [
-            (.topLeft, plan.top.leading), (.topRight, plan.top.trailing),
-            (.bottomLeft, plan.bottom?.leading ?? []), (.bottomRight, plan.bottom?.trailing ?? []),
-        ]
-        var summary = zones.compactMap { zone, items -> String? in
-            guard !items.isEmpty else { return nil }
-            return zone.editorName + ": " + items.map { $0.editorName }.joined(separator: ", ")
+    static func accessibilitySummary(_ plan: BandResolvedPlan) -> String {
+        var left = plan.top.leading.map { $0.editorName }
+        if plan.top.showsName { left.insert(BandArrangementPreviewPlan.title, at: 0) }
+
+        var right = plan.top.trailing.map { $0.editorName }
+        if plan.top.geometry.moreDock != .absent {
+            let label = String(localized: "More")
+            let hidden = plan.overflow.map { $0.editorName }.joined(separator: ", ")
+            let moreLabel = hidden.isEmpty ? label : label + " (" + hidden + ")"
+            if plan.top.geometry.moreDock == .beforePrint, let index = plan.top.trailing.firstIndex(of: .print) {
+                right.insert(moreLabel, at: index)
+            } else {
+                right.append(moreLabel)
+            }
         }
-        if !plan.overflow.isEmpty {
-            summary.append(
-                String(localized: "More") + ": " + plan.overflow.map { $0.editorName }.joined(separator: ", "))
+
+        let zones: [(BandZoneID, [String])] = [
+            (.topLeft, left), (.topRight, right),
+            (.bottomLeft, plan.bottom?.leading.map { $0.editorName } ?? []),
+            (.bottomRight, plan.bottom?.trailing.map { $0.editorName } ?? []),
+        ]
+        var summary: [String] = []
+        for (zone, items) in zones {
+            if zone == .bottomRight, plan.bottom?.showsScrubber == true {
+                // Match the accessible label of the real slider, between the two lower groups.
+                summary.append(String(localized: "Page"))
+            }
+            if !items.isEmpty { summary.append(zone.editorName + ": " + items.joined(separator: ", ")) }
         }
         return summary.joined(separator: ". ")
     }

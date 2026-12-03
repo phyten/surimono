@@ -43,4 +43,16 @@ struct BandArrangementPreviewTests {
         #expect(icons.bottom?.forms[.readingSettings] == .compact)
         #expect(icons.bottom?.showsScrubber == true)
     }
+
+    @Test("縮図の読み上げではスライダーが下の左右の項目の間に入る")
+    func includesSliderInVisualOrder() {
+        let plan = BandArrangementPreviewPlan.resolve(
+            arrangement: .standard(for: .split), mode: .split, names: .shown, width: 850)
+        let summary = BandArrangementPreview.accessibilitySummary(plan).components(separatedBy: ". ")
+        let left = summary.firstIndex { $0.hasPrefix(BandZoneID.bottomLeft.editorName + ": ") }
+        let page = summary.firstIndex(of: String(localized: "Page"))
+        let right = summary.firstIndex { $0.hasPrefix(BandZoneID.bottomRight.editorName + ": ") }
+        #expect(left != nil && page != nil && right != nil)
+        if let left, let page, let right { #expect(left < page && page < right) }
+    }
 }
