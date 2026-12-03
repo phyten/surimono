@@ -9,6 +9,19 @@ import Testing
 
 @MainActor
 struct SettingsUndoTests {
+    @Test("組版ルールの通知Undoは復元の前に消費し、再入しても二度適用しない")
+    func paperUndoIsConsumedBeforeRestoring() {
+        let undo = DocumentSettingsUndo()
+        var calls = 0
+        undo.rememberPaperEdit {
+            calls += 1
+            if calls == 1 { undo.undoPaperEdit() }
+        }
+        undo.undoPaperEdit()
+        undo.undoPaperEdit()
+        #expect(calls == 1)
+    }
+
     @MainActor
     private final class Fixture {
         let suite = TestDefaultsSuite()

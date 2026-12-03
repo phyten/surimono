@@ -10,46 +10,6 @@ import SurimonoRendering
 /// The window shows the paper, the print tray, or the comparison stage of print themes.
 enum ViewerMode { case view, print, compare }
 
-/// The settings a reset replaced. A class, so that the toast and the window's history share whether it was used.
-final class ResetOrigin {
-    let settings: DocumentSettings
-    let chosenReadingOrder: (direction: ViewOptions.Direction?, axis: ViewOptions.ScrollAxis?)
-    let wasSaved: Bool
-    let selectedSettingSetID: UUID?
-    /// The paper's size in the view mode, as a record would take it in, whichever mode the reset was done in.
-    let paperSize: CGSize?
-    let defaultTypeface: Typeface
-    let openingSettings: DocumentOpeningSettings
-    let defaultTextScale: Double
-    let defaultPaperOrientation: PaperOrientation
-    let defaultBandVisibility: BandVisibility
-    let openingViewDefaults: ViewDefaultPreferences
-    let defaultViewOptions: ViewOptions?
-    var isRestored = false
-
-    init(
-        settings: DocumentSettings, chosenReadingOrder: (ViewOptions.Direction?, ViewOptions.ScrollAxis?),
-        wasSaved: Bool, selectedSettingSetID: UUID?, paperSize: CGSize?,
-        openingSettings: DocumentOpeningSettings, defaultTextScale: Double, defaultTypeface: Typeface,
-        defaultPaperOrientation: PaperOrientation,
-        defaultBandVisibility: BandVisibility, openingViewDefaults: ViewDefaultPreferences,
-        defaultViewOptions: ViewOptions?
-    ) {
-        self.settings = settings
-        self.chosenReadingOrder = chosenReadingOrder
-        self.wasSaved = wasSaved
-        self.selectedSettingSetID = selectedSettingSetID
-        self.paperSize = paperSize
-        self.defaultTypeface = defaultTypeface
-        self.openingSettings = openingSettings
-        self.defaultTextScale = defaultTextScale
-        self.defaultPaperOrientation = defaultPaperOrientation
-        self.defaultBandVisibility = defaultBandVisibility
-        self.openingViewDefaults = openingViewDefaults
-        self.defaultViewOptions = defaultViewOptions
-    }
-}
-
 /// A short message near the bottom of the window, optionally with one action.
 struct Toast: Equatable, Identifiable {
     enum Action: Equatable {
@@ -307,7 +267,6 @@ final class DocumentViewModel {
     var presetID: String
     var printOptions: PrintOptions
     @ObservationIgnored private var validatesMissingBlockRules = false
-    @ObservationIgnored private var undoBlockChange: (() -> Void)?
     var blockBreakOverrides: [String: BlockBreakChoice] = [:]
     var tableHeaderOverrides: [String: Bool] = [:]
     /// Where a text breaks and how it shows its contents; only texts have any.
@@ -837,7 +796,7 @@ final class DocumentViewModel {
     @ObservationIgnored private var validatesMigratedContent = false
     @ObservationIgnored private var pendingImageOrder: [String]?
     /// What the last reset took away, until it is brought back.
-    @ObservationIgnored private(set) var resetOrigin: ResetOrigin?
+    @ObservationIgnored private let settingsUndo = DocumentSettingsUndo()
     /// The view mode's paper size when the print mode began; the tray's size is not the document's window size.
     @ObservationIgnored private(set) var viewPaperSizeBeforePrinting: CGSize?
     var hasSizedWindow: Bool { windowSizing.hasSizedWindow }
@@ -3942,7 +3901,7 @@ final class DocumentViewModel {
             defaultPaperOrientation: defaultPaperOrientation, defaultBandVisibility: defaultBandVisibility,
             openingViewDefaults: openingViewDefaults, defaultViewOptions: defaultViewOptions)
         applyDefaultSettings(resizesWindow: true)
-        resetOrigin = origin
+        settingsUndo.rememberReset(origin)
         showToast(
             Toast(
                 systemImage: "arrow.uturn.backward", title: String(localized: "Settings reset"), action: .undoReset),
@@ -3954,18 +3913,11 @@ final class DocumentViewModel {
     /// The toast's Undo. It goes through the window's history while the reset is its latest step, so that Redo
     /// follows; otherwise it restores directly and the step left in the history does nothing.
     func undoResetDocumentSettings() {
-        guard let origin = resetOrigin, !origin.isRestored else { return }
-        if let undo = settingsHistory, undo.canUndo, undo.undoActionName == Self.resetActionName {
-            undo.undo()
-        } else {
-            restoreSettings(origin)
-        }
+        settingsUndo.undoReset(history: settingsHistory, actionName: Self.resetActionName, restore: restoreSettings)
     }
 
     private func restoreSettings(_ origin: ResetOrigin) {
-        guard !origin.isRestored else { return }
-        origin.isRestored = true
-        resetOrigin = nil
+        guard settingsUndo.consumeReset(origin) else { return }
         dismissToast()
         // A record leaves out what equals the defaults, so the defaults come first, as they were for this window.
         applyDefaultSettings(resizesWindow: mode == .view && origin.paperSize == nil)
@@ -4050,7 +4002,7 @@ final class DocumentViewModel {
             history.setActionName(title)
         } else {
             // A file window's document undo manager would mark the manuscript as edited.
-            undoBlockChange = { [weak self] in if let self { restore(self) } }
+            settingsUndo.rememberPaperEdit { [weak self] in if let self { restore(self) } }
             showToast(
                 Toast(systemImage: "rectangle.split.1x2", title: title, action: .undoBlockBreak),
                 dismissAfter: Self.undoNoticeDuration)
@@ -4060,9 +4012,7 @@ final class DocumentViewModel {
     }
 
     func undoLastBlockBreak() {
-        let undo = undoBlockChange
-        undoBlockChange = nil
-        undo?()
+        settingsUndo.undoPaperEdit()
         dismissToast()
     }
 
