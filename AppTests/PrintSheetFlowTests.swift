@@ -255,6 +255,38 @@ struct PrintSheetFlowTests {
         #expect(!slot.accepts(newer))
     }
 
+    @Test("組版の開始待ちに窓を閉じると、戻ってきた処理は紙面を組み立てない", .timeLimit(.minutes(1)))
+    func closingWhileRenderWaitsSuppressesPipeline() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let model = DocumentViewModel(
+            data: TestFixtures.textPDF(["Closed while waiting to render"]), fileURL: nil, format: .pdf,
+            preferences: AppPreferences(defaults: suite.defaults), library: UserLibrary(root: directory))
+        let renderer = model.renderer
+        let gate = CompositionGate()
+        gate.isHeld = true
+        model.beforePrepare = { try? await gate.pass() }
+        defer {
+            gate.release()
+            model.closeWindow()
+        }
+
+        model.render()
+        let cancelled = try #require(model.renderTask)
+        try await waitUntil { gate.waiting == 1 }
+        model.closeWindow()
+        let layoutsAtClose = renderer.logicalRenderCount
+        gate.release()
+        await cancelled.value
+
+        #expect(cancelled.isCancelled)
+        #expect(model.renderTask == nil)
+        #expect(model.result == nil && model.error == nil)
+        #expect(renderer.logicalRenderCount == layoutsAtClose)
+    }
+
     @Test("同じ内容・設定で組版し直すと、先に起動した要求が戻っても新しい要求の進捗を奪わない", .timeLimit(.minutes(1)))
     func rerenderSameInputKeepsCurrentProgress() async throws {
         let directory = temporaryDirectory()

@@ -904,7 +904,7 @@ final class DocumentViewModel {
     @ObservationIgnored private var initialViewOptions: ViewOptions
     let renderer: DocumentRenderer
     @ObservationIgnored private var composingSheets = false
-    private var renderSession = RenderTaskSlot()
+    private var renderSession = DocumentRenderPipeline()
     var renderTask: Task<Void, Never>? { renderSession.task }
     @ObservationIgnored private var hasShownVerticalWritingNote = false
     private var toastTask: Task<Void, Never>?
@@ -2225,101 +2225,68 @@ final class DocumentViewModel {
         let showsLeadingPages =
             result == nil && mode == .view && binder == nil && imageBundle == nil
             && (format == .plainText || format == .csv)
-        let identity = RenderTaskSlot.Identity()
-        let task = Task { [weak self, binder, imageBundle] in
-            guard !Task.isCancelled else { return }
-            var settings = settings
-            do {
-                let prepared: PreparedRender
-                if let currentPages {
-                    prepared = currentPages
-                } else {
-                    let source: DocumentSource
-                    if let binder {
-                        source = try await binder.source()
-                        guard let self, renderSession.accepts(identity) else { return }
-                        if let hash = binder.setHash { didComputeHash(hash) }
-                        if !input.matchesFiles(self.sourceURLs) || settings != renderSettings {
-                            render()
-                            return
-                        }
-                    } else if let imageBundle {
-                        source = try await imageBundle.source()
-                        guard let self, renderSession.accepts(identity) else { return }
-                        // The digests and the key of their set change together, so nothing is saved under a mixed state.
-                        if imageBundle.archiveURL == nil, let hash = imageBundle.setHash { didComputeHash(hash) }
-                    } else {
-                        guard let self else { return }
-                        source = withFolderAccess(input.document)
-                    }
-                    // Reading a bundle can outlast cancellation while a file read is in progress.
-                    guard let renderer = self?.renderer else { return }
-                    if let beforePrepare = self?.beforePrepare {
-                        await beforePrepare()
-                        try Task.checkCancellation()
-                    }
-                    if showsLeadingPages {
-                        prepared = try await renderer.prepare(source, settings: settings) { [weak self] preview in
-                            guard let self, renderSession.accepts(identity), mode == .view,
-                                input.matchesContent(dataGeneration),
-                                settings == renderSettings, currentPageIndex < preview.document.pageCount
-                            else { return }
-                            applyRenderUpdate(.leading(preview), for: identity)
-                        }
-                    } else {
-                        prepared = try await renderer.prepare(source, settings: settings)
-                    }
-                    guard let self, renderSession.accepts(identity) else { return }
-                    if renderer.logicalRenderCount != layoutsBefore {
-                        lastLayoutDuration = ContinuousClock.now - started
-                    }
-                    // The paper can show the logical pages before any sheets are needed.
-                    settings.options.rotatesBackSides = mode == .print && printerRotation(for: prepared.layout)
-                    applyRenderUpdate(
-                        .logical(prepared, source: source, input: input, settings: settings), for: identity)
+        let identity = DocumentRenderPipeline.Identity()
+        let request = DocumentRenderPipeline.Request(
+            source: input, settings: settings, currentPages: currentPages, binder: binder,
+            imageBundle: imageBundle, showsLeadingPages: showsLeadingPages)
+        let window = DocumentRenderPipeline.Window(
+            renderer: { [weak self] in self?.renderer },
+            beforePrepare: { [weak self] in self?.beforePrepare },
+            scopeSource: { [weak self] in self?.withFolderAccess($0) },
+            acceptBinder: { [weak self] binder in
+                guard let self, renderSession.accepts(identity) else { return false }
+                if let hash = binder.setHash { didComputeHash(hash) }
+                if !input.matchesFiles(self.sourceURLs) || settings != renderSettings {
+                    render()
+                    return false
                 }
-                if self?.mode == .print || self?.waitingOutput.requiresUnoutlinedSheets == true {
-                    guard let renderer = self?.renderer else { return }
-                    self?.composingSheets = true
-                    let output = try await renderer.composeSheet(
-                        for: prepared, rotatesBackSides: settings.options.rotatesBackSides)
-                    guard
-                        self?.applyRenderUpdate(.sheets(output, urls: input.urls, settings: settings), for: identity)
-                            == true
-                    else { return }
+                return true
+            },
+            acceptImages: { [weak self] imageBundle in
+                guard let self, renderSession.accepts(identity) else { return false }
+                // The digests and the key of their set change together.
+                if imageBundle.archiveURL == nil, let hash = imageBundle.setHash { didComputeHash(hash) }
+                return true
+            },
+            acceptLeading: { [weak self] preview, settings in
+                guard let self, renderSession.accepts(identity), mode == .view,
+                    input.matchesContent(dataGeneration), settings == renderSettings,
+                    currentPageIndex < preview.document.pageCount
+                else { return }
+                applyRenderUpdate(.leading(preview), for: identity)
+            },
+            finishLayout: { [weak self] prepared, source, renderer, settings in
+                guard let self, renderSession.accepts(identity) else { return false }
+                if renderer.logicalRenderCount != layoutsBefore {
+                    lastLayoutDuration = ContinuousClock.now - started
                 }
-                self?.applyRenderUpdate(
-                    .finished(prepared, reusingPages: currentPages != nil, settings: settings),
-                    for: identity)
-            } catch is CancellationError {
-                // A superseding request owns the progress indicator.
-            } catch DocumentRenderer.RenderingError.imageChanged
-                where self?.retriedChangedImages == false && imageBundle != nil
-            {
-                guard let self, renderSession.accepts(identity) else { return }
-                // An image was edited after it was hashed: hash the images again, which carries the settings over to
-                // the new set, and draw again. A second change in a row is reported below instead of looping.
+                settings.options.rotatesBackSides = mode == .print && printerRotation(for: prepared.layout)
+                applyRenderUpdate(.logical(prepared, source: source, input: input, settings: settings), for: identity)
+                return true
+            },
+            beginSheets: { [weak self] in
+                guard let self, mode == .print || waitingOutput.requiresUnoutlinedSheets else { return nil }
+                let renderer = renderer
+                composingSheets = true
+                return renderer
+            },
+            retryImages: { [weak self] imageBundle in
+                guard let self, !retriedChangedImages else { return false }
+                // A late image error belongs to the abandoned request, not the new render.
+                guard renderSession.accepts(identity) else { return true }
                 retriedChangedImages = true
-                imageBundle?.clearCache()
+                imageBundle.clearCache()
                 render()
-            } catch {
-                self?.applyRenderUpdate(.failed(error, binder: binder), for: identity)
-            }
-        }
-        renderSession.install(task, as: identity)
-    }
-
-    /// Distinct results from one request. The slot authorizes their application, not the async producer.
-    private enum RenderUpdate {
-        case leading(DocumentRenderer.ReadingPreview)
-        case logical(PreparedRender, source: DocumentSource, input: RenderRequestSource, settings: RenderSettings)
-        case sheets(RenderResult, urls: [URL], settings: RenderSettings)
-        case finished(PreparedRender, reusingPages: Bool, settings: RenderSettings)
-        case failed(any Error, binder: BinderModel?)
+                return true
+            },
+            deliver: { [weak self] in self?.applyRenderUpdate($0, for: identity) == true })
+        renderSession.start(request, identity: identity, window: window)
     }
 
     @discardableResult
-    private func applyRenderUpdate(_ update: RenderUpdate, for identity: RenderTaskSlot.Identity) -> Bool {
+    private func applyRenderUpdate(
+        _ update: DocumentRenderPipeline.Update, for identity: DocumentRenderPipeline.Identity
+    ) -> Bool {
         guard renderSession.accepts(identity) else { return false }
         switch update {
         case .leading(let preview):
