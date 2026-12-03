@@ -184,17 +184,24 @@ final class DocumentViewModel {
     }
 
     private(set) var typeface: Typeface
-    var documentFormatPresets: [String: AppliedFormatPreset] = [:]
-    var localOpeningChoices: [String: [String: String]] = [:]
+    @ObservationIgnored let readingPreferences = DocumentReadingPreferences()
+    var documentFormatPresets: [String: AppliedFormatPreset] {
+        get { readingPreferences.presets }
+        set { readingPreferences.presets = newValue }
+        _modify { yield &readingPreferences.presets }
+    }
+    var localOpeningChoices: [String: [String: String]] {
+        get { readingPreferences.localOpening }
+        set { readingPreferences.localOpening = newValue }
+        _modify { yield &readingPreferences.localOpening }
+    }
     var isReadingPanelOpen = false {
         didSet { if isReadingPanelOpen && !oldValue { cancelReservedPrint() } }
     }
-    // Disclosure choices live with this window, including while its panel is closed.
-    private var orgGroupExpansion: [OrgReadingGroup: Bool] = [:]
-
     func orgGroupExpanded(_ group: OrgReadingGroup) -> Bool {
         group.isExpanded(
-            manual: orgGroupExpansion[group], changed: orgGroupCounts(group).changed, file: orgFileInstructions)
+            manual: readingPreferences.orgGroupExpansion[group], changed: orgGroupCounts(group).changed,
+            file: orgFileInstructions)
     }
 
     func orgGroupCounts(_ group: OrgReadingGroup) -> ReadingGroupCounts {
@@ -202,7 +209,7 @@ final class DocumentViewModel {
     }
 
     func setOrgGroupExpanded(_ expanded: Bool, for group: OrgReadingGroup) {
-        orgGroupExpansion[group] = expanded
+        readingPreferences.orgGroupExpansion[group] = expanded
     }
 
     var offersOrgReading: Bool { format == .org && binder == nil && imageBundle == nil }
@@ -212,7 +219,11 @@ final class DocumentViewModel {
     var showsReadingPanel: Bool { mode == .view && isReadingPanelOpen && offersReadingPanel }
 
     private(set) var orgFileInstructions: OrgFileInstructions?
-    var orgDocumentReading = OrgDocumentReadingSettings()
+    var orgDocumentReading: OrgDocumentReadingSettings {
+        get { readingPreferences.org }
+        set { readingPreferences.org = newValue }
+        _modify { yield &readingPreferences.org }
+    }
     var readingChangedCount: Int {
         if binder != nil {
             return readingFormats.reduce(0) { count, scope in
@@ -238,7 +249,11 @@ final class DocumentViewModel {
         orgFileInstructions.map { orgDocumentReading.changedCount(file: $0) } ?? 0
     }
 
-    var formatReading = FormatReadingChoices()
+    var formatReading: FormatReadingChoices {
+        get { readingPreferences.formats }
+        set { readingPreferences.formats = newValue }
+        _modify { yield &readingPreferences.formats }
+    }
     private(set) var contentsFacts: DocumentFacts?
 
     var orgReading: OrgReadingSettings {

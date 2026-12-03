@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import SurimonoCore
 import SurimonoRendering
 import Testing
@@ -7,6 +8,49 @@ import Testing
 
 @MainActor
 struct DocumentFormatPresetTests {
+    @Test("表示設定の変更通知は、対象文書の該当する項目だけに届く")
+    func observationFollowsDocumentReadingChoice() {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let preferences = AppPreferences(defaults: suite.defaults)
+        let library = UserLibrary(root: root)
+        let first = DocumentViewModel(
+            data: Data("first".utf8), fileURL: nil, format: .markdown, preferences: preferences, library: library)
+        let second = DocumentViewModel(
+            data: Data("second".utf8), fileURL: nil, format: .markdown, preferences: preferences, library: library)
+        defer {
+            first.stop()
+            second.stop()
+        }
+        final class Flag: @unchecked Sendable {
+            // The mutations below and Observation's callbacks run on the main actor.
+            var changed = false
+        }
+        let firstFormat = Flag()
+        let secondFormat = Flag()
+        let firstOrg = Flag()
+        withObservationTracking {
+            _ = first.formatReading
+        } onChange: {
+            firstFormat.changed = true
+        }
+        withObservationTracking {
+            _ = second.formatReading
+        } onChange: {
+            secondFormat.changed = true
+        }
+        withObservationTracking {
+            _ = first.orgDocumentReading
+        } onChange: {
+            firstOrg.changed = true
+        }
+        first.formatReading.cjkEmphasis = false
+        #expect(firstFormat.changed && !firstOrg.changed && !secondFormat.changed)
+        #expect(first.formatReading.cjkEmphasis == false && second.formatReading.cjkEmphasis == nil)
+    }
+
     @Test("単独文書と合本で形式のプリセットを選択・解除しても日本語の強調指定を保つ", arguments: [false, true])
     func presetKeepsCJKOverride(inBinder: Bool) throws {
         let suite = TestDefaultsSuite()
