@@ -673,13 +673,16 @@ final class DocumentViewModel {
         ((ManualDuplexSubmission, @escaping (ManualDuplexSubmissionResult) -> Void) -> Void)?
     /// Replaces saving the manual corrections for every session this window starts, so a snapshot never writes them.
     @ObservationIgnored var manualDuplexSaveCorrection: ((ManualDuplexCorrection) -> Void)?
+    private let calibration = PrinterCalibrationSession()
     var duplexTestResult: DuplexTestResult? {
-        didSet { if duplexTestResult != nil { cancelReservedPrint() } }
+        get { calibration.result }
+        set {
+            calibration.result = newValue
+            if newValue != nil { cancelReservedPrint() }
+        }
     }
     /// Replaces submission in tests so calibration never sends a physical print job.
-    @ObservationIgnored var duplexTestSubmit:
-        ((PDFDocument, PrintLayout, PrintRequest, @escaping (DuplexTestResult?) -> Void) -> Void)?
-    private var duplexTestTask: Task<Void, Never>?
+    @ObservationIgnored var duplexTestSubmit: PrinterCalibrationSession.Submitter?
     private var otherToast: Toast?
     private var folderAccessNotice: Toast?
     private var closedFolderAccessNotice = false
@@ -778,7 +781,7 @@ final class DocumentViewModel {
     private(set) var isRendering = false
     private(set) var isPrinting = false
     /// The printers the tray offers; refreshed when the tray opens and before each print.
-    private(set) var printers = PrinterList.empty
+    var printers: PrinterList { calibration.printers }
     @ObservationIgnored var printerListSource: () -> PrinterList = { PrinterList.current() }
     /// What each printer said it can do, by name; a printer that has not answered has no entry and shows no badge.
     var printerCapabilities: [String: PrinterCapabilities] = [:]
@@ -1048,7 +1051,7 @@ final class DocumentViewModel {
     var printJobTitle: String { displayName }
     /// The test sheet is not the document, so its job is named after what it is.
     static func duplexTestJobTitle(language: String) -> String {
-        PrintModeText.string("Duplex Test Print", language: language)
+        PrinterCalibrationSession.jobTitle(language: language)
     }
     var latexBadge: LaTeXBadgeText? {
         guard themeFormat == .latex, textKind == nil, let facts = result?.facts,
@@ -1626,8 +1629,7 @@ final class DocumentViewModel {
         dayObserver = nil
         furnitureTask?.cancel()
         pendingPrint = nil
-        duplexTestTask?.cancel()
-        duplexTestTask = nil
+        calibration.cancelPreparation()
         pendingPrintIssue = nil
         dropSpot()
         cancelRender()
@@ -4725,8 +4727,7 @@ final class DocumentViewModel {
     }
 
     private func printerRotation(for layout: PrintLayout) -> Bool {
-        preferences.printerProfile(for: selectedPrinterName).rotation(
-            for: layout.sentDuplex, default: preferences.rotateBack)
+        calibration.rotation(for: selectedPrinterName, duplex: layout.sentDuplex, preferences: preferences)
     }
 
     var rotatesBackSides: Bool {
@@ -4745,7 +4746,7 @@ final class DocumentViewModel {
 
     var printPageOrder: PrintPageOrder {
         get {
-            preferences.printerProfile(for: selectedPrinterName).resolvedPageOrder(default: preferences.printPageOrder)
+            calibration.pageOrder(for: selectedPrinterName, preferences: preferences)
         }
         set {
             guard let name = selectedPrinterName else { return }
@@ -4754,11 +4755,10 @@ final class DocumentViewModel {
     }
 
     /// The printer Print sends to: the one chosen on the tray while it is set up, otherwise the system's default.
-    var selectedPrinterName: String? { printers.resolve(preferences.printerName) }
+    var selectedPrinterName: String? { calibration.selectedPrinter(preferences.printerName) }
 
     func refreshPrinters() {
-        let current = printerListSource()
-        if current != printers { printers = current }
+        calibration.refresh(from: printerListSource)
         loadPrinterCapabilities()
     }
 
@@ -4767,22 +4767,14 @@ final class DocumentViewModel {
         loadPrinterCapabilities()
     }
 
-    struct DuplexTestResult: Identifiable {
-        let id = UUID()
-        let printerName: String
-        let duplex: DuplexMode
-    }
+    typealias DuplexTestResult = PrinterCalibrationSession.Result
 
     var canPrintDuplexTest: Bool {
         canStartPrint && printerLayout.sentDuplex != .none
     }
 
     func answerDuplexTest(rotatesBackSides: Bool?) {
-        guard let test = duplexTestResult else { return }
-        if let rotatesBackSides {
-            preferences.setPrinterRotation(rotatesBackSides, for: test.printerName, duplex: test.duplex)
-        }
-        duplexTestResult = nil
+        calibration.answer(rotatesBackSides: rotatesBackSides, preferences: preferences)
     }
 
     func printDuplexTest() {
@@ -4797,88 +4789,37 @@ final class DocumentViewModel {
         let language = language
         isPrinting = true
         outputError = nil
-        duplexTestTask = Task { [weak self] in
-            guard let self else { return }
-            do {
-                let renderer = DuplexTestRenderer()
-                let testLayout = try renderer.layout(for: layout)
-                let labels = DuplexTestRenderer.Labels(
-                    front: PrintModeText.string("Front", language: language),
-                    back: PrintModeText.string("Back Side", language: language),
-                    top: PrintModeText.string("Top", language: language),
-                    binding: PrintModeText.string(
-                        layout.sentDuplex == .longEdge ? "Long-edge binding" : "Short-edge binding", language: language),
-                    printer: request.printerName ?? PrintModeText.string("No Printers", language: language),
-                    instruction: PrintModeText.string(
-                        layout.sentDuplex == .longEdge
-                            ? "Turn the sheet along its long edge. The back arrow should point up."
-                            : "Turn the sheet along its short edge. The back arrow should point up.", language: language
-                    ))
-                let document = try await renderer.document(sheet: layout.sheet, labels: labels)
-                try Task.checkCancellation()
-                let complete: (DuplexTestResult?) -> Void = { [weak self] result in
-                    guard let self else { return }
-                    isPrinting = false
-                    if !isWindowClosed { duplexTestResult = result }
+        calibration.prepare(
+            owner: { [weak self] in self }, layout: layout, request: request, language: language,
+            submit: { owner, document, testLayout, request in
+                let complete: (DuplexTestResult?) -> Void = { [weak owner] result in
+                    guard let owner else { return }
+                    owner.isPrinting = false
+                    if !owner.isWindowClosed { owner.duplexTestResult = result }
                 }
-                if let duplexTestSubmit {
+                if let duplexTestSubmit = owner.duplexTestSubmit {
                     duplexTestSubmit(document, testLayout, request, complete)
                 } else {
-                    submitDuplexTest(document, layout: testLayout, request: request, complete: complete)
+                    owner.calibration.submit(
+                        document, layout: testLayout, request: request, language: owner.language,
+                        window: owner.window, isClosed: { [weak owner] in owner?.isWindowClosed != false },
+                        showError: { [weak owner] message in owner?.outputError = message },
+                        complete: complete)
                 }
-            } catch {
-                isPrinting = false
-                if !isWindowClosed, !(error is CancellationError) {
-                    outputError = String(localized: "The print job could not be created.")
+            },
+            fail: { owner, error in
+                owner.isPrinting = false
+                if !owner.isWindowClosed, !(error is CancellationError) {
+                    owner.outputError = String(localized: "The print job could not be created.")
                 }
-            }
-        }
+            })
     }
 
     /// Made apart from running it, so that what would be sent can be read without a printer.
     func makeDuplexTestOperation(for document: PDFDocument, layout: PrintLayout, request: PrintRequest)
         -> NSPrintOperation?
     {
-        PrintJobSubmission.makeOperation(
-            for: document, layout: layout, request: request, pageOrder: .firstSheetFirst,
-            copies: 1, jobTitle: Self.duplexTestJobTitle(language: language))
-    }
-
-    private func submitDuplexTest(
-        _ document: PDFDocument, layout: PrintLayout, request: PrintRequest,
-        complete: @escaping (DuplexTestResult?) -> Void
-    ) {
-        guard let window, let operation = makeDuplexTestOperation(for: document, layout: layout, request: request)
-        else {
-            outputError = String(localized: "The print job could not be created.")
-            complete(nil)
-            return
-        }
-        // A single test sheet must not inherit a previous job's copies or page range.
-        let info = operation.printInfo
-        info.dictionary()[NSPrintInfo.AttributeKey.copies] = 1
-        info.dictionary()[NSPrintInfo.AttributeKey.allPages] = true
-        PrintJobSubmission.run(operation, document: document, in: window) { [weak self] success in
-            guard let self else { return }
-            guard !isWindowClosed, success, info.jobDisposition == .spool else {
-                complete(nil)
-                return
-            }
-            var duplex = PMDuplexMode(kPMDuplexNone)
-            let expected = PrintJobFactory.duplexMode(for: layout)
-            guard PMGetDuplex(OpaquePointer(info.pmPrintSettings()), &duplex) == noErr,
-                duplex == expected
-            else {
-                outputError = String(
-                    localized:
-                        "The binding changed in the print dialog. Run the duplex test again without changing the binding."
-                )
-                complete(nil)
-                return
-            }
-            // The system dialog can select another printer. Save only the printer that actually received the job.
-            complete(DuplexTestResult(printerName: info.printer.name, duplex: layout.sentDuplex))
-        }
+        calibration.makeOperation(for: document, layout: layout, request: request, language: language)
     }
 
     /// Prints the sheets: right away to the selected printer when `quick`, otherwise through the system dialog,
