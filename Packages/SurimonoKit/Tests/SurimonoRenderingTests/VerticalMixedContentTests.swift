@@ -266,8 +266,14 @@ struct VerticalMixedContentTests {
         }
     }
 
-    @Test("縦組みの長表の本文と下罫を保ち、指定したときだけ次の切片に見出しを刷る", .timeLimit(.minutes(1)), arguments: [false, true])
-    func tableContinuesAcrossRow(repeats: Bool) async throws {
+    enum ClosingRuleFixture: CaseIterable {
+        case cellOnly, widerTable, widerCell, hidden
+    }
+
+    @Test(
+        "縦組みの長表の下罫は表とセルの勝った方を使い、指定した時だけ見出しを繰り返す",
+        .timeLimit(.minutes(1)), arguments: [false, true], ClosingRuleFixture.allCases)
+    func tableContinuesAcrossRow(repeats: Bool, closingRule: ClosingRuleFixture) async throws {
         _ = NSApplication.shared
         let theme = try #require(PrintThemeLibrary.load().first { $0.id == "tategaki" })
         let rows = (0..<40).map { "| \(marker($0)) 行\($0) |" }.joined(separator: "\n")
@@ -280,11 +286,18 @@ struct VerticalMixedContentTests {
 
             \(marker(41))表の続き。
             """
-        // Give only the existing bottom border a distinct ink. Adding a test border would mask its loss.
+        // Compare a cell-owned rule with an authored table rule that wins the collapsed edge.
+        let tableBorder: String
+        switch closingRule {
+        case .cellOnly: tableBorder = ""
+        case .widerTable: tableBorder = "border-bottom:4px solid #a21e68"
+        case .widerCell: tableBorder = "border-bottom:0.5px solid #a21e68"
+        case .hidden: tableBorder = "border-bottom:hidden"
+        }
         let html = HTMLDocumentBuilder.build(
             fragment: MarkdownConverter.convert(source), format: .markdown, theme: theme,
             finish: """
-                table.horizontal-box {width:100px}
+                table.horizontal-box {width:100px;\(tableBorder)}
                 .surimono-vertical table thead th {background:#f0b020!important}
                 tbody tr:last-child td {border-bottom-color:color(display-p3 0.12 0.53 0.44)}
                 """
@@ -336,7 +349,9 @@ struct VerticalMixedContentTests {
         #expect(columnStarts.count >= 2 && suffix.maxX < previous.minX)
         #expect(abs(prefix.minY - suffix.minY) < 2)
         let pixels = try PagePixels(page)
-        func border(_ r: Int, _ g: Int, _ b: Int) -> Bool { g > r + 45 && b > r + 30 && g > b }
+        func border(_ r: Int, _ g: Int, _ b: Int) -> Bool {
+            closingRule == .widerTable ? r > g + 75 && b > g + 35 && r > b + 35 : g > r + 45 && b > r + 30 && g > b
+        }
         for (first, last) in zip(columnStarts, columnEnds) {
             let header = stride(from: first.minY - 30, to: first.minY, by: 0.25).contains { y in
                 let c = pixels.color(atX: first.midX, y: y)
@@ -354,7 +369,7 @@ struct VerticalMixedContentTests {
                     return border(c.red, c.green, c.blue)
                 }
             }
-            #expect(closed, "末行の下の罫 \(last)")
+            #expect(closed == (closingRule != .hidden), "末行の下の罫 \(last)")
         }
     }
 

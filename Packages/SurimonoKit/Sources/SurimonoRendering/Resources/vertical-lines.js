@@ -489,6 +489,33 @@ globalThis.surimonoShowVerticalTableHead = (index, sourceX = 0) => {
     const left = (rect.left + scrollX) * unit + (sourceX - x * unit) * scaleX;
     return [left, (rect.top + scrollY - y) * unit, rect.height * unit, scaleX];
 };
+// One rule closes a continuation. Use the actual bottom edge's precedence at the
+// leading cell, rather than assuming the cell won against the authored outer border.
+const collapsedBorderRank = ['none','inset','groove','outset','ridge','dotted','dashed','solid','double'];
+function tableClosingRule(table, group, row, cell) {
+    const outer = getComputedStyle(table);
+    const fallback = cell ? getComputedStyle(cell) : outer;
+    let winner;
+    let width = 0;
+    let rank = 0;
+    const collapsed = outer.borderCollapse === 'collapse';
+    // In collapsed tables the later owner wins equal width and style. In separate
+    // tables, the outer rule surrounds the cells and is preferred when present.
+    const candidates = collapsed ? [table, group, row, cell] : [cell, table];
+    for (const element of candidates.filter(Boolean)) {
+        const style = element === table ? outer : (element === cell ? fallback : getComputedStyle(element));
+        const kind = style.borderBottomStyle;
+        if (kind === 'hidden' && collapsed) return {width: 0, color: [0, 0, 0, 0]};
+        const candidateWidth = parseFloat(style.borderBottomWidth);
+        const candidateRank = collapsedBorderRank.indexOf(kind);
+        if (!(candidateWidth > 0) || candidateRank <= 0) continue;
+        if (collapsed && (candidateWidth < width || (candidateWidth === width && candidateRank < rank))) continue;
+        winner = style;
+        width = candidateWidth;
+        rank = candidateRank;
+    }
+    return {width: (winner ? width : 2/3) * zoom, color: ruleColor((winner || fallback).borderBottomColor)};
+}
 function tableRegion(table, paint, stripTop, trace) {
     trace.call = 'table/header getBoundingClientRect';
     const r = table.getBoundingClientRect();
@@ -502,17 +529,16 @@ function tableRegion(table, paint, stripTop, trace) {
         try { headHeight = globalThis.surimonoShowVerticalTableHead(headTemplate)[2]; }
         finally { globalThis.surimonoShowVerticalTableHead(-1); }
     }
-    // The first cell of the last row supplies the rule; collapsed-border conflicts and hidden are ignored, and zero width uses 2/3px.
-    const lastGroup = table.tFoot || [...table.tBodies].findLast(group => !group.hidden && group.rows.length);
-    const cell = lastGroup?.rows[lastGroup.rows.length - 1]?.cells[0];
+    const hasRows = group => group && !group.hidden && group.rows.length;
+    const lastGroup = hasRows(table.tFoot) ? table.tFoot : [...table.tBodies].findLast(hasRows);
+    const lastRow = lastGroup?.rows[lastGroup.rows.length - 1];
     trace.call = 'table bottom border computed style';
-    const style = getComputedStyle(cell || table);
-    const color = ruleColor(style.borderBottomColor);
+    const rule = tableClosingRule(table, lastGroup, lastRow, lastRow?.cells[0]);
     return {leftInset: (r.left - paint.left) * unit + 1, width: r.width * unit,
         top: (r.top - stripTop) * unit, bottom: (r.bottom - stripTop) * unit,
         headTop: head ? (head.top - stripTop) * unit : null, headHeight, headTemplate,
         firstHeadEnd: template ? ((first?.bottom ?? r.top) - stripTop) * unit : undefined,
-        ruleWidth: (parseFloat(style.borderBottomWidth) || 2/3) * zoom, color};
+        ruleWidth: rule.width, color: rule.color};
 }
 function measureLayout(trace) {
     alternateHeads.length = 0;
