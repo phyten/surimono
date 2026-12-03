@@ -1,9 +1,96 @@
 import Foundation
 import Observation
+import SurimonoFormats
 
 /// Owns the reload and watcher reconciliation work for a single document window.
 @Observable
 final class DocumentReloadTasks {
+    typealias Reader = @Sendable (URL, DocumentFormat) async throws -> Data
+    typealias ArchiveComparator = @Sendable (URL, Data) async throws -> Bool
+
+    var readReloadData: Reader = { url, format in
+        try await Task.detached(priority: .utility) { try SourceFileOpening.read(url, format: format) }.value
+    }
+    var compareReloadArchive: ArchiveComparator = { url, snapshot in
+        let comparison = Task.detached(priority: .utility) { try ConfinedFile.matches(url, snapshot: snapshot) }
+        return try await withTaskCancellationHandler {
+            try await comparison.value
+        } onCancel: {
+            comparison.cancel()
+        }
+    }
+
+    struct ReconciliationInput {
+        fileprivate let predecessor: Task<Void, Never>?
+        fileprivate let generation: Int
+        fileprivate let url: URL
+        fileprivate let format: DocumentFormat
+        fileprivate let archiveSnapshot: Data?
+        fileprivate let reader: Reader
+        fileprivate let compareArchive: ArchiveComparator
+    }
+
+    enum Comparison {
+        case source(Data?)
+        case archive(Bool?)
+
+        var isArchive: Bool {
+            if case .archive = self { return true }
+            return false
+        }
+
+        func matches(_ current: @autoclosure () -> Data) -> Bool? {
+            switch self {
+            case .source(let bytes): bytes.map { $0 == current() }
+            case .archive(let matches): matches
+            }
+        }
+    }
+
+    func accepts(_ generation: Int) -> Bool {
+        !Task.isCancelled && self.generation == generation
+    }
+
+    func reconciliationInput(url: URL, format: DocumentFormat, archiveSnapshot: Data?) -> ReconciliationInput {
+        .init(
+            predecessor: reload, generation: generation, url: url, format: format,
+            archiveSnapshot: archiveSnapshot, reader: readReloadData, compareArchive: compareReloadArchive)
+    }
+
+    /// A watcher reconciles once an explicit reload finishes, without keeping the view model alive during I/O.
+    func reconcile(_ input: ReconciliationInput, receive: @escaping @MainActor (Comparison) -> Void) {
+        reconciliation = Task { [weak self] in
+            await input.predecessor?.value
+            guard self?.accepts(input.generation) == true else { return }
+            let comparison: Comparison
+            if let snapshot = input.archiveSnapshot {
+                comparison = .archive(try? await input.compareArchive(input.url, snapshot))
+            } else {
+                comparison = .source(try? await input.reader(input.url, input.format))
+            }
+            guard self?.accepts(input.generation) == true else { return }
+            receive(comparison)
+        }
+    }
+
+    /// Read off the main actor and deliver only the latest request's result. The receiver rechecks after any diff.
+    func read(
+        url: URL, format: DocumentFormat, generation: Int,
+        onRead: @escaping @MainActor (Data) async throws -> Void, onFailure: @escaping @MainActor (any Error) -> Void
+    ) {
+        let reader = readReloadData
+        reload = Task { [weak self] in
+            do {
+                let bytes = try await reader(url, format)
+                guard self?.accepts(generation) == true else { return }
+                try await onRead(bytes)
+            } catch {
+                guard self?.accepts(generation) == true else { return }
+                onFailure(error)
+            }
+        }
+    }
+
     private(set) var requiresRefresh = false
     private var requiresWebRefresh = false
     var ownsProgress = false
