@@ -5552,15 +5552,6 @@ final class DocumentViewModel {
         return true
     }
 
-    struct ReadingExportRevision {
-        let lifetime: Int
-        let sourceOutputVersion: Int
-        let data: Data
-        let sources: [URL]
-        let settings: RenderSettings?
-        let resultID: Int?
-    }
-
     var readingExportRevision: ReadingExportRevision {
         ReadingExportRevision(
             lifetime: readingExportLifetime,
@@ -5569,14 +5560,16 @@ final class DocumentViewModel {
     }
 
     func matchesReadingExportSource(_ revision: ReadingExportRevision) -> Bool {
-        !Task.isCancelled && readingExportLifetime == revision.lifetime
-            && sourceOutputVersion == revision.sourceOutputVersion && data == revision.data
-            && sourceURLs == revision.sources
+        !Task.isCancelled
+            && revision.matchesSource(
+                lifetime: readingExportLifetime, version: sourceOutputVersion, data: data, sources: sourceURLs)
     }
 
     func acceptsReadingExport(_ revision: ReadingExportRevision) -> Bool {
-        matchesReadingExportSource(revision) && !isCheckingSourceForOutput && isUpToDate
-            && renderSettings == revision.settings && result?.id == revision.resultID
+        matchesReadingExportSource(revision)
+            && revision.matchesPreparedOutput(
+                isCheckingSource: isCheckingSourceForOutput, isUpToDate: isUpToDate,
+                settings: renderSettings, resultID: result?.id)
     }
 
     /// Exports may meet either watcher read while preparing pages. A byte change or explicit refresh still
