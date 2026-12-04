@@ -206,11 +206,14 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     var onFindHits: (([Int], String) -> Void)?
     private var findQuery = ""
     private var findSearch: PaperFindSearch?
+    private var selectedCodeTask: Task<Void, Never>?
+    private(set) var selectedCodeMatches: [PDFSelection] = []
     var displayOptions = DisplayAccessibility.shared.options {
         didSet {
             guard oldValue != displayOptions else { return }
             subviews.compactMap { $0 as? PaperSpotFrameView }.first?.apply(displayOptions)
             if !findHits.isEmpty { markFindHit(currentFindIndex, reveals: false) }
+            if !selectedCodeMatches.isEmpty { refreshSelectedCodeMatches() }
         }
     }
     private let proseUnderlines = ProseUnderlines()
@@ -761,6 +764,8 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(scaleDidChange), name: .PDFViewScaleChanged, object: self)
         center.addObserver(self, selector: #selector(pageDidChange), name: .PDFViewPageChanged, object: self)
+        center.addObserver(
+            self, selector: #selector(codeSelectionDidChange), name: .PDFViewSelectionChanged, object: self)
     }
 
     required init?(coder: NSCoder) { nil }
@@ -776,6 +781,9 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         if changeController?.view === self { changeController?.view = nil }
         changeController = nil
         onFindHits = nil
+        selectedCodeTask?.cancel()
+        selectedCodeTask = nil
+        selectedCodeMatches = []
         onPaperPress = nil
         onPageChange = nil
         onReadingSpot = nil
@@ -918,6 +926,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
 
     @objc private func clipDidScroll() {
         if let point = graphicHoverPoint { updateGraphicHover(at: point) }
+        if selectsText, currentSelection != nil { scheduleCodeMatches() }
         scheduleReadingCheck()
     }
 
@@ -1069,6 +1078,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         if self.document !== document {
             // Selection ranges and highlights refer to the outgoing PDF even when the new page text is identical.
             clearSelection()
+            clearSelectedCodeMatches()
             highlightedSelections = nil
         }
         drawProse([])
@@ -1363,6 +1373,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     @objc private func pageDidChange() {
         hideGraphicButton()
         guard !holdsPageReports else { return }
+        if selectsText, currentSelection != nil { scheduleCodeMatches() }
         // PDFKit may turn pages itself, such as onto the blank before the cover or past the cover while showing one
         // page; show what the reader expects there.
         if let document, let page = currentPage, options?.layout == .spread, options?.isContinuous != true {
@@ -2093,6 +2104,7 @@ extension PaperPDFView {
 
     func drawProse(_ spans: [ProsePaperSpan]) {
         guard spans != drawnProseSpans else { return }
+        if !spans.isEmpty { clearSelectedCodeMatches() }
         drawnProseSpans = []
         proseUnderlines.show([])
         guard findQuery.isEmpty else { return }
@@ -2105,6 +2117,74 @@ extension PaperPDFView {
     }
 }
 
+// MARK: - Selected code identifier
+
+extension PaperPDFView {
+    @objc private func codeSelectionDidChange() {
+        clearSelectedCodeMatches()
+        scheduleCodeMatches()
+    }
+
+    private func clearSelectedCodeMatches() {
+        selectedCodeTask?.cancel()
+        selectedCodeTask = nil
+        guard !selectedCodeMatches.isEmpty else { return }
+        selectedCodeMatches = []
+        if findQuery.isEmpty, drawnProseSpans.isEmpty { highlightedSelections = nil }
+    }
+
+    private func scheduleCodeMatches() {
+        selectedCodeTask?.cancel()
+        guard !isRetired, selectsText, findQuery.isEmpty, currentSelection != nil else { return }
+        selectedCodeTask = Task { @MainActor [weak self] in
+            // Do not re-extract PDF text for each event during a drag or fast scroll.
+            try? await Task.sleep(for: .milliseconds(110))
+            guard !Task.isCancelled else { return }
+            self?.refreshSelectedCodeMatches()
+        }
+    }
+
+    func refreshSelectedCodeMatches() {
+        clearSelectedCodeMatches()
+        guard !isRetired, selectsText, findQuery.isEmpty, drawnProseSpans.isEmpty,
+            let document, let sourceDocument, let pagePlan, let selected = currentSelection,
+            selected.pages.count == 1, let page = selected.pages.first, page.document === document,
+            selected.numberOfTextRanges(on: page) == 1,
+            let sourceIndex = pagePlan.logicalIndex(at: document.index(for: page)),
+            let section = SourcePaperText.sectionStart(in: sourceDocument, on: sourceIndex),
+            let pageText = page.string
+        else { return }
+        let range = selected.range(at: 0, on: page)
+        guard let word = CodeIdentifierMatches.selectedToken(in: pageText, range: range),
+            selected.string?.utf8.elementsEqual(word.utf8) == true
+        else { return }
+
+        // Only the visible sheets of the same source, never the rest of a large binder or the exported PDF.
+        let maximumMatches = 256
+        var matches: [PDFSelection] = []
+        for candidate in visiblePages {
+            guard matches.count < maximumMatches else { break }
+            guard let index = pagePlan.logicalIndex(at: document.index(for: candidate)),
+                SourcePaperText.sectionStart(in: sourceDocument, on: index) == section,
+                let text = candidate === page ? pageText : candidate.string
+            else { continue }
+            let remaining = maximumMatches - matches.count
+            for hit in CodeIdentifierMatches.ranges(of: word, in: text, limit: remaining) {
+                guard candidate !== page || hit != range, let match = candidate.selection(for: hit),
+                    match.string?.utf8.elementsEqual(word.utf8) == true
+                else { continue }
+                match.color =
+                    displayOptions.reduceTransparency || displayOptions.increasedContrast
+                    ? NSColor(srgbRed: 0.44, green: 0.84, blue: 0.80, alpha: 1)
+                    : NSColor.systemTeal.withAlphaComponent(0.28)
+                matches.append(match)
+            }
+        }
+        selectedCodeMatches = matches
+        if !matches.isEmpty { highlightedSelections = matches }
+    }
+}
+
 // MARK: - Find
 
 extension PaperPDFView {
@@ -2112,9 +2192,13 @@ extension PaperPDFView {
     /// highlights, not annotations, so the pages that are printed and exported never carry them.
     func find(_ query: String) {
         guard query != findQuery else { return }
-        if !query.isEmpty { drawProse([]) }
+        if !query.isEmpty {
+            clearSelectedCodeMatches()
+            drawProse([])
+        }
         findQuery = query
         restartFind()
+        if query.isEmpty { scheduleCodeMatches() }
     }
 
     /// Searches the pages now shown for the words of the bar, dropping a search still under way.

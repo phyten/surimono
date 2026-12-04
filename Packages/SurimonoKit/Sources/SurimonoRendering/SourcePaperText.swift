@@ -321,6 +321,15 @@ public enum SourcePaperText {
         mapped(selection, in: document, logicalIndex: logicalIndex, addsLocation: false)?.text
     }
 
+    /// Identifies the code source of a logical page without reading PDF text or requiring a file name.
+    public static func sectionStart(in document: PDFDocument, on index: Int) -> Int? {
+        guard let sections = sections(document),
+            let start = sections.starts.keys.filter({ $0 <= index }).max(),
+            let section = sections.starts[start], index < start + section.pageCount
+        else { return nil }
+        return start
+    }
+
     /// This check does not read page text. The actual copy still has to confirm the original range.
     public static func offersCopyWithLocation(in document: PDFDocument, on indexes: [Int]) -> Bool {
         guard let first = indexes.min(), let last = indexes.max(), let sections = sections(document),
