@@ -124,7 +124,7 @@ struct PrintThemeMenuTests {
         // The sheet is embedded even when its Org and LaTeX rules do not match this Markdown fragment.
         #expect(
             Data(SHA256.hash(data: Data(html.utf8))).base64EncodedString()
-                == "1edkOj2hcBCgX8H+47o10SNYvQpWyrsbpBEO7CScD6w=")
+                == "bqYDKquYG87OLsLzPQ1OsUeKi6Qg1cq0XW29YwC+hEo=")
     }
 
     @Test("縦書きは和の趣にあり、Markdown・Org・テキスト・LaTeX で選べる")

@@ -747,21 +747,18 @@ struct OrgParser {
         var tags = ""
         let keyword = headline.keyword
         if let mark {
+            text = text.dropFirst(keyword.count).drop(while: \.isWhitespace)
             if context.reading.todo {
                 let role = context.reading.styleTodo ? mark.rawValue : "org-plain-heading-mark"
                 // East Asian glyphs come from a fallback face in a Latin theme and stand taller than its capitals.
-                let eastAsian =
-                    context.reading.styleTodo
-                    && keyword.unicodeScalars.contains {
-                        switch $0.value {
-                        case 0x2E80...0x9FFF, 0xAC00...0xD7AF, 0xF900...0xFAFF, 0xFF00...0xFFEF, 0x20000...0x3FFFF:
-                            true
-                        default: false
-                        }
-                    }
-                prefix += "<span\(eastAsian ? " data-org-cjk" : "") class=\"\(role)\">\(HTML.escape(keyword))</span> "
+                // A framed badge sizes itself by its own word, and lines up with the title by the title's letters.
+                var markers = ""
+                if context.reading.styleTodo && !mark.isDone {
+                    if Self.hasEastAsianLetters(keyword) { markers += " data-org-cjk" }
+                    if Self.hasEastAsianLetters(text) { markers += " data-org-cjk-title" }
+                }
+                prefix += "<span\(markers) class=\"\(role)\">\(HTML.escape(keyword))</span> "
             }
-            text = text.dropFirst(keyword.count).drop(while: \.isWhitespace)
         }
         let cookie = text.prefix { !$0.isWhitespace }
         if OrgHeadline.isPriority(cookie) {
@@ -790,6 +787,18 @@ struct OrgParser {
             heading + (context.reading.tags == .off ? "" : tags), title,
             heading + (context.reading.tags == .all ? tags : "")
         )
+    }
+
+    /// Whether the text has CJK ideographs, kana, Hangul or full-width forms.
+    private static func hasEastAsianLetters(_ text: some StringProtocol) -> Bool {
+        text.unicodeScalars.contains {
+            switch $0.value {
+            case 0x2E80...0x9FFF, 0xAC00...0xD7AF, 0xF900...0xFAFF, 0xFF00...0xFFEF, 0x1AFF0...0x1B16F,
+                0x20000...0x3FFFF:
+                true
+            default: false
+            }
+        }
     }
 
     private mutating func renderTable() -> String {

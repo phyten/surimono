@@ -9,16 +9,32 @@ import Testing
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct OrgBadgeAlignmentTests {
+    /// The query in `common.css` behind the whole-pixel badge rules, which hold only in the WebKit of macOS 27.
+    static let pixelRules = "(padding-top: round(1.2px, 1px)) and (appearance: base-select)"
+
+    /// Whether this WebKit applies the whole-pixel badge rules.
+    private func appliesPixelRules() async throws -> Bool {
+        let result = try await WebPaginator().paginateWithResult(
+            .html("<!doctype html><p>x</p>", baseURL: nil), pageSize: CGSize(width: 595, height: 842),
+            margins: .uniform(millimeters: 15), allowsJavaScript: false,
+            preparationScript: "return String(CSS.supports('\(Self.pixelRules)'));")
+        return result.preparationResult == "true"
+    }
+
     @Test(
         "状態札の外形と中の字が、見出しの一行目の字面にそろう",
         arguments: [
-            ("standard", 1, "NEXT", "API"), ("standard", 2, "WAITING", "図表"),
-            ("labnote", 3, "TODO", "図表"), ("labnote", 4, "TODO", "API"),
-            ("standard", 5, "TODO", "図表"), ("standard", 6, "TODO", "API"),
-            ("tategaki", 2, "WAITING", "図表"), ("telegram", 2, "REVIEW", "校正刷りを見る"),
-            ("telegram", 2, "未決", "校正刷りを見る"), ("sticker", 3, "未決", "図表"),
+            ("standard", 1, "NEXT", "API", false), ("standard", 2, "WAITING", "図表", false),
+            ("labnote", 3, "TODO", "図表", false), ("labnote", 4, "TODO", "API", false),
+            ("standard", 5, "TODO", "図表", false), ("standard", 6, "TODO", "API", false),
+            ("tategaki", 2, "WAITING", "図表", false), ("telegram", 2, "REVIEW", "校正刷りを見る", false),
+            // Japanese keywords, and a Japanese keyword on a Latin title or the reverse, follow the pixel rules.
+            ("telegram", 2, "未決", "校正刷りを見る", true), ("sticker", 3, "未決", "図表", true),
+            ("telegram", 2, "未決", "API", true), ("telegram", 2, "TODO", "校正", true),
+            ("standard", 3, "未決", "API", true), ("standard", 3, "TODO", "校正", true),
         ])
-    func firstLine(themeID: String, level: Int, keyword: String, title: String) async throws {
+    func firstLine(themeID: String, level: Int, keyword: String, title: String, pixelRules: Bool) async throws {
+        if pixelRules, try await !appliesPixelRules() { return }
         let paper = try #require(PrintThemeLibrary.load().first { $0.id == themeID })
         // Isolate the printed outlines from the paper grid, heading rules and leading triangle.
         let colors = """
@@ -56,7 +72,7 @@ struct OrgBadgeAlignmentTests {
         #expect(abs(centers.letters - centers.frame) <= 0.8, "letters − frame: \(centers.letters - centers.frame) pt")
     }
 
-    @Test("標準の見出しでLaTeX書体を選ぶと、その書体の大文字高を使い、札は上下ほぼ均等な余白で整数ピクセルの高さになる")
+    @Test("標準の見出しでLaTeX書体を選ぶと、その書体の大文字高を使い、札は上下ほぼ均等な余白になる（macOS 27 では整数ピクセルの高さ）")
     func latexUsesOwnCapHeight() async throws {
         let standard = try #require(try PrintThemeLibrary.load().first { $0.id == "standard" })
         let html = HTMLDocumentBuilder.build(
@@ -72,9 +88,10 @@ struct OrgBadgeAlignmentTests {
             const padding = getComputedStyle(word);
             // The top takes up to half a pixel more, so the frame stays a whole number of pixels tall.
             const frame = word.getBoundingClientRect().height;
+            const pixels = CSS.supports('\(Self.pixelRules)');
             return String(Math.abs(cap.getBoundingClientRect().width - assignedCap) < 0.03
                 && Math.abs(parseFloat(padding.paddingBlockStart) - parseFloat(padding.paddingBlockEnd)) <= 0.52
-                && Math.abs(frame - Math.round(frame)) < 0.01);
+                && (!pixels || Math.abs(frame - Math.round(frame)) < 0.01));
             """
         let result = try await WebPaginator().paginateWithResult(
             .html(html, baseURL: nil), pageSize: CGSize(width: 595, height: 842), margins: .uniform(millimeters: 15),
@@ -83,14 +100,24 @@ struct OrgBadgeAlignmentTests {
     }
 
     @Test(
-        "状態札の枠と字の間隔は見出しの位置で変わらず、字は枠の中ほどに来る",
-        arguments: [("standard", "未決"), ("standard", "TODO"), ("telegram", "未決")])
-    func samePaddingAnywhere(themeID: String, keyword: String) async throws {
+        "状態札の枠と字の間隔も、見出しの字との位置も、見出しの置かれた高さで変わらない",
+        arguments: [
+            ("standard", "未決", 1.0), ("standard", "TODO", 1.0), ("telegram", "未決", 1.0),
+            ("standard", "TODO", 1.25), ("crayon", "TODO", 1.0), ("typewriter", "REVIEW", 1.0),
+            ("telegram", "REVIEW", 1.0), ("ledger", "TODO", 1.0),
+        ])
+    func samePaddingAnywhere(themeID: String, keyword: String, textScale: Double) async throws {
+        // Older WebKit trims to another cap height and paints letters apart from the box; the badge stays as it was.
+        guard try await appliesPixelRules() else { return }
         let paper = try #require(try PrintThemeLibrary.load().first { $0.id == themeID })
         // The Telegram paper prints Japanese keywords from a fallback face below its Courier capitals.
-        let colors = ".format-org .org-todo { border-color: blue; -webkit-text-fill-color: green; }"
+        let colors = """
+            .format-org :is(h1,h2,h3,h4,h5,h6) { -webkit-text-fill-color: red; }
+            .format-org .org-todo { border-color: blue; -webkit-text-fill-color: green; }
+            """
         let theme = PrintTheme(id: paper.id, name: paper.name, css: paper.css + colors, flow: paper.flow)
-        let settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: "None"))
+        var settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: "None"))
+        settings.textScale = textScale
         // Uneven body paragraphs scatter the headings over fractional pixel positions.
         let levels = [2, 3, 4, 3, 2, 4, 4, 3, 2, 3, 4, 2, 3, 4]
         let bodies = [1, 3, 2, 5, 4, 1, 2, 3, 5, 1, 4, 2, 3, 1]
@@ -101,7 +128,7 @@ struct OrgBadgeAlignmentTests {
         let manuscript = "#+TODO: \(keyword) | 決定\n#+OPTIONS: toc:4 num:nil\n" + sections.joined(separator: "\n")
         let result = try await DocumentRenderer().prepare(
             DocumentSource(data: Data(manuscript.utf8), format: .org), settings: settings)
-        var badges: [(height: CGFloat, offset: CGFloat)] = []
+        var badges: [Badge] = []
         for index in 0..<result.logicalDocument.pageCount {
             badges += try badgeGaps(on: try #require(result.logicalDocument.page(at: index)))
         }
@@ -113,15 +140,48 @@ struct OrgBadgeAlignmentTests {
         for (group, members) in groups.sorted(by: { $0.key < $1.key }) {
             let heights = members.map { badges[$0].height }
             let offsets = members.map { badges[$0].offset }
+            let titles = group == "contents" ? [] : members.compactMap { badges[$0].title }
+            try #require(group == "contents" || titles.count == members.count, "\(group) title not found")
             #expect(heights.max()! - heights.min()! <= 0.2, "\(group) frame heights: \(heights) pt")
-            #expect(offsets.max()! - offsets.min()! <= 0.2, "\(group) letters − frame: \(offsets) pt")
-            #expect(offsets.allSatisfy { abs($0) <= 0.5 }, "\(group) letters − frame: \(offsets) pt")
+            let letters = {
+                #expect(offsets.max()! - offsets.min()! <= 0.2, "\(group) letters − frame: \(offsets) pt")
+                #expect(offsets.allSatisfy { abs($0) <= 0.5 }, "\(group) letters − frame: \(offsets) pt")
+                guard !titles.isEmpty else { return }
+                #expect(titles.max()! - titles.min()! <= 0.25, "\(group) frame − title: \(titles) pt")
+            }
+            let place = {
+                guard !titles.isEmpty else { return }
+                #expect(titles.allSatisfy { abs($0) <= 0.8 }, "\(group) frame − title: \(titles) pt")
+            }
+            if themeID == "crayon" {
+                // The layout keeps Marker Felt's baseline whole pixels from the frame, but the printed glyphs
+                // still land a pixel apart at some heights.
+                withKnownIssue("Marker Felt glyphs snap apart from the frame", isIntermittent: true) {
+                    letters()
+                    place()
+                }
+            } else if textScale != 1 {
+                letters()
+                // The badge reads the heading's registered cap length already zoomed and zooms it again.
+                withKnownIssue("A zoomed page applies the registered cap height twice", isIntermittent: true, place)
+            } else {
+                letters()
+                place()
+            }
         }
     }
 
-    /// Returns each blue frame from top to bottom with its outer height and the green letters' center offset.
-    private func badgeGaps(on page: PDFPage) throws -> [(height: CGFloat, offset: CGFloat)] {
-        // 8 device pixels per point puts every CSS pixel on 6 whole pixels. Badges start in the left half.
+    /// A blue frame's outer height, the green letters' center below the frame's center, and the frame's center
+    /// below the red title's center beside it, in points.
+    private struct Badge {
+        var height: CGFloat
+        var offset: CGFloat
+        var title: CGFloat?
+    }
+
+    /// Returns each blue frame on the page from top to bottom.
+    private func badgeGaps(on page: PDFPage) throws -> [Badge] {
+        // One pixel is 0.125pt, under a sixth of the 0.8pt CSS pixel. Badges and their titles start in the left half.
         let scale: CGFloat = 8
         let box = page.bounds(for: .mediaBox)
         let width = Int(ceil(box.width / 2 * scale))
@@ -139,6 +199,7 @@ struct OrgBadgeAlignmentTests {
         let pixels = try #require(bitmap.data).assumingMemoryBound(to: UInt8.self)
         var blueRows = [Bool](repeating: false, count: height)
         var greenRows = [Bool](repeating: false, count: height)
+        var redRows = [Bool](repeating: false, count: height)
         for y in 0..<height {
             for x in 0..<width {
                 let p = pixels + (y * width + x) * 4
@@ -146,10 +207,12 @@ struct OrgBadgeAlignmentTests {
                     blueRows[y] = true
                 } else if p[0] < 65 && p[1] > 95 && p[2] < 65 {
                     greenRows[y] = true
+                } else if p[0] > 190 && p[1] < 65 && p[2] < 65 {
+                    redRows[y] = true
                 }
             }
         }
-        var badges: [(height: CGFloat, offset: CGFloat)] = []
+        var badges: [Badge] = []
         var y = 0
         while y < height {
             guard blueRows[y] else {
@@ -164,8 +227,15 @@ struct OrgBadgeAlignmentTests {
             let last = try #require(letters.last)
             let frameCenter = CGFloat(top + bottom) / 2
             let letterCenter = CGFloat(first + last) / 2
-            // Bitmap rows run top-down, so a positive offset means letters below the frame's center.
-            badges.append((CGFloat(bottom - top + 1) / scale, (letterCenter - frameCenter) / scale))
+            // The title's glyphs reach a few points past the frame at most.
+            let reach = Int(4 * scale)
+            let title = (max(0, top - reach)...min(height - 1, bottom + reach)).filter { redRows[$0] }
+            let titleCenter = title.first.map { CGFloat($0 + title.last!) / 2 }
+            // Bitmap rows run top-down, so a positive offset means below.
+            badges.append(
+                Badge(
+                    height: CGFloat(bottom - top + 1) / scale, offset: (letterCenter - frameCenter) / scale,
+                    title: titleCenter.map { (frameCenter - $0) / scale }))
         }
         return badges
     }

@@ -267,9 +267,10 @@ public enum HTMLDocumentBuilder {
         let css = families.replacingOccurrences(
             of: "</style", with: "\\3C /style", options: .caseInsensitive)
         // Zoom scales fixed-point fonts, tables and images together while pagination keeps the paper size.
+        // Styles that round to printed pixels divide by the scale, since a zoomed CSS pixel covers more of them.
         let scaleCSS =
             textScale != 1 && textScale.isFinite && textScale > 0
-            ? "\nhtml { zoom: \(textScale); }" : ""
+            ? "\nhtml { zoom: \(textScale); }\n:root { --surimono-text-scale: \(textScale); }" : ""
         // In the same element, so a theme picker that swaps it brings the theme's fonts along.
         let codeCSS = code.isDefault ? "" : "\n" + code.css
         let usesTypeface = Typeface.isAvailable(themeID: theme.id, usesPrintTheme: true)

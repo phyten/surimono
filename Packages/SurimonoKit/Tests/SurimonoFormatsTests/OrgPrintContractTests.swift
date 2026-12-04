@@ -17,7 +17,7 @@ struct OrgPrintContractTests {
             OrgConverter.convert(
                 "#+TODO: OPEN(o) WAIT(w@/!) | FIN(f)\n#+SEQ_TODO: START END\n#+TYP_TODO: REVIEW | ACCEPT\n* FIN 済\n* END 終\n* ACCEPT 可\n* OPEN 中\n* TODO 文字\n* open 小文字"
             ).body
-                == "<h1 class=\"org-done-heading\"><span class=\"org-done\">FIN</span> 済</h1>\n<h1 class=\"org-done-heading\"><span class=\"org-done\">END</span> 終</h1>\n<h1 class=\"org-done-heading\"><span class=\"org-done\">ACCEPT</span> 可</h1>\n<h1><span class=\"org-todo\">OPEN</span> 中</h1>\n<h1>TODO 文字</h1>\n<h1>open 小文字</h1>\n"
+                == "<h1 class=\"org-done-heading\"><span class=\"org-done\">FIN</span> 済</h1>\n<h1 class=\"org-done-heading\"><span class=\"org-done\">END</span> 終</h1>\n<h1 class=\"org-done-heading\"><span class=\"org-done\">ACCEPT</span> 可</h1>\n<h1><span data-org-cjk-title class=\"org-todo\">OPEN</span> 中</h1>\n<h1>TODO 文字</h1>\n<h1>open 小文字</h1>\n"
         )
     }
 
@@ -25,7 +25,7 @@ struct OrgPrintContractTests {
     func headingDecorations() {
         #expect(
             OrgConverter.convert("#+OPTIONS: pri:t\n* TODO [#A] 作業 [2/5] :a:b:").body
-                == "<h1><span class=\"org-todo\">TODO</span> <span data-org-priority=\"A\" class=\"org-priority\">[#A]</span> 作業 <span style=\"--org-completion: 40%\" class=\"org-cookie\">[2/5]</span> <span class=\"org-tags\"><span class=\"org-tag\">a</span> <span class=\"org-tag\">b</span></span></h1>\n"
+                == "<h1><span data-org-cjk-title class=\"org-todo\">TODO</span> <span data-org-priority=\"A\" class=\"org-priority\">[#A]</span> 作業 <span style=\"--org-completion: 40%\" class=\"org-cookie\">[2/5]</span> <span class=\"org-tags\"><span class=\"org-tag\">a</span> <span class=\"org-tag\">b</span></span></h1>\n"
         )
     }
 
@@ -208,7 +208,8 @@ struct OrgPrintContractTests {
     func blockMetadata() {
         #expect(
             OrgConverter.convert("#+begin_foo\n#+TITLE: 隠す\n#+SUBTITLE: 隠す\n#+TODO: A | B\n#+end_foo\n* TODO 既定").body
-                == "<div class=\"org-block org-block-foo\"></div>\n<h1><span class=\"org-todo\">TODO</span> 既定</h1>\n")
+                == "<div class=\"org-block org-block-foo\"></div>\n<h1><span data-org-cjk-title class=\"org-todo\">TODO</span> 既定</h1>\n"
+        )
     }
 
     @Test("脚注内の後置インライン定義も先行参照を解決する")

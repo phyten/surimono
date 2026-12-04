@@ -3,6 +3,10 @@
 .format-org .org-todo, .format-org .org-done {
     display: inline-block; box-sizing: border-box; min-inline-size: 7ch; text-align: center;
 }
+/* The shared badge sizes its content box there; keep the same outer minimum. */
+@supports (text-box-trim: trim-both) and (padding-top: round(1.2px, 1px)) and (appearance: base-select) {
+    .format-org .org-todo { box-sizing: content-box; min-inline-size: calc(7ch - 0.84em - 2 * var(--org-frame, 0.75pt)); }
+}
 .format-org .org-tag { border: 0; border-inline-start: 1pt solid currentColor; }
 .format-org .org-planning-label { display: inline-block; min-inline-size: 8ch; }
 .format-org .org-cookie { border-block-end: 0.6pt solid currentColor; }

@@ -15,7 +15,9 @@ struct OrgTaskNotationTests {
         ] {
             for word in words {
                 let html = OrgConverter.convert("* \(word) 展示\n\(word) は本文の語。").body
-                #expect(html.contains("<span class=\"\(style)\">\(word)</span> 展示"))
+                // Framed words also note the Japanese title they line up with.
+                let title = style.hasPrefix("org-todo") ? " data-org-cjk-title" : ""
+                #expect(html.contains("<span\(title) class=\"\(style)\">\(word)</span> 展示"))
                 #expect(html.contains("<p>\(word) は本文の語。</p>"))
             }
         }
@@ -24,14 +26,31 @@ struct OrgTaskNotationTests {
         }
     }
 
-    @Test("漢字や仮名を含む状態語には東アジアの字の印を付け、英字だけの状態語には付けない")
+    @Test("枠付きの状態語と題に漢字や仮名があれば、それぞれ東アジアの字の印を付け、英字だけなら付けない")
     func eastAsianKeywords() {
-        let html = OrgConverter.convert("#+TODO: 未決 TODO 再確認A | 決定\n* 未決 議題\n* TODO 議題\n* 再確認A 議題\n* 決定 議題")
-            .body
-        #expect(html.contains("<span data-org-cjk class=\"org-todo\">未決</span> 議題"))
-        #expect(html.contains("<span class=\"org-todo\">TODO</span> 議題"))
-        #expect(html.contains("<span data-org-cjk class=\"org-todo\">再確認A</span> 議題"))
-        #expect(html.contains("<span data-org-cjk class=\"org-done\">決定</span> 議題"))
+        let html = OrgConverter.convert(
+            """
+            #+TODO: 未決 あとで TODO 再確認A | 決定
+            * 未決 議題
+            * あとで 議題
+            * TODO 議題
+            * 再確認A 議題
+            * 決定 議題
+            * 未決 API
+            * TODO API
+            * TODO 𛀁
+            """
+        ).body
+        #expect(html.contains("<span data-org-cjk data-org-cjk-title class=\"org-todo\">未決</span> 議題"))
+        #expect(html.contains("<span data-org-cjk data-org-cjk-title class=\"org-todo\">あとで</span> 議題"))
+        #expect(html.contains("<span data-org-cjk-title class=\"org-todo\">TODO</span> 議題"))
+        #expect(html.contains("<span data-org-cjk data-org-cjk-title class=\"org-todo\">再確認A</span> 議題"))
+        // Finished words print without the frame.
+        #expect(html.contains("<span class=\"org-done\">決定</span> 議題"))
+        #expect(html.contains("<span data-org-cjk class=\"org-todo\">未決</span> API"))
+        #expect(html.contains("<span class=\"org-todo\">TODO</span> API"))
+        // Rare historical kana sit in the Kana Supplement block.
+        #expect(html.contains("<span data-org-cjk-title class=\"org-todo\">TODO</span> 𛀁"))
     }
 
     @Test("複数の後置宣言とログ修飾を読み、既知の語でも原稿が定めた完了側を優先する")
@@ -48,10 +67,10 @@ struct OrgTaskNotationTests {
             #+TYP_TODO: YES(y@/!) | NO(n!) KILL(k!)
             """
         ).body
-        #expect(html.contains("<h1><span class=\"org-todo\">DONE</span>"))
+        #expect(html.contains("<h1><span data-org-cjk-title class=\"org-todo\">DONE</span>"))
         #expect(html.contains("<h1 class=\"org-done-heading\"><span class=\"org-done\">VERIFY</span>"))
         #expect(html.contains("<h1 class=\"org-done-heading\"><span class=\"org-done org-cancelled\">KILL</span>"))
-        #expect(html.contains("<span class=\"org-todo\">YES</span>"))
+        #expect(html.contains("<span data-org-cjk-title class=\"org-todo\">YES</span>"))
         #expect(html.contains("<span class=\"org-done\">NO</span>"))
         #expect(html.contains("<h1>REVIEW 普通の見出し</h1>"))
     }
@@ -78,7 +97,7 @@ struct OrgTaskNotationTests {
         case "WIP": activeMark = "org-todo org-progress"
         default: activeMark = "org-todo"
         }
-        #expect(active.contains("<h1><span class=\"\(activeMark)\">\(word)</span> 引き継ぎ</h1>"))
+        #expect(active.contains("<h1><span data-org-cjk-title class=\"\(activeMark)\">\(word)</span> 引き継ぎ</h1>"))
         #expect(done.contains("<h1 class=\"org-done-heading\"><span class=\"org-done\">\(word)</span> 引き継ぎ</h1>"))
     }
 
