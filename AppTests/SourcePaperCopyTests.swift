@@ -96,6 +96,33 @@ struct SourcePaperCopyTests {
             + "fonts=\(fonts.sorted()) scale=\(NSScreen.main?.backingScaleFactor ?? 0) locale=\(Locale.current.identifier)"
     }
 
+    @Test("コードの同じ識別子だけを一時強調し、検索・選択解除・印刷とは混ぜない")
+    func occurrencesForSelectedCode() async throws {
+        let source = "let item = item_count\nlet other = item + Item + _item\nprint(item)\n"
+        let (view, display, logical) = try await paper(source)
+        view.selectsText = true
+        let hit = try #require(display.findString("item").first)
+        view.setCurrentSelection(hit, animate: false)
+        let before = try #require(logical.dataRepresentation())
+        view.refreshSelectedCodeMatches()
+        #expect(view.highlightedSelections?.map(\.string) == ["item", "item"])
+        let after = try #require(logical.dataRepresentation())
+        let beforePage = try #require(PDFDocument(data: before)?.page(at: 0))
+        let afterPage = try #require(PDFDocument(data: after)?.page(at: 0))
+        #expect(beforePage.annotations.count == afterPage.annotations.count)
+        #expect(beforePage.string == afterPage.string)
+        view.find("other")
+        for _ in 0..<40 where view.findHits.isEmpty { try await Task.sleep(for: .milliseconds(25)) }
+        #expect(view.findHits.count == 1)
+        view.refreshSelectedCodeMatches()
+        #expect(view.selectedCodeMatches.isEmpty)
+        #expect(view.highlightedSelections?.map(\.string) == ["other"])
+        view.find("")
+        view.clearSelection()
+        view.refreshSelectedCodeMatches()
+        #expect(view.highlightedSelections?.isEmpty != false)
+    }
+
     @Test("閲覧PDFから原文行を名前付きペーストボードにコピーし、別紙面の操作は無視する")
     func fileAndLineCopy() async throws {
         let source = "let first = 42\r\nlet second = \"Surimono\"\r\n"
