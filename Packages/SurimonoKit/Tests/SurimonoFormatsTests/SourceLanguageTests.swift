@@ -36,6 +36,15 @@ struct SourceLanguageTests {
         #expect(SourceLanguage.detect(fileName: fileName)?.id == id)
     }
 
+    @Test("ElixirとScalaのファイルをコード紙面として開き、それぞれの言語を選ぶ")
+    func additionalCodeFormats() {
+        for (name, id) in [("demo.ex", "elixir"), ("mix.exs", "elixir"), ("Demo.scala", "scala")] {
+            let format = DocumentFormat(fileExtension: (name as NSString).pathExtension)
+            #expect(format == (name.hasSuffix(".exs") ? nil : .plainText))
+            #expect(SourceLanguage.detect(fileName: name)?.id == id)
+        }
+    }
+
     @Test("拡張子の大文字と小文字を区別しない")
     func caseInsensitiveExtension() {
         #expect(SourceLanguage.detect(fileName: "MAIN.SWIFT")?.id == "swift")
@@ -141,7 +150,7 @@ struct SourceLanguageTests {
         for id in SourceLanguage.supportedIDs {
             #expect(SyntaxHighlighter.highlight("x = \"a\"\n", language: id) != nil, "\(id)")
         }
-        #expect(SourceLanguage.supportedIDs.count == 32)
+        #expect(SourceLanguage.supportedIDs.count == 34)
     }
 
     @Test("ソースコードは拡張子に合わせて色を付ける")

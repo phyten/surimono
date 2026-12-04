@@ -52,6 +52,9 @@ struct SourceFileOpeningTests {
     func readableTypes() {
         let unreadable = DocumentFormat.sourceCodeExtensions.sorted().compactMap { suffix -> String? in
             guard let type = UTType(filenameExtension: suffix) else { return ".\(suffix): 型なし" }
+            // A prebuilt app in a clean test VM may not yet be registered with Launch Services.
+            // Elixir modules and Scala have an explicit content-inspection path in that case.
+            if type.isDynamic, ["ex", "scala"].contains(suffix) { return nil }
             guard !SourceFileOpening.reads(type) else { return nil }
             return ".\(suffix): \(type.identifier), supertypes=\(type.supertypes)"
         }
@@ -67,10 +70,10 @@ struct SourceFileOpeningTests {
         #expect(declaration["UTTypeConformsTo"] as? [String] == ["public.source-code"])
         let tags = try #require(declaration["UTTypeTagSpecification"] as? [String: [String]])
         let extensions = Set(tags["public.filename-extension"] ?? [])
-        #expect(extensions.isSuperset(of: ["go", "rs", "kt", "cs", "lua", "jl", "hs", "vue"]))
+        #expect(extensions.isSuperset(of: ["go", "rs", "kt", "cs", "lua", "jl", "hs", "vue", "ex", "scala"]))
         // Every one of them is an extension the app opens, and none is one macOS already gives a type.
         #expect(extensions.isSubset(of: DocumentFormat.sourceCodeExtensions))
-        #expect(extensions.isDisjoint(with: ["ts", "mts", "plist", "swift", "py", "css", "ini"]))
+        #expect(extensions.isDisjoint(with: ["ts", "mts", "exs", "plist", "swift", "py", "css", "ini"]))
         #expect(UTType.surimonoSourceCode.identifier == "app.surimono.source-code")
         #expect(UTType.surimonoSourceCode.conforms(to: .sourceCode))
     }
@@ -155,7 +158,9 @@ struct SourceFileOpeningTests {
         #expect(throws: SourceFileError.notText) { try document("Info.plist", binary, type: .propertyList) }
     }
 
-    @Test("macOS が型を持たない .go や .rs をテキストとして読む", arguments: ["go", "rs", "kt", "cs", "lua", "jl", "hs", "vue"])
+    @Test(
+        "macOS が型を持たない .go や .rs をテキストとして読む",
+        arguments: ["go", "rs", "kt", "cs", "lua", "jl", "hs", "vue", "ex", "scala"])
     func untypedExtensions(suffix: String) throws {
         let bytes = Data("x = 1\n".utf8)
         let type = UTType(filenameExtension: suffix) ?? .surimonoSourceCode
@@ -203,6 +208,32 @@ struct SourceFileOpeningTests {
         }
         try await withFile("scan", Data("%PDF-1.4".utf8)) { url in
             #expect(SourceFileOpening.route(for: url, type: .pdf) == .document)
+        }
+    }
+
+    @Test("ElixirとScalaの型がmacOSに未登録でも、ソースだけを開ける")
+    func elixirAndScalaWithoutRegisteredTypes() async throws {
+        let dynamic = UTType(
+            tag: "surimono-test-unregistered-source", tagClass: .filenameExtension, conformingTo: .data)
+        let types: [UTType?] = [dynamic, .data, nil]
+        for name in ["demo.ex", "Main.scala"] {
+            try await withFile(name, Data("plain source\n".utf8)) { url in
+                for type in types { #expect(SourceFileOpening.route(for: url, type: type) == .asText) }
+            }
+            try await withFile(name, Data([0x45, 0, 0xFF, 2])) { url in
+                for type in types { #expect(SourceFileOpening.route(for: url, type: type) == .refuse) }
+            }
+        }
+    }
+
+    @Test("Logicの型が付くexsでも、Elixirはテキストで開きバイナリは断る")
+    func elixirScriptAndLogicInstrument() async throws {
+        let logic = UTType("com.apple.logic.exs") ?? UTType(importedAs: "com.apple.logic.exs", conformingTo: .audio)
+        try await withFile("demo.exs", Data("IO.puts(:ready)\n".utf8)) { url in
+            #expect(SourceFileOpening.route(for: url, type: logic) == .asText)
+        }
+        try await withFile("instrument.exs", Data([0x45, 0, 0xFF, 2])) { url in
+            #expect(SourceFileOpening.route(for: url, type: logic) == .refuse)
         }
     }
 

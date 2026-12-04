@@ -294,6 +294,14 @@ private struct SyntaxScanner: Sendable {
     }
 
     mutating func string() -> Bool {
+        if id == "elixir", at(index) == "?", index == 0 || !isWord(source[index - 1]) {
+            let value = at(index + 1) == "\\" ? index + 2 : index + 1
+            // Quotes used as character-code literals must not open a multiline string.
+            if at(value) == "\"" || at(value) == "'" {
+                emit(to: value + 1, kind: "literal")
+                return true
+            }
+        }
         var start = index
         var hashes = 0
         var verbatim = false
@@ -325,10 +333,38 @@ private struct SyntaxScanner: Sendable {
         else { return false }
         // Rust lifetimes are identifiers, not unterminated character literals.
         if id == "rust", quote == "'", let next = at(start + 1), isWord(next), at(start + 2) != "'" { return false }
+        // Scala 2 symbols can use names or operators; Scala 3 also quotes code with '{ and '[.
+        // Only treat an apostrophe as a character delimiter when it closes after one scalar or an escape.
+        if id == "scala", quote == "'" {
+            guard let body = at(start + 1), body != "'", body != "\n", body != "\r" else { return false }
+            var closing = start + 2
+            if body == "\\" {
+                guard let escape = at(closing), escape != "\n", escape != "\r" else { return false }
+                closing += 1
+                if escape == "u" {
+                    while at(closing) == "u" { closing += 1 }
+                    for _ in 0..<4 {
+                        guard let digit = at(closing), "0123456789ABCDEFabcdef".unicodeScalars.contains(digit)
+                        else { return false }
+                        closing += 1
+                    }
+                } else if ("0"..."7").contains(escape) {
+                    // Scala 2 accepted a further octal digit, or two if the first is at most 3.
+                    for _ in 0..<(escape <= "3" ? 2 : 1) {
+                        guard let digit = at(closing), ("0"..."7").contains(digit) else { break }
+                        closing += 1
+                    }
+                }
+            }
+            guard at(closing) == "'" else { return false }
+        }
         let triple =
-            ["python", "swift", "toml"].contains(id) && matches(String(repeating: String(quote), count: 3), at: start)
+            (["python", "swift", "toml", "elixir"].contains(id)
+                || (quote == "\"" && ["java", "scala"].contains(id)))
+            && matches(String(repeating: String(quote), count: 3), at: start)
         let width = triple ? 3 : 1
-        let multiline = triple || quote == "`" || hashes > 0 || verbatim || (id == "rust" && start > index)
+        let multiline =
+            id == "elixir" || triple || quote == "`" || hashes > 0 || verbatim || (id == "rust" && start > index)
         let delimiter = String(repeating: String(quote), count: width) + String(repeating: "#", count: hashes)
         let possibleRawClose = (triple ? tripleClosingHashes : rawClosingHashes)[start + width] >= hashes
         let canSearch = multiline && !exhaustedStrings.contains(delimiter) && (hashes == 0 || possibleRawClose)
@@ -348,6 +384,10 @@ private struct SyntaxScanner: Sendable {
                     var hashEnd = closing
                     while hashEnd < min(closing + hashes, count), source[hashEnd] == "#" { hashEnd += 1 }
                     if hashEnd - closing == hashes {
+                        // Scala preserves any quotes preceding the final three in the same raw literal.
+                        if id == "scala", triple {
+                            while at(hashEnd) == quote { hashEnd += 1 }
+                        }
                         end = hashEnd
                         closed = true
                         break
@@ -367,6 +407,7 @@ private struct SyntaxScanner: Sendable {
             if source[end] == "\\", !verbatim, hashes == 0,
                 !(id == "go" && quote == "`")
                     && !(id == "rust" && start > index)
+                    && !(id == "scala" && triple)
             {
                 if end + 1 < count, multiline || (source[end + 1] != "\n" && source[end + 1] != "\r") {
                     end += 2
@@ -389,6 +430,29 @@ private struct SyntaxScanner: Sendable {
 
     mutating func variable() -> Bool {
         let c = source[index]
+        if ["ruby", "elixir"].contains(id), c == ":",
+            index == 0 || (source[index - 1] != ":" && !isWord(source[index - 1])),
+            let first = at(index + 1), CharacterSet.letters.contains(first) || first == "_"
+        {
+            var end = wordEnd(index + 1)
+            if at(end) == "?" || at(end) == "!", id != "ruby" || at(end + 1) != "=" {
+                end += 1
+            } else if id == "ruby", at(end) == "=", at(end + 1) != ">", at(end + 1) != "~",
+                at(end + 1) != "=" || at(end + 2) == ">"
+            {
+                end += 1
+            }
+            emit(to: end, kind: "literal")
+            return true
+        }
+        if id == "ruby", c == "@" || c == "$" {
+            let start = c == "@" && at(index + 1) == "@" ? index + 2 : index + 1
+            let end = wordEnd(start)
+            if end > start {
+                emit(to: end, kind: "variable")
+                return true
+            }
+        }
         if id == "yaml", c == "&" || c == "*" {
             let end = wordEnd(index + 1)
             if end > index + 1 {
