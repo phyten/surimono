@@ -42,14 +42,32 @@ public enum SourcePaperText {
         let pageCount: Int
         let cut: Bool
         let label: String?
+        let fileName: String?
+        let fileURL: URL?
         // Only one cursor per visited page survives a copy, including pages with no ink.
         var boundaries: [Boundary] = [.exact(0)]
 
-        init(_ text: String, pages: Int, cut: Bool, label: String?) {
+        init(_ text: String, pages: Int, cut: Bool, label: String?, fileName: String?, fileURL: URL?) {
             self.text = text
             pageCount = pages
             self.cut = cut
             self.label = label
+            self.fileName = fileName
+            self.fileURL = fileURL
+        }
+
+        // Calculated only for the explicit copy-with-location menu. CRLF is one source line break.
+        func lineNumbers(first: Int, last: Int) -> (first: Int, last: Int) {
+            var line = 1
+            var firstLine = 1
+            for index in 0..<last {
+                let unit = units[index]
+                if unit == 10 || (unit == 13 && units[index + 1] != 10) {
+                    line += 1
+                    if index < first { firstLine = line }
+                }
+            }
+            return (firstLine, line)
         }
 
         func selected(
@@ -272,10 +290,22 @@ public enum SourcePaperText {
         return pages
     }
 
-    static func attach(_ text: String, to document: PDFDocument, options: CodeBlockOptions, language: SourceLanguage?) {
+    static func attach(
+        _ text: String, to document: PDFDocument, options: CodeBlockOptions, language: SourceLanguage?,
+        fileName: String? = nil, fileURL: URL? = nil
+    ) {
+        // File path separators are bytes, not graphemes: a combining mark can immediately follow a slash.
+        let base = fileName?.utf8.split(separator: 0x2F).last.map { String(decoding: $0, as: UTF8.self) }
+        let safeName = base.flatMap { name -> String? in
+            guard !name.isEmpty, name != ".", name != "..",
+                name.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) })
+            else { return nil }
+            return name
+        }
         writableSections(document).starts[0] = Section(
             text, pages: document.pageCount, cut: options.longLines == .cut,
-            label: options.languageLabel == .none ? nil : language?.displayName)
+            label: options.languageLabel == .none ? nil : language?.displayName, fileName: safeName,
+            fileURL: fileURL.flatMap { $0.isFileURL && $0.lastPathComponent == safeName ? $0 : nil })
     }
 
     static func include(_ child: PDFDocument, in binder: PDFDocument, startingAt offset: Int) {
@@ -288,9 +318,49 @@ public enum SourcePaperText {
     public static func selected(
         _ selection: PDFSelection, in document: PDFDocument, logicalIndex: (PDFPage) -> Int?
     ) -> String? {
+        mapped(selection, in: document, logicalIndex: logicalIndex, addsLocation: false)?.text
+    }
+
+    /// This check does not read page text. The actual copy still has to confirm the original range.
+    public static func offersCopyWithLocation(in document: PDFDocument, on indexes: [Int]) -> Bool {
+        guard let first = indexes.min(), let last = indexes.max(), let sections = sections(document),
+            let start = sections.starts.keys.filter({ $0 <= first }).max(), let section = sections.starts[start]
+        else { return false }
+        return section.fileName != nil && last < start + section.pageCount
+            && !sections.starts.keys.contains { $0 > first && $0 <= last }
+    }
+
+    public struct Citation {
+        public let fileName: String
+        public let fileURL: URL?
+        public let lineSpan: String
+        public let text: String
+
+        public func formatted(path: String? = nil) -> String {
+            "\(path ?? fileName):\(lineSpan)\n" + text
+        }
+    }
+
+    public static func selectedWithLocation(
+        _ selection: PDFSelection, in document: PDFDocument, logicalIndex: (PDFPage) -> Int?
+    ) -> String? {
+        selectedCitation(selection, in: document, logicalIndex: logicalIndex)?.formatted()
+    }
+
+    public static func selectedCitation(
+        _ selection: PDFSelection, in document: PDFDocument, logicalIndex: (PDFPage) -> Int?
+    ) -> Citation? {
+        mapped(selection, in: document, logicalIndex: logicalIndex, addsLocation: true)?.citation
+    }
+
+    private static func mapped(
+        _ selection: PDFSelection, in document: PDFDocument, logicalIndex: (PDFPage) -> Int?, addsLocation: Bool
+    ) -> (text: String, citation: Citation?)? {
         guard let sections = sections(document) else { return nil }
         let pages = selection.pages.compactMap { page in logicalIndex(page).map { ($0, page) } }.sorted { $0.0 < $1.0 }
+        if addsLocation, pages.count != selection.pages.count { return nil }
         var result = ""
+        var citation: (section: Section, first: Int, last: Int)?
         var usedSource = false
         var previous: (section: Section, page: Int, piece: Piece)?
         let starts = sections.starts.keys.sorted()
@@ -301,6 +371,7 @@ public enum SourcePaperText {
             guard let section = sections.starts[start],
                 index < start + section.pageCount
             else {
+                if addsLocation { return nil }
                 for part in 0..<selection.numberOfTextRanges(on: page) {
                     let range = selection.range(at: part, on: page)
                     if let part = page.selection(for: range)?.string {
@@ -328,11 +399,29 @@ public enum SourcePaperText {
                 } else if !result.isEmpty, !result.hasSuffix("\n") {
                     result += "\n"
                 }
+                if addsLocation {
+                    guard section.fileName != nil, citation == nil || citation?.section === section else { return nil }
+                    let end = piece.range.upperBound
+                    if lower < end {
+                        citation = (
+                            section, min(citation?.first ?? lower, lower), max(citation?.last ?? end - 1, end - 1)
+                        )
+                    }
+                }
                 result += String(decoding: section.units[lower..<piece.range.upperBound], as: UTF16.self)
                 previous = (section, index, piece)
             }
             usedSource = true
         }
-        return usedSource ? result : nil
+        guard usedSource else { return nil }
+        if addsLocation {
+            guard let citation, let fileName = citation.section.fileName, !result.isEmpty else { return nil }
+            let lines = citation.section.lineNumbers(first: citation.first, last: citation.last)
+            let span = lines.first == lines.last ? String(lines.first) : "\(lines.first)-\(lines.last)"
+            return (
+                result, Citation(fileName: fileName, fileURL: citation.section.fileURL, lineSpan: span, text: result)
+            )
+        }
+        return (result, nil)
     }
 }

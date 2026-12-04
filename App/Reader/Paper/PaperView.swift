@@ -385,7 +385,8 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         let location = convert(event.locationInWindow, from: nil)
         // PDFKit selects the word under the pointer when its menu opens. Keep its links, services and
         // selection actions in the explicit text-selection mode.
-        let existing = selectsText ? super.menu(for: event) : nil
+        let ordinary = selectsText ? super.menu(for: event) : nil
+        let existing = selectsText ? sourceLocationCopyMenu(ordinary) : ordinary
         guard formulaIndex != nil || !diagrams.isEmpty, let document, let plan = pagePlan,
             let page = page(for: location, nearest: false)
         else { return existing }
@@ -490,6 +491,139 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         {
             onDiagram?(diagram, action)
         }
+    }
+
+    private struct SourceCopySelection {
+        let logicalDocument: PDFDocument
+        let displayDocument: PDFDocument
+        let ranges: [PageRange]
+        let payload: Payload
+
+        enum Payload {
+            case text(String)
+            case git(URL, SourcePaperText.Citation)
+        }
+
+        struct PageRange: Equatable {
+            let index: Int
+            let ranges: [NSRange]
+        }
+    }
+
+    private func sourceCopyRanges(
+        for selection: PDFSelection, in document: PDFDocument
+    ) -> [SourceCopySelection.PageRange]? {
+        var result: [SourceCopySelection.PageRange] = []
+        for page in selection.pages {
+            guard page.document === document else { return nil }
+            let count = selection.numberOfTextRanges(on: page)
+            result.append(
+                .init(
+                    index: document.index(for: page),
+                    ranges: (0..<count).map { selection.range(at: $0, on: page) }))
+        }
+        return result.sorted { $0.index < $1.index }
+    }
+
+    /// Keep Command-C and PDFKit's selection actions as they are; the citation is explicit.
+    func sourceLocationCopyMenu(_ ordinary: NSMenu?) -> NSMenu? {
+        guard selectsText, !isRetired, let selection = currentSelection, let document,
+            let sourceDocument, let pagePlan, let ranges = sourceCopyRanges(for: selection, in: document)
+        else { return ordinary }
+        let indexes = ranges.compactMap { pagePlan.logicalIndex(at: $0.index) }
+        guard indexes.count == ranges.count,
+            SourcePaperText.offersCopyWithLocation(in: sourceDocument, on: indexes),
+            let citation = SourcePaperText.selectedCitation(
+                selection, in: sourceDocument,
+                logicalIndex: { pagePlan.logicalIndex(at: document.index(for: $0)) })
+        else { return ordinary }
+        let menu = ordinary?.copy() as? NSMenu ?? NSMenu()
+        let additions = locationCopyEntries(citation)
+        let index = menu.items.firstIndex { $0.action == #selector(NSText.copy(_:)) }.map { $0 + 1 } ?? 0
+        for (offset, addition) in additions.enumerated() {
+            let item = NSMenuItem(
+                title: addition.0, action: #selector(copySourceWithLocation(_:)), keyEquivalent: "")
+            item.target = self
+            item.identifier = NSUserInterfaceItemIdentifier(addition.1)
+            item.representedObject = SourceCopySelection(
+                logicalDocument: sourceDocument, displayDocument: document, ranges: ranges, payload: addition.2)
+            menu.insertItem(item, at: index + offset)
+        }
+        return menu
+    }
+
+    private func locationCopyEntries(_ citation: SourcePaperText.Citation)
+        -> [(String, String, SourceCopySelection.Payload)]
+    {
+        var entries: [(String, String, SourceCopySelection.Payload)] = [
+            (
+                String(localized: "Copy with File and Line Numbers"), "surimono.source.copyLocation",
+                .text(citation.formatted())
+            )
+        ]
+        if let url = citation.fileURL, let path = SourceLocationPath.absolute(url) {
+            entries.append(
+                (
+                    String(localized: "Copy with Absolute Path and Line Numbers"),
+                    "surimono.source.copyAbsoluteLocation",
+                    .text(citation.formatted(path: path))
+                ))
+            entries.append(
+                (
+                    String(localized: "Copy with Git-Relative Path and Line Numbers"),
+                    "surimono.source.copyGitLocation",
+                    .git(url, citation)
+                ))
+        }
+        return entries
+    }
+
+    @objc private func copySourceWithLocation(_ sender: NSMenuItem) {
+        if let expected = sender.representedObject as? SourceCopySelection, case .git = expected.payload {
+            let board = NSPasteboard.general
+            let changeCount = board.changeCount
+            Task { @MainActor [weak self] in
+                _ = await self?.copySourceWithGitLocation(from: sender, to: board, expectedChangeCount: changeCount)
+            }
+        } else if !copySourceWithLocation(from: sender, to: .general) {
+            NSSound.beep()
+        }
+    }
+
+    private func canCopySource(_ expected: SourceCopySelection) -> Bool {
+        guard selectsText, !isRetired, expected.logicalDocument === sourceDocument,
+            expected.displayDocument === document, let selection = currentSelection
+        else { return false }
+        return sourceCopyRanges(for: selection, in: expected.displayDocument) == expected.ranges
+    }
+
+    @discardableResult
+    func copySourceWithLocation(from sender: NSMenuItem, to board: NSPasteboard) -> Bool {
+        guard let expected = sender.representedObject as? SourceCopySelection, canCopySource(expected),
+            case .text(let text) = expected.payload
+        else { return false }
+        board.clearContents()
+        return board.setString(text, forType: .string)
+    }
+
+    /// Only an explicit Git copy action may inspect parent folders, and it never blocks the menu or the reader.
+    @discardableResult
+    func copySourceWithGitLocation(
+        from sender: NSMenuItem, to board: NSPasteboard, expectedChangeCount: Int? = nil
+    ) async -> Bool {
+        guard let expected = sender.representedObject as? SourceCopySelection, canCopySource(expected),
+            case .git(let url, let citation) = expected.payload
+        else { return false }
+        let changeCount = expectedChangeCount ?? board.changeCount
+        guard board.changeCount == changeCount else { return false }
+        let path = await Task.detached(priority: .userInitiated) { SourceLocationPath.gitRelative(url) }.value
+        guard canCopySource(expected), board.changeCount == changeCount else { return false }
+        guard let path else {
+            onToast?(Toast(systemImage: "exclamationmark.triangle", title: String(localized: "Git Root Not Found")))
+            return false
+        }
+        board.clearContents()
+        return board.setString(citation.formatted(path: path), forType: .string)
     }
 
     private func copySourceSelection(_ selection: PDFSelection, from document: PDFDocument, to board: NSPasteboard)

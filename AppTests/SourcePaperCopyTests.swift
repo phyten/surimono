@@ -9,13 +9,15 @@ import Testing
 @Suite(.timeLimit(.minutes(1)))
 @MainActor
 struct SourcePaperCopyTests {
-    private func paper(_ text: String, renderer: DocumentRenderer = DocumentRenderer()) async throws -> (
-        PaperPDFView, PDFDocument, PDFDocument
-    ) {
+    private func paper(_ text: String, renderer: DocumentRenderer = DocumentRenderer(), url: URL? = nil) async throws
+        -> (
+            PaperPDFView, PDFDocument, PDFDocument
+        )
+    {
         let settings = RenderSettings(
             layout: .a4Single, theme: try #require(PrintThemeLibrary.load().first { $0.id == "standard" }),
             preset: HTMLCleanupPreset(id: "none", name: "None"))
-        let file = DocumentSource(data: Data(text.utf8), format: .plainText).named("example.swift")
+        let file = DocumentSource(data: Data(text.utf8), fileURL: url, format: .plainText).named("example.swift")
         let prepared = try await renderer.prepare(file, settings: settings)
         // Give PDFKit a viewport before it installs a selection, as in a document window.
         let view = PaperPDFView(frame: NSRect(x: 0, y: 0, width: 420, height: 594))
@@ -94,6 +96,109 @@ struct SourcePaperCopyTests {
             + "fonts=\(fonts.sorted()) scale=\(NSScreen.main?.backingScaleFactor ?? 0) locale=\(Locale.current.identifier)"
     }
 
+    @Test("閲覧PDFから原文行を名前付きペーストボードにコピーし、別紙面の操作は無視する")
+    func fileAndLineCopy() async throws {
+        let source = "let first = 42\r\nlet second = \"Surimono\"\r\n"
+        let (view, display, logical) = try await paper(source)
+        view.selectsText = true
+        let selection = try #require(display.findString("second").first)
+        view.setCurrentSelection(selection, animate: false)
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "")
+        let cited = try #require(view.sourceLocationCopyMenu(menu))
+        #expect(menu.items.count == 1)
+        let item = try #require(cited.items.dropFirst().first)
+        let board = NSPasteboard(name: .init("SurimonoTests.source.location.\(UUID())"))
+        defer { board.releaseGlobally() }
+        #expect(view.copySourceWithLocation(from: item, to: board))
+        #expect(board.string(forType: .string) == "example.swift:2\nsecond")
+        view.setCurrentSelection(try #require(display.findString("first").first), animate: false)
+        #expect(!view.copySourceWithLocation(from: item, to: board))
+        view.configure(
+            logical, at: 0,
+            options: .init(
+                layout: .single, scrollAxis: .vertical,
+                transition: .instant, showsCoverAlone: false),
+            logicalMargin: 30, showsPageNumbers: true)
+        let newDisplay = try #require(view.document)
+        #expect(newDisplay !== display)
+        view.setCurrentSelection(try #require(newDisplay.findString("second").first), animate: false)
+        #expect(!view.copySourceWithLocation(from: item, to: board))
+        #expect(board.string(forType: .string) == "example.swift:2\nsecond")
+    }
+
+    @Test("絶対パスやGitルート相対のコピーは、原文の存在場所が分かるときに別項目で出す")
+    func qualifiedLocationCopy() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let folder = root.appendingPathComponent("Sources", isDirectory: true)
+        let git = root.appendingPathComponent(".git", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: git, withIntermediateDirectories: true)
+        try Data("ref: refs/heads/main\n".utf8).write(to: git.appendingPathComponent("HEAD"))
+        let url = folder.appendingPathComponent("example.swift")
+        let source = "let first = 42\nlet second = true"
+        try Data(source.utf8).write(to: url)
+        let (view, display, _) = try await paper(source, url: url)
+        view.selectsText = true
+        view.setCurrentSelection(try #require(display.findString("second").first), animate: false)
+        let menu = try #require(view.sourceLocationCopyMenu(nil))
+        let board = NSPasteboard(name: .init("SurimonoTests.source.paths.\(UUID())"))
+        defer { board.releaseGlobally() }
+        for (identifier, path) in [
+            ("surimono.source.copyLocation", "example.swift"),
+            ("surimono.source.copyAbsoluteLocation", url.path),
+            ("surimono.source.copyGitLocation", "Sources/example.swift"),
+        ] {
+            let item = try #require(menu.items.first { $0.identifier?.rawValue == identifier })
+            #expect(item.keyEquivalent.isEmpty)
+            let copied =
+                identifier == "surimono.source.copyGitLocation"
+                ? await view.copySourceWithGitLocation(from: item, to: board)
+                : view.copySourceWithLocation(from: item, to: board)
+            #expect(copied)
+            #expect(board.string(forType: .string) == "\(path):2\nsecond")
+        }
+        let earlierGit = try #require(
+            menu.items.first {
+                $0.identifier?.rawValue == "surimono.source.copyGitLocation"
+            })
+        let earlierCount = board.changeCount
+        board.clearContents()
+        board.setString("newer copy", forType: .string)
+        #expect(!(await view.copySourceWithGitLocation(from: earlierGit, to: board, expectedChangeCount: earlierCount)))
+        #expect(board.string(forType: .string) == "newer copy")
+        try FileManager.default.removeItem(at: git)
+        let (outside, outsideDisplay, _) = try await paper(source, url: url)
+        outside.selectsText = true
+        outside.setCurrentSelection(try #require(outsideDisplay.findString("second").first), animate: false)
+        let noGit = try #require(outside.sourceLocationCopyMenu(nil))
+        let gitAction = try #require(noGit.items.first { $0.identifier?.rawValue == "surimono.source.copyGitLocation" })
+        let preserved = board.string(forType: .string)
+        #expect(!(await outside.copySourceWithGitLocation(from: gitAction, to: board)))
+        #expect(board.string(forType: .string) == preserved)
+        #expect(noGit.items.contains { $0.identifier?.rawValue == "surimono.source.copyAbsoluteLocation" })
+    }
+
+    @Test("Git相対パスは一番近いworktreeを選び、不正なgitfileに従わない")
+    func worktreePath() throws {
+        let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: temporary) }
+        let outer = temporary.appendingPathComponent(".git", isDirectory: true)
+        let inner = temporary.appendingPathComponent("Workshop", isDirectory: true)
+        try FileManager.default.createDirectory(at: outer, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: inner, withIntermediateDirectories: true)
+        try Data("ref: refs/heads/main".utf8).write(to: outer.appendingPathComponent("HEAD"))
+        let marker = inner.appendingPathComponent(".git")
+        let source = inner.appendingPathComponent("example.swift")
+        try Data("not a worktree".utf8).write(to: marker)
+        #expect(SourceLocationPath.gitRelative(source) == "Workshop/example.swift")
+        try Data("gitdir: ../.git/worktrees/Workshop\n".utf8).write(to: marker)
+        #expect(SourceLocationPath.gitRelative(source) == "example.swift")
+        #expect(SourceLocationPath.absolute(inner.appendingPathComponent("newline\n.swift")) == nil)
+        #expect(SourceLocationPath.absolute(URL(string: "https://example.invalid/file.swift")!) == nil)
+    }
+
     @Test("原文と照合できない選択は通常のコピーに渡し、紙に見えている文字を取得できる")
     func fallback() async throws {
         let renderer = DocumentRenderer(paginate: { _ in
@@ -106,6 +211,8 @@ struct SourcePaperCopyTests {
         defer { board.releaseGlobally() }
         var called = false
         // Stand in for PDFView.copy so the test never changes the user's clipboard.
+        view.selectsText = true
+        #expect(view.sourceLocationCopyMenu(nil) == nil)
         view.copySelection(view.currentSelection, to: board) {
             called = true
             if let visible = view.currentSelection?.string { board.setString(visible, forType: .string) }

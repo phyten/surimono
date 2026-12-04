@@ -916,7 +916,8 @@ public final class DocumentRenderer {
                     logical.sourceLines = SourceLineLocation.take(from: document)
                     SourcePaperText.attach(
                         text, to: document, options: settings.code.sourceBlock,
-                        language: finishing.facts?.sourceLanguage)
+                        language: finishing.facts?.sourceLanguage,
+                        fileName: source.name ?? source.fileURL?.lastPathComponent, fileURL: source.fileURL)
                 }
                 logical.finishing = finishing
                 logicalRenderCount += 1
