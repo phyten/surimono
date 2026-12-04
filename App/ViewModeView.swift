@@ -25,7 +25,7 @@ struct ViewModeView: View {
     private var holdsBand: Bool {
         model.isViewOptionsPresented || model.isThemePalettePresented || model.isPrintFinishPresented
             || model.isOutlinePresented || model.isFiguresPresented || model.isLaTeXRecognitionPresented
-            || model.isMissingFoldersPresented || model.drop.holdsBand
+            || model.isMissingFoldersPresented || model.isReadingFigureWarningPresented || model.drop.holdsBand
     }
 
     var body: some View {
@@ -194,6 +194,9 @@ struct ViewModeView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { [weak model] note in
             if let window = note.object as? NSWindow, window === model?.window { model?.scrubber.cancel() }
+        }
+        .onChange(of: model.readingFigureWarnings.isEmpty) { _, empty in
+            if empty { model.isReadingFigureWarningPresented = false }
         }
         .onChange(of: holdsBand) { _, held in
             if held { menu.showFull() }

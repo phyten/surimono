@@ -12,16 +12,20 @@ struct PreviewImages {
     static let maximumTotalPixels = 8_000_000
     private var remainingPixels = maximumTotalPixels
     let directory: URL?
+    let preservesLocalSVGReferences: Bool
     private(set) var attachments: [String: FinderPreview.Attachment] = [:]
     private var references: [String: (id: String, pixels: Int)] = [:]
     private var attempts = 0
     private var remainingBytes = maximumBytes
 
-    init(directory: URL?) {
+    init(directory: URL?, preservesLocalSVGReferences: Bool = false) {
         self.directory = directory
+        self.preservesLocalSVGReferences = preservesLocalSVGReferences
     }
 
-    mutating func source(_ reference: String) -> String? {
+    mutating func source(
+        _ reference: String, permitsOpenedFile: (URL) -> Bool = { _ in true }
+    ) -> String? {
         // Reuse the encoded attachment, but budget every visible occurrence at its intrinsic size.
         if let cached = references[reference] {
             guard cached.pixels <= remainingPixels else { return nil }
@@ -56,7 +60,10 @@ struct PreviewImages {
             guard let type = Self.extensions[url.pathExtension.lowercased()] else { return nil }
             expected = type
             attempts += 1
-            guard let bytes = try? ConfinedFile.read(url, within: directory.path, maximumSize: remainingBytes) else {
+            guard
+                let bytes = try? ConfinedFile.readPermitted(
+                    url, within: directory.path, maximumSize: remainingBytes, permitsOpenedFile: permitsOpenedFile)
+            else {
                 return nil
             }
             data = bytes
@@ -129,8 +136,11 @@ struct PreviewImages {
     /// Standalone SVG is vector data. Assign a bounded intrinsic viewport, including when the file only has a viewBox.
     private func boundedSVG(_ data: Data) -> (FinderPreview.Attachment, Int)? {
         guard let text = String(data: data, encoding: .utf8),
-            let clean = try? PreviewMarkup.clean(text, svgOnly: true, imageSource: { _ in nil })
-                .trimmingCharacters(in: .whitespacesAndNewlines),
+            let clean = try? PreviewMarkup.clean(
+                text, svgOnly: true, preservesLocalSVGReferences: preservesLocalSVGReferences,
+                imageSource: { _ in nil }
+            )
+            .trimmingCharacters(in: .whitespacesAndNewlines),
             clean.hasPrefix("<svg "), let end = clean.firstIndex(of: ">"),
             clean.hasSuffix("</svg>") || clean.hasSuffix("/>")
         else { return nil }
@@ -163,7 +173,13 @@ struct PreviewImages {
         let viewport = " width=\"\(size.width)\" height=\"\(size.height)\" viewBox=\"\(viewBox)\""
         let body =
             "<svg" + attributes + viewport + (root.hasSuffix("/>") ? "/>" : ">") + clean[clean.index(after: end)...]
-        return (.init(data: Data(body.utf8), type: .svg), size.width * size.height)
+        let normalized = Data(body.utf8)
+        if preservesLocalSVGReferences,
+            SVGComplexity.verdict(normalized, until: .now + .milliseconds(150)) != .withinLimit
+        {
+            return nil
+        }
+        return (.init(data: normalized, type: .svg), size.width * size.height)
     }
 
     static let extensions: [String: UTType] = [

@@ -121,6 +121,36 @@ extension ComputationalBody {
         }
     }
 
+    /// Pandoc writes generated standalone figures with an attribute list after the image link.
+    private mutating func frozenFigure(_ line: String) -> Bool {
+        guard line.utf8.count <= 8192, line.contains("]("), line.contains("{"),
+            let match = line.wholeMatch(of: /^\s*(!\[.*\]\(.+\))\s*\{([^{}]+)\}\s*$/)
+        else { return false }
+        let attributes = ComputationalAttributes(String(match.2))
+        guard attributes.options["width"] != nil || attributes.options["height"] != nil,
+            let paragraph = Document(parsing: String(match.1)).child(at: 0) as? Paragraph,
+            paragraph.childCount == 1, let image = paragraph.child(at: 0) as? Image, let source = image.source
+        else { return false }
+        let sizes = ["width", "height"].compactMap { key -> String? in
+            guard let value = attributes.options[key],
+                let match = value.wholeMatch(of: /^(\d+(?:\.\d+)?)(px|%|in|cm|mm|pt)?$/),
+                let number = Double(match.1), number > 0, number <= 10000
+            else { return nil }
+            return "\(key):\(match.1)\(match.2 ?? "px")"
+        }.joined(separator: ";")
+        let target =
+            ComputationalLabel.kind(attributes.id) == "fig"
+            ? register(attributes.id, kind: "fig") : nil
+        let id = target?.attribute ?? (attributes.id.isEmpty ? "" : " id=\"\(HTML.escape(attributes.id))\"")
+        let alt = HTML.escape(image.plainText)
+        block("<figure\(id)><img src=\"\(HTML.escape(source))\" alt=\"\(alt)\" style=\"\(sizes)\">")
+        if let caption = target.map({ $0.text + (alt.isEmpty ? "" : " " + alt) }) ?? (alt.isEmpty ? nil : alt) {
+            block("<figcaption>\(caption)</figcaption>")
+        }
+        block("</figure>")
+        return true
+    }
+
     mutating func prose(_ line: String, at index: Int? = nil) {
         if let index, literal.lines.indices.contains(index), literal.lines[index] || formulaLines.contains(index) {
             output.append(line)
@@ -145,6 +175,8 @@ extension ComputationalBody {
             if attrs.classes.contains("unnumbered") { unnumbered.insert(id) }
             if attrs.classes.contains("unlisted") { unlisted.insert(id) } else { headings.append((level, id, title)) }
             output.append("\(match.1) \(inline(title, literalSpans: spansOfPart(from: match.2.startIndex))) {#\(id)}")
+        } else if rendersFrozenOutputs, frozenFigure(line) {
+            return
         } else if line.contains("{#fig-"),
             let match = line.wholeMatch(of: /^\s*(!\[([^\]]*)\]\(.+\))\s*\{#(fig-[\w:.-]+)\}\s*$/)
         {

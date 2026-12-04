@@ -87505,6 +87505,26 @@
           }
         }
       }
+    },
+    "Check the file, its format, and its size.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存済みの図が存在するか、形式とサイズを確認してください。"
+          }
+        }
+      }
+    },
+    "Saved Figures Unavailable": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存済みの図を表示できません"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

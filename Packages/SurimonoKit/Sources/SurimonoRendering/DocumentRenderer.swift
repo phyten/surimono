@@ -1565,6 +1565,14 @@ public final class DocumentRenderer {
                     text.issues.append(issue)
                     continue
                 }
+                if case .quartoFigureOmitted(let name, let denied) = diagnostic {
+                    var issue = PrintIssue(id: "quarto-figure-\(offset)", kind: .image, detail: name)
+                    issue.readingWarning = .quartoSavedFigure
+                    issue.imageFailure = denied == nil ? .other : .folderAccess
+                    issue.resourceURL = denied
+                    text.issues.append(issue)
+                    continue
+                }
                 let referenceLabels = diagnostic.unresolvedReferenceLabels
                 let detail = referenceLabels ?? diagnostic.detail
                 let kind: PrintIssue.Kind =
@@ -2321,6 +2329,25 @@ public final class DocumentRenderer {
         }
     }
 
+    private nonisolated static func computationalFragment(
+        _ source: DocumentSource, reading: FormatReadingSettings, pageBreakLine: String, proof: ProofMarks,
+        contentsDepth: Int?, proposedLeadDepth: Int?, access: LocalResourceAccess?, onDenied: (URL) -> Void
+    ) throws -> HTMLFragment {
+        let original = try decodedText(source.data)
+        if source.format == .quarto,
+            let frozen = QuartoFreeze.load(
+                document: source.fileURL, original: original, access: access, onDenied: onDenied)
+        {
+            let fragment = ComputationalMarkdown.convertFrozen(
+                manuscript: original, markdown: frozen.markdown, reading: reading, pageBreakLine: pageBreakLine,
+                proof: proof, contentsDepth: contentsDepth, proposedLeadDepth: proposedLeadDepth)
+            if let safe = frozen.staticMarkup(fragment, access: access, onDenied: onDenied) { return safe }
+        }
+        return ComputationalMarkdown.convert(
+            original, format: source.format, reading: reading, pageBreakLine: pageBreakLine, proof: proof,
+            contentsDepth: contentsDepth, proposedLeadDepth: proposedLeadDepth, recordsBlockSources: true)
+    }
+
     /// The HTML of a format that prints with a theme, or nil for the formats that print as they are.
     nonisolated static func themedFragment(
         _ source: DocumentSource, pageBreakLine: String = "", proof: ProofMarks = .shown,
@@ -2347,10 +2374,10 @@ public final class DocumentRenderer {
         case .graphviz, .plantuml:
             DiagramConverter.convert(try decodedText(source.data), format: source.format)
         case .quarto, .rMarkdown:
-            ComputationalMarkdown.convert(
-                try decodedText(source.data), format: source.format, reading: readingSettings,
-                pageBreakLine: pageBreakLine, proof: proof, contentsDepth: contentsDepth,
-                proposedLeadDepth: proposedLeadDepth, recordsBlockSources: true)
+            try computationalFragment(
+                source, reading: readingSettings, pageBreakLine: pageBreakLine, proof: proof,
+                contentsDepth: contentsDepth, proposedLeadDepth: proposedLeadDepth,
+                access: access, onDenied: onDenied)
         case .docx: try DocxConverter.convert(source.data)
         case .djot:
             try DjotConverter.convert(try decodedText(source.data))

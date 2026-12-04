@@ -1,10 +1,49 @@
 import Foundation
+import SurimonoCore
 import Testing
 
 @testable import Surimono
 
 @MainActor
 struct DocumentFolderAccessTests {
+    @Test("SandboxではQuartoキャッシュの有無が不明でも、メニューからフォルダを選べる")
+    func quartoOffersOptionalFolderWithoutWarning() throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let preferences = AppPreferences(defaults: suite.defaults)
+        let library = UserLibrary(root: root.appendingPathComponent("Styles"))
+        let quarto = DocumentViewModel(
+            data: Data("# Report".utf8), fileURL: root.appendingPathComponent("report.qmd"),
+            format: .quarto, preferences: preferences, library: library)
+        let markdown = DocumentViewModel(
+            data: Data("# Report".utf8), fileURL: root.appendingPathComponent("report.md"),
+            format: .markdown, preferences: preferences, library: library)
+        defer {
+            quarto.stop()
+            markdown.stop()
+        }
+        #expect(!quarto.needsFolderAccess)
+        #expect(quarto.readingFigureWarnings.isEmpty)
+        #expect(quarto.canOfferFolderAccess(inSandbox: true))
+        #expect(!quarto.canOfferFolderAccess(inSandbox: false))
+        #expect(!markdown.canOfferFolderAccess(inSandbox: true))
+        quarto.useDocumentFolder(FolderAccess.Lease(url: root, release: {}))
+        #expect(!quarto.canOfferFolderAccess(inSandbox: true))
+    }
+
+    @Test("既知の権限不足だけが、警告から原稿フォルダを許可できる")
+    func readingWarningFolderTarget() throws {
+        let doc = FileManager.default.temporaryDirectory.appendingPathComponent("report.qmd")
+        var issue = PrintIssue(id: "figure", kind: .image, detail: "plot.svg", imageFailure: .other)
+        issue.readingWarning = .quartoSavedFigure
+        #expect(DocumentViewModel.folderAccessTarget(for: issue, fileURL: doc, fallback: nil) == nil)
+        issue.imageFailure = .folderAccess
+        #expect(DocumentViewModel.folderAccessTarget(for: issue, fileURL: doc, fallback: nil)?.document == doc)
+    }
+
     @Test("窓ごとに受け取ったリースを順番に一度だけ解放する")
     func closingOnlyReleasesThisWindowLeases() throws {
         let oldWindow = DocumentFolderAccess()

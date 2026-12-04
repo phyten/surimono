@@ -60,6 +60,10 @@ public struct HTMLFragment: Equatable, Sendable {
     package struct ProposedLead: Equatable, Sendable {
         package let depth: Int
         package let html: String
+        package init(depth: Int, html: String) {
+            self.depth = depth
+            self.html = html
+        }
     }
 
     package var proposedLeadContents: ProposedLead?

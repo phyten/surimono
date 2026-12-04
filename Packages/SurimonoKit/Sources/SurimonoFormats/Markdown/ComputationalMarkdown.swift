@@ -9,8 +9,35 @@ public enum ComputationalMarkdown {
         pageBreakLine: String = "", proof: ProofMarks = .shown, contentsDepth: Int? = nil,
         proposedLeadDepth: Int? = nil, recordsBlockSources: Bool = false
     ) -> HTMLFragment {
+        convertBody(
+            text, format: format, reading: reading, pageBreakLine: pageBreakLine, proof: proof,
+            contentsDepth: contentsDepth, proposedLeadDepth: proposedLeadDepth,
+            recordsBlockSources: recordsBlockSources,
+            frozenMarkdown: nil)
+    }
+
+    package static func convertFrozen(
+        manuscript: String, markdown: String, reading: FormatReadingSettings, pageBreakLine: String,
+        proof: ProofMarks, contentsDepth: Int?, proposedLeadDepth: Int?
+    ) -> HTMLFragment {
+        convertBody(
+            manuscript, format: .quarto, reading: reading, pageBreakLine: pageBreakLine, proof: proof,
+            contentsDepth: contentsDepth, proposedLeadDepth: proposedLeadDepth, recordsBlockSources: false,
+            frozenMarkdown: markdown)
+    }
+
+    private static func convertBody(
+        _ text: String, format: DocumentFormat, reading: FormatReadingSettings, pageBreakLine: String,
+        proof: ProofMarks, contentsDepth: Int?, proposedLeadDepth: Int?, recordsBlockSources: Bool,
+        frozenMarkdown: String?
+    ) -> HTMLFragment {
         var lines = TextDecoding.normalizeNewlines(text).components(separatedBy: "\n")
         var metadata = ComputationalMetadata(lines: &lines, format: format)
+        if let frozenMarkdown {
+            lines = TextDecoding.normalizeNewlines(frozenMarkdown).components(separatedBy: "\n")
+            // Only the original manuscript supplies document settings.
+            _ = ComputationalMetadata(lines: &lines, format: format)
+        }
         let language =
             metadata.values["lang"].flatMap(DocumentLanguage.normalized)
             ?? proseLanguage(lines, metadata: metadata)
@@ -18,7 +45,8 @@ public enum ComputationalMarkdown {
         let file = metadata.reading
         let options = reading.resolve(
             for: format, numbers: file.numbers, contents: file.contents, contentsDepth: contentsDepth)
-        var document = ComputationalBody(metadata: metadata, format: format)
+        var document = ComputationalBody(
+            metadata: metadata, format: format, rendersFrozenOutputs: frozenMarkdown != nil)
         let source = document.prepare(lines)
         if PreviewConversion.expired { return HTMLFragment(body: "") }
         let rendered = MarkdownConverter.embeddedBody(
@@ -164,9 +192,12 @@ struct ComputationalBody {
     /// Quarto or R Markdown: only Quarto reads `@fig-a` as a cross-reference; R Markdown cites with it.
     let format: DocumentFormat
 
-    init(metadata: ComputationalMetadata, format: DocumentFormat) {
+    let rendersFrozenOutputs: Bool
+
+    init(metadata: ComputationalMetadata, format: DocumentFormat, rendersFrozenOutputs: Bool = false) {
         self.metadata = metadata
         self.format = format
+        self.rendersFrozenOutputs = rendersFrozenOutputs
         defaults = metadata.defaults
     }
 
@@ -189,6 +220,11 @@ struct ComputationalBody {
                 let body = lines[start..<index]
                 if index < lines.count { index += 1 }
                 guard divisions.last?.hidden != true else { continue }
+                if rendersFrozenOutputs, fence.info.hasPrefix("{"), fence.info.hasSuffix("}"),
+                    ComputationalAttributes(String(fence.info.dropFirst().dropLast())).hidden
+                {
+                    continue
+                }
                 if let chunk = fence.chunk {
                     render(chunk, body: body, fence: fence)
                 } else if ["r", "julia"].contains(fence.info.lowercased()) {

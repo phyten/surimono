@@ -42,7 +42,7 @@ struct MenuSnapshot: Equatable {
             canOpenBinder = model?.includePlan != nil
             hasBinder = model?.binder != nil
             hasImages = model?.imageBundle != nil
-            needsFolderAccess = model?.needsFolderAccess == true
+            needsFolderAccess = model?.canOfferFolderAccess() == true
         }
 
         func contains(_ operation: ShortcutOperationID) -> Bool {
