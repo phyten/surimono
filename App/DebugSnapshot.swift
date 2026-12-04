@@ -977,6 +977,15 @@
                     model.togglePageOverview()
                     try? await Task.sleep(for: .milliseconds(500))
                 }
+                if argument("SurimonoPopover") == "savedFigures" {
+                    for _ in 0..<60 where !model.isUpToDate { try? await Task.sleep(for: .milliseconds(50)) }
+                    if !model.readingFigureWarnings.isEmpty {
+                        NotificationCenter.default.post(name: showMenu, object: model)
+                        try? await Task.sleep(for: .milliseconds(250))
+                        model.isReadingFigureWarningPresented = true
+                        try? await Task.sleep(for: .milliseconds(500))
+                    }
+                }
                 if flag("SurimonoWaitForChange") {
                     // The caller saves the file while this waits, as a reader does in an editor.
                     for _ in 0..<150 where model.paperChangeMarks.isEmpty {
@@ -1213,7 +1222,7 @@
                     let folded = flag("SurimonoFold")
                     let requestedMode = argument("SurimonoMode")
                     let surface: SnapshotSurface
-                    if !doc || requestedMode == "compare" {
+                    if !doc || requestedMode == "compare" || argument("SurimonoPopover") == "savedFigures" {
                         surface = .window
                     } else if folded {
                         surface = .paper

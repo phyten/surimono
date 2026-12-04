@@ -30,6 +30,7 @@ public struct PrintIssue: Codable, Sendable, Equatable, Identifiable {
         case unsupported
     }
     public enum ImageFailure: String, Codable, Sendable { case missing, folderAccess, other }
+    public enum ReadingWarning: String, Codable, Sendable { case quartoSavedFigure }
     public enum Element: String, Codable, Sendable { case table, image, figure, code, math }
 
     public static let unresolvedLaTeXPages = PrintIssue(
@@ -41,6 +42,7 @@ public struct PrintIssue: Codable, Sendable, Equatable, Identifiable {
     public let kind: Kind
     public var detail: String
     public var imageFailure: ImageFailure?
+    public var readingWarning: ReadingWarning?
     /// Why a named file was not read, for an unread reference and a reader's failed read of a file.
     public var referenceFailure: ReferenceFailure?
     /// The document this issue belongs to, in a binder; nil for a document on its own. Allowing a folder is asked
@@ -90,6 +92,7 @@ public struct PrintIssue: Codable, Sendable, Equatable, Identifiable {
         var issue = Self(
             id: prefix + id, kind: kind, detail: detail, imageFailure: imageFailure, element: element,
             pageNumber: pageNumber.map { $0 + pageOffset }, rect: rect, locationKey: locationKey.map { prefix + $0 })
+        issue.readingWarning = readingWarning
         issue.outsideFile = outsideFile
         issue.outsideURL = outsideURL
         issue.unreadFile = unreadFile

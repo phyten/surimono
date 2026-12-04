@@ -181,7 +181,8 @@ struct BandPlans {
         let lights = OverlayBand.lights(model: model, menu: menu)
         // Separator cost includes the line and its following gap; the plan adds the preceding gap only when drawn.
         let metrics = BandMetrics(
-            topFixed: OverlayBand.fixedWidth(lights: lights) + (measured[.more] ?? 0),
+            topFixed: OverlayBand.fixedWidth(lights: lights) + (measured[.more] ?? 0)
+                + (model.readingFigureWarnings.isEmpty ? 0 : ReadingFigureWarning.width + OverlayBand.toolSpacing),
             bottomFixed: BottomBand.fixedWidth, separator: 1 + OverlayBand.toolSpacing,
             titleGap: OverlayBand.titleSpacing, toolGap: OverlayBand.toolSpacing, outerGap: OverlayBand.spacing)
         // Until the band has been laid out once, its width is unknown: show everything rather than guess.
@@ -598,6 +599,10 @@ struct OverlayBand: View {
         let spacing = row.geometry.usesStandardSpacing ? Self.toolSpacing : 0
         return HStack(spacing: spacing) {
             HStack(spacing: spacing) { bandParts(items, row: row, model: model) }.fixedSize()
+            if !model.readingFigureWarnings.isEmpty {
+                ReadingFigureWarning(model: model)
+                    .padding(.leading, Self.toolSpacing - spacing)
+            }
             if let form = row.statusForm {
                 let hint = FolderAccessBandButton.hint(for: model)
                 FolderAccessBandButton(model: model, compact: form == .compact)

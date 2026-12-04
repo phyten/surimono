@@ -564,6 +564,9 @@ final class DocumentViewModel {
     var isFiguresPresented = false {
         didSet { if isFiguresPresented && !oldValue { cancelReservedPrint() } }
     }
+    var isReadingFigureWarningPresented = false {
+        didSet { if isReadingFigureWarningPresented && !oldValue { cancelReservedPrint() } }
+    }
     /// The list of folders to allow, from the band's folder notice.
     var isMissingFoldersPresented = false {
         didSet { if isMissingFoldersPresented && !oldValue { cancelReservedPrint() } }
@@ -1313,6 +1316,12 @@ final class DocumentViewModel {
         return result.issues.filter { issue in issue.pageNumber.map { result.pageSelection.contains($0 - 1) } ?? true }
     }
     var printIssueCount: Int { printIssues.count }
+
+    // Reading warnings belong to the current paper, not a stale result or to the selected print range.
+    var readingFigureWarnings: [PrintIssue] {
+        guard isUpToDate, let result else { return [] }
+        return result.issues.filter { $0.readingWarning == .quartoSavedFigure }
+    }
 
     func reviewPrintIssues() {
         guard !printIssues.isEmpty else { return }
@@ -2721,7 +2730,7 @@ final class DocumentViewModel {
     var hasDocumentPopover: Bool {
         isViewOptionsPresented || isThemePalettePresented || isPrintFinishPresented
             || isOutlinePresented || isFiguresPresented || isLaTeXRecognitionPresented || isGoToPagePresented
-            || isPrintIssuesPresented || isMissingFoldersPresented
+            || isPrintIssuesPresented || isMissingFoldersPresented || isReadingFigureWarningPresented
     }
 
     // MARK: - View mode
@@ -4358,6 +4367,15 @@ final class DocumentViewModel {
         return result?.requiredFolderAccess != nil || liveFolderAccessRefused || !missingFolders.isEmpty
     }
 
+    /// A sandbox may not be able to tell whether a selected Quarto file has a sibling cache.
+    /// Offer a manual way to open its folder without claiming a missing file or showing an unsolicited banner.
+    func canOfferFolderAccess(inSandbox: Bool = SandboxEnvironment.isSandboxed) -> Bool {
+        if needsFolderAccess { return true }
+        guard inSandbox, themeFormat == .quarto, let fileURL else { return false }
+        let folder = fileURL.deletingLastPathComponent()
+        return !readableFolders.contains { LocalResourceAccess.contains(folder, in: $0) }
+    }
+
     /// The one file the window could not read, when that is certain, for the notice and the band's explanation.
     var refusedFileName: String? {
         guard !liveFolderAccessRefused, let issues = result?.issues else { return nil }
@@ -4367,7 +4385,7 @@ final class DocumentViewModel {
     /// The menu bar's and the "…" menu's way to the folder panel: checked again when chosen, as the menu may have
     /// been built for another state, window or sheet.
     func allowFolderAccessFromMenu() {
-        guard needsFolderAccess, let window, window.isKeyWindow, window.attachedSheet == nil else { return }
+        guard canOfferFolderAccess(), let window, window.isKeyWindow, window.attachedSheet == nil else { return }
         // Where the band shows the list, the menu opens it too.
         if !missingFolders.isEmpty, showsFolderAccessOnBand {
             isMissingFoldersPresented = true

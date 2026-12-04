@@ -53,7 +53,7 @@ public enum ConfinedFile {
             afterValidation: afterValidation)
     }
 
-    static func readPermitted(
+    package static func readPermitted(
         _ url: URL, within root: String, maximumSize: Int, permitsOpenedFile: (URL) -> Bool,
         afterValidation: (() throws -> Void)? = nil
     ) throws -> Data {
