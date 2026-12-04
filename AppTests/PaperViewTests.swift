@@ -730,6 +730,56 @@ struct PaperViewTests {
         withExtendedLifetime(window) {}
     }
 
+    #if !APP_STORE
+        @Test(
+            "方眼系の用紙は実際の縦スクロールで改ページ後に空白を残さない",
+            .serialized, arguments: ["grid", "dotgrid", "blueprint"])
+        func patternedThemeScrollSeams(themeID: String) async throws {
+            try #require(WebPaginator.drawsClearPages, "This seam check requires the direct distribution renderer.")
+            let theme = try #require(PrintThemeLibrary.load().first { $0.id == themeID })
+            let source = DocumentSource(
+                data: Data(
+                    """
+                    # Page A — seam test
+
+                    A quiet river runs past the observation hut.
+
+                    **END OF PAGE A**
+
+                    <!-- pagebreak -->
+
+                    # Page B — seam test
+
+                    **START OF PAGE B**
+
+                    A second sheet.
+
+                    <!-- pagebreak -->
+
+                    # Page C — seam control
+                    """.utf8), format: .markdown)
+            let settings = RenderSettings(layout: .a4Single, theme: theme, preset: .init(id: "none", name: ""))
+            let prepared = try await DocumentRenderer().prepare(source, settings: settings)
+            let pdf = prepared.viewDocument
+            try #require(pdf.pageCount == 3)
+            let first = try #require(pdf.page(at: 0))
+            let end = try #require(pdf.findString("END OF PAGE A", withOptions: []).first)
+            let (view, window) = try makeSinglePagePaper(document: pdf)
+            defer { withExtendedLifetime(window) {} }
+            let scroll = ViewOptions(
+                layout: .single, scrollAxis: .vertical, transition: .scroll, showsCoverAlone: false)
+            let margins = prepared.layout.logicalMargins(options: settings.options)
+            view.configure(
+                pdf, at: 0, options: scroll, logicalMargin: CGFloat(margins.smallest * 72 / 25.4),
+                showsPageNumbers: false)
+            let visible = try #require(view.document?.page(at: 0)?.bounds(for: .cropBox))
+            let marker = end.bounds(for: first).minY
+            #expect(visible.minY > marker - 30, "Marker at \(marker); visible page starts at \(visible.minY)")
+            #expect(visible.contains(end.bounds(for: first)))
+        }
+
+    #endif
+
     @Test("縦スクロール結合の短・長・短の実文字PDFで移動・内部リンク・変更マーク・スクロール往復が保たれる")
     func scrollSeamShortLongShortTextPages() throws {
         let data = NSMutableData()
