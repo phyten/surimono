@@ -17,7 +17,7 @@ struct SyntaxLanguage: Sendable {
     static let aliases: [String: String] = {
         let groups = [
             "swift", "javascript js jsx mjs cjs node", "typescript ts tsx mts cts", "python py python3",
-            "ruby rb", "go golang", "rust rs", "java", "kotlin kt kts", "c h",
+            "ruby rb", "elixir ex exs", "scala", "go golang", "rust rs", "java", "kotlin kt kts", "c h",
             "cpp c++ cc cxx hpp hh hxx",
             "csharp cs c#", "objectivec objc objective-c m mm", "php", "shell sh bash zsh console shellsession",
             "json jsonc json5", "yaml yml", "toml", "ini cfg conf properties", "html htm xhtml vue svelte",
@@ -45,15 +45,17 @@ struct SyntaxLanguage: Sendable {
         var language = Self(id: id)
         func words(_ text: String) -> Set<String> { Set(text.split(separator: " ").map(String.init)) }
         let cFamily = [
-            "swift", "javascript", "typescript", "go", "rust", "java", "kotlin", "c", "cpp", "csharp", "objectivec",
+            "swift", "javascript", "typescript", "go", "rust", "java", "scala", "kotlin", "c", "cpp", "csharp",
+            "objectivec",
             "php", "json", "css",
         ]
         if cFamily.contains(id) {
             language.lineComments = ["//"]
             language.blockComments = [("/*", "*/")]
         }
-        if ["r", "julia", "python", "ruby", "shell", "yaml", "toml", "ini", "dockerfile", "makefile", "php"].contains(
-            id)
+        if ["r", "julia", "python", "ruby", "elixir", "shell", "yaml", "toml", "ini", "dockerfile", "makefile", "php"]
+            .contains(
+                id)
         {
             language.lineComments.append("#")
         }
@@ -69,13 +71,15 @@ struct SyntaxLanguage: Sendable {
         if id == "haskell" { language.blockComments = [("{-", "-}")] }
         if id == "julia" { language.blockComments = [("#=", "=#")] }
         if id == "css" { language.lineComments = [] }
-        language.nestedComments = ["swift", "rust", "haskell", "julia"].contains(id)
-        language.capitalizedTypes = ["swift", "kotlin", "java", "csharp", "typescript", "rust", "objectivec", "cpp"]
-            .contains(id)
-        language.decorators = ["swift", "java", "kotlin", "python", "typescript", "objectivec"].contains(id)
+        language.nestedComments = ["swift", "rust", "haskell", "julia", "scala"].contains(id)
+        language.capitalizedTypes = [
+            "swift", "kotlin", "java", "scala", "csharp", "typescript", "rust", "objectivec", "cpp",
+        ]
+        .contains(id)
+        language.decorators = ["swift", "java", "scala", "kotlin", "python", "typescript", "objectivec"].contains(id)
         language.preprocessor = ["c", "cpp", "objectivec", "csharp"].contains(id)
         switch id {
-        case "swift", "ruby", "go", "lua": language.literals = words("true false nil")
+        case "swift", "ruby", "elixir", "go", "lua": language.literals = words("true false nil")
         case "javascript", "typescript": language.literals = words("true false null undefined NaN Infinity")
         case "python": language.literals = words("True False None")
         case "latex": language.literals = []
@@ -131,6 +135,15 @@ struct SyntaxLanguage: Sendable {
             keywords =
                 "alias and begin break case class def defined do else elsif end ensure for if in module next not or redo rescue retry return self super then undef unless until when while yield"
             builtins = "puts print p require require_relative attr_reader attr_writer attr_accessor raise lambda proc"
+        case "elixir":
+            keywords =
+                "after alias and case catch cond def defdelegate defexception defguard defguardp defimpl defmacro defmacrop defmodule defp defprotocol defstruct do else end fn for if import in not or quote raise receive require rescue reraise super throw try unless unquote use when with"
+            builtins = "inspect is_atom is_binary is_integer is_list is_map length map_size to_string"
+        case "scala":
+            keywords =
+                "abstract as case catch class def derives do else end enum export extends extension final finally for forSome given if implicit import infix inline lazy match new object opaque open override package private protected return sealed super then this throw trait transparent try type using val var while with yield"
+            types = "Any AnyRef Boolean Byte Char Double Float Int Long Nothing Null Short String Unit"
+            builtins = "print println require"
         case "go":
             keywords =
                 "break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var"
@@ -142,7 +155,13 @@ struct SyntaxLanguage: Sendable {
                 "as async await break const continue crate dyn else enum extern fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait type unsafe use where while"
             types = "bool char str String i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize f32 f64 Vec Option Result"
             builtins = "println print format vec panic assert Some Ok Err"
-        case "java", "kotlin", "csharp":
+        case "java":
+            keywords =
+                "abstract assert break case catch class const continue default do else enum exports extends final finally for goto if implements import instanceof interface module native new open opens package permits private protected provides public record requires return sealed static strictfp super switch synchronized this throw throws transient transitive try uses var void volatile when while yield"
+            types =
+                "boolean byte char double float int long short Boolean Byte Character Double Float Integer Long Short String Void"
+            builtins = "System Math print println"
+        case "kotlin", "csharp":
             keywords =
                 "abstract actual as async await base break case catch checked class const continue data default delegate do else enum event expect extends external final finally fixed for fun get if implements import in inline instanceof interface internal is lock namespace native new object open operator out override package params partial private protected public readonly record ref reified return sealed set sizeof stackalloc static struct super suspend switch synchronized this throw throws transient try typealias typeof unchecked unsafe using val var virtual void volatile when where while yield"
             types =

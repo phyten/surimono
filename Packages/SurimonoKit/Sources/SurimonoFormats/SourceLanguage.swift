@@ -177,7 +177,8 @@ public struct SourceLanguage: Equatable, Sendable {
     // although C++ and Objective-C headers carry it too, and `.r` is R although macOS gives it to Rez.
     private static let extensions = table([
         "swift swift", "javascript js jsx mjs cjs", "typescript ts tsx mts cts", "python py pyw pyi",
-        "ruby rb rake gemspec ru", "go go", "rust rs", "java java", "kotlin kt kts", "c c h",
+        "ruby rb rake gemspec ru", "elixir ex exs", "scala scala", "go go", "rust rs", "java java", "kotlin kt kts",
+        "c c h",
         "cpp cpp cc cxx c++ hpp hh hxx h++", "csharp cs", "objectivec mm", "php php", "shell sh bash zsh ksh",
         "json json jsonl ndjson jsonc json5 geojson", "yaml yaml yml", "toml toml", "ini ini properties",
         "html vue svelte", "xml xml plist xsl xslt xsd rss atom entitlements storyboard xib", "css css scss less",
@@ -194,7 +195,8 @@ public struct SourceLanguage: Equatable, Sendable {
     ])
 
     private static let interpreters = table([
-        "shell sh bash zsh ksh dash ash", "python python pypy", "ruby ruby", "javascript node nodejs",
+        "shell sh bash zsh ksh dash ash", "python python pypy", "ruby ruby", "elixir elixir", "scala scala",
+        "javascript node nodejs",
         "typescript deno bun ts-node tsx", "php php", "lua lua luajit", "r rscript", "julia julia", "swift swift",
         "haskell runhaskell runghc", "makefile make gmake",
     ])

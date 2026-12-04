@@ -6,7 +6,7 @@ import Testing
 
 struct SyntaxHighlighterTests {
     static let languages =
-        "swift javascript typescript python ruby go rust java kotlin c cpp csharp objectivec php shell json yaml toml ini html xml css sql dockerfile makefile diff lua r matlab latex haskell julia"
+        "swift javascript typescript python ruby elixir go rust java scala kotlin c cpp csharp objectivec php shell json yaml toml ini html xml css sql dockerfile makefile diff lua r matlab latex haskell julia"
         .split(separator: " ").map(String.init)
 
     @Test(
@@ -19,6 +19,78 @@ struct SyntaxHighlighterTests {
         ])
     func aliases(info: String, expected: String) {
         #expect(SyntaxHighlighter.canonicalLanguage(for: info) == expected)
+    }
+
+    @Test("Rubyの変数とシンボル、Javaのテキストブロック、ElixirとScalaの代表的な構文")
+    func languageAdditions() {
+        func verify(_ lang: String, _ code: String, _ token: String, _ kind: String) {
+            let result = SyntaxHighlighter.highlight(code, language: lang)
+            #expect(result?.contains("<span class=\"hl-\(kind)\">\(HTML.escape(token))</span>") == true)
+        }
+        verify("ruby", "attr_reader :status\n@report = @@last", ":status", "literal")
+        verify("ruby", "attr_reader :status\n@report = @@last", "@report", "variable")
+        verify("ruby", "attr_reader :status\n@report = @@last", "@@last", "variable")
+        verify("java", "String note = \"\"\"\n      text\n      \"\"\";", "\"\"\"\n      text\n      \"\"\"", "string")
+        verify("java", "module demo { requires java.base; }", "requires", "keyword")
+        verify("elixir", "defmodule Report do\n  def state, do: :ready # shown\nend", "defmodule", "keyword")
+        verify("elixir", "defmodule Report do\n  def state, do: :ready # shown\nend", ":ready", "literal")
+        verify("scala", "enum Output:\n  case PDF\n/* a /* nested */ end */", "enum", "keyword")
+        verify("scala", "enum Output:\n  case PDF\n/* a /* nested */ end */", "/* a /* nested */ end */", "comment")
+    }
+
+    @Test("行頭のアトムを扱い、Rubyの定数パスとJavaの普通の名前は色を誤らない")
+    func languageBoundaries() {
+        let ruby = SyntaxHighlighter.highlight(":ready\n::Kernel::File", language: "ruby") ?? ""
+        #expect(ruby.contains(#"<span class="hl-literal">:ready</span>"#))
+        #expect(!ruby.contains(#"<span class="hl-literal">:Kernel</span>"#))
+        #expect(!ruby.contains(#"<span class="hl-literal">:File</span>"#))
+        let java = SyntaxHighlighter.highlight("int async = 2;\nint to = 3; builder.with(to);", language: "java") ?? ""
+        #expect(!java.contains(#"<span class="hl-keyword">async</span>"#))
+        #expect(!java.contains(#"<span class="hl-keyword">to</span>"#))
+        #expect(!java.contains(#"<span class="hl-keyword">with</span>"#))
+        let quote =
+            SyntaxHighlighter.highlight(
+                #"f('name, '++); val code = '{ 1 }; val op = '+'; val ch = 'a'; val lf = '\n'; val octal = '\141'"#,
+                language: "scala") ?? ""
+        #expect(!quote.contains("<span class=\"hl-string\">\(HTML.escape("'name"))"))
+        #expect(!quote.contains("<span class=\"hl-string\">\(HTML.escape("'++"))"))
+        #expect(quote.contains("<span class=\"hl-keyword\">val</span> code ="))
+        #expect(quote.contains("<span class=\"hl-keyword\">val</span> ch ="))
+        for literal in ["'+'", "'a'", #"'\n'"#, #"'\141'"#] {
+            #expect(quote.contains("<span class=\"hl-string\">\(HTML.escape(literal))</span>"))
+        }
+    }
+
+    @Test("Scalaの引用符で終わる複数行文字列とJavaのwhenを扱う")
+    func modernSurface() {
+        let block = String(repeating: "\"", count: 3) + "say \"hi" + String(repeating: "\"", count: 4)
+        let source = "val s = " + block + "; println(s)"
+        let scala = SyntaxHighlighter.highlight(source, language: "scala") ?? ""
+        #expect(scala.contains("<span class=\"hl-string\">\(HTML.escape(block))</span>"))
+        #expect(scala.contains(#"<span class="hl-builtin">println</span>"#))
+        let java = SyntaxHighlighter.highlight("case String s when s.isEmpty() -> 0;", language: "java") ?? ""
+        #expect(java.contains(#"<span class="hl-keyword">when</span>"#))
+    }
+
+    @Test("Elixirの改行入り文字列とRubyのsetterシンボルを途中で切らない")
+    func elixirAndRubyLiteralEdges() {
+        let multiline = "\"first\n#second\""
+        let elixir = SyntaxHighlighter.highlight(multiline + "; :ok", language: "elixir") ?? ""
+        #expect(elixir.contains("<span class=\"hl-string\">\(HTML.escape(multiline))</span>"))
+        #expect(elixir.contains(#"<span class="hl-literal">:ok</span>"#))
+        let charCode = SyntaxHighlighter.highlight("x = ?'\ny = 1\n'z'", language: "elixir") ?? ""
+        #expect(charCode.contains(#"<span class="hl-number">1</span>"#))
+        #expect(charCode.contains("<span class=\"hl-string\">\(HTML.escape("'z'"))</span>"))
+        let ruby =
+            SyntaxHighlighter.highlight(
+                "send(:name=, 1); {:name=>1}; {:name==>2}; :name=~/name/; :name==x; :name!=x", language: "ruby")
+            ?? ""
+        #expect(ruby.contains(#"<span class="hl-literal">:name=</span>"#))
+        #expect(ruby.contains(#"<span class="hl-literal">:name</span>=&gt;"#))
+        #expect(ruby.contains(#"<span class="hl-literal">:name</span>=~"#))
+        #expect(ruby.contains(#"<span class="hl-literal">:name=</span>=&gt;"#))
+        #expect(ruby.contains(#"<span class="hl-literal">:name</span>==x"#))
+        #expect(ruby.contains(#"<span class="hl-literal">:name</span>!=x"#))
     }
 
     @Test("未知の言語と上限を超えたコードはハイライトしない")

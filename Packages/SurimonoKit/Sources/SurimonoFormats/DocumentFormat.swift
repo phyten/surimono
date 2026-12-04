@@ -35,10 +35,11 @@ public enum DocumentFormat: String, CaseIterable, Codable, Sendable {
 
     /// Source code and configuration files open as plain text, and `SourceLanguage` tells their language. `.ts` is
     /// also what macOS calls an MPEG transport stream; `TextFileGate` tells the two apart by content. `.mts` is not
-    /// here: by its name it is AVCHD video, and only the gate, having read it, lets one that is text in.
+    /// here: by its name it is AVCHD video. Likewise .exs can be a Logic instrument; the gate reads both.
     public static let sourceCodeExtensions: Set<String> = [
         "swift", "js", "jsx", "mjs", "cjs", "ts", "tsx", "cts", "py", "pyw", "pyi", "rb", "rake", "gemspec", "ru",
-        "go", "rs", "java", "kt", "kts", "c", "h", "cpp", "cc", "cxx", "c++", "hpp", "hh", "hxx", "h++", "cs", "m",
+        "go", "rs", "java", "scala", "ex", "kt", "kts", "c", "h", "cpp", "cc", "cxx", "c++", "hpp", "hh", "hxx",
+        "h++", "cs", "m",
         "mm", "php", "sh", "bash", "zsh", "ksh", "jsonc", "json5", "geojson", "ini", "properties", "vue", "svelte",
         "plist", "xsl", "xslt", "xsd", "rss", "atom", "entitlements", "storyboard", "xib", "css", "scss", "less",
         "sql", "dockerfile", "mk", "mak", "diff", "patch", "lua", "r", "jl", "sty", "cls", "hs",
@@ -64,8 +65,10 @@ public enum DocumentFormat: String, CaseIterable, Codable, Sendable {
 
     public init?(contentType: UTType) {
         // A video's type never makes text, under `.ts` or any other extension. A `.ts` that is TypeScript is told
-        // by its content (`TextFileGate`) and its extension.
-        if contentType.conforms(to: .mpeg2TransportStream) { return nil }
+        // by its content (`TextFileGate`) and its extension. The gate also checks Logic's .exs type before opening.
+        if contentType.conforms(to: .mpeg2TransportStream) || contentType.identifier == "com.apple.logic.exs" {
+            return nil
+        }
         // Recognize known types independently of LaunchServices registration.
         if let format = FormatDescriptor.byTypeIdentifier[contentType.identifier] {
             self = format

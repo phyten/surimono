@@ -8,6 +8,16 @@ import UniformTypeIdentifiers
 
 @Suite(.timeLimit(.minutes(1)))
 struct SourceCodeOpeningTests {
+    @Test("ElixirとLogicが共有するexsは、中身を調べてバイナリを断る")
+    func ambiguousElixirScript() {
+        let logic = UTType("com.apple.logic.exs") ?? UTType(importedAs: "com.apple.logic.exs", conformingTo: .audio)
+        let text = Data("IO.puts(:ready)\n".utf8)
+        #expect(language(TextFileGate.verdict(fileName: "demo.exs", type: logic, data: text)) == "elixir")
+        #expect(
+            TextFileGate.verdict(fileName: "instrument.exs", type: logic, data: Data([0x45, 0, 0xFF, 2])) == .binary)
+        #expect(DocumentFormat(contentType: logic) == nil)
+    }
+
     @Test("188 バイトごとにヘッダーに似た文字が並ぶ UTF-16 もテキストとして開く")
     func packetShapedUTF16() throws {
         let line = "// Gあ" + String(repeating: " ", count: 88) + "\n"
@@ -118,16 +128,17 @@ struct SourceCodeOpeningTests {
         #expect(DocumentFormat(fileExtension: suffix) == .plainText)
     }
 
-    @Test("言語を見分ける拡張子は、AVCHD の動画と重なる .mts を除いてどれも拡張子だけで開ける")
+    @Test("言語を見分ける拡張子は、映像や楽器データと重なる .mts と .exs を除き、拡張子だけで開ける")
     func everyLanguageExtensionOpens() {
         let structured: Set<String> = ["json", "jsonl", "ndjson", "yaml", "yml", "toml", "xml"]
+        let requiresInspection: Set<String> = ["mts", "exs"]
         #expect(
             DocumentFormat.sourceCodeExtensions
-                == SourceLanguage.fileExtensions.subtracting(structured).subtracting(["mts"]))
-        for suffix in SourceLanguage.fileExtensions.subtracting(["mts"]) {
+                == SourceLanguage.fileExtensions.subtracting(structured).subtracting(requiresInspection))
+        for suffix in SourceLanguage.fileExtensions.subtracting(requiresInspection) {
             #expect(DocumentFormat(fileExtension: suffix) == .plainText, "\(suffix)")
         }
-        #expect(DocumentFormat(fileExtension: "mts") == nil)
+        for suffix in requiresInspection { #expect(DocumentFormat(fileExtension: suffix) == nil) }
     }
 
     @Test("文章や画像の拡張子の形式は変わらない")

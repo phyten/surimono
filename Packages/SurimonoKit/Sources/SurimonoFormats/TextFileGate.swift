@@ -58,6 +58,9 @@ public enum TextFileGate {
         if streamExtensions.contains(suffix) || actual?.conforms(to: .mpeg2TransportStream) == true {
             return .transportStream
         }
+        // Launch Services often gives .exs to Logic's binary sampler. Inspect before opening it
+        // as Elixir. Unknown Scala/Elixir types also need the explicit text-opening route.
+        if suffix == "exs" || (["ex", "scala"].contains(suffix) && isGeneric(actual)) { return .untyped }
         if suffix == "plist" || actual?.conforms(to: .propertyList) == true { return .propertyList }
         if actual?.conforms(to: .unixExecutable) == true { return .untyped }
         // Preserve dedicated readers and non-document media. Other extensionless files need their bytes
