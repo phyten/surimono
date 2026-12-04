@@ -194,9 +194,12 @@ public enum BandLayout {
         if reservesProgress, itemWidth(forms, widths: widths) + spacingWithStatus(forms) + name > available {
             forms[.pageIndicator] = .withoutSuffix
         }
-        // Additional labels yield before the document name. Legacy callers keep their original collapse order.
-        for item in compactBeforeName
-        where itemWidth(forms, widths: widths) + spacingWithStatus(forms) + name > available {
+        // Keep the display options labelled while shortening the document name is enough.
+        for item in compactBeforeName {
+            let titleWidth = item == .viewOptions ? min(name, nameMinimum) : name
+            guard itemWidth(forms, widths: widths) + spacingWithStatus(forms) + titleWidth > available else {
+                continue
+            }
             if forms[item] == .full, widths[item]?.compact != nil { forms[item] = .compact }
         }
         var removed = Set<Item>()

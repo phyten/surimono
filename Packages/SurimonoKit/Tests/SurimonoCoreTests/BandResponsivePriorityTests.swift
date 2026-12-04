@@ -1,0 +1,44 @@
+import CoreGraphics
+import SurimonoCore
+import Testing
+
+struct BandResponsivePriorityTests {
+    @Test("和英とも、入る限りファイル名を縮めて表示オプションのラベルを残す", arguments: [false, true])
+    func documentNameYieldsBeforeControls(english: Bool) {
+        let widths: [BandLayout.Item: BandLayout.Widths] = [
+            .viewOptions: .init(full: english ? 120 : 100, compact: 24),
+            .pageIndicator: .init(full: 48),
+            .print: .init(full: 72, compact: 34),
+        ]
+        func plan(_ width: CGFloat) -> BandResolvedPlan {
+            BandLayout.resolve(
+                arrangement: BandArrangement(topLeft: [.pageIndicator], topRight: [.viewOptions, .print]),
+                mode: .top, availableItems: Set(widths.keys),
+                measurements: .init(items: widths, name: 300),
+                metrics: .init(topFixed: 80, bottomFixed: 0, separator: 0, titleGap: 0, toolGap: 0, outerGap: 0),
+                availableWidth: width)
+        }
+
+        let wide = plan(680)
+        #expect(wide.top.nameWidth == 300)
+        #expect(wide.top.forms[.viewOptions] == .full)
+        #expect(wide.overflow.isEmpty)
+
+        let medium = plan(440)
+        #expect(medium.top.nameWidth == (english ? 120 : 140))
+        #expect(medium.top.forms[.viewOptions] == .full)
+        #expect(medium.overflow.isEmpty)
+
+        // 80 fixed + 48 page number + 72 Print + 100 or 120 options + 80 minimum name.
+        let boundary: CGFloat = english ? 400 : 380
+        let exact = plan(boundary)
+        #expect(exact.top.nameWidth == 80)
+        #expect(exact.top.forms[.viewOptions] == .full)
+        let narrow = plan(boundary - 1)
+        #expect(narrow.top.forms[.viewOptions] == .compact)
+        #expect(narrow.top.forms[.print] == .full)
+        #expect(narrow.top.forms[.pageIndicator] == .full)
+        #expect(narrow.overflow.isEmpty)
+        #expect(narrow.top.requiredWidth <= boundary - 1)
+    }
+}
