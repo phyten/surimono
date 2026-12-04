@@ -140,7 +140,7 @@ struct BandMenuContentTests {
     }
 
     private let markdown: [[ID]] = [
-        [.outline, .checkWriting, .previousPage, .nextPage, .documentInfo],
+        [.outline, .pageOverview, .checkWriting, .previousPage, .nextPage, .documentInfo],
         [.layout, .transition],
         [.readingSettings, .readingDirection, .scrollDirection, .selectText],
         [.style, .paperOrientation, .paperSeries, .margins],
@@ -216,7 +216,7 @@ struct BandMenuContentTests {
         pdf.viewOptions.layout = .single
         // Single-page mode retains a PDF's enabled cover setting so the reader can still turn it off.
         let pdfIndex: [[ID]] = [
-            [.outline, .previousPage, .nextPage, .documentInfo], [.layout, .transition],
+            [.outline, .pageOverview, .previousPage, .nextPage, .documentInfo], [.layout, .transition],
             [.readingSettings, .readingDirection, .scrollDirection, .cover, .selectText], [.paperOrientation],
             [.floatOnTop, .showOnAllSpaces, .alwaysShowToolbar, .viewOptions], [.printSettings, .print],
             [.keysAndGestures],
@@ -240,7 +240,7 @@ struct BandMenuContentTests {
         try verifyArrangements(
             bundle,
             expected: [
-                [.thumbnails, .previousPage, .nextPage, .documentInfo], [.layout, .transition],
+                [.pageOverview, .thumbnails, .previousPage, .nextPage, .documentInfo], [.layout, .transition],
                 [.readingSettings, .readingDirection, .scrollDirection, .cover], [.paperOrientation, .margins],
                 [.floatOnTop, .showOnAllSpaces, .alwaysShowToolbar, .viewOptions], [.printSettings, .print],
                 [.keysAndGestures],
@@ -282,7 +282,8 @@ struct BandMenuContentTests {
         try verifyArrangements(
             model,
             expected: [
-                [.outline, .previousPage, .nextPage, .documentInfo], [.presentation, .layout, .transition],
+                [.outline, .pageOverview, .previousPage, .nextPage, .documentInfo],
+                [.presentation, .layout, .transition],
                 [.readingSettings, .readingDirection, .scrollDirection, .selectText],
                 [.style, .paperOrientation, .paperSeries, .margins, .ignoreSlides],
                 [.floatOnTop, .showOnAllSpaces, .alwaysShowToolbar, .viewOptions], [.printSettings, .print],

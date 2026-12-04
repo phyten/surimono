@@ -11,6 +11,7 @@ struct BandAccessibilityTests {
     func compactNames() {
         let names: [BandLayout.Item: String] = [
             .formatBadge: "LaTeX Layout", .readingSettings: "Reading Settings", .outline: "Contents",
+            .pageOverview: "Page Overview",
             .presentation: "Web or Paper", .style: "Style", .layout: "View Type", .transition: "Page Turn",
             .zoom: "Fit to Window", .thumbnails: "Pages Tab", .floatOnTop: "Float on Top",
             .showOnAllSpaces: "Show on All Spaces", .print: "Print", .readingDirection: "Reading Direction",
