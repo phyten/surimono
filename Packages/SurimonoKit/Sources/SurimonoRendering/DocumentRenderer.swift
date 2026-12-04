@@ -913,11 +913,13 @@ public final class DocumentRenderer {
                 if let text = finishing.sourceText {
                     // Paper backgrounds and mirrored margins move link annotations with the ink. Read the final
                     // positions once, before any binder, preview or export receives the cached document.
-                    logical.sourceLines = SourceLineLocation.take(from: document)
+                    let fileName = source.name ?? source.fileURL?.lastPathComponent
+                    let isPlainLog = SourcePaperText.isStructuredLog(fileName)
+                    if !isPlainLog { logical.sourceLines = SourceLineLocation.take(from: document) }
                     SourcePaperText.attach(
                         text, to: document, options: settings.code.sourceBlock,
-                        language: finishing.facts?.sourceLanguage,
-                        fileName: source.name ?? source.fileURL?.lastPathComponent, fileURL: source.fileURL)
+                        language: finishing.facts?.sourceLanguage, fileName: fileName, fileURL: source.fileURL,
+                        supportsCodeActions: !isPlainLog)
                 }
                 logical.finishing = finishing
                 logicalRenderCount += 1
@@ -2458,8 +2460,11 @@ public final class DocumentRenderer {
                 let name = source.name ?? source.fileURL?.lastPathComponent
                 let normalized = TextDecoding.normalizeNewlines(original)
                 let language = name.flatMap { SourceLanguage.detect(fileName: $0, text: { normalized }) }
+                // Preserve offsets for structured records in an otherwise ordinary .log file.
+                // The source map is for JSON paths only; no coloring, gutters or new normal-copy behavior.
+                let structuredLog = SourcePaperText.isStructuredLog(name)
                 self = .text(
-                    normalized, original: language == nil ? nil : original, language: language,
+                    normalized, original: language != nil || structuredLog ? original : nil, language: language,
                     highlights: language != nil && normalized.utf16.count <= SyntaxHighlighter.maximumUTF16Count)
             } else {
                 let text = try DocumentRenderer.decodedText(source.data)
