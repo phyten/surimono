@@ -62,6 +62,8 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
     public var codeBlock: CodeBlockOptions?
     /// Older records use the style's own fonts, even if the app default has since changed.
     public var typeface: Typeface?
+    /// Explicit inheritance. Older records without either key keep the style font.
+    public var followsDefaultTypeface: Bool?
     public var textScale: Double?
     public var presetID: String?
     public var smartRemoval: SmartRemoval?
@@ -95,7 +97,8 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
         notes: NotePages? = nil, bookletBinding: BookletBinding? = nil,
         pageRange: PageRange? = nil, bookmarks: Bookmarks? = nil, latexComposition: LaTeXComposition? = nil,
         contentsPanel: ContentsPanel? = nil, orgReading: OrgDocumentReadingSettings? = nil,
-        formatReading: FormatReadingChoices = .init(), transitionFollowsKind: ViewDefaultsContext.Kind? = nil
+        formatReading: FormatReadingChoices = .init(), transitionFollowsKind: ViewDefaultsContext.Kind? = nil,
+        followsDefaultTypeface: Bool? = nil
     ) {
         self.transitionFollowsKind = transitionFollowsKind
         self.formatReading = formatReading
@@ -112,6 +115,7 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
         self.codePaletteID = codePaletteID
         self.codeBlock = codeBlock
         self.typeface = typeface
+        self.followsDefaultTypeface = followsDefaultTypeface
         self.textScale = textScale
         self.presetID = presetID
         self.smartRemoval = smartRemoval
@@ -131,7 +135,7 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case contentsPanel, orgReading, formatReading, localOpening, binderUsesFormatNumbers, documentFormatPresets
         case view, transitionFollowsKind, zoom, windowSize, paperOrientation, layoutID, themeID, textScale,
-            typeface, presetID, smartRemoval,
+            typeface, followsDefaultTypeface, presetID, smartRemoval,
             printOptions, printFinish, imageOrder
         case htmlPresentation, ignoresSlides, binderOrder, binderStartsOnFront, codePaletteID, codeBlock
         case tableHeaderOverrides
@@ -177,6 +181,7 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
         try values.encodeIfPresent(codePaletteID, forKey: .codePaletteID)
         try values.encodeIfPresent(codeBlock, forKey: .codeBlock)
         try values.encodeIfPresent(typeface, forKey: .typeface)
+        try values.encodeIfPresent(followsDefaultTypeface, forKey: .followsDefaultTypeface)
         try values.encodeIfPresent(textScale, forKey: .textScale)
         try values.encodeIfPresent(presetID, forKey: .presetID)
         try values.encodeIfPresent(smartRemoval, forKey: .smartRemoval)
@@ -227,6 +232,7 @@ public struct DocumentSettings: Codable, Equatable, Sendable {
         codePaletteID = field(String.self, .codePaletteID)
         codeBlock = field(CodeBlockOptions.self, .codeBlock)
         typeface = field(Typeface.self, .typeface)
+        followsDefaultTypeface = field(Bool.self, .followsDefaultTypeface)
         textScale = field(Double.self, .textScale)
         presetID = field(String.self, .presetID)
         smartRemoval = field(SmartRemoval.self, .smartRemoval)

@@ -79,7 +79,7 @@ enum DocumentSettingProjection {
             }
             if let notes = set.notes { resolved.notes = notes == NotePages() ? nil : notes }
             if let id = set.themeID { resolved.themeID = id }
-            if let face = set.typeface { resolved.typeface = face == .style ? nil : face }
+            if let face = set.typeface { resolved.typeface = face }
             if let scale = set.textScale { resolved.textScale = scale }
         }
         if let id = directives.layoutID,

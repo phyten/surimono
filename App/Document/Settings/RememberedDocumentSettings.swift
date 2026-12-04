@@ -68,10 +68,9 @@ enum RememberedDocumentSettings {
             record.themeID = nil
             record.textScale = nil
             record.typeface = nil
+            record.followsDefaultTypeface = nil
             record.codePaletteID = nil
             record.codeBlock = nil
-        } else if values.typeface == .style {
-            record.typeface = nil
         }
         if !context.usesHTMLPreset { record.presetID = nil }
         if context.format != .html

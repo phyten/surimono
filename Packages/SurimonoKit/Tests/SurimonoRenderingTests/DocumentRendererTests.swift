@@ -243,6 +243,40 @@ struct DocumentRendererTests {
         #expect(pages[1].components(separatedBy: "data:font/otf;base64,").count == 12)
     }
 
+    @Test("本文の書体は閲覧用と印刷用のPDFに入り、見出しとコードの書体はそのまま")
+    func bodyTypefaceReachesPDF() async throws {
+        let source = DocumentSource(
+            data: Data("# HEADING\n\nA distinct paragraph\n\n```\nlet token = 8\n```".utf8), format: .markdown)
+        var custom = settings
+        custom.theme = PrintTheme(
+            id: "test", name: "Test",
+            css: """
+                body { font: 12pt Georgia, serif }
+                h1 { font-family: Times }
+                pre, code { font-family: Courier }
+                """)
+        let renderer = DocumentRenderer()
+        let unmodified = try await renderer.render(source, settings: custom)
+        custom.typeface = .installed("Helvetica")
+        let chosen = try await renderer.render(source, settings: custom)
+
+        for (original, rendered) in [
+            (unmodified.logicalDocument, chosen.logicalDocument),
+            (unmodified.sheetDocument, chosen.sheetDocument),
+        ] {
+            let old = baseFonts(in: try #require(original.dataRepresentation()))
+            let new = baseFonts(in: try #require(rendered.dataRepresentation()))
+            #expect(old.contains { $0.contains("Georgia") })
+            #expect(!old.contains { $0.contains("Helvetica") })
+            #expect(new.contains { $0.contains("Helvetica") })
+            #expect(old.filter { $0.contains("Times") || $0.contains("Courier") }.count >= 2)
+            #expect(
+                old.filter { $0.contains("Times") || $0.contains("Courier") }
+                    == new.filter { $0.contains("Times") || $0.contains("Courier") })
+            #expect(rendered.string?.contains("A distinct paragraph") == true)
+        }
+    }
+
     @Test("Markdownの見出しを含む論理ページPDFを作れる", .timeLimit(.minutes(1)))
     func markdown() async throws {
         _ = NSApplication.shared

@@ -12,6 +12,84 @@ import UniformTypeIdentifiers
 
 @MainActor
 struct DocumentSettingsFlowTests {
+    @Test("本文書体の「スタイルのまま」はアプリの既定書体とは独立して再開する")
+    func explicitTypefaceReopens() async throws {
+        let env = try environment()
+        defer { env.cleanUp() }
+        env.preferences.defaultTypeface = .installed("Helvetica")
+        let bytes = Data("A paragraph for preview.".utf8)
+        func make() throws -> DocumentViewModel {
+            try env.openFile(bytes, named: "body-font.md", type: UTType(filenameExtension: "md") ?? .plainText)
+        }
+        let first = try make()
+        try await open(first)
+        #expect(first.typeface == .installed("Helvetica"))
+        first.setTypeface(.style)
+        first.rememberedSettingsDidChange()
+        try await waitUntil { first.hasSavedSettings }
+        first.closeWindow()
+
+        let reopened = try make()
+        defer { reopened.stop() }
+        try await open(reopened)
+        #expect(reopened.typeface == .style)
+        #expect(reopened.rememberedSettings.typeface == .style)
+        reopened.setTypeface(nil)
+        reopened.rememberedSettingsDidChange()
+        let hash = try #require(reopened.contentHash)
+        try await waitUntil { env.store.record(for: hash.hex)?.followsDefaultTypeface == true }
+        reopened.closeWindow()
+
+        env.preferences.defaultTypeface = .installed("Times New Roman")
+        let followsNewDefault = try make()
+        defer { followsNewDefault.stop() }
+        try await open(followsNewDefault)
+        #expect(followsNewDefault.typefaceChoice == nil)
+        #expect(followsNewDefault.typeface == .installed("Times New Roman"))
+        let destination = env.directory.appendingPathComponent("body-font-export.pdf")
+        try #require(await followsNewDefault.beginReadingPDFExport())
+        followsNewDefault.completePDFExport(to: destination)
+        let exported = try Data(contentsOf: destination)
+        #expect(String(decoding: exported, as: UTF8.self).contains("TimesNewRoman"))
+        #expect(PDFDocument(data: exported)?.string?.contains("A paragraph for preview.") == true)
+    }
+
+    @Test("別の窓に設定を引き継いでも本文書体の継承を固定値にしない")
+    func takeoverPreservesTypefaceInheritance() throws {
+        let env = try environment()
+        defer { env.cleanUp() }
+        let bytes = Data("Paragraph".utf8)
+        func make() -> DocumentViewModel {
+            DocumentViewModel(
+                data: bytes, fileURL: nil, format: .markdown, preferences: env.preferences,
+                library: env.library, settingsStore: env.store)
+        }
+        env.preferences.defaultTypeface = .installed("Helvetica")
+        let source = make()
+        env.preferences.defaultTypeface = .installed("Times New Roman")
+        let target = make()
+        #expect(source.typeface == .installed("Helvetica"))
+        target.takeOver(from: source)
+        #expect(target.typeface == .installed("Times New Roman"))
+        #expect(target.typefaceChoice == nil)
+    }
+
+    @Test("LaTeX文書ではインストール済み書体を保持せず従来のスタイルを使う")
+    func latexDoesNotStoreInstalledTypeface() throws {
+        let env = try environment()
+        defer { env.cleanUp() }
+        env.preferences.defaultTypeface = .installed("Helvetica")
+        let model = DocumentViewModel(
+            data: Data(#"\documentclass{article}"#.utf8),
+            fileURL: nil, format: .latex, preferences: env.preferences,
+            library: env.library, settingsStore: env.store)
+        #expect(model.typeface == .style)
+        model.setTypeface(.installed("Times New Roman"))
+        #expect(model.typeface == .style)
+        #expect(model.rememberedSettings.typeface == .style)
+        #expect(model.currentPrintSettingSet.typeface == .style)
+    }
+
     @MainActor private struct Environment {
         let preferences: AppPreferences
         let library: UserLibrary

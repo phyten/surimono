@@ -590,9 +590,12 @@ struct SettingsView: View {
                         }
                     }
                     .settingSearchRow("Default Text Size")
-                    Picker("Default Typeface", selection: $preferences.defaultTypeface) {
-                        TypefaceChoices()
-                    }
+                    BodyTypefacePicker(
+                        title: "Default Typeface",
+                        selection: Binding(
+                            get: { preferences.defaultTypeface },
+                            set: { preferences.defaultTypeface = $0 ?? .style })
+                    )
                     .settingSearchRow("Default Typeface")
                 } footer: {
                     VStack(alignment: .leading) {
