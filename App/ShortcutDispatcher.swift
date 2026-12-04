@@ -252,7 +252,7 @@ final class ShortcutDispatcher {
         case .printFoldPreview: return model.layout.kind == .booklet
         case .printReviewIssues: return !model.printIssues.isEmpty
         case .htmlSmartRemoval: return model.format == .html
-        case .htmlReviewRemoval: return model.format == .html && model.isSmartRemovalEnabled
+        case .htmlReviewRemoval: return model.canReviewRemovedParts
         case .printManualDuplex: return model.canPrintManualDuplex
         case .printDuplexTest: return model.canPrintDuplexTest
         default: return true

@@ -178,13 +178,13 @@ final class WebPageController: NSObject {
 
     /// Applies a changed JavaScript setting whether or not the page is on screen: a page kept while paper or the tray
     /// is shown must not go on running scripts the reader turned off. A page off screen is loaded again when it shows.
-    func applyJavaScriptSetting(_ allowsJavaScript: Bool) {
+    func applyJavaScriptSetting(_ allowsJavaScript: Bool, reloadVisible: Bool = true) {
         if state == .ended || state == .reloading { return settingDidChangeWhileEnded(allowsJavaScript) }
         wantsJavaScript = allowsJavaScript
         guard webView != nil, self.allowsJavaScript != allowsJavaScript, let fileURL else { return }
         close()
         onRestart?()
-        if container.window != nil { show(fileURL, allowsJavaScript: allowsJavaScript) }
+        if reloadVisible, container.window != nil { show(fileURL, allowsJavaScript: allowsJavaScript) }
     }
 
     /// A page whose process ended keeps waiting for the reader when the setting changes: its web view, which cannot
@@ -419,7 +419,7 @@ final class WebPageController: NSObject {
 
     /// The page as it is now, as HTML. WebKit may never call back (its process stopped, or a page that never
     /// settles), so the wait has a deadline and ends with the process.
-    func snapshot() async -> Snapshot {
+    func snapshot(reviewMarker: UUID? = nil) async -> Snapshot {
         guard state != .notShown else { return .notLoaded }
         let generation = pageGeneration
         let deadline = loadNow() + snapshotTimeout
@@ -437,7 +437,15 @@ final class WebPageController: NSObject {
                     if state == .ended, case .replaced = endReason { return "" }
                     return state == .ended ? Self.endedMessage : ""
                 },
-                start: { [startSnapshot] reply in startSnapshot(webView, reply) })
+                start: { [startSnapshot] reply in
+                    if let reviewMarker {
+                        webView.callAsyncJavaScript(
+                            HTMLRemovalReviewScript.snapshot(marker: reviewMarker), arguments: [:], in: nil,
+                            in: Self.contentWorld, completionHandler: reply)
+                    } else {
+                        startSnapshot(webView, reply)
+                    }
+                })
             try checkPage(generation: generation)
             guard let json = value as? String, let snapshot = HTMLSnapshot(scriptResult: json) else { return .failed }
             return .captured(snapshot)
@@ -445,6 +453,28 @@ final class WebPageController: NSObject {
             Self.logCaptureFailure(error)
             return .failed
         }
+    }
+
+    func removalGeometry(marker: String, slots: [Int]) async throws -> WebRemovalReviewSession.Geometry? {
+        let generation = pageGeneration
+        guard state == .live, let webView else { return nil }
+        let value = try await WebPaginator.reply(
+            until: .now + .seconds(3),
+            ended: { [weak self] in self?.pageGeneration == generation ? nil : "Review page changed." },
+            start: { reply in
+                webView.callAsyncJavaScript(
+                    HTMLRemovalReviewScript.geometry, arguments: ["marker": marker, "slots": slots],
+                    in: nil, in: Self.contentWorld, completionHandler: reply)
+            })
+        try checkPage(generation: generation)
+        guard let json = value as? String else { return nil }
+        return try JSONDecoder().decode(WebRemovalReviewSession.Geometry.self, from: Data(json.utf8))
+    }
+
+    func clearRemovalGeometry(marker: String) {
+        webView?.callAsyncJavaScript(
+            HTMLRemovalReviewScript.clear, arguments: ["marker": marker], in: nil, in: Self.contentWorld,
+            completionHandler: nil)
     }
 
     private func checkPage(generation: Int) throws {

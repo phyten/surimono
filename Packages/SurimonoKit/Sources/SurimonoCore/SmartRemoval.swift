@@ -75,7 +75,8 @@ public enum SmartRemovalScript {
               return style.display !== 'none' && style.visibility !== 'hidden' && element.getClientRects().length > 0;
             };
             const attributesOf = element => Array.from(element.attributes).filter(attribute =>
-              ['id', 'class', 'aria-label', 'role'].includes(attribute.name) || attribute.name.startsWith('data-'));
+              ['id', 'class', 'aria-label', 'role'].includes(attribute.name)
+              || (attribute.name.startsWith('data-') && !attribute.name.startsWith('data-surimono-r77-')));
             const signalsOf = element => new Set(attributesOf(element).flatMap(attribute => tokens(
               attribute.name.startsWith('data-') ? attribute.name : attribute.value)));
             const related = signals => ['related', 'recommend', 'recommended', 'popular', 'ranking']

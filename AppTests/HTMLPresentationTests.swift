@@ -159,7 +159,7 @@ struct HTMLPresentationTests {
         #expect(height < 400, "\(height)")
     }
 
-    @Test("ウェブ表示でスマート削除をオンにすると、紙の表示で確かめるパネルが開く", .timeLimit(.minutes(1)))
+    @Test("ウェブ表示でスマート削除をオンにしても、紙面に切り替えずに確認する", .timeLimit(.minutes(1)))
     func smartRemovalFromTheWeb() async throws {
         let environment = try environment()
         defer { environment.cleanUp() }
@@ -169,8 +169,74 @@ struct HTMLPresentationTests {
         try await waitUntil { model.contentHash != nil && model.result != nil && !model.isRendering }
         #expect(model.showsWeb)
         model.setSmartRemoval(enabled: true)
+        #expect(model.showsWeb)
+        #expect(model.isReviewingWebRemoval)
+        #expect(!model.isReviewingSmartRemoval)
+        let originalPreset = model.presetID
+        let scriptPolicy = model.allowsLiveJavaScript
+        model.choosePreset("clean")
+        #expect(model.showsWeb)
+        #expect(model.presetID == originalPreset)
+        #expect(model.allowsLiveJavaScript == scriptPolicy)
+        model.setSmartRemoval(enabled: false)
+        #expect(model.isReviewingWebRemoval)
+        #expect(model.webRemovalReviewSettings?.preset.id == "clean")
+        #expect(model.webRemovalReviewSettings?.smartRemoval == nil)
+        model.endWebRemovalReview()
+        #expect(model.presetID == originalPreset)
+        model.reviewSmartRemoval()
+        model.choosePreset("clean")
+        model.openReviewedPaper()
+        #expect(!model.isReviewingWebRemoval)
         #expect(!model.showsWeb)
-        #expect(model.isReviewingSmartRemoval)
+        #expect(model.presetID == "clean")
+    }
+
+    @Test("ライブの要素はレビュー中も書き換えられず、消える場所の座標と原稿が一致する")
+    func liveRemovalDoesNotAlterDocument() async throws {
+        let environment = try environment()
+        defer { environment.cleanUp() }
+        let html = """
+            <!doctype html><meta charset="utf-8">
+            <aside id="navigation">Navigation item</aside>
+            <article><p>Article content</p><div aria-label="Advertisement">Advertisement block</div></article>
+            """
+        let model = try model(environment, contents: html)
+        defer { model.stop() }
+        let url = try #require(model.fileURL)
+        model.web.container.frame = NSRect(x: 0, y: 0, width: 800, height: 650)
+        model.web.show(url, allowsJavaScript: false)
+        try await waitUntil { model.web.state == .live }
+        guard case .captured(let before) = await model.web.snapshot() else {
+            Issue.record("Initial snapshot failed")
+            return
+        }
+        let marker = UUID()
+        guard case .captured(let copy) = await model.web.snapshot(reviewMarker: marker) else {
+            Issue.record("Marked snapshot failed")
+            return
+        }
+        let attribute = HTMLRemovalReviewScript.attribute(marker)
+        #expect(copy.html.contains(attribute))
+        guard case .captured(let after) = await model.web.snapshot() else {
+            Issue.record("Final snapshot failed")
+            return
+        }
+        #expect(before == after)
+        #expect(try String(contentsOf: url, encoding: .utf8) == html)
+        let settings = try #require(model.webRemovalReviewSettings)
+        let marked = DocumentSource.liveSnapshot(copy.html, of: url)
+        var removal = settings
+        removal.smartRemoval = SmartRemovalRequest()
+        let review = try await model.renderer.reviewHTMLRemoval(marked, settings: removal, marker: marker)
+        #expect(review.candidates.count == 1)
+        let geometry = try #require(try await model.web.removalGeometry(marker: attribute, slots: review.removedSlots))
+        #expect(geometry.rects.count == 1)
+        #expect(geometry.rects.first?.h ?? 0 > 0)
+        _ = try await model.web.webView?.evaluateJavaScript(
+            "document.body.append(document.createElement('div')); true;")
+        #expect(try await model.web.removalGeometry(marker: attribute, slots: review.removedSlots) == nil)
+        model.web.clearRemovalGeometry(marker: attribute)
     }
 
     @Test("紙面にすると内容のハッシュで覚え、次に開くと紙面で開き、既定に戻すとウェブになる", .timeLimit(.minutes(1)))
@@ -744,6 +810,33 @@ struct WebCaptureTests {
         #expect(fixture.laidOut() == ["<p>Retry</p>"])
     }
 
+    @Test("確認したプリセットがWebのスクリプトを止めても、現在の原稿の写しから紙を作る")
+    func applyingReviewedPresetKeepsTheLiveCopy() async throws {
+        let fixture = try await fixture(html: "<!doctype html><body><p>File text</p></body>")
+        defer { fixture.close() }
+        let model = fixture.model
+        model.preferences.allowsJavaScript = true
+        model.presetID = "none"
+        let file = try #require(model.fileURL)
+        fixture.window.contentView = model.web.container
+        model.web.show(file, allowsJavaScript: true)
+        try await waitUntil(seconds: 20) { model.web.state == .live }
+        #expect(model.web.allowsJavaScript == true)
+        model.reviewSmartRemoval()
+        model.choosePreset("clean")
+        model.openReviewedPaper()
+        try await waitUntil { fixture.snapshots.requestCount == 1 }
+        #expect(model.presetID == "none")
+        #expect(model.showsWeb)
+        let html = "<p>Edited in live page</p>"
+        fixture.snapshots.resolve(.captured(HTMLSnapshot(html: html)))
+        try await waitUntil { !model.showsWeb && !model.isCapturingWeb && !model.isRendering }
+        #expect(model.presetID == "clean")
+        #expect(model.web.webView == nil)
+        #expect(fixture.laidOut().last == html)
+        #expect(model.rendersSnapshot)
+    }
+
     @Test("紙面を見ている間に JavaScript を止めると、残しておいたページも止めて、次は止めた設定で開く")
     func javaScriptSettingReachesTheKeptPage() async throws {
         let fixture = try await fixture(html: "<!doctype html><body><script>window.ran = true</script></body>")
@@ -986,7 +1079,8 @@ struct WebCaptureTests {
         try await waitUntil { !model.isCapturingWeb && model.result != nil && !model.isRendering }
         try await Task.sleep(for: .milliseconds(100))
         #expect(model.mode == .view)
-        #expect(model.isReviewingSmartRemoval)
+        #expect(model.showsWeb)
+        #expect(model.isReviewingWebRemoval)
         #expect(fixture.snapshots.requestCount == 1)
     }
 

@@ -1372,23 +1372,7 @@ public final class DocumentRenderer {
             } else {
                 input = .html(try Self.decodedText(source.data), baseURL: source.htmlBaseURL)
             }
-            var preparation =
-                (settings.opensDetails ? HTMLSnapshotScript.openDetailsJavaScript + "\n" : "")
-                + HTMLCleanupScript.javaScript(for: settings.preset)
-            if let slides = settings.slides {
-                let pageSize = settings.logicalPageSize
-                let margins = WebPaginator.Margins(settings.layout.logicalMargins(options: settings.options))
-                // The paginating web view lays out one CSS pixel to a point.
-                let printable = CGSize(
-                    width: pageSize.width - margins.left - margins.right,
-                    height: pageSize.height - margins.top - margins.bottom)
-                preparation += "\n" + SlideDeckScript.printJavaScript(slides, printableSize: printable)
-            }
-            if let smartRemoval = settings.smartRemoval {
-                preparation += "\n" + PaperCleanupScript.following(SmartRemovalScript.javaScript(for: smartRemoval))
-            } else {
-                preparation += "\n" + PaperCleanupScript.javaScript
-            }
+            let preparation = Self.htmlPaperPreparation(settings)
             let page = try await paginateCheckingIssues(
                 PaginationRequest(
                     source: sandboxSource(input, for: source),
@@ -2264,6 +2248,27 @@ public final class DocumentRenderer {
         case .sandboxed:
             return input
         }
+    }
+
+    static func htmlPaperPreparation(_ settings: RenderSettings) -> String {
+        var preparation =
+            (settings.opensDetails ? HTMLSnapshotScript.openDetailsJavaScript + "\n" : "")
+            + HTMLCleanupScript.javaScript(for: settings.preset)
+        if let slides = settings.slides {
+            let pageSize = settings.logicalPageSize
+            let margins = WebPaginator.Margins(settings.layout.logicalMargins(options: settings.options))
+            // The paginating web view lays out one CSS pixel to a point.
+            let printable = CGSize(
+                width: pageSize.width - margins.left - margins.right,
+                height: pageSize.height - margins.top - margins.bottom)
+            preparation += "\n" + SlideDeckScript.printJavaScript(slides, printableSize: printable)
+        }
+        if let smartRemoval = settings.smartRemoval {
+            preparation += "\n" + PaperCleanupScript.following(SmartRemovalScript.javaScript(for: smartRemoval))
+        } else {
+            preparation += "\n" + PaperCleanupScript.javaScript
+        }
+        return preparation
     }
 
     /// The theme's decorations, then the question whether the theme has paper. The decorations run in a function of
