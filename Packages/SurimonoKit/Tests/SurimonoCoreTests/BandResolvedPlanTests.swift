@@ -180,7 +180,7 @@ struct BandResolvedPlanTests {
             metrics: metrics, availableWidth: width)
     }
 
-    @Test("新しい計画も上だけの標準と前の上下配置の標準の三つの幅で固定済みの表示形と名前幅を返す", arguments: [1000, 650, 250])
+    @Test("上だけの標準と前の上下配置の標準の三つの幅でページ表示と名前幅が決まる", arguments: [1000, 650, 250])
     func workedExamples(width: Int) throws {
         let top = resolve(.standard(for: .top), mode: .top, width: CGFloat(width))
         let split = resolve(BandLayoutTests.quietSplit, width: CGFloat(width))
@@ -217,7 +217,7 @@ struct BandResolvedPlanTests {
                     .zoom: .full, .thumbnails: .full, .pageIndicator: .full, .pageTurn: .full,
                 ])
         default:
-            #expect(top.top.forms == [.print: .compact] && top.top.nameWidth == 66)
+            #expect(top.top.forms == [.pageIndicator: .full, .print: .compact] && !top.top.showsName)
             #expect(split.top.forms == [.print: .compact] && split.top.nameWidth == 66)
             #expect(bottom.leading == [.presentation, .zoom, .thumbnails])
             #expect(bottom.trailing == [.pageIndicator])
@@ -225,14 +225,14 @@ struct BandResolvedPlanTests {
             #expect(split.overflow == [.formatBadge, .style, .outline, .layout, .pageTurn])
             #expect(
                 top.overflow == [
-                    .formatBadge, .pageIndicator, .presentation, .style, .outline,
+                    .formatBadge, .presentation, .style, .outline,
                     .layout, .zoom, .thumbnails,
                 ])
         }
         #expect(top.top.minimumWidth == 184 && split.top.minimumWidth == 184 && bottom.minimumWidth == 30)
     }
 
-    @Test("上だけの標準と前の上下配置の標準の実測間隔と予約された隙間はすべての幅で旧入口と一致する", arguments: MenuArrangement.allCases)
+    @Test("上段のページ数が畳まれていた幅以外は旧入口と一致する", arguments: MenuArrangement.allCases)
     func standardSpacing(mode: MenuArrangement) {
         let layout = mode == .split ? BandLayoutTests.quietSplit : BandArrangement.standard(for: .top)
         let numeric = BandMetrics(topFixed: 150, bottomFixed: 28, separator: 9)
@@ -253,7 +253,14 @@ struct BandResolvedPlanTests {
             let legacyTop = BandLayout.plan(
                 widths: spaced.filter { (layout.topLeft + layout.topRight).contains($0.key) },
                 fixed: 150, separator: 9, name: 120, available: CGFloat(width))
-            #expect(result.top.forms == legacyTop.forms && result.top.nameWidth == legacyTop.nameWidth)
+            if !legacyTop.overflow.contains(.pageIndicator) {
+                #expect(result.top.forms == legacyTop.forms && result.top.nameWidth == legacyTop.nameWidth)
+            } else {
+                // 150 fixed + 50 page + 6 leading gap + 34 compact Print.
+                #expect((result.top.forms[.pageIndicator] != nil) == (width >= 240))
+                #expect(result.top.forms[.print] != nil)
+                if width >= 184 { #expect(result.top.requiredWidth <= CGFloat(width)) }
+            }
             if mode == .split {
                 let legacyBottom = BandLayout.plan(
                     widths: spaced.filter { (layout.bottomLeft + layout.bottomRight).contains($0.key) },
@@ -273,7 +280,7 @@ struct BandResolvedPlanTests {
         #expect(full.top.geometry.fixedWidth == 150)
     }
 
-    @Test("標準の上の帯は拡大率とサムネイルがないときも目次が入る幅まで残す")
+    @Test("標準の上の帯ではページ数と印刷と一緒に収まる幅まで目次を残す")
     func outlineFitsBesidePrint() {
         let layout = BandArrangement.standard(for: .top)
         let available: Set<BandLayout.Item> = [
@@ -287,11 +294,11 @@ struct BandResolvedPlanTests {
             ).top
         }
         #expect(row(at: 900).geometry.separatorsBefore == [.layout])
-        let fit = row(at: 341)
-        #expect(fit.forms == [.outline: .compact, .print: .full])
-        #expect(fit.nameWidth == 80 && fit.requiredWidth == 341)
+        let fit = row(at: 397)
+        #expect(fit.forms == [.pageIndicator: .full, .outline: .compact, .print: .full])
+        #expect(fit.nameWidth == 80 && fit.requiredWidth == 397)
         #expect(fit.geometry.separatorsBefore.isEmpty)
-        #expect(row(at: 340).forms == [.print: .full])
+        #expect(row(at: 396).forms == [.pageIndicator: .full, .print: .full])
     }
 
     @Test("下へ移した印刷は選んだ位置に残り物理的な帯の順で畳まれる", arguments: [220, 180, 140, 90, 1])
@@ -358,7 +365,7 @@ struct BandResolvedPlanTests {
         let wide = resolve(arrangement, mode: .top, width: 2000)
         #expect(wide.top.leading == [.formatBadge, .pageIndicator, .pageTurn])
         let narrow = resolve(arrangement, mode: .top, width: 250)
-        #expect(narrow.top.forms == [.print: .compact])
+        #expect(narrow.top.forms == [.pageIndicator: .full, .print: .compact])
         #expect(narrow.overflow.contains(.pageTurn) && narrow.unusedAvailable == BandLayoutTests.standardUnused)
     }
 

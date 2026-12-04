@@ -180,8 +180,10 @@ public enum BandLayout {
     private static func collapse(
         forms: [Item: Form], widths: [Item: Widths], name: CGFloat, available: CGFloat, steps: [Step],
         compactBeforeName: [Item] = [], status: Widths? = nil, statusStartsCompact: Bool = false,
+        keepTopPageUntilLast: Bool = false,
         spacing: ([Item: Form]) -> CGFloat
     ) -> Plan {
+        let initialPrintForm = forms[.print]
         var forms = forms
         // The notice is not a part the reader places: it is counted as room beside "…", in its own form.
         var statusForm: Form? = status.map { statusStartsCompact && $0.compact != nil ? .compact : .full }
@@ -204,10 +206,14 @@ public enum BandLayout {
         }
         var removed = Set<Item>()
         let reservedName = min(name, nameMinimum)
-        func required() -> CGFloat { itemWidth(forms, widths: widths) + spacingWithStatus(forms) + reservedName }
+        func controlWidth() -> CGFloat { itemWidth(forms, widths: widths) + spacingWithStatus(forms) }
+        func required() -> CGFloat { controlWidth() + reservedName }
+        let protectsPage = keepTopPageUntilLast && forms[.pageIndicator] != nil
         for step in steps where required() > available {
             switch step {
             case .compact(let item):
+                // Print is the final step on the physical top row. Shorten the name before compacting it.
+                if item == .print, protectsPage, controlWidth() <= available { continue }
                 if forms[item] == .full, widths[item]?.withoutSuffix != nil {
                     forms[item] = .withoutSuffix
                     if required() <= available { continue }
@@ -220,9 +226,19 @@ public enum BandLayout {
                 if statusForm != nil, status?.compact != nil { statusForm = .compact }
             }
         }
-        // Past every step, the notice leaves the band too rather than widen the window: "…" still offers it.
+        // Past every step, the notice can leave without widening the window: "…" still offers it.
         if required() > available { statusForm = nil }
-        let room = available - (required() - reservedName)
+        if protectsPage, !reservesProgress, controlWidth() > available {
+            forms.removeValue(forKey: .pageIndicator)
+            removed.insert(.pageIndicator)
+            // If the page had to go, its space may now hold the preferred Print form after all.
+            // Use the initial preference to respect icon-only mode.
+            if forms[.print] == .compact, let preferredPrint = initialPrintForm {
+                forms[.print] = preferredPrint
+                if controlWidth() > available { forms[.print] = .compact }
+            }
+        }
+        let room = available - controlWidth()
         return Plan(
             forms: forms, overflow: Item.allCases.filter(removed.contains), nameWidth: max(min(name, room), 0),
             statusForm: statusForm)
@@ -368,7 +384,7 @@ public enum BandLayout {
             : collapse(
                 forms: preferredForms, widths: folding, name: name, available: availableWidth,
                 steps: steps, compactBeforeName: additionalCompactOrder, status: status,
-                statusStartsCompact: names == .hidden
+                statusStartsCompact: names == .hidden, keepTopPageUntilLast: position == .top
             ) { geometry($0).spacingWidth }
         var minimumForms: [Item: Form] = widths[.print].map { [.print: $0.compact == nil ? .full : .compact] } ?? [:]
         if widths[.pageIndicator]?.withoutSuffix != nil { minimumForms[.pageIndicator] = .withoutSuffix }
@@ -451,7 +467,7 @@ public enum BandLayout {
         let removed: [Item] =
             position == .top
             ? [
-                .formatBadge, .pageIndicator, .style, .transition, .pageTurn, .layout, .outline,
+                .formatBadge, .style, .transition, .pageTurn, .layout, .outline,
                 .presentation, .thumbnails, .zoom, .floatOnTop, .showOnAllSpaces,
             ]
             : [

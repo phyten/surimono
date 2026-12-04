@@ -225,11 +225,22 @@ struct BandArrangementRenderingTests {
         for width in stride(from: CGFloat(1), through: 900, by: 1) {
             let plans = BandPlans(model: model, menu: menu(width: width))
             let reference = referencePlan(model, mode: mode, width: width)
-            #expect(plans.top.forms == reference.top.forms, "top at \(width)")
-            #expect(plans.top.nameWidth == reference.top.nameWidth, "name at \(width)")
+            let protectsPage = mode == .top && reference.top.overflow.contains(.pageIndicator)
+            if protectsPage {
+                // The page counter gets the space abandoned by the name, up to the actual compact Print boundary.
+                #expect((plans.top.forms[.pageIndicator] != nil) == (width >= 141 + 56 + 34), "page at \(width)")
+                #expect(plans.top.forms[.print] != nil, "print at \(width)")
+            } else {
+                #expect(plans.top.forms == reference.top.forms, "top at \(width)")
+                #expect(plans.top.nameWidth == reference.top.nameWidth, "name at \(width)")
+            }
             #expect(plans.bottom?.forms.filter { $0.key != .chapter } == reference.bottom?.forms, "bottom at \(width)")
             #expect(plans.top.requiredWidth <= max(width, 141 + 34), "top footprint at \(width)")
-            var pushedOut = Set(reference.top.overflow + (reference.bottom?.overflow ?? []))
+            let expectedTopOverflow =
+                protectsPage
+                ? Set(reference.top.overflow).union(reference.top.forms.keys).subtracting(plans.top.forms.keys)
+                : Set(reference.top.overflow)
+            var pushedOut = expectedTopOverflow.union(reference.bottom?.overflow ?? [])
             if let bottom = plans.bottom {
                 #expect(bottom.requiredWidth <= max(width, 28), "bottom footprint at \(width)")
                 // With no slider here, the 72-point title shows only beside the unfolded parts, in a frame of at least 72
