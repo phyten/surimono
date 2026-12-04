@@ -805,7 +805,10 @@ struct StyleMenuItems: View {
             TextSizeMenuItems(model: model)
         }
         if model.usesHTMLPreset {
-            Picker("HTML Preset", selection: model.controlBinding(get: \.presetID, set: { $0.choosePreset($1) })) {
+            Picker(
+                "HTML Preset",
+                selection: model.controlBinding(get: \.selectedCleanupPresetID, set: { $0.choosePreset($1) })
+            ) {
                 ForEach(model.library.presets) { [language = model.language] preset in
                     Text(verbatim: preset.displayName(language: language)).tag(preset.id)
                 }
@@ -911,7 +914,7 @@ struct SmartRemovalMenuItems: View {
             "Smart Removal (Beta)",
             isOn: model.controlBinding(get: \.isSmartRemovalEnabled, set: { $0.setSmartRemoval(enabled: $1) }))
         Button("Review Removed Parts…") { model.reviewSmartRemoval() }
-            .disabled(!model.isSmartRemovalEnabled)
+            .disabled(!model.canReviewRemovedParts)
     }
 }
 

@@ -329,6 +329,7 @@ final class DocumentViewModel {
             }
             if mode != .view {
                 isPageOverviewOpen = false
+                endWebRemovalReview()
                 dismissProseMark()
             }
             // Leaving the tray cancels its outstanding sheets even when both modes use identical settings.
@@ -630,6 +631,22 @@ final class DocumentViewModel {
     private(set) var isReviewingSmartRemoval = false {
         didSet { if isReviewingSmartRemoval && !oldValue { cancelReservedPrint() } }
     }
+
+    private(set) var isReviewingWebRemoval = false
+    private var webRemovalPresetID: String?
+    var selectedCleanupPresetID: String { webRemovalPresetID ?? presetID }
+    var canReviewRemovedParts: Bool { format == .html && (showsWeb || isSmartRemovalEnabled) }
+
+    var webRemovalReviewSettings: RenderSettings? {
+        guard showsWeb, var settings = renderSettings(in: .view) else { return nil }
+        if let preset = library.presets.first(where: { $0.id == selectedCleanupPresetID }) {
+            settings.preset = preset
+        }
+        settings.opensDetails = opensClosedDetails
+        settings.smartRemoval?.highlightsCandidates = false
+        return settings
+    }
+
     @ObservationIgnored private var waitingOutput = DeferredOutput()
     var outputAfterReview: Output? { waitingOutput.action }
 
@@ -864,6 +881,7 @@ final class DocumentViewModel {
     private let reloadTasks = DocumentReloadTasks()
     var beforeWatcherCheck: @Sendable () -> Void = {}
     @ObservationIgnored private var keepsCaptureOnWebRestart = false
+    @ObservationIgnored private var preservesReviewedPaperCopy = false
     var readReloadData: DocumentReloadTasks.Reader {
         get { reloadTasks.readReloadData }
         set { reloadTasks.readReloadData = newValue }
@@ -1503,7 +1521,7 @@ final class DocumentViewModel {
         }
         web.onSlideDeckChange = windowAction { $0.slideDeckDidChange($1) }
         web.onRestart = { [weak self] in
-            guard let self, !isWindowClosed else { return }
+            guard let self, !isWindowClosed, !preservesReviewedPaperCopy else { return }
             if !keepsCaptureOnWebRestart { cancelCapture() }
             webCapture.snapshot = nil
             slideDeckDidChange(nil)
@@ -2688,7 +2706,8 @@ final class DocumentViewModel {
 
     /// A popover can leave its parent window's paper as first responder while it is opening.
     var blocksSurfaceShortcuts: Bool {
-        hasDocumentPopover || isReviewingSmartRemoval || showsNoteAdjustments || isPageOverviewOpen
+        hasDocumentPopover || isReviewingSmartRemoval || isReviewingWebRemoval || showsNoteAdjustments
+            || isPageOverviewOpen
     }
 
     var hasDocumentPopover: Bool {
@@ -2939,8 +2958,12 @@ final class DocumentViewModel {
         windowActiveOverride ?? (window.map { $0.isVisible && $0.isKeyWindow } ?? false)
     }
 
-    /// A preset cleans the paper, not the live page, so choosing one on the web shows the paper it makes.
+    /// In the live review the preset is a preview, not a change to the page's JavaScript policy.
     func choosePreset(_ id: String) {
+        if showsWeb && isReviewingWebRemoval {
+            webRemovalPresetID = id
+            return
+        }
         presetID = id
         if showsWeb { setHTMLPresentation(.paper) }
     }
@@ -2950,24 +2973,60 @@ final class DocumentViewModel {
         let wasWeb = showsWeb
         isSmartRemovalEnabled = enabled
         if !enabled { isReviewingSmartRemoval = false }
-        // Turned on from the live page, where nothing would show what it removes: the paper opens with the review.
+        // In web mode show the result in place, without entering paper mode.
         if enabled, wasWeb { reviewSmartRemoval() }
     }
 
     // Review outlines belong to paper in view mode, even when requested from the print tray.
     func reviewSmartRemoval() {
-        guard format == .html, isSmartRemovalEnabled else { return }
+        guard canReviewRemovedParts else { return }
         dismissToast()
-        // The review outlines parts of the paper.
-        setHTMLPresentation(.paper)
         waitingOutput.cancel()
         // A tray waiting for the copy would close the review as soon as the copy arrived.
         webCapture.opensTray = false
+        if showsWeb {
+            cancelReservedPrint()
+            isReviewingWebRemoval = true
+            return
+        }
+        // The review outlines parts of the paper.
+        setHTMLPresentation(.paper)
         if mode == .print { exitPrintMode() }
         isReviewingSmartRemoval = true
     }
 
     func endSmartRemovalReview() { isReviewingSmartRemoval = false }
+    func endWebRemovalReview() {
+        isReviewingWebRemoval = false
+        webRemovalPresetID = nil
+    }
+
+    func openReviewedPaper() {
+        guard showsWeb && isReviewingWebRemoval else { return }
+        let selected = selectedCleanupPresetID
+        let original = presetID
+        guard window != nil else {
+            setHTMLPresentation(.paper, capturesWeb: false)
+            presetID = selected
+            return
+        }
+        // The preset can disable live JavaScript and close the WebKit view. First take the live copy, then
+        // apply the policy synchronously without invalidating that one captured, script-free paper input.
+        captureWeb { [weak self] outcome in
+            guard let self, showsWeb, isReviewingWebRemoval, presetID == original,
+                selectedCleanupPresetID == selected
+            else { return }
+            let oldPolicy = allowsLiveJavaScript
+            setHTMLPresentation(.paper, capturesWeb: false)
+            presetID = selected
+            if oldPolicy != allowsLiveJavaScript {
+                preservesReviewedPaperCopy = outcome != .failed && webCapture.snapshot != nil
+                defer { preservesReviewedPaperCopy = false }
+                web.applyJavaScriptSetting(allowsLiveJavaScript, reloadVisible: false)
+            }
+            if outcome == .failed { showCaptureFailure() }
+        }
+    }
 
     func toggleKeep(_ id: String) {
         if let index = smartRemovalKeptIDs.firstIndex(of: id) {
@@ -3188,6 +3247,7 @@ final class DocumentViewModel {
         guard usesHTMLPresentation, presentation != htmlPresentation else { return }
         let wasWeb = isWebPresentation
         htmlPresentation = presentation
+        if presentation != .web { endWebRemovalReview() }
         guard window != nil else { return }
         if presentation == .web {
             closeBandPopovers()
@@ -4101,6 +4161,7 @@ final class DocumentViewModel {
         isWritingFurniture = false
         selectedSettingSetID = nil
         isSmartRemovalEnabled = false
+        endWebRemovalReview()
         smartRemovalKeptIDs = []
         isReviewingSmartRemoval = false
         zoom = 1

@@ -7,6 +7,7 @@ import SwiftUI
 // window is the paper alone in between. Where the window cannot grow, they lie over the paper's edges.
 struct ViewModeView: View {
     @Bindable var model: DocumentViewModel
+    @State private var webRemoval = WebRemovalReviewSession()
     @State private var hints = BandHintSession()
     @State private var menu: OverlayMenuState
 
@@ -48,7 +49,11 @@ struct ViewModeView: View {
                     }
                 }
                 // A page turn moves the pages past the paper's edge, where the panel beside it must stay in front.
-                PaperArea(model: model, menu: menu).clipped()
+                PaperArea(model: model, menu: menu)
+                    .overlay {
+                        if model.showsWeb && model.isReviewingWebRemoval { WebRemovalMask(review: webRemoval) }
+                    }
+                    .clipped()
                 if model.showsReadingPanel {
                     VStack(spacing: 0) {
                         if model.offersOrgReading {
@@ -87,7 +92,13 @@ struct ViewModeView: View {
             .overlay(alignment: .bottom) {
                 if isSplit, let plan = plans.bottom { bottomZone(plan) }
             }
-            if model.isReviewingSmartRemoval {
+            if model.showsWeb && model.isReviewingWebRemoval {
+                WebRemovalReviewPanel(model: model, review: webRemoval)
+                    .padding(.top, model.topBandHeight + 8)
+                    .padding(.bottom, bottomInset)
+                    .padding([.trailing, .bottom], 8)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            } else if model.isReviewingSmartRemoval {
                 SmartRemovalPanel(model: model)
                     .padding(.top, model.topBandHeight + 8)
                     .padding(.bottom, bottomInset)
@@ -116,7 +127,7 @@ struct ViewModeView: View {
                 session: hints,
                 bandHeights: .full(for: model.menuArrangement, top: model.topBandHeight),
                 blocked: !bandVisible || model.hasDocumentPopover || model.isReviewingSmartRemoval
-                    || model.isGoToPagePresented)
+                    || model.isReviewingWebRemoval || model.isGoToPagePresented)
         )
         .coordinateSpace(name: BandAnchors.coordinateSpace)
         .ignoresSafeArea()
@@ -262,6 +273,10 @@ private struct PaperArea: View {
                     controller: model.web, fileURL: fileURL, allowsJavaScript: model.allowsLiveJavaScript,
                     onEscape: { [weak model, menu] in
                         guard let model, !model.isWindowClosed else { return false }
+                        if model.isReviewingWebRemoval {
+                            model.endWebRemovalReview()
+                            return true
+                        }
                         return menu.hideForEscape(alwaysVisible: model.isBandAlwaysVisible)
                     })
             } else if let document = model.paperDocument, !model.isCapturingWeb {

@@ -59,7 +59,7 @@ struct SmartRemovalPanel: View {
     }
 }
 
-private struct CandidateRow: View {
+struct CandidateRow: View {
     let candidate: SmartRemovalCandidate
     let isKept: Bool
     let toggle: () -> Void

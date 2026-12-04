@@ -906,6 +906,16 @@
                     // A page's print button opens the tray, which takes its time to show the sheets.
                     if model.mode == .print { try? await Task.sleep(for: .milliseconds(1500)) }
                 }
+                if flag("SurimonoWebRemovalReview"), model.showsWeb {
+                    model.isSmartRemovalEnabled = true
+                    model.reviewSmartRemoval()
+                    if let preset = argument("SurimonoWebRemovalPreset") { model.choosePreset(preset) }
+                    try? await Task.sleep(for: .milliseconds(1700))
+                    if flag("SurimonoApplyWebRemoval") {
+                        model.openReviewedPaper()
+                        try? await Task.sleep(for: .milliseconds(1700))
+                    }
+                }
                 switch argument("SurimonoPresentation") {
                 case "paper":
                     model.setHTMLPresentation(.paper)

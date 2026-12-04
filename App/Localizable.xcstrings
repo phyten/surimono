@@ -45053,6 +45053,94 @@
         }
       }
     },
+    "Cleanup Preview": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "除去のプレビュー"
+          }
+        }
+      }
+    },
+    "Apply and Open Paper": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "適用して紙面を開く"
+          }
+        }
+      }
+    },
+    "Review Removed Parts": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消える部分の確認"
+          }
+        }
+      }
+    },
+    "Could not review this page, or it changed during review. The web page was not changed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このページを確認できなかったか、確認中にページが変わりました。元のページは書き換えていません。"
+          }
+        }
+      }
+    },
+    "Review Again": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再確認"
+          }
+        }
+      }
+    },
+    "%lld regions hidden by cleanup": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ノイズ除去で %lld 箇所が非表示"
+          }
+        }
+      }
+    },
+    "This previews cleanup only. External resources and the page’s own print styles may change the paper result.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "除去設定だけを確認します。外部素材やページ独自の印刷指定があると、実際の紙面と異なることがあります。"
+          }
+        }
+      }
+    },
+    "Reviewing Removed Parts": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消える部分を確認中"
+          }
+        }
+      }
+    },
     "Review Removed Parts…": {
       "extractionState": "manual",
       "localizations": {

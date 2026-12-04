@@ -34,7 +34,15 @@ public enum HTMLSnapshotScript {
     /// become attributes, canvases become images, and each animated element keeps the state it reached, because the
     /// copy is laid out again without scripts, where CSS animations would start over. The live page is left as it
     /// was, apart from finite animations jumping to their end; endless ones pause only while they are read.
-    public static let javaScript = #"""
+    public static let javaScript = captureJavaScript
+
+    static func reviewJavaScript(marker: UUID) -> String {
+        let attribute = HTMLRemovalReviewScript.attribute(marker)
+        return "const reviewMarker = '\(attribute)';\n" + captureJavaScript
+    }
+
+    private static let captureJavaScript = #"""
+        const review = typeof reviewMarker === 'string';
         const frozen = new Map();
         const paused = [];
         if (document.getAnimations) {
@@ -42,9 +50,9 @@ public enum HTMLSnapshotScript {
             try {
               const effect = animation.effect;
               const timing = effect && effect.getComputedTiming();
-              if (timing && Number.isFinite(timing.endTime)) {
+              if (!review && timing && Number.isFinite(timing.endTime)) {
                 animation.finish();
-              } else if (animation.playState === 'running') {
+              } else if (!review && animation.playState === 'running') {
                 animation.pause();
                 paused.push(animation);
               }
@@ -78,6 +86,19 @@ public enum HTMLSnapshotScript {
           try { animation.play(); } catch (_) {}
         }
         const copied = Array.from(copy.querySelectorAll('*'));
+        if (review) {
+          globalThis.surimonoRemovalReview?.observer.disconnect();
+          const capture = {
+            marker: reviewMarker, body: new WeakRef(document.body), nodes: live.map(node => new WeakRef(node)),
+            changed: false
+          };
+          capture.observer = new MutationObserver(() => { capture.changed = true; });
+          capture.observer.observe(document.documentElement, {
+            childList: true, subtree: true, characterData: true, attributes: true
+          });
+          globalThis.surimonoRemovalReview = capture;
+          copied.forEach((node, index) => node.setAttribute(reviewMarker, String(index)));
+        }
         const positions = new Map(live.map((element, index) => [element, index]));
         const twin = element => copied[positions.get(element)];
 
@@ -118,6 +139,7 @@ public enum HTMLSnapshotScript {
             const box = canvas.getBoundingClientRect();
             if (box.width > 0 && !canvas.style.width) image.style.width = box.width + 'px';
             if (box.height > 0 && !canvas.style.height) image.style.height = box.height + 'px';
+            if (review && positions.has(canvas)) image.setAttribute(reviewMarker, String(positions.get(canvas)));
             target.replaceWith(image);
           } catch (_) {
             // A canvas with drawings from another origin cannot be read; it stays as it is.
