@@ -69,8 +69,12 @@ struct BandArrangementSettings: View {
                     "Toolbar Arrangement"
                 )
                 .disabled(session.needsRecovery)
-                MiniatureNotes(session: session)
-                    .disabled(session.needsRecovery)
+                VStack(alignment: .leading, spacing: 8) {
+                    BandArrangementPreview(
+                        arrangement: session.arrangement, mode: session.mode, names: session.preferences.bandNames)
+                    MiniatureNotes(session: session)
+                }
+                .disabled(session.needsRecovery)
                 UnusedPalette(session: session, accessibilityFocus: $focusedAccessibleChip).settingSearchRow(
                     "Parts to Add"
                 )
