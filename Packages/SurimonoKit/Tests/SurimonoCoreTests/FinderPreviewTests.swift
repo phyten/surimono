@@ -52,6 +52,20 @@ struct FinderPreviewTests {
         }
     }
 
+    @Test("FinderのプレビューはOrgの状態札に付いた東アジアの字の印を残し、ほかの要素からは除く")
+    func orgBadgeMarks() throws {
+        try withDirectory { directory in
+            let url = directory.appendingPathComponent("tasks.org")
+            try "#+TODO: 未決 TODO | 決定\n* 未決 API\n* TODO 校正".write(to: url, atomically: true, encoding: .utf8)
+            let html = FinderPreview.make(for: url).html
+            #expect(html.contains("<span data-org-cjk=\"\" class=\"org-todo\">未決</span> API"), "\(html)")
+            #expect(html.contains("<span data-org-cjk-title=\"\" class=\"org-todo\">TODO</span> 校正"), "\(html)")
+            let other = try PreviewMarkup.clean(
+                "<span data-org-cjk class=\"org-done\">x</span><p data-org-cjk-title>y</p>", imageSource: { _ in nil })
+            #expect(other == "<span class=\"org-done\">x</span><p>y</p>")
+        }
+    }
+
     @Test("登録する全形式を本文のあるプレビューに変換する")
     func formats() throws {
         try withDirectory { directory in

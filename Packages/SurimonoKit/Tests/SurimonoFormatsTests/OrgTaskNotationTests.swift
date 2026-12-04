@@ -39,6 +39,9 @@ struct OrgTaskNotationTests {
             * 未決 API
             * TODO API
             * TODO 𛀁
+            * TODO [[https://example.org/資料][API]]
+            * TODO [[https://example.org/doc][資料]]
+            * TODO ᄀ
             """
         ).body
         #expect(html.contains("<span data-org-cjk data-org-cjk-title class=\"org-todo\">未決</span> 議題"))
@@ -51,6 +54,13 @@ struct OrgTaskNotationTests {
         #expect(html.contains("<span class=\"org-todo\">TODO</span> API"))
         // Rare historical kana sit in the Kana Supplement block.
         #expect(html.contains("<span data-org-cjk-title class=\"org-todo\">TODO</span> 𛀁"))
+        // Only the letters the title shows count, not a link's target.
+        #expect(html.contains("<span class=\"org-todo\">TODO</span> <a href=\"https://example.org/資料\">API</a>"))
+        #expect(
+            html.contains(
+                "<span data-org-cjk-title class=\"org-todo\">TODO</span> <a href=\"https://example.org/doc\">資料</a>"))
+        // Conjoining Hangul jamo.
+        #expect(html.contains("<span data-org-cjk-title class=\"org-todo\">TODO</span> ᄀ"))
     }
 
     @Test("複数の後置宣言とログ修飾を読み、既知の語でも原稿が定めた完了側を優先する")

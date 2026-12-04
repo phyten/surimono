@@ -123,7 +123,7 @@ li.task-list-item > p:first-child > input[type="checkbox"].org-partial:not(:chec
         line-height: 1;
         text-box-trim: trim-both;
         text-box-edge: cap alphabetic;
-        /* A design may move the letters down by a shift taken from the top and added to the bottom. */
+        /* A design may move the letters down: a positive shift adds to the top and takes from the bottom. */
         padding-block: calc(0.22em + var(--org-badge-shift, 0px)) calc(0.22em - var(--org-badge-shift, 0px));
         padding-inline: 0.42em;
         vertical-align: 0.06em;
@@ -144,56 +144,53 @@ li.task-list-item > p:first-child > input[type="checkbox"].org-partial:not(:chec
         margin-block: calc(0.06em - var(--org-badge-rise-used)) calc(var(--org-badge-rise-used) - 0.06em);
     }
     /* Vertical lines already share a central baseline across the column. */
-    .format-org .surimono-vertical :is(.org-todo, .org-done) {
-        --org-badge-cap: 1cap;
-        vertical-align: baseline;
-        margin-block: 0;
-        /* The pixel rules below are for horizontal lines. */
-        padding-block: calc(0.22em + var(--org-badge-shift, 0px)) calc(0.22em - var(--org-badge-shift, 0px));
-        block-size: auto;
-    }
+    .format-org .surimono-vertical :is(.org-todo, .org-done) { vertical-align: baseline; margin-block: 0; }
     .org-priority { margin-inline-end: 0.08em; }
-    /* Printing paints the frame's edges and the baseline on whole pixels, each rounded on its own. Keep the frame
-       a whole number of pixels tall, the baseline a whole number from its edges, and the frame a whole number from
-       the title's baseline, so they round together wherever the heading falls.
-       This holds only where WebKit trims to 1cap and paints the letters on the trimmed box. The WebKit of macOS 15
-       and 26 does neither and keeps the rules above; no feature query names that, so the check is for
-       customizable selects, which arrived in the same WebKit as macOS 27. */
-    @supports (padding-top: round(1.2px, 1px)) and (appearance: base-select) {
-        .org-todo {
-            /* Tracking also follows the last letter. Move half of it to the start to center the word. */
-            padding-inline:
-                calc(0.42em + var(--org-badge-tracking, 0.02em) / 2)
-                calc(0.42em - var(--org-badge-tracking, 0.02em) / 2);
-            /* A larger text size zooms each CSS pixel over more printed ones. */
-            --org-print-pixel: calc(1px / var(--surimono-text-scale, 1));
-            --org-badge-pad: round(0.22em, var(--org-print-pixel));
-            --org-badge-shift-used: round(var(--org-badge-shift, 0px), var(--org-print-pixel));
-            /* Some faces, Marker Felt among them, trim a fraction of a pixel short of 1cap. The padding counts on
-               1cap, so hold that height with the baseline at its bottom. */
-            box-sizing: content-box;
-            block-size: 1cap;
-            align-content: end;
-            /* 1/64 of a pixel makes up for the two lengths cut to layout units. */
-            padding-block:
-                calc(var(--org-badge-pad) + var(--org-badge-shift-used)
-                    + round(var(--org-badge-cap, 1cap), var(--org-print-pixel)) - 1cap
-                    + var(--org-print-pixel) / 64)
-                calc(var(--org-badge-pad) - var(--org-badge-shift-used));
-        }
-        /* Japanese faces center their 1em box 0.38em above the baseline. A Latin face with smaller capitals would
-           trim the fallback glyphs of such a word too low, so the frame measures it as if its capitals were at
-           least 0.76em tall. A title with Japanese letters is measured the same way, whatever the keyword is. */
-        .org-todo[data-org-cjk] { --org-badge-cap: max(1cap, 0.76em); }
-        .org-todo[data-org-cjk-title] { --org-title-cap: max(var(--org-heading-cap), var(--org-heading-cjk-cap)); }
-        :where(.format-org :is(h1, h2, h3, h4, h5, h6)) > .org-todo {
-            --org-cap-rise: calc((var(--org-title-cap, var(--org-heading-cap)) - var(--org-badge-cap, 1cap)) / 2);
-            --org-badge-rise:
-                calc((var(--org-title-cap, var(--org-heading-cap))
-                    - round(var(--org-badge-cap, 1cap), var(--org-print-pixel))) / 2);
-            /* Every rise, a design's own too, is applied in whole pixels. */
-            --org-badge-rise-used: round(var(--org-badge-rise), var(--org-print-pixel));
-        }
+}
+/* Printing paints the frame's edges and the baseline on whole pixels, each rounded on its own. Keep the frame
+   a whole number of pixels tall, the baseline a whole number from its edges, and the frame a whole number from
+   the title's baseline, so they round together wherever the heading falls.
+   This holds only where WebKit trims to 1cap and paints the letters on the trimmed box. The WebKit of macOS 15
+   and 26 does neither and keeps the rules above; no feature query names that, so the check is for
+   customizable selects, which arrived in the same WebKit as macOS 27. org-ledger.css repeats this query. */
+@supports (text-box-trim: trim-both) and (text-box-edge: cap alphabetic) and (padding-top: round(1.2px, 1px))
+    and (appearance: base-select) {
+    /* Vertical lines keep the rules above. */
+    .org-todo:not(:where(.surimono-vertical *)) {
+        /* Tests read this to know the rules apply. */
+        --org-pixel-rules: on;
+        /* Tracking also follows the last letter. Move half of it to the start to center the word. */
+        padding-inline:
+            calc(0.42em + var(--org-badge-tracking, 0.02em) / 2)
+            calc(0.42em - var(--org-badge-tracking, 0.02em) / 2);
+        /* A larger text size zooms each CSS pixel over more printed ones. */
+        --org-print-pixel: calc(1px / var(--surimono-text-scale, 1));
+        --org-badge-pad: round(0.22em, var(--org-print-pixel));
+        --org-badge-shift-used: round(var(--org-badge-shift, 0px), var(--org-print-pixel));
+        /* Some faces, Marker Felt among them, trim a fraction of a pixel short of 1cap. The padding counts on
+           1cap, so hold that height with the baseline at its bottom. */
+        box-sizing: content-box;
+        block-size: 1cap;
+        align-content: end;
+        /* 1/64 of a pixel makes up for the two lengths cut to layout units. */
+        padding-block:
+            calc(var(--org-badge-pad) + var(--org-badge-shift-used)
+                + round(var(--org-badge-cap, 1cap), var(--org-print-pixel)) - 1cap
+                + var(--org-print-pixel) / 64)
+            calc(var(--org-badge-pad) - var(--org-badge-shift-used));
+    }
+    /* Japanese faces center their 1em box 0.38em above the baseline. A Latin face with smaller capitals would
+       trim the fallback glyphs of such a word too low, so the frame measures it as if its capitals were at
+       least 0.76em tall. A title with Japanese letters is measured the same way, whatever the keyword is. */
+    .org-todo[data-org-cjk] { --org-badge-cap: max(1cap, 0.76em); }
+    .org-todo[data-org-cjk-title] { --org-title-cap: max(var(--org-heading-cap), var(--org-heading-cjk-cap)); }
+    :where(.format-org :is(h1, h2, h3, h4, h5, h6)) > .org-todo {
+        --org-cap-rise: calc((var(--org-title-cap, var(--org-heading-cap)) - var(--org-badge-cap, 1cap)) / 2);
+        --org-badge-rise:
+            calc((var(--org-title-cap, var(--org-heading-cap))
+                - round(var(--org-badge-cap, 1cap), var(--org-print-pixel))) / 2);
+        /* Every rise, a design's own too, is applied in whole pixels. */
+        --org-badge-rise-used: round(var(--org-badge-rise), var(--org-print-pixel));
     }
 }
 .org-progress {

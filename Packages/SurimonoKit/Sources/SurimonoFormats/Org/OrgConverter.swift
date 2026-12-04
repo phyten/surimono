@@ -746,18 +746,11 @@ struct OrgParser {
         var prefix = ""
         var tags = ""
         let keyword = headline.keyword
+        var keywordRole: String?
         if let mark {
             text = text.dropFirst(keyword.count).drop(while: \.isWhitespace)
             if context.reading.todo {
-                let role = context.reading.styleTodo ? mark.rawValue : "org-plain-heading-mark"
-                // East Asian glyphs come from a fallback face in a Latin theme and stand taller than its capitals.
-                // A framed badge sizes itself by its own word, and lines up with the title by the title's letters.
-                var markers = ""
-                if context.reading.styleTodo && !mark.isDone {
-                    if Self.hasEastAsianLetters(keyword) { markers += " data-org-cjk" }
-                    if Self.hasEastAsianLetters(text) { markers += " data-org-cjk-title" }
-                }
-                prefix += "<span\(markers) class=\"\(role)\">\(HTML.escape(keyword))</span> "
+                keywordRole = context.reading.styleTodo ? mark.rawValue : "org-plain-heading-mark"
             }
         }
         let cookie = text.prefix { !$0.isWhitespace }
@@ -782,6 +775,17 @@ struct OrgParser {
                 .joined(separator: " ") + "</span>"
         }
         let title = inline(String(text), cookies: .all)
+        if let role = keywordRole, let mark {
+            // East Asian glyphs come from a fallback face in a Latin theme and stand taller than its capitals.
+            // A framed badge sizes itself by its own word, and lines up with the title by the letters it shows.
+            var markers = ""
+            if context.reading.styleTodo && !mark.isDone {
+                if Self.hasEastAsianLetters(keyword) { markers += " data-org-cjk" }
+                let shown = HTML.unescape(Self.withoutTags(Self.withoutNotes(title)))
+                if Self.hasEastAsianLetters(shown) { markers += " data-org-cjk-title" }
+            }
+            prefix = "<span\(markers) class=\"\(role)\">\(HTML.escape(keyword))</span> " + prefix
+        }
         let heading = prefix + title
         return (
             heading + (context.reading.tags == .off ? "" : tags), title,
@@ -789,11 +793,12 @@ struct OrgParser {
         )
     }
 
-    /// Whether the text has CJK ideographs, kana, Hangul or full-width forms.
+    /// Whether some of the text likely prints from a taller East Asian fallback face: an approximation by block
+    /// that covers CJK ideographs, kana and Hangul, and also matches CJK punctuation and full-width symbols.
     private static func hasEastAsianLetters(_ text: some StringProtocol) -> Bool {
         text.unicodeScalars.contains {
             switch $0.value {
-            case 0x2E80...0x9FFF, 0xAC00...0xD7AF, 0xF900...0xFAFF, 0xFF00...0xFFEF, 0x1AFF0...0x1B16F,
+            case 0x1100...0x11FF, 0x2E80...0x9FFF, 0xAC00...0xD7AF, 0xF900...0xFAFF, 0xFF00...0xFFEF, 0x1AFF0...0x1B16F,
                 0x20000...0x3FFFF:
                 true
             default: false

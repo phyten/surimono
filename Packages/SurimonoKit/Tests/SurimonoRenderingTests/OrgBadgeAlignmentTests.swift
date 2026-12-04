@@ -9,16 +9,41 @@ import Testing
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct OrgBadgeAlignmentTests {
-    /// The query in `common.css` behind the whole-pixel badge rules, which hold only in the WebKit of macOS 27.
-    static let pixelRules = "(padding-top: round(1.2px, 1px)) and (appearance: base-select)"
+    /// The query in `common.css` and `org-ledger.css` behind the whole-pixel badge rules, which hold only in the
+    /// WebKit of macOS 27.
+    static let pixelRules =
+        "(text-box-trim: trim-both) and (text-box-edge: cap alphabetic) and (padding-top: round(1.2px, 1px))"
+        + " and (appearance: base-select)"
 
-    /// Whether this WebKit applies the whole-pixel badge rules.
+    /// Whether this WebKit applies the whole-pixel badge rules, read from a generated badge.
     private func appliesPixelRules() async throws -> Bool {
+        let standard = try #require(try PrintThemeLibrary.load().first { $0.id == "standard" })
+        let html = HTMLDocumentBuilder.build(
+            fragment: OrgConverter.convert("* TODO API"), format: .org, theme: standard)
+        let probe = """
+            const marked = getComputedStyle(document.querySelector('h1 > .org-todo'))
+                .getPropertyValue('--org-pixel-rules').trim() === 'on';
+            return marked === CSS.supports('\(Self.pixelRules)') ? String(marked) : 'query and badge disagree';
+            """
         let result = try await WebPaginator().paginateWithResult(
-            .html("<!doctype html><p>x</p>", baseURL: nil), pageSize: CGSize(width: 595, height: 842),
-            margins: .uniform(millimeters: 15), allowsJavaScript: false,
-            preparationScript: "return String(CSS.supports('\(Self.pixelRules)'));")
-        return result.preparationResult == "true"
+            .html(html, baseURL: nil), pageSize: CGSize(width: 595, height: 842), margins: .uniform(millimeters: 15),
+            allowsJavaScript: false, preparationScript: probe)
+        let answer = try #require(result.preparationResult)
+        try #require(answer == "true" || answer == "false", "Probe: \(answer)")
+        // The rules were measured on macOS 27; a later WebKit that drops them must fail here, not skip the checks.
+        if ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 {
+            #expect(answer == "true", "The whole-pixel badge rules are not selected on this macOS")
+        }
+        return answer == "true"
+    }
+
+    @Test("札の整数ピクセル化は、共通の札と帳票の意匠で同じ条件にかかる")
+    func sameQueryEverywhere() throws {
+        let report = try #require(try PrintThemeLibrary.load().first { $0.id == "report" })
+        let css = report.css.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        #expect(css.components(separatedBy: "@supports \(Self.pixelRules) {").count - 1 == 2)
+        // Older spellings of the query must not linger anywhere.
+        #expect(css.components(separatedBy: "(appearance: base-select)").count - 1 == 2)
     }
 
     @Test(
@@ -86,12 +111,13 @@ struct OrgBadgeAlignmentTests {
             heading.append(cap);
             const assignedCap = parseFloat(getComputedStyle(heading).getPropertyValue('--org-heading-cap'));
             const padding = getComputedStyle(word);
-            // The top takes up to half a pixel more, so the frame stays a whole number of pixels tall.
             const frame = word.getBoundingClientRect().height;
-            const pixels = CSS.supports('\(Self.pixelRules)');
-            return String(Math.abs(cap.getBoundingClientRect().width - assignedCap) < 0.03
-                && Math.abs(parseFloat(padding.paddingBlockStart) - parseFloat(padding.paddingBlockEnd)) <= 0.52
-                && (!pixels || Math.abs(frame - Math.round(frame)) < 0.01));
+            const sameCap = Math.abs(cap.getBoundingClientRect().width - assignedCap) < 0.03;
+            const start = parseFloat(padding.paddingBlockStart), end = parseFloat(padding.paddingBlockEnd);
+            // The whole-pixel rules give the top up to half a pixel more, so the frame stays whole pixels tall.
+            return String(sameCap && (padding.getPropertyValue('--org-pixel-rules').trim() === 'on'
+                ? Math.abs(start - end) <= 0.52 && Math.abs(frame - Math.round(frame)) < 0.01
+                : padding.paddingBlockStart === padding.paddingBlockEnd));
             """
         let result = try await WebPaginator().paginateWithResult(
             .html(html, baseURL: nil), pageSize: CGSize(width: 595, height: 842), margins: .uniform(millimeters: 15),
@@ -143,31 +169,93 @@ struct OrgBadgeAlignmentTests {
             let titles = group == "contents" ? [] : members.compactMap { badges[$0].title }
             try #require(group == "contents" || titles.count == members.count, "\(group) title not found")
             #expect(heights.max()! - heights.min()! <= 0.2, "\(group) frame heights: \(heights) pt")
-            let letters = {
-                #expect(offsets.max()! - offsets.min()! <= 0.2, "\(group) letters − frame: \(offsets) pt")
-                #expect(offsets.allSatisfy { abs($0) <= 0.5 }, "\(group) letters − frame: \(offsets) pt")
-                guard !titles.isEmpty else { return }
-                #expect(titles.max()! - titles.min()! <= 0.25, "\(group) frame − title: \(titles) pt")
+            // Measured on macOS 27.2 with the same manuscript, master CSS against these rules (points):
+            // - Marker Felt (crayon): the layout keeps the baseline whole pixels from the frame, but at some h3
+            //   and h4 heights the printed glyphs still land a pixel apart. Letters spread 0.125 → 0.875 at h3,
+            //   while h2 and h4 went 0.875 → 0.063; title spread 0.812 → 0.812 at h3 and 1.0 → 0.312 at h4; the
+            //   farthest title 0.812 → 0.812.
+            // - 125%: the badge reads the heading's registered cap length already zoomed and zooms it again, so it
+            //   sits above the title: farthest 2.438 → 2.062, the same at every height now.
+            let snaps = themeID == "crayon" && ["h3", "h4"].contains(group)
+            let glyphSnap = snaps ? "Marker Felt glyphs snap apart from the frame" : nil
+            let zoomed = textScale != 1 ? "A zoomed page applies the registered cap height twice" : nil
+            check(offsets.max()! - offsets.min()!, within: 0.2, known: glyphSnap, below: 1.0, "\(group) letters spread")
+            check(offsets.map(abs).max()!, within: 0.5, known: glyphSnap, below: 0.75, "\(group) letters − frame")
+            guard !titles.isEmpty else { continue }
+            check(titles.max()! - titles.min()!, within: 0.25, known: glyphSnap, below: 0.875, "\(group) title spread")
+            check(
+                titles.map(abs).max()!, within: 0.8, known: glyphSnap ?? zoomed, below: zoomed == nil ? 0.875 : 2.25,
+                "\(group) frame − title")
+        }
+    }
+
+    @Test("縦組みの完了札と状態札は、横組み用の整数ピクセルの規則を受けない")
+    func verticalMarksKeepTheirRules() async throws {
+        let tategaki = try #require(try PrintThemeLibrary.load().first { $0.id == "tategaki" })
+        let html = HTMLDocumentBuilder.build(
+            fragment: OrgConverter.convert("* TODO 図表\n* DONE 済み\n* CANCELLED 中止"), format: .org,
+            theme: tategaki)
+        // The vertical line script wraps the text in this strip.
+        let probe = """
+            const strip = document.createElement('div');
+            strip.className = 'surimono-vertical';
+            strip.append(...document.body.childNodes);
+            document.body.append(strip);
+            const style = (selector) => getComputedStyle(document.querySelector(selector));
+            const todo = style('.org-todo'), size = parseFloat(todo.fontSize);
+            const facts = [todo.getPropertyValue('--org-pixel-rules').trim() === '',
+                Math.abs(parseFloat(todo.paddingBlockStart) - 0.22 * size) < 0.01,
+                todo.paddingBlockStart === todo.paddingBlockEnd, todo.paddingInlineStart === todo.paddingInlineEnd,
+                todo.alignContent === 'normal', todo.verticalAlign === 'baseline'];
+            for (const done of [style('.org-done:not(.org-cancelled)'), style('.org-cancelled')]) {
+                facts.push(done.paddingBlockStart === '0px', done.paddingBlockEnd === '0px',
+                    done.verticalAlign === 'baseline', done.marginBlockStart === '0px');
             }
-            let place = {
-                guard !titles.isEmpty else { return }
-                #expect(titles.allSatisfy { abs($0) <= 0.8 }, "\(group) frame − title: \(titles) pt")
-            }
-            if themeID == "crayon" {
-                // The layout keeps Marker Felt's baseline whole pixels from the frame, but the printed glyphs
-                // still land a pixel apart at some heights.
-                withKnownIssue("Marker Felt glyphs snap apart from the frame", isIntermittent: true) {
-                    letters()
-                    place()
-                }
-            } else if textScale != 1 {
-                letters()
-                // The badge reads the heading's registered cap length already zoomed and zooms it again.
-                withKnownIssue("A zoomed page applies the registered cap height twice", isIntermittent: true, place)
-            } else {
-                letters()
-                place()
-            }
+            return facts.map(Number).join('');
+            """
+        let result = try await WebPaginator().paginateWithResult(
+            .html(html, baseURL: nil), pageSize: CGSize(width: 595, height: 842), margins: .uniform(millimeters: 15),
+            allowsJavaScript: false, preparationScript: probe)
+        #expect(result.preparationResult == String(repeating: "1", count: 14))
+    }
+
+    @Test("帳票の意匠では、短い状態語の札がどの種類でも自分の字の7字幅になる")
+    func ledgerColumnWidth() async throws {
+        let report = try #require(try PrintThemeLibrary.load().first { $0.id == "report" })
+        let html = HTMLDocumentBuilder.build(
+            fragment: OrgConverter.convert("* TODO a\n* WIP a\n* WAIT a\n* REVIEW a\n* DONE a\n* KILL a"),
+            format: .org, theme: report)
+        // The familiar review word and the marks drawn before progress and completion words outgrow the column,
+        // so print one short letter in each. Each kind has its own size and weight, so its own 7ch.
+        let probe = """
+            await document.fonts.ready;
+            const marks = [...document.querySelectorAll('h1 > :is(.org-todo, .org-done)')];
+            const gaps = marks.map((mark) => {
+                mark.textContent = 'A';
+                const column = document.createElement('span');
+                column.style.cssText = 'position:absolute;display:block;width:7ch';
+                mark.append(column);
+                return mark.getBoundingClientRect().width - column.getBoundingClientRect().width;
+            });
+            return gaps.length === 6 && gaps.every((gap) => Math.abs(gap) < 0.05) ? 'same' : gaps.join(', ');
+            """
+        let result = try await WebPaginator().paginateWithResult(
+            .html(html, baseURL: nil), pageSize: CGSize(width: 595, height: 842), margins: .uniform(millimeters: 15),
+            allowsJavaScript: false, preparationScript: probe)
+        #expect(result.preparationResult == "same")
+    }
+
+    /// Expects the measured value within the limit, or within a looser bound where the issue is known.
+    private func check(
+        _ value: CGFloat, within limit: CGFloat, known issue: String?, below bound: CGFloat, _ label: String
+    ) {
+        guard let issue else {
+            #expect(value <= limit, "\(label): \(value) pt")
+            return
+        }
+        #expect(value <= bound, "\(label): \(value) pt")
+        withKnownIssue(Comment(rawValue: issue), isIntermittent: true) {
+            #expect(value <= limit, "\(label): \(value) pt")
         }
     }
 
