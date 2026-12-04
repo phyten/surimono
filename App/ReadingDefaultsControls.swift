@@ -68,6 +68,7 @@ struct ReadingDefaultsControls<Value: Equatable, Rows: View>: View {
     let format: DocumentFormat
     let preferences: AppPreferences
     var changedOnly = false
+    var library: UserLibrary?
     let differences: (Value, Value) -> [ReadingSettingChange]
     let apply: (Value) -> Void
     @ViewBuilder let rows: Rows
@@ -77,6 +78,16 @@ struct ReadingDefaultsControls<Value: Equatable, Rows: View>: View {
         var snapshotTarget: Value?
     #endif
 
+    private func styleResetChanges() -> [ReadingSettingChange] {
+        guard let library, let id = preferences.openingStyleID(for: format) else { return [] }
+        let old =
+            library.theme(id, for: format)?.displayName(language: locale.identifier)
+            ?? String(localized: "Selected Style Unavailable", locale: locale)
+        let new = FormatOpeningStyleControl.sharedTitle(
+            format: format, preferences: preferences, library: library, locale: locale)
+        return [(String(localized: FormatOpeningStyleControl.label), old, String(localized: new))]
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             ScrollViewReader { proxy in
@@ -84,6 +95,11 @@ struct ReadingDefaultsControls<Value: Equatable, Rows: View>: View {
                     Section {
                         FormatPresetControls(format: format, preferences: preferences)
                         FormatOpeningControls(format: format, preferences: preferences, changedOnly: changedOnly)
+                        if let library, format.hasOpeningStylePreference,
+                            !changedOnly || preferences.openingStyleID(for: format) != nil
+                        {
+                            FormatOpeningStyleControl(format: format, preferences: preferences, library: library)
+                        }
                     } header: {
                         DocumentDefaultsHeader(
                             format: format, status: preferences.selectedFormatPreset(for: format).originLabel)
@@ -147,10 +163,11 @@ struct ReadingDefaultsControls<Value: Equatable, Rows: View>: View {
                                 localized: option.inheritedTitle(for: format, preferences: preferences, locale: locale))
                         )
                     } : [])
-            if !changes.isEmpty {
+            let allChanges = changes + (target.values == defaults.builtIn ? styleResetChanges() : [])
+            if !allChanges.isEmpty {
                 Text(
                     verbatim: ReadingDefaultsConfirmation.message(
-                        resetting: target.values == defaults.builtIn, changes: changes))
+                        resetting: target.values == defaults.builtIn, changes: allChanges))
             }
         }
         #if DEBUG

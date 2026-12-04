@@ -255,6 +255,28 @@ struct DocumentSettingsFlowTests {
         }
     }
 
+    @Test("初回組版前に形式の既定スタイルを変えても、開いた書類に旧スタイルを記録しない")
+    func openingStyleChangeDoesNotSaveUntouchedDocument() async throws {
+        let fixture = try environment()
+        defer { fixture.cleanUp() }
+        let bytes = Data("# A document without a custom style".utf8)
+        let type = UTType(filenameExtension: "md") ?? .plainText
+        fixture.preferences.themeID = "standard"
+        let first = try fixture.openFile(bytes, named: "untouched.md", type: type)
+        defer { first.stop() }
+        #expect(first.themeID == "standard")
+        fixture.preferences.setOpeningStyleID("tategaki", for: .markdown)
+        try await open(first)
+        first.flushPendingSettings()
+        #expect(first.themeID == "standard")
+        #expect(fixture.store.record(for: ContentHash.of(bytes).hex) == nil)
+
+        let next = try fixture.openFile(bytes, named: "untouched.md", type: type)
+        defer { next.stop() }
+        try await open(next)
+        #expect(next.themeID == "tategaki")
+    }
+
     @Test("文書のプリセットは再開時に原稿指定を尊重し、既定に戻せば次回の形式既定に従う")
     func documentPresetReopensWithManuscript() async throws {
         let fixture = try environment()

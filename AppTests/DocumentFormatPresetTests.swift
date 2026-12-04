@@ -8,6 +8,58 @@ import Testing
 
 @MainActor
 struct DocumentFormatPresetTests {
+    @Test("新しい文書は形式ごとのスタイルを使い、記憶済みのスタイルを優先する")
+    func openingThemeFollowsFormatButKeepsRememberedChoice() throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        suite.defaults.set("standard", forKey: "theme")
+        suite.defaults.set(
+            ["markdown": ["printTheme": "tategaki"], "org": ["printTheme": "removed:style"]],
+            forKey: "formatOpeningChoices")
+        let preferences = AppPreferences(defaults: suite.defaults)
+        let library = UserLibrary(root: root)
+        func open(_ format: DocumentFormat) -> DocumentViewModel {
+            DocumentViewModel(
+                data: Data("A new document".utf8), fileURL: nil, format: format,
+                preferences: preferences, library: library)
+        }
+        let markdown = open(.markdown)
+        let org = open(.org)
+        let other = open(.asciidoc)
+        defer { for model in [markdown, org, other] { model.stop() } }
+        #expect(markdown.themeID == "tategaki")
+        #expect(markdown.renderSettings?.theme.id == "tategaki")
+        #expect(org.themeID == "standard")
+        #expect(other.themeID == "standard")
+
+        var record = markdown.rememberedSettings
+        record.themeID = "standard"
+        markdown.restoreClosedDocument(record)
+        #expect(markdown.themeID == "standard")
+        #expect(markdown.renderSettings?.theme.id == "standard")
+    }
+
+    @Test("形式別の既定スタイルは保存されるが、共有プリセットには混ぜない")
+    func openingThemePersistsSeparatelyFromReadingPreset() throws {
+        let suite = TestDefaultsSuite()
+        defer { suite.remove() }
+        let original = AppPreferences(defaults: suite.defaults)
+        original.setOpeningStyleID("tategaki", for: .markdown)
+        original.setOpeningStyleID("tategaki", for: .latex)
+        let reopened = AppPreferences(defaults: suite.defaults)
+        #expect(reopened.openingStyleID(for: .markdown) == "tategaki")
+        #expect(reopened.openingStyleID(for: .latex) == nil)
+        #expect(reopened.formatPresetValues(for: .markdown).opening["printTheme"] == nil)
+        let preset = try #require(reopened.presets(for: .markdown).last)
+        reopened.applyFormatPreset(preset)
+        #expect(reopened.openingStyleID(for: .markdown) == "tategaki")
+        #expect(reopened.canResetOpeningOptions(for: .markdown))
+        reopened.clearOpeningOptions(for: .markdown)
+        #expect(AppPreferences(defaults: suite.defaults).openingStyleID(for: .markdown) == nil)
+    }
+
     @Test("表示設定の変更通知は、対象文書の該当する項目だけに届く")
     func observationFollowsDocumentReadingChoice() {
         let suite = TestDefaultsSuite()

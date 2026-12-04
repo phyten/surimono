@@ -87441,6 +87441,70 @@
           }
         }
       }
+    },
+    "Applies when opening a document without a saved style. Not part of the format preset.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applies when opening a document without a saved style. Not part of the format preset."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スタイルを記憶していない書類を開くときに使います。形式のプリセットには含まれません。"
+          }
+        }
+      }
+    },
+    "Choose a different default for each format in Documents settings.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a different default for each format in Documents settings."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「書類」設定で、形式ごとの既定のスタイルを選べます。"
+          }
+        }
+      }
+    },
+    "Selected Style Unavailable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected Style Unavailable"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選んだスタイルが見つかりません"
+          }
+        }
+      }
+    },
+    "Shared Default (%@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared Default (%@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共通の既定（%@）"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

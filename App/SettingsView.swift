@@ -305,11 +305,11 @@ struct SettingsView: View {
 
     @ViewBuilder func documentSettingsPage(_ format: DocumentFormat) -> some View {
         switch format {
-        case .org: OrgReadingDefaultsPane(preferences: preferences)
+        case .org: OrgReadingDefaultsPane(preferences: preferences, library: library)
         case .html:
             ScrollViewReader { proxy in form(.html).modifier(SettingsSearchReveal(proxy: proxy)) }
-        case .plainText: CodeNumberDefaultsPane(preferences: preferences)
-        default: FormatDefaultsPane(format: format, preferences: preferences)
+        case .plainText: CodeNumberDefaultsPane(preferences: preferences, library: library)
+        default: FormatDefaultsPane(format: format, preferences: preferences, library: library)
         }
     }
 
@@ -597,6 +597,7 @@ struct SettingsView: View {
                 } footer: {
                     VStack(alignment: .leading) {
                         defaultsNote
+                        SettingsFootnote("Choose a different default for each format in Documents settings.")
                         SettingsFootnote(
                             "Each LaTeX document uses its class style until you choose a style for it.")
                     }
