@@ -90,8 +90,14 @@ public enum HTMLDocumentBuilder {
         if !sourcePage {
             body = LongTokenMarks.marked(body, verticalLaTeX: format == .latex && theme.flow == .vertical)
         }
+        let renderTypeface = typeface.compatible(with: format)
+        if !sourcePage, renderTypeface.installedFamily != nil,
+            Typeface.isAvailable(themeID: theme.id, usesPrintTheme: true)
+        {
+            body = Typeface.markingInlineFamilies(in: body)
+        }
         let sheet = styleSheet(
-            theme: theme, textScale: textScale, typeface: format.usesPrintTheme ? typeface : .style,
+            theme: theme, textScale: textScale, typeface: renderTypeface,
             code: code, language: language.code, sourcePage: sourcePage)
         // The sampler replaces the first style element. This source-only sheet stays with its lines.
         let scale = textScale.isFinite && textScale > 0 ? textScale : 1
@@ -266,8 +272,19 @@ public enum HTMLDocumentBuilder {
             ? "\nhtml { zoom: \(textScale); }" : ""
         // In the same element, so a theme picker that swaps it brings the theme's fonts along.
         let codeCSS = code.isDefault ? "" : "\n" + code.css
-        let usesTypeface = typeface == .latex && Typeface.isAvailable(themeID: theme.id, usesPrintTheme: true)
-        let styled = usesTypeface ? LanguageFonts.prefixTypeface(in: css + codeCSS) + Typeface.overlay : css + codeCSS
+        let usesTypeface = Typeface.isAvailable(themeID: theme.id, usesPrintTheme: true)
+        let styled: String
+        if usesTypeface, typeface == .latex {
+            styled = LanguageFonts.prefixTypeface(in: css + codeCSS) + Typeface.overlay
+        } else if usesTypeface, !sourcePage, let family = typeface.installedFamily,
+            Typeface.isFamilyInstalled(family)
+        {
+            styled =
+                Typeface.bodyOverlay(for: family) + "\n"
+                + LanguageFonts.prefixTypeface(in: css + codeCSS, capturesFallbackOnly: true)
+        } else {
+            styled = css + codeCSS
+        }
         let fonts = ThemeFonts.faces(forStyleSheet: styled)
         return styled + scaleCSS + (fonts.isEmpty ? "" : "\n" + fonts)
     }

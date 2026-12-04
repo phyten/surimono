@@ -66,6 +66,7 @@ struct MenuSnapshot: Equatable {
         let savedSets: [SettingEntry]
         let composition: LaTeXComposition?
         let typeface: Typeface?
+        let followsDefaultTypeface: Bool
         let selectingText: Bool
         let history: [Entry]
         let recentBinders: [BinderEntry]
@@ -120,6 +121,7 @@ struct MenuSnapshot: Equatable {
                 } ?? []
             composition = model?.offersLaTeXComposition == true ? model?.latexComposition : nil
             typeface = model?.offersTypeface == true ? model?.typeface : nil
+            followsDefaultTypeface = model?.typefaceChoice == nil
             selectingText = model?.isSelectingText == true
             showsReadingSettings = model?.showsReadingPanel == true
             region = ShortcutDispatcher.region(for: model)

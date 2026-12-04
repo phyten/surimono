@@ -154,6 +154,7 @@ struct SettingSetSummary {
                 values.append(String(format: text("Text: %lld%%"), Int64(TextScale.percent(scale))))
             }
             if set.typeface == .latex { values.append(text("LaTeX Typeface")) }
+            if let family = set.typeface?.installedFamily { values.append(family) }
         case .htmlPreset:
             if let preset = presets.first(where: { $0.id == set.presetID }) {
                 values.append(String(format: text("HTML: %@"), preset.displayName(language: language)))

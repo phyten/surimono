@@ -8,7 +8,7 @@ enum DocumentMenuAction: Hashable {
     case recentBinder(RecentBinder.ID)
     case clearClipboard, clearBinders, openSample, checkWriting, allowFolderAccess
     case composition(LaTeXComposition)
-    case typeface(Typeface)
+    case typeface(Typeface?)
     case setting(UUID)
     case replaceSetting(UUID)
 
@@ -214,13 +214,16 @@ struct DocumentMenuDescriptor: Identifiable {
                     }))
         }
         if let selected = state.typeface {
-            rows.append(
-                Self(
-                    id: .typefacePicker, title: "Typeface",
-                    children: [
-                        button("As the Style", .typeface(.style), checked: selected == .style),
-                        button("LaTeX Typeface", .typeface(.latex), checked: selected == .latex),
-                    ]))
+            var choices = [
+                button("Use Default Typeface", .typeface(nil), checked: state.followsDefaultTypeface),
+                button("As the Style", .typeface(.style), checked: !state.followsDefaultTypeface && selected == .style),
+                button(
+                    "LaTeX Typeface", .typeface(.latex), checked: !state.followsDefaultTypeface && selected == .latex),
+            ]
+            if !state.followsDefaultTypeface, let family = selected.installedFamily {
+                choices.append(button(.verbatim(family), .typeface(selected), checked: true))
+            }
+            rows.append(Self(id: .typefacePicker, title: "Typeface", children: choices))
         }
         rows += [
             divider("zoom"), command("Zoom In", .viewZoomIn), command("Zoom Out", .viewZoomOut),

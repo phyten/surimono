@@ -905,7 +905,19 @@ struct TextSizeMenuItems: View {
         Button("Larger") { model.increaseTextSize() }
         Button("Smaller") { model.decreaseTextSize() }
         Button("Original Size") { model.resetTextSize() }
-        DocumentTypefacePicker(model: model)
+        if model.offersTypeface {
+            // SwiftUI menus cannot host the searchable popover; it remains in the style palette.
+            let choice = model.controlBinding(get: \.typefaceChoice, set: { $0.setTypeface($1) })
+            Picker("Typeface", selection: choice) {
+                Text("Use Default Typeface").tag(nil as Typeface?)
+                Text("As the Style").tag(Typeface.style as Typeface?)
+                Text("LaTeX Typeface").tag(Typeface.latex as Typeface?)
+                if let selected = model.typefaceChoice, let family = selected.installedFamily {
+                    Text(verbatim: family).tag(selected as Typeface?)
+                }
+            }
+            .pickerStyle(.inline)
+        }
     }
 }
 

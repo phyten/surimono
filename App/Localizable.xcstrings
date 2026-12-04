@@ -87525,6 +87525,46 @@
           }
         }
       }
+    },
+    "Use Default Typeface": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "既定の書体を使う"
+          }
+        }
+      }
+    },
+    "Search Installed Typefaces": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インストール済みの書体を検索"
+          }
+        }
+      }
+    },
+    "Typeface unavailable; using the style’s typeface.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書体が見つからないため、スタイルの書体を使います。"
+          }
+        }
+      }
+    },
+    "No matching typefaces": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一致する書体がありません"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -753,10 +753,11 @@ extension DocumentRenderer {
                 })
         else { return nil }
         let directory = source.fileURL?.deletingLastPathComponent()
+        let typeface = settings.typeface.compatible(with: source.format)
         let html = try HTMLDocumentBuilder.build(
             fragment: fragment, format: source.format, theme: settings.theme, baseURL: directory,
             language: settings.pageLanguage,
-            textScale: settings.textScale, typeface: settings.typeface, removesPaper: removesPaper,
+            textScale: settings.textScale, typeface: typeface, removesPaper: removesPaper,
             finish: settings.finish.styleSheet, code: settings.code, preparesThemeSampler: true,
             checkSourceBytes: { try PageLayoutLimits.checkHTML(bytes: $0, sourceBytes: source.data.count) })
         try PageLayoutLimits.checkHTML(bytes: html.utf8.count, sourceBytes: source.data.count)
@@ -771,7 +772,7 @@ extension DocumentRenderer {
                 pageSize: size,
                 margins: WebPaginator.Margins(
                     slideSize == nil ? layout.logicalMargins(options: settings.options) : .zero),
-                booklet: layout.kind == .booklet, textScale: settings.textScale, typeface: settings.typeface,
+                booklet: layout.kind == .booklet, textScale: settings.textScale, typeface: typeface,
                 code: settings.code, resourceAccess: access)
             sampler.configureDocumentMargins(
                 box.map { WebPaginator.Margins($0.margins(fitting: size)) }, mode: settings.options.latexMargins,

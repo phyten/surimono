@@ -3,12 +3,32 @@ import SurimonoCore
 import Testing
 
 struct TypefaceTests {
+    @Test("インストール済み本文書体は旧形式と互換な記録で保存し、不明な書体はスタイルに従う")
+    func installedBodyTypeface() throws {
+        let system = try #require(Typeface(rawValue: "system:Helvetica"))
+        let settings = DocumentSettings(typeface: system)
+        let data = try JSONEncoder().encode(settings)
+        #expect(try JSONDecoder().decode(DocumentSettings.self, from: data) == settings)
+        #expect(try JSONDecoder().decode(Typeface.self, from: Data(#""latex""#.utf8)) == .latex)
+        #expect(Typeface(rawValue: "system:") == nil)
+        let theme = PrintTheme(
+            id: "user", name: "User", css: #"body { font-family:"Hiragino Sans", serif } h1 { font-family: Times }"#)
+        let css = HTMLDocumentBuilder.styleSheet(theme: theme, typeface: system)
+        #expect(css.contains(#""Helvetica""#))
+        #expect(css.contains("font-family: Times"))
+        #expect(!css.contains("data:font/"))
+        let missing = try #require(Typeface(rawValue: "system:Surimono missing family no install"))
+        #expect(
+            HTMLDocumentBuilder.styleSheet(theme: theme, typeface: missing)
+                == HTMLDocumentBuilder.styleSheet(theme: theme))
+    }
+
     @Test("書体は文書ごとに往復し、以前の記録には書体の指定がない")
     func records() throws {
         let decoder = JSONDecoder()
         let old = try decoder.decode(DocumentSettings.self, from: Data(#"{"textScale":1.25}"#.utf8))
         #expect(old.typeface == nil && old.textScale == 1.25)
-        for face in Typeface.allCases {
+        for face in [Typeface.style, .latex, .installed("Helvetica")] {
             let settings = DocumentSettings(typeface: face)
             #expect(try decoder.decode(DocumentSettings.self, from: JSONEncoder().encode(settings)) == settings)
         }

@@ -120,7 +120,7 @@ public enum LanguageFonts {
 
     // Keep the fallback stack as an inherited property: a user's "pre { font: inherit }" takes
     // its parent's fallback fonts, but still starts with the typewriter face.
-    static func prefixTypeface(in css: String) -> String {
+    static func prefixTypeface(in css: String, capturesFallbackOnly: Bool = false) -> String {
         // A shorthand can live in a custom property. Keep a parallel family list for those variables
         // so the browser still resolves competing definitions, including ones inside media queries.
         let shorthandVariables = Set(
@@ -161,6 +161,7 @@ public enum LanguageFonts {
                     fallback = nil
                 }
                 if let fallback {
+                    if capturesFallbackOnly { return (end, "; --surimono-style-family: " + fallback + important) }
                     return (
                         end,
                         "; --surimono-style-family: " + fallback + important
@@ -182,6 +183,10 @@ public enum LanguageFonts {
                     family = first
                 }
             }
+            if capturesFallbackOnly {
+                let list = String(decoding: bytes[family.offset..<end], as: UTF8.self)
+                return (end, "; --surimono-style-family: " + list)
+            }
             // Keep the priority on both declarations. WebKit resolves custom properties and nested
             // var() fallbacks at the original selector, in its original media query and cascade layer.
             prefix +=
@@ -189,6 +194,32 @@ public enum LanguageFonts {
                 + "; --surimono-style-family: "
             return (family.offset, prefix)
         }
+    }
+
+    /// Top-level inline declarations only; comments, custom properties and quoted values are not declarations.
+    static func inlineDeclaresTypeface(_ style: String) -> Bool {
+        let bytes = Array(style.utf8)
+        let parsed = tokens(bytes, tracksSquareBlocks: true)
+        var openBlocks: [String] = []
+        var startsDeclaration = true
+        for index in parsed.indices {
+            let token = parsed[index]
+            if openBlocks.isEmpty, startsDeclaration, index + 2 < parsed.count,
+                bytes[token.offset] == 70 || bytes[token.offset] == 102,
+                ["font", "font-family"].contains(token.value.lowercased()),
+                parsed[index + 1].isSymbol, parsed[index + 1].value == ":",
+                !(parsed[index + 2].isSymbol && parsed[index + 2].value == ";")
+            {
+                return true
+            }
+            if token.isSymbol {
+                if token.value == "{" { openBlocks.append("}") }
+                if token.value == "[" { openBlocks.append("]") }
+                if token.value == openBlocks.last { openBlocks.removeLast() }
+            }
+            startsDeclaration = openBlocks.isEmpty && token.isSymbol && token.value == ";"
+        }
+        return false
     }
 
     private static func shorthandFamily(in values: ArraySlice<Token>) -> Token? {
@@ -296,7 +327,7 @@ public enum LanguageFonts {
     }
 
     /// Quotes, comments and balanced functions are read once; a data URL is one opaque token.
-    private static func tokens(_ bytes: [UInt8]) -> [Token] {
+    private static func tokens(_ bytes: [UInt8], tracksSquareBlocks: Bool = false) -> [Token] {
         var result: [Token] = []
         var index = 0
         func string(_ range: Range<Int>) -> String { String(decoding: bytes[range], as: UTF8.self) }
@@ -331,7 +362,9 @@ public enum LanguageFonts {
                 quoted()
                 let end = index > start + 1 && bytes[index - 1] == byte ? index - 1 : index
                 result.append(Token(value: string((start + 1)..<end), offset: start))
-            } else if [UInt8(123), 125, 58, 59, 44].contains(byte) {
+            } else if [UInt8(123), 125, 58, 59, 44].contains(byte)
+                || (tracksSquareBlocks && (byte == 91 || byte == 93))
+            {
                 index += 1
                 result.append(Token(value: string(start..<index), offset: start, isFamily: false, isSymbol: true))
             } else {
@@ -339,6 +372,13 @@ public enum LanguageFonts {
                     && ![UInt8(32), 9, 10, 13, 12, 123, 125, 58, 59, 44, 40, 34, 39].contains(bytes[index])
                 {
                     if bytes[index] == 47 && index + 1 < bytes.count && bytes[index + 1] == 42 { break }
+                    if tracksSquareBlocks {
+                        if bytes[index] == 91 || bytes[index] == 93 { break }
+                        if bytes[index] == 92 {
+                            index = min(index + 2, bytes.count)
+                            continue
+                        }
+                    }
                     index += 1
                 }
                 if index < bytes.count && bytes[index] == 40 {

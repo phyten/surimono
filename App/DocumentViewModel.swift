@@ -188,6 +188,7 @@ final class DocumentViewModel {
     }
 
     private(set) var typeface: Typeface
+    private(set) var typefaceChoice: Typeface?
     @ObservationIgnored let readingPreferences = DocumentReadingPreferences()
     var documentFormatPresets: [String: AppliedFormatPreset] {
         get { readingPreferences.presets }
@@ -957,7 +958,10 @@ final class DocumentViewModel {
         defaultTypeface = preferences.defaultTypeface
         defaultTextScale = defaults.textScale
         defaultPaperOrientation = preferences.defaultPaperOrientation
-        typeface = (binder?.usesPrintTheme ?? format.usesPrintTheme) ? preferences.defaultTypeface : .style
+        typeface =
+            (binder?.usesPrintTheme ?? format.usesPrintTheme)
+            ? preferences.defaultTypeface.compatible(with: binder == nil ? format : nil) : .style
+        typefaceChoice = nil
         paperOrientation = preferences.defaultPaperOrientation
         isAlwaysOnTop = preferences.defaultAlwaysOnTop
         showsOnAllSpaces = preferences.defaultShowsOnAllSpaces
@@ -2029,6 +2033,7 @@ final class DocumentViewModel {
             follow(\.printFinish)
             follow(\.themeID)
             follow(\.typeface)
+            follow(\.followsDefaultTypeface)
             follow(\.codePaletteID)
             follow(\.presetID)
             follow(\.htmlPresentation)
@@ -2490,7 +2495,7 @@ final class DocumentViewModel {
         }
         if source.usesPrintTheme {
             themeID = theme(source.themeID)?.id ?? defaultThemeID
-            setTypeface(source.typeface)
+            setTypeface(source.typefaceChoice)
             if binder != nil
                 && !(source.binder != nil ? source.hasBinderTextSize : source.textScale != source.defaultTextScale)
             {
@@ -2589,8 +2594,19 @@ final class DocumentViewModel {
 
     var offersTypeface: Bool { Typeface.isAvailable(themeID: themeID, usesPrintTheme: usesPrintTheme) }
 
-    func setTypeface(_ value: Typeface) {
-        guard usesPrintTheme, typeface != value else { return }
+    var inheritedTypeface: Typeface { (defaultSettings.typeface ?? .style).compatible(with: themeFormat) }
+
+    var allowsInstalledBodyTypeface: Bool { offersTypeface && themeFormat != .latex }
+
+    func setTypeface(_ value: Typeface?) {
+        guard !isWindowClosed, usesPrintTheme else { return }
+        typefaceChoice = value?.compatible(with: themeFormat)
+        applyEffectiveTypeface(typefaceChoice ?? inheritedTypeface)
+    }
+
+    private func applyEffectiveTypeface(_ preferred: Typeface) {
+        let value = preferred.compatible(with: themeFormat)
+        guard typeface != value else { return }
         themeTrial.end()
         themeTrial.discardChosenPreview()
         typeface = value
@@ -3513,7 +3529,7 @@ final class DocumentViewModel {
         }
         guard !hasSavedSettings else { return }
         // Now that the defaults are complete, whatever differs from them was chosen by the user.
-        settingsBaseline = defaultSettings
+        settingsBaseline = trackedDefaultSettings
         rememberedSettingsDidChange()
     }
 
@@ -3555,7 +3571,7 @@ final class DocumentViewModel {
     var rememberedSettings: DocumentSettings {
         var values = DocumentSettings(
             view: viewOptions, zoom: zoom, layoutID: layoutID,
-            themeID: themeID, textScale: textScale, typeface: typeface, presetID: presetID,
+            themeID: themeID, textScale: textScale, typeface: typefaceChoice, presetID: presetID,
             smartRemoval: .init(isEnabled: isSmartRemovalEnabled, keptIDs: smartRemovalKeptIDs),
             printOptions: printOptions,
             imageOrder: imageBundle.flatMap { $0.isSortedByName ? nil : $0.orderDigests },
@@ -3573,6 +3589,7 @@ final class DocumentViewModel {
                 values.binderUsesFormatNumbers = binderLineNumbers == nil
             }
         }
+        values.followsDefaultTypeface = usesPrintTheme && typefaceChoice == nil ? true : nil
         values.documentFormatPresets = documentFormatPresets
         values.localOpening = localOpeningChoices
         values.blockBreakOverrides = blockBreakOverrides
@@ -3587,8 +3604,14 @@ final class DocumentViewModel {
             offersNotes: offersNotes, defaultBandVisibility: defaultBandVisibility)
     }
 
+    private var settingsForPrintSettingSet: DocumentSettings {
+        var settings = rememberedSettings
+        if usesPrintTheme { settings.typeface = typeface }
+        return settings
+    }
+
     var currentPrintSettingSet: PrintSettingSet {
-        var set = PrintSettingSet(name: "", settings: rememberedSettings)
+        var set = PrintSettingSet(name: "", settings: settingsForPrintSettingSet)
         if set.finish?.legacyTOC == nil, finishAppliesToText, format != .latex {
             set.leadContents = leadContents
         }
@@ -3633,7 +3656,7 @@ final class DocumentViewModel {
 
     func matchesPrintSettingSet(_ set: PrintSettingSet) -> Bool {
         DocumentSettingProjection.matches(
-            applicablePrintSettingSet(set), snapshot: rememberedSettings, contentsFacts: contentsFacts,
+            applicablePrintSettingSet(set), snapshot: settingsForPrintSettingSet, contentsFacts: contentsFacts,
             format: format, formatReading: formatReading, readingDefaults: documentReadingDefaults,
             orgDefaults: documentOrgDefaults, matchesLeadContents: matchesLeadContents)
     }
@@ -3681,6 +3704,15 @@ final class DocumentViewModel {
         defaultsWithDirectives(appDefaultSettings)
     }
 
+    private var trackedDefaultSettings: DocumentSettings { trackedDefaults(defaultSettings) }
+
+    private func trackedDefaults(_ settings: DocumentSettings) -> DocumentSettings {
+        var tracked = settings
+        tracked.typeface = nil
+        tracked.followsDefaultTypeface = usesPrintTheme ? true : nil
+        return tracked
+    }
+
     private var appDefaultSettings: DocumentSettings {
         DocumentSettings(
             view: viewDefaults(forTheme: defaultThemeID), zoom: 1,
@@ -3720,7 +3752,7 @@ final class DocumentViewModel {
         formatReading = resolved.formatReading
         notes = resolved.notes ?? NotePages()
         if let id = resolved.themeID { themeID = id }
-        setTypeface(resolved.typeface ?? .style)
+        applyEffectiveTypeface(typefaceChoice ?? resolved.typeface ?? .style)
     }
 
     private var currentDirectives: DocumentDirectives {
@@ -3774,19 +3806,20 @@ final class DocumentViewModel {
         let saved = savedSettings(for: hash)
         if keepsSettingsOverSaved, saved != nil {
             // What this window took over replaces the record, even where it equals the defaults.
-            settingsBaseline = defaultSettings
+            settingsBaseline = trackedDefaultSettings
             saveSettings(force: true)
             return
         }
         guard let saved else {
-            let untouched = rememberedSettings == appDefaultSettings && !didCustomizeSinceLoad && !didResizeWindow
+            let untouched =
+                rememberedSettings == trackedDefaults(appDefaultSettings) && !didCustomizeSinceLoad && !didResizeWindow
             documentDirectives = currentDirectives
             if untouched {
                 settingsBaseline = nil
                 applyDirectiveDefaults()
             }
             // Anything that already differs from the defaults was changed by the user while the content was read.
-            settingsBaseline = defaultSettings
+            settingsBaseline = trackedDefaultSettings
             migrateReadContents(renderedSettings)
             rememberedSettingsDidChange()
             return
@@ -3898,7 +3931,7 @@ final class DocumentViewModel {
         formatReading = saved.formatReading
         orgDocumentReading = saved.orgReading ?? .init()
         savedComposition = saved.latexComposition ?? .document
-        setTypeface(saved.typeface ?? .style)
+        setTypeface(saved.typeface ?? (saved.followsDefaultTypeface == true ? nil : .style))
         // Identical bytes can be opened as HTML and then as text. Keep an existing text choice for the latter.
         if let scale = saved.textScale, TextScale.range.contains(scale) {
             openingSettings.scale.choice = TextScale.clamped(scale)
@@ -4050,7 +4083,7 @@ final class DocumentViewModel {
         chosenReadingOrder = origin.chosenReadingOrder
         selectedSettingSetID = origin.selectedSettingSetID
         restoreViewPaperSize(origin.paperSize)
-        settingsBaseline = defaultSettings
+        settingsBaseline = trackedDefaultSettings
         if origin.wasSaved { saveSettings(force: true) } else { rememberedSettingsDidChange() }
         settingsHistory?.registerUndo(withTarget: self) { $0.resetDocumentSettings() }
         settingsHistory?.setActionName(Self.resetActionName)
@@ -4161,7 +4194,8 @@ final class DocumentViewModel {
         orgDocumentReading = .init()
         formatReading = .init()
         savedComposition = .document
-        typeface = usesPrintTheme ? defaultTypeface : .style
+        typefaceChoice = nil
+        typeface = usesPrintTheme ? defaultTypeface.compatible(with: themeFormat) : .style
         paperOrientation = defaultPaperOrientation
         openingSettings = DocumentOpeningSettings(
             layout: classLayout?.id ?? openingDefaults.layoutID, scale: defaultTextScale,

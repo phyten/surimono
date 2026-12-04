@@ -8,6 +8,62 @@ import WebKit
 
 @MainActor
 struct VerticalSpacingTests {
+    @Test("本文だけに選んだ書体がかかり、見出し・コード・数式はスタイルを保つ")
+    func installedBodyFontInWebKit() async throws {
+        let theme = PrintTheme(
+            id: "example", name: "Example",
+            css: """
+                body { font-family: Georgia, serif }
+                h1 { font-family: Times }
+                pre { font-family: Courier }
+                .formula { font-family: Times }
+                p.authored { font-family: Palatino }
+                blockquote.design { font-family: Palatino }
+                @media print { p { font-family: Times } }
+                """)
+        let fragment = HTMLFragment(
+            body: """
+                <h1 id="heading">A heading</h1>
+                <p id="body-font">本文の例 <strong id="strong">Bold</strong>
+                  <code id="inline-code">inlineCode()</code><span class="formula" id="math">x + y</span></p>
+                <pre><code id="block-code">blockCode()</code></pre>
+                <p class="authored" id="styled-paragraph">Style owns this family</p>
+                <blockquote class="design"><p id="quoted-paragraph">An authored quote</p></blockquote>
+                <h2 id="unstyled-heading">Styled only by inheritance</h2>
+                <div style="--font-family-note:0; --hint:'font: ignored'; --nested:{value: yes; font-family: Palatino}; --square:[value: yes; font: 12px Palatino]">
+                  <h2 id="unrelated-inline-heading">Unrelated custom properties</h2>
+                </div>
+                <div style="font-family:Palatino">
+                  <p id="authored-paragraph">Manuscript owns this family</p>
+                  <h2 id="authored-heading">An authored heading</h2>
+                </div>
+                """)
+        let view = WKWebView(frame: NSRect(x: 0, y: 0, width: 900, height: 550))
+        func families(_ typeface: Typeface, format: DocumentFormat = .markdown) async throws -> [String] {
+            let nav = NavigationTracker()
+            view.navigationDelegate = nav
+            view.loadHTMLString(
+                HTMLDocumentBuilder.build(
+                    fragment: fragment, format: format, theme: theme, typeface: typeface), baseURL: nil)
+            try await WebPaginator.waitUntil(timeout: .seconds(10)) { nav.state != .loading }
+            try #require(nav.state == .finished)
+            return try #require(
+                try await view.evaluateJavaScript(
+                    """
+                    ['body-font','strong','heading','inline-code','block-code','math','styled-paragraph','authored-paragraph','quoted-paragraph','unstyled-heading','authored-heading','unrelated-inline-heading']
+                      .map(id => getComputedStyle(document.getElementById(id)).fontFamily)
+                    """) as? [String])
+        }
+        let ordinary = try await families(.style)
+        let chosen = try await families(.installed("Helvetica"))
+        #expect(chosen.count == 12)
+        #expect(chosen.prefix(2).allSatisfy { $0.hasPrefix("Helvetica") })
+        #expect(chosen.dropFirst(2) == ordinary.dropFirst(2))
+        #expect(try await families(.installed("Does not exist Surimono")) == ordinary)
+        let latex = try await families(.style, format: .latex)
+        #expect(try await families(.installed("Helvetica"), format: .latex) == latex)
+    }
+
     @Test("実際の和文の字送り・禁則・行端の四分アキ・約物半角・欧文と見出しの書体を測る", .timeLimit(.minutes(1)))
     func advances() async throws {
         _ = NSApplication.shared
