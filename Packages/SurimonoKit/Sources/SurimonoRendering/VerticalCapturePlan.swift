@@ -105,7 +105,7 @@ struct VerticalCapturePlan {
                         // Earlier prose can share the right margin of the upper row only if it does not
                         // occupy the code's horizontal extent. Each full-height piece uses both rows.
                         try Self.tiles(in: ink, continuation: continuation, width: width, height: fullHeight) {
-                            tile, header, template, rules in
+                            tile, header, template, rule in
                             let inset = used > 0 ? used + gap : 0
                             let sharesPrevious = firstTile && row == 0 && width >= inset + tile.width - 0.01
                             if !sharesPrevious, !page.isEmpty {
@@ -116,7 +116,7 @@ struct VerticalCapturePlan {
                             try append(
                                 tile, index: index,
                                 offset: CGPoint(x: -(sharesPrevious ? inset : 0) - tile.width, y: tile.height),
-                                fit: 1, header: header, headTemplate: template, rules: rules)
+                                fit: 1, header: header, headTemplate: template, rule: rule)
                             firstTile = false
                             used = 0
                             if tile.maxY >= ink.maxY, tile.maxX >= ink.maxX, tile.height <= height {
