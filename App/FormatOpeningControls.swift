@@ -106,6 +106,47 @@ struct FormatOpeningControls: View {
     }
 }
 
+struct FormatOpeningStyleControl: View {
+    let format: DocumentFormat
+    let preferences: AppPreferences
+    let library: UserLibrary
+    @Environment(\.locale) private var locale
+
+    static let label: LocalizedStringResource = "Default Style"
+    private var styles: [PrintTheme] { library.themes.filter { $0.isAvailable(for: format, classStyle: nil) } }
+    private var stored: String? { preferences.openingStyleID(for: format) }
+
+    var body: some View {
+        Picker(
+            selection: Binding(
+                get: { stored },
+                set: { preferences.setOpeningStyleID($0, for: format) })
+        ) {
+            Text(Self.sharedTitle(format: format, preferences: preferences, library: library, locale: locale))
+                .tag(nil as String?)
+            Divider()
+            if let stored, !styles.contains(where: { $0.id == stored }) {
+                Text("Selected Style Unavailable").tag(Optional(stored))
+            }
+            ForEach(styles) { style in
+                Text(verbatim: style.displayName(language: locale.identifier)).tag(Optional(style.id))
+            }
+        } label: {
+            FormatOptionLabel(title: Self.label, modified: stored != nil)
+        }
+        .settingSearchRow(Self.label.key)
+        SettingsFootnote("Applies when opening a document without a saved style. Not part of the format preset.")
+    }
+
+    static func sharedTitle(
+        format: DocumentFormat, preferences: AppPreferences, library: UserLibrary, locale: Locale
+    ) -> LocalizedStringResource {
+        let id = library.defaultThemeID(preferred: preferences.themeID, format: format, classStyle: nil)
+        let title = library.theme(id, for: format)?.displayName(language: locale.identifier) ?? id
+        return LocalizedStringResource("Shared Default (\(title))", locale: locale)
+    }
+}
+
 struct FormatOptionLabel: View {
     let title: LocalizedStringResource
     let modified: Bool

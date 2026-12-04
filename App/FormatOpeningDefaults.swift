@@ -85,7 +85,26 @@ struct FormatOpeningDefaults {
     }
 }
 
+extension DocumentFormat {
+    var hasOpeningStylePreference: Bool { usesPrintTheme && self != .latex }
+}
+
 extension AppPreferences {
+    /// Independent of transferable format presets: a custom style can be installed on this Mac only.
+    private static let openingStyleKey = "printTheme"
+
+    func openingStyleID(for format: DocumentFormat?) -> String? {
+        guard let format, format.hasOpeningStylePreference else { return nil }
+        return formatOpeningChoices[format.rawValue]?[Self.openingStyleKey]
+    }
+
+    func setOpeningStyleID(_ id: String?, for format: DocumentFormat) {
+        guard format.hasOpeningStylePreference else { return }
+        var choices = formatOpeningChoices[format.rawValue] ?? [:]
+        choices[Self.openingStyleKey] = id
+        formatOpeningChoices[format.rawValue] = choices.isEmpty ? nil : choices
+    }
+
     func formatDefault(_ option: FormatDefaultOption, for format: DocumentFormat?) -> String? {
         guard let format, option.applies(to: format),
             let value = formatOpeningChoices[format.rawValue]?[option.rawValue],
@@ -168,7 +187,7 @@ extension AppPreferences {
     }
 
     func isFormatModified(_ format: DocumentFormat) -> Bool {
-        if hasModifiedOpeningOptions(for: format) { return true }
+        if openingStyleID(for: format) != nil || hasModifiedOpeningOptions(for: format) { return true }
         switch format {
         case .org: return (orgReadingDefaults ?? .surimono) != .surimono
         case .html: return htmlPresetIsModified || htmlJavaScriptIsModified
@@ -183,12 +202,16 @@ extension AppPreferences {
     /// A reset also clears recognized keys with obsolete values; future keys stay intact.
     func canResetOpeningOptions(for format: DocumentFormat) -> Bool {
         guard let choices = formatOpeningChoices[format.rawValue] else { return false }
-        return FormatDefaultOption.allCases.contains { choices[$0.rawValue] != nil }
+        return openingStyleID(for: format) != nil
+            || FormatDefaultOption.allCases.contains {
+                choices[$0.rawValue] != nil
+            }
     }
 
     func clearOpeningOptions(for format: DocumentFormat) {
         guard var choices = formatOpeningChoices[format.rawValue] else { return }
         for option in FormatDefaultOption.allCases { choices.removeValue(forKey: option.rawValue) }
+        if format.hasOpeningStylePreference { choices.removeValue(forKey: Self.openingStyleKey) }
         formatOpeningChoices[format.rawValue] = choices.isEmpty ? nil : choices
     }
 }

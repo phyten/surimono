@@ -263,6 +263,7 @@ struct DocumentDefaultsHeader: View {
 struct FormatDefaultsPane: View {
     let format: DocumentFormat
     let preferences: AppPreferences
+    var library: UserLibrary?
 
     private var rows: [ReadingCatalogueRow] { DocumentsChapter.rows(for: format) }
 
@@ -312,7 +313,7 @@ struct FormatDefaultsPane: View {
 
     var body: some View {
         ReadingDefaultsControls(
-            defaults: defaults, format: format, preferences: preferences, differences: differences,
+            defaults: defaults, format: format, preferences: preferences, library: library, differences: differences,
             apply: { _ in reset() },
             rows: {
                 ForEach(rows, id: \.id) { entry in
@@ -358,12 +359,13 @@ extension CodeBlockOptions.LineNumbers {
 
 struct CodeNumberDefaultsPane: View {
     @Bindable var preferences: AppPreferences
+    var library: UserLibrary?
 
     var body: some View {
         ReadingDefaultsControls(
             defaults: ReadingDefaults(
                 builtIn: CodeLineNumberDefaults(), alternatives: [], current: preferences.codeLineNumbers),
-            format: .plainText, preferences: preferences,
+            format: .plainText, preferences: preferences, library: library,
             differences: { current, target in
                 CodeNumberRow.allCases.compactMap { row in
                     let from = current[keyPath: row.keyPath]

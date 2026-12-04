@@ -16,6 +16,7 @@ final class ResetOrigin {
     let defaultBandVisibility: BandVisibility
     let openingViewDefaults: ViewDefaultPreferences
     let defaultViewOptions: ViewOptions?
+    let openingFormatStyleID: String?
     fileprivate var isRestored = false
 
     init(
@@ -24,7 +25,7 @@ final class ResetOrigin {
         openingSettings: DocumentOpeningSettings, defaultTextScale: Double, defaultTypeface: Typeface,
         defaultPaperOrientation: PaperOrientation,
         defaultBandVisibility: BandVisibility, openingViewDefaults: ViewDefaultPreferences,
-        defaultViewOptions: ViewOptions?
+        defaultViewOptions: ViewOptions?, openingFormatStyleID: String?
     ) {
         self.settings = settings
         self.chosenReadingOrder = chosenReadingOrder
@@ -38,6 +39,7 @@ final class ResetOrigin {
         self.defaultBandVisibility = defaultBandVisibility
         self.openingViewDefaults = openingViewDefaults
         self.defaultViewOptions = defaultViewOptions
+        self.openingFormatStyleID = openingFormatStyleID
     }
 }
 

@@ -215,6 +215,9 @@ enum SettingsCatalogue {
             rows += FormatDefaultOption.allCases.filter { $0.applies(to: format) }.map {
                 .init(.documents, $0.label.key, format: format)
             }
+            if format.hasOpeningStylePreference {
+                rows.append(.init(.documents, FormatOpeningStyleControl.label.key, format: format))
+            }
             let controls = DocumentsChapter.rows(for: format)
             if controls.isEmpty && format != .org && format != .html {
                 rows.append(

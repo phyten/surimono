@@ -501,6 +501,7 @@ struct OrgChangedSettingsFilter {
 struct OrgReadingDefaultsPane: View {
     @Environment(\.settingsSearchHits) private var search
     let preferences: AppPreferences
+    var library: UserLibrary?
     #if DEBUG
         @State var filter = OrgChangedSettingsFilter(
             isOn: DebugSnapshot.orgDefaultsFixture?.changedOnly == true)
@@ -527,6 +528,7 @@ struct OrgReadingDefaultsPane: View {
         let current = preferences.orgReadingDefaults ?? .surimono
         var controls = ReadingDefaultsControls(
             defaults: Self.defaults(current), format: .org, preferences: preferences, changedOnly: filter.isOn,
+            library: library,
             differences: Self.differences,
             apply: { values in
                 preferences.setOrgDefaults(values)
@@ -536,7 +538,9 @@ struct OrgReadingDefaultsPane: View {
                 Toggle("Show Only Changed Settings", isOn: $filter.isOn)
                     .toggleStyle(.checkbox)
                     .settingSearchRow("Show Only Changed Settings")
-                if filter.showsEmpty(current) && preferences.changedOpeningOptions(for: .org).isEmpty {
+                if filter.showsEmpty(current), preferences.changedOpeningOptions(for: .org).isEmpty,
+                    preferences.openingStyleID(for: .org) == nil
+                {
                     Text("No settings differ from Surimono defaults").foregroundStyle(.secondary)
                 } else {
                     OrgReadingRows(preferences: preferences, changedOnly: filter.isOn)
@@ -547,6 +551,10 @@ struct OrgReadingDefaultsPane: View {
         #endif
         return controls.onChange(of: search, initial: true) {
             guard filter.isOn, search.canReveal, let target = search.anchors.first else { return }
+            if target == FormatOpeningStyleControl.label.key, preferences.openingStyleID(for: .org) == nil {
+                filter.isOn = false
+                return
+            }
             if let option = FormatDefaultOption.allCases.first(where: { $0.applies(to: .org) && $0.label.key == target }
             ),
                 preferences.formatDefault(option, for: .org) == nil

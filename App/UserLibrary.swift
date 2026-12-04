@@ -85,6 +85,15 @@ final class UserLibrary {
         return theme(candidate, for: format, classStyle: classStyle)?.id ?? "standard"
     }
 
+    func openingThemeID(
+        preferred: String, formatStyleID: String?, format: DocumentFormat?, classStyle: String?
+    ) -> String {
+        if classStyle == nil, let formatStyleID, let resolved = theme(formatStyleID, for: format) {
+            return resolved.id
+        }
+        return defaultThemeID(preferred: preferred, format: format, classStyle: classStyle)
+    }
+
     static func classLayout(for source: DocumentSource?, renderer: DocumentRenderer) -> PrintLayout? {
         guard let source, source.format == .latex, source.children == nil else { return nil }
         return PrintLayout.defaultLaTeXLayout(for: renderer.latexClassInfo(for: source))

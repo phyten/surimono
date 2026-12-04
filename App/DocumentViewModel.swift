@@ -103,8 +103,12 @@ final class DocumentViewModel {
         library.themes.filter { $0.isAvailable(for: themeFormat, classStyle: classStyle) }
     }
 
+    /// A new format preference must not turn an untouched open window into a saved style override.
+    private var openingFormatStyleID: String?
     private var defaultThemeID: String {
-        library.defaultThemeID(preferred: preferences.themeID, format: themeFormat, classStyle: classStyle)
+        library.openingThemeID(
+            preferred: preferences.themeID, formatStyleID: openingFormatStyleID,
+            format: themeFormat, classStyle: classStyle)
     }
     let preferences: AppPreferences
     let library: UserLibrary
@@ -968,8 +972,11 @@ final class DocumentViewModel {
             finish: defaults.applying(to: preferences.printFinish))
         let inferredStyle = UserLibrary.classStyle(for: source, renderer: renderer)
         classStyle = inferredStyle
-        let initialTheme = library.defaultThemeID(
-            preferred: preferences.themeID, format: themeFormat, classStyle: inferredStyle)
+        let formatStyleID = preferences.openingStyleID(for: themeFormat)
+        openingFormatStyleID = formatStyleID
+        let initialTheme = library.openingThemeID(
+            preferred: preferences.themeID, formatStyleID: formatStyleID,
+            format: themeFormat, classStyle: inferredStyle)
         themeID = initialTheme
         codePaletteID = Self.defaultCodePaletteID(preferences, library)
         presetID = Self.defaultPresetID(preferences, library)
@@ -1985,6 +1992,7 @@ final class DocumentViewModel {
         let previous = rememberedSettings
         let followedTheme = !hasSavedSettings && themeID == defaultThemeID
         format = newFormat
+        openingFormatStyleID = preferences.openingStyleID(for: themeFormat)
         classStyle = UserLibrary.classStyle(for: themedSource, renderer: renderer)
         classLayout = UserLibrary.classLayout(for: themedSource, renderer: renderer)
         let defaults = openingDefaults
@@ -3995,7 +4003,8 @@ final class DocumentViewModel {
             paperSize: currentPaperSize ?? viewPaperSizeBeforePrinting ?? windowSizing.restoredPaperSize,
             openingSettings: openingSettings, defaultTextScale: defaultTextScale, defaultTypeface: defaultTypeface,
             defaultPaperOrientation: defaultPaperOrientation, defaultBandVisibility: defaultBandVisibility,
-            openingViewDefaults: openingViewDefaults, defaultViewOptions: defaultViewOptions)
+            openingViewDefaults: openingViewDefaults, defaultViewOptions: defaultViewOptions,
+            openingFormatStyleID: openingFormatStyleID)
         applyDefaultSettings(resizesWindow: true)
         settingsUndo.rememberReset(origin)
         showToast(
@@ -4022,6 +4031,7 @@ final class DocumentViewModel {
         defaultPaperOrientation = origin.defaultPaperOrientation
         defaultBandVisibility = origin.defaultBandVisibility
         openingViewDefaults = origin.openingViewDefaults
+        openingFormatStyleID = origin.openingFormatStyleID
         defaultViewOptions = origin.defaultViewOptions
         // The kind of document may have become known since the reset (a deck found once its folder was allowed). The
         // defaults' page turn is this kind's; a page turn the reader chose comes back with the settings below.
@@ -4148,6 +4158,7 @@ final class DocumentViewModel {
             layout: classLayout?.id ?? openingDefaults.layoutID, scale: defaultTextScale,
             finish: openingDefaults.applying(to: preferences.printFinish))
         bookletBinding = nil
+        openingFormatStyleID = preferences.openingStyleID(for: themeFormat)
         themeID = defaultThemeID
         codePaletteID = Self.defaultCodePaletteID(preferences, library)
         binderLineNumbers = nil
