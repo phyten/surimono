@@ -87575,6 +87575,46 @@
           }
         }
       }
+    },
+    "Copy with Absolute Path and Line Numbers": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "絶対パスと行番号付きでコピー"
+          }
+        }
+      }
+    },
+    "Copy with File and Line Numbers": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイル名と行番号付きでコピー"
+          }
+        }
+      }
+    },
+    "Copy with Git-Relative Path and Line Numbers": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gitルートからのパスと行番号付きでコピー"
+          }
+        }
+      }
+    },
+    "Git Root Not Found": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gitルートを確認できません"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

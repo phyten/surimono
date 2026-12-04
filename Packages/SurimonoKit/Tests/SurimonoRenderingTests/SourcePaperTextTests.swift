@@ -7,6 +7,23 @@ import Testing
 @Suite(.timeLimit(.minutes(1)))
 @MainActor
 struct SourcePaperTextTests {
+    @Test("引用コピーは折り返しではなく元ファイルの行を使い、通常のコピーは変えない")
+    func copyWithSourceReference() throws {
+        let pdf = try RenderingFixtures.pdf(textPrefix: "// START\nEND\nNEXT")
+        SourcePaperText.attach(
+            "    // STARTEND\r\n\tNEXT1\r\n", to: pdf, options: .sourcePage, language: nil,
+            fileName: "/synthetic/tools/\u{0301}Tool.swift")
+        let page = try #require(pdf.page(at: 0))
+        let text = try #require(page.string) as NSString
+        let range = NSUnionRange(text.range(of: "START"), text.range(of: "NEXT"))
+        let selection = try #require(page.selection(for: range))
+        let index: (PDFPage) -> Int? = { pdf.index(for: $0) }
+        let ordinary = try #require(SourcePaperText.selected(selection, in: pdf, logicalIndex: index))
+        #expect(ordinary == "STARTEND\r\n\tNEXT")
+        let cited = SourcePaperText.selectedWithLocation(selection, in: pdf, logicalIndex: index)
+        #expect(cited == "\u{0301}Tool.swift:1-2\n" + ordinary)
+    }
+
     @Test("同じ文字が続く紙は前ページから照合し、ページ境界の改行・タブ・折り返しを原文に戻す")
     func boundaries() throws {
         let pdf = try RenderingFixtures.pdf(count: 3, textPrefix: "紙")
@@ -83,6 +100,44 @@ struct SourcePaperTextTests {
         let page = try #require(pdf.page(at: 0))
         let selection = try #require(page.selection(for: NSRange(location: 0, length: page.numberOfCharacters)))
         #expect(SourcePaperText.selected(selection, in: pdf, logicalIndex: { pdf.index(for: $0) }) == nil)
+    }
+
+    @Test("末尾の空行を出典に含め、ファイル名のバックスラッシュと CRLF を残す")
+    func trailingBlankReference() throws {
+        let pdf = try RenderingFixtures.pdf(textPrefix: "A")
+        SourcePaperText.attach(
+            "A1\r\n\r\n", to: pdf, options: .sourcePage, language: nil,
+            fileName: #"one\two.swift"#)
+        let page = try #require(pdf.page(at: 0))
+        let selection = try #require(page.selection(for: NSRange(location: 0, length: page.numberOfCharacters)))
+        #expect(
+            SourcePaperText.selectedWithLocation(selection, in: pdf, logicalIndex: { _ in 0 })
+                == #"one\two.swift:1-2"# + "\nA1\r\n\r\n")
+    }
+
+    @Test("合本で同名でも別の原稿をまたぐ場合は出典を付けない")
+    func mixedReference() throws {
+        let binder = PDFDocument()
+        for name in ["first", "second"] {
+            let child = try RenderingFixtures.pdf(textPrefix: name)
+            let page = try #require(child.page(at: 0))
+            SourcePaperText.attach(name + "1\n", to: child, options: .sourcePage, language: nil, fileName: "main.swift")
+            SourcePaperText.include(child, in: binder, startingAt: binder.pageCount)
+            binder.insert(try #require(StandalonePage.copy(of: page)), at: binder.pageCount)
+        }
+        let finished = try #require(StandalonePage.selectableDocument(binder))
+        let whole = PDFSelection(document: finished)
+        for i in 0..<finished.pageCount {
+            let page = try #require(finished.page(at: i))
+            whole.add(try #require(page.selection(for: NSRange(location: 0, length: page.numberOfCharacters))))
+        }
+        #expect(SourcePaperText.offersCopyWithLocation(in: finished, on: [1]))
+        #expect(!SourcePaperText.offersCopyWithLocation(in: finished, on: [0, 1]))
+        #expect(
+            SourcePaperText.selectedWithLocation(whole, in: finished, logicalIndex: { finished.index(for: $0) }) == nil)
+        #expect(
+            SourcePaperText.selected(whole, in: finished, logicalIndex: { finished.index(for: $0) })
+                == "first1\nsecond1\n")
     }
 
     @Test("合本で選んだ子の同じ文字列をその子の空白に対応付ける")
