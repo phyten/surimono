@@ -28,7 +28,7 @@ extension BandLayout.Item {
 
     var hasCompactForm: Bool {
         switch self {
-        case .presentation, .style, .outline, .readingSettings, .transition, .print,
+        case .presentation, .style, .outline, .pageOverview, .readingSettings, .transition, .print,
             .readingDirection, .scrollDirection, .paperOrientation, .paperSeries, .cover, .selectText,
             .alwaysShowToolbar, .margins, .printSettings, .ignoreSlides, .beforePrinting, .viewOptions,
             .saveAsFile, .keysAndGestures:
@@ -64,6 +64,7 @@ extension BandLayout.Item {
             // Whether the band shows them is the arrangement's business; these say only what the document allows.
             case .chapter: paper && model.hasOutline && model.chapterEntries.contains { $0.pageIndex != nil }
             case .readingSettings: model.offersReadingPanel
+            case .pageOverview: model.canOpenPageOverview
             case .outline: (model.hasContents || model.reservesPreviewControls) && model.imageBundle == nil
             case .pageTurn: paper && (model.paperPageCount > 1 || model.reservesPreviewControls)
             case .zoom: paper ? model.zoom > 1.001 : abs(model.webZoom - 1) > 0.001
@@ -115,6 +116,10 @@ struct BandItemView: View {
         case .chapter: CurrentChapterButton(model: model, trailing: trailing)
         case .pageIndicator: PageIndicatorButton(model: model, showsStatusName: form == .full)
         case .pageTurn: PageTurnButtons(model: model)
+        case .pageOverview:
+            BandDrawerButton(item: item, showsName: form == .full, selected: model.isPageOverviewOpen) {
+                model.togglePageOverview()
+            }
         case .outline:
             BandDrawerButton(
                 item: item, showsName: form == .full,

@@ -101,6 +101,16 @@ struct ViewModeView: View {
             ThemePaletteAnchor(model: model)
             PrintSettingsAnchor(model: model)
         }
+        .allowsHitTesting(!model.isPageOverviewOpen)
+        .accessibilityHidden(model.isPageOverviewOpen)
+        .overlay {
+            if model.isPageOverviewOpen && model.canOpenPageOverview {
+                PageOverview(model: model)
+            }
+        }
+        .onChange(of: model.canOpenPageOverview) { _, available in
+            if !available { model.closePageOverview() }
+        }
         .modifier(
             BandHintHost(
                 session: hints,
@@ -122,7 +132,7 @@ struct ViewModeView: View {
         .background {
             PointerTracker { [menu, hints] point, contentHeight in
                 hints.move(to: point)
-                guard followsEdges else { return }
+                guard followsEdges, !model.isPageOverviewOpen else { return }
                 menu.contentHeight = contentHeight
                 if let point { menu.pointerMoved(to: point) } else { menu.pointerExited() }
             }

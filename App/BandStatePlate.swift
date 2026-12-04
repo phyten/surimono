@@ -122,6 +122,7 @@ extension BandLayout.Item {
         case .selectText: "character.cursor.ibeam"
         case .readingSettings: "sidebar.right"
         case .outline: "list.bullet"
+        case .pageOverview: "square.grid.3x2"
         case .thumbnails: "square.grid.2x2"
         case .style: "paintpalette"
         case .viewOptions: "slider.horizontal.3"

@@ -414,7 +414,7 @@ struct BandStatePlateTests {
         }
     }
 
-    @Test("全29部品が名前・現在値・割当キー・説明を共有し、読み上げはスイッチ値を重ねない")
+    @Test("全30部品が名前・現在値・割当キー・説明を共有し、読み上げはスイッチ値を重ねない")
     func hintsAndAccessibility() throws {
         try withPaperModel { model in
             let toggles: Set<BandLayout.Item> = [
@@ -455,6 +455,7 @@ struct BandStatePlateTests {
                     case .readingSettings: [.viewReadingSettings]
                     case .zoom: [.viewZoomFit]
                     case .presentation: [.viewHtmlPresentation]
+                    case .pageOverview: [.viewPageOverview]
                     case .layout: [.viewSingle, .viewSpread]
                     case .print: [.documentPrint]
                     case .selectText: [.viewSelectText]

@@ -59,21 +59,21 @@ struct BandArrangementEditorTests {
         #expect(session.active == .standard && environment.preferences.bandNames == .hidden)
     }
 
-    @Test("未使用の分類は全29部品を正しい群に一度ずつ元の順と添字で投影する")
+    @Test("未使用の分類は全30部品を正しい群に一度ずつ元の順と添字で投影する")
     func paletteProjection() {
         let unused: [BandLayout.Item] = [
             .keysAndGestures, .saveAsFile, .viewOptions, .ignoreSlides, .beforePrinting,
             .margins, .alwaysShowToolbar, .selectText, .cover, .paperSeries, .paperOrientation,
             .readingSettings, .scrollDirection, .readingDirection, .printSettings, .print, .pageTurn, .floatOnTop,
             .showOnAllSpaces,
-            .thumbnails, .zoom, .transition, .layout, .outline, .style, .presentation,
+            .thumbnails, .zoom, .transition, .layout, .outline, .pageOverview, .style, .presentation,
             .pageIndicator, .formatBadge, .chapter,
         ]
         let groups = BandPaletteGroup.project(unused)
         #expect(groups.map(\.id) == [.movement, .display, .reading, .bodyAndPaper, .window, .printingAndSaving, .help])
         #expect(
             groups.map { $0.parts.map(\.id) } == [
-                [.pageTurn, .thumbnails, .outline, .pageIndicator, .formatBadge, .chapter],
+                [.pageTurn, .thumbnails, .outline, .pageOverview, .pageIndicator, .formatBadge, .chapter],
                 [.zoom, .transition, .layout, .presentation],
                 [.selectText, .cover, .readingSettings, .scrollDirection, .readingDirection],
                 [.ignoreSlides, .margins, .paperSeries, .paperOrientation, .style],
@@ -81,7 +81,7 @@ struct BandArrangementEditorTests {
                 [.saveAsFile, .beforePrinting, .printSettings, .print], [.keysAndGestures],
             ])
         let parts = groups.flatMap(\.parts)
-        #expect(parts.count == 29 && Set(parts.map(\.id)).count == 29)
+        #expect(parts.count == 30 && Set(parts.map(\.id)).count == 30)
         for part in parts {
             #expect(part.location.destination == .unused)
             #expect(unused[part.location.index] == part.id)
@@ -97,10 +97,10 @@ struct BandArrangementEditorTests {
         let session = environment.session
         let before = session.draft
         let groups = BandPaletteGroup.project(session.arrangement.unused)
-        #expect(groups.map(\.id) == [.display, .reading, .bodyAndPaper, .window, .printingAndSaving, .help])
+        #expect(groups.map(\.id) == [.movement, .display, .reading, .bodyAndPaper, .window, .printingAndSaving, .help])
         #expect(
             groups.map { $0.parts.map(\.id) } == [
-                [.transition], [.readingDirection, .scrollDirection, .cover],
+                [.pageOverview], [.transition], [.readingDirection, .scrollDirection, .cover],
                 [.paperOrientation, .paperSeries, .margins, .ignoreSlides],
                 [.floatOnTop, .showOnAllSpaces, .alwaysShowToolbar],
                 [.printSettings, .beforePrinting, .saveAsFile],

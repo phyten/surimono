@@ -164,8 +164,8 @@ struct BandResolvedPlanTests {
         #expect(top.top.geometry.usesStandardSpacing && split.bottom?.geometry.usesStandardSpacing == true)
         #expect(top.top.requiredWidth == 1002 && split.bottom?.requiredWidth == 679)
         #expect(
-            top.unusedAvailable == [.outline, .showOnAllSpaces, .pageTurn] + BandLayoutTests.addedItems
-                && split.unusedAvailable == [.outline, .showOnAllSpaces] + BandLayoutTests.addedItems)
+            top.unusedAvailable == [.outline, .pageOverview, .showOnAllSpaces, .pageTurn] + BandLayoutTests.addedItems
+                && split.unusedAvailable == [.outline, .pageOverview, .showOnAllSpaces] + BandLayoutTests.addedItems)
     }
 
     private let metrics = BandMetrics(
@@ -187,7 +187,8 @@ struct BandResolvedPlanTests {
         let bottom = try #require(split.bottom)
         #expect(top.bottom == nil)
         #expect(
-            top.unusedAvailable == [.transition, .floatOnTop, .showOnAllSpaces, .pageTurn] + BandLayoutTests.addedItems)
+            top.unusedAvailable == [.pageOverview, .transition, .floatOnTop, .showOnAllSpaces, .pageTurn]
+                + BandLayoutTests.addedItems)
         #expect(split.unusedAvailable == BandLayoutTests.standardUnused)
         switch width {
         case 1000:

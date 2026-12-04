@@ -3,19 +3,20 @@ import SurimonoCore
 import Testing
 
 struct BandAdditionalPartsTests {
-    @Test("二十九部品の保存識別子は旧十二個の順を保ち区切りと衝突しない")
+    @Test("三十部品の保存識別子は旧十二個の順を保ち区切りと衝突しない")
     func catalog() {
         let values = BandLayout.Item.allCases.map(\.rawValue)
         #expect(
             values == [
-                "formatBadge", "pageIndicator", "presentation", "style", "outline", "layout", "transition", "zoom",
+                "formatBadge", "pageIndicator", "presentation", "style", "outline", "pageOverview", "layout",
+                "transition", "zoom",
                 "thumbnails", "floatOnTop", "showOnAllSpaces", "pageTurn", "print", "readingDirection",
                 "scrollDirection",
                 "paperOrientation", "paperSeries", "cover", "selectText", "alwaysShowToolbar", "margins",
                 "printSettings", "ignoreSlides", "beforePrinting", "viewOptions", "saveAsFile", "keysAndGestures",
                 "chapter", "readingSettings",
             ])
-        #expect(Set(values).count == 29)
+        #expect(Set(values).count == 30)
         #expect(!values.contains("@separator"))
         #expect(BandLayoutTests.addedItems.map(\.group) == [2, 2, 5, 5, 2, 3, 4, 5, 6, 0, 6, 4, 6, 7])
     }

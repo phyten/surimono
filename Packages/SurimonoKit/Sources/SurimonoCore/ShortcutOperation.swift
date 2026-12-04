@@ -63,6 +63,7 @@ public enum ShortcutOperationID: String, CaseIterable, Codable, Sendable {
     case settingSetManage = "settingSet.manage"
     case viewFloatOnTop = "view.floatOnTop"
     case viewShowOnAllSpaces = "view.showOnAllSpaces"
+    case viewPageOverview = "view.pageOverview"
     case viewOutline = "view.outline"
     case viewDocumentInfo = "view.documentInfo"
     case viewIgnoreSlides = "view.ignoreSlides"
@@ -411,6 +412,10 @@ public struct ShortcutOperation: Equatable, Sendable {
             return Self(
                 id: id, group: .reading, applicability: .document, safety: .ordinary,
                 regions: ShortcutRegion.document, allowsBareKeys: false)
+        case .viewPageOverview:
+            return Self(
+                id: id, group: .reading, applicability: .paperWithPages, safety: .ordinary,
+                regions: [.paperReading, .paperSelection], allowsBareKeys: false)
         case .viewOutline:
             return Self(
                 id: id, group: .reading, applicability: .outline, safety: .ordinary,

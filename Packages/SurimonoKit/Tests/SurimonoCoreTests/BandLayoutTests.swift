@@ -7,9 +7,11 @@ struct BandLayoutTests {
         .readingDirection, .scrollDirection, .paperOrientation, .paperSeries, .cover, .selectText, .alwaysShowToolbar,
         .margins, .printSettings, .ignoreSlides, .beforePrinting, .viewOptions, .saveAsFile, .keysAndGestures,
     ]
-    static let standardUnused: [BandLayout.Item] = [.transition, .floatOnTop, .showOnAllSpaces] + addedItems
+    static let standardUnused: [BandLayout.Item] =
+        [.pageOverview, .transition, .floatOnTop, .showOnAllSpaces] + addedItems
     static let standardSplitUnused: [BandLayout.Item] = [
-        .transition, .floatOnTop, .showOnAllSpaces, .readingDirection, .scrollDirection, .paperOrientation,
+        .pageOverview, .transition, .floatOnTop, .showOnAllSpaces, .readingDirection, .scrollDirection,
+        .paperOrientation,
         .paperSeries, .cover, .alwaysShowToolbar, .margins, .printSettings, .ignoreSlides, .beforePrinting, .saveAsFile,
         .keysAndGestures,
     ]
@@ -76,7 +78,7 @@ struct BandLayoutTests {
         #expect(top == [.formatBadge, .floatOnTop, .showOnAllSpaces, .print])
         #expect(
             bottom.filter { $0.group != nil } == [
-                .presentation, .style, .outline, .layout, .transition, .zoom, .thumbnails,
+                .presentation, .style, .outline, .pageOverview, .layout, .transition, .zoom, .thumbnails,
             ])
         #expect(bottom.filter { $0.group == nil } == [.pageIndicator, .pageTurn])
     }
@@ -162,7 +164,8 @@ struct BandLayoutTests {
     func itemsFollowTheSpecification() {
         #expect(
             BandLayout.Item.allCases == [
-                .formatBadge, .pageIndicator, .presentation, .style, .outline, .layout, .transition, .zoom,
+                .formatBadge, .pageIndicator, .presentation, .style, .outline, .pageOverview, .layout, .transition,
+                .zoom,
                 .thumbnails, .floatOnTop, .showOnAllSpaces, .pageTurn, .print,
             ] + Self.addedItems + [.chapter, .readingSettings])
     }

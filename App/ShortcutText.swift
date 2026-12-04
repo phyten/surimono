@@ -96,6 +96,7 @@ enum ShortcutText {
         case .viewFloatOnTop: "Float on Top"
         case .viewShowOnAllSpaces: "Show on All Spaces"
         case .viewOutline: "Contents"
+        case .viewPageOverview: "Page Overview"
         case .viewDocumentInfo: "Document Info…"
         case .viewIgnoreSlides: "Show as Slides"
         case .listSortByName: "Sort by Name"

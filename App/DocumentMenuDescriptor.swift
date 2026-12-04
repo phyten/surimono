@@ -195,7 +195,8 @@ struct DocumentMenuDescriptor: Identifiable {
         }
         rows += [
             command("Reading Settings", .viewReadingSettings, checked: state.showsReadingSettings),
-            command("View Options…", .viewOptions), command("Go to Page…", .documentGoToPage),
+            command("View Options…", .viewOptions), command("Page Overview", .viewPageOverview),
+            command("Go to Page…", .documentGoToPage),
             command("Go to Line…", .documentGoToLine),
             button("Check Writing", .checkWriting),
             command("Back", .readingBack), command("Forward", .readingForward), divider("bookmark"),

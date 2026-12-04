@@ -19,7 +19,7 @@ enum BandPaletteGroup: CaseIterable {
 
     static func group(for item: BandLayout.Item) -> Self {
         switch item {
-        case .chapter, .formatBadge, .pageIndicator, .outline, .thumbnails, .pageTurn: .movement
+        case .chapter, .formatBadge, .pageIndicator, .outline, .pageOverview, .thumbnails, .pageTurn: .movement
         case .presentation, .layout, .transition, .zoom: .display
         case .readingSettings, .readingDirection, .scrollDirection, .cover, .selectText: .reading
         case .style, .paperOrientation, .paperSeries, .margins, .ignoreSlides: .bodyAndPaper
