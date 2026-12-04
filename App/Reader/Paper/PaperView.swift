@@ -534,23 +534,29 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
             let sourceDocument, let pagePlan, let ranges = sourceCopyRanges(for: selection, in: document)
         else { return ordinary }
         let indexes = ranges.compactMap { pagePlan.logicalIndex(at: $0.index) }
-        guard indexes.count == ranges.count,
-            SourcePaperText.offersCopyWithLocation(in: sourceDocument, on: indexes),
-            let citation = SourcePaperText.selectedCitation(
-                selection, in: sourceDocument,
-                logicalIndex: { pagePlan.logicalIndex(at: document.index(for: $0)) })
-        else { return ordinary }
+        guard indexes.count == ranges.count else { return ordinary }
+        let logicalIndex: (PDFPage) -> Int? = { pagePlan.logicalIndex(at: document.index(for: $0)) }
+        var additions: [(String, String, SourceCopySelection.Payload)] = []
+        if SourcePaperText.offersCopyWithLocation(in: sourceDocument, on: indexes),
+            let citation = SourcePaperText.selectedCitation(selection, in: sourceDocument, logicalIndex: logicalIndex)
+        {
+            additions += locationCopyEntries(citation)
+        }
+        if let path = SourcePaperText.selectedJSONPath(selection, in: sourceDocument, logicalIndex: logicalIndex) {
+            additions.append((String(localized: "Copy JSON Path"), "surimono.source.copyJSONPath", .text(path)))
+        }
+        guard !additions.isEmpty else { return ordinary }
         let menu = ordinary?.copy() as? NSMenu ?? NSMenu()
-        let additions = locationCopyEntries(citation)
-        let index = menu.items.firstIndex { $0.action == #selector(NSText.copy(_:)) }.map { $0 + 1 } ?? 0
+        let copyIndex = menu.items.firstIndex { $0.action == #selector(NSText.copy(_:)) }
+        let firstIndex = copyIndex.map { $0 + 1 } ?? 0
         for (offset, addition) in additions.enumerated() {
-            let item = NSMenuItem(
-                title: addition.0, action: #selector(copySourceWithLocation(_:)), keyEquivalent: "")
+            let (title, identifier, payload) = addition
+            let item = NSMenuItem(title: title, action: #selector(copySourceWithLocation(_:)), keyEquivalent: "")
             item.target = self
-            item.identifier = NSUserInterfaceItemIdentifier(addition.1)
+            item.identifier = NSUserInterfaceItemIdentifier(identifier)
             item.representedObject = SourceCopySelection(
-                logicalDocument: sourceDocument, displayDocument: document, ranges: ranges, payload: addition.2)
-            menu.insertItem(item, at: index + offset)
+                logicalDocument: sourceDocument, displayDocument: document, ranges: ranges, payload: payload)
+            menu.insertItem(item, at: firstIndex + offset)
         }
         return menu
     }

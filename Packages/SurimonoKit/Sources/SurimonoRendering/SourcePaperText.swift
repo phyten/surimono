@@ -44,16 +44,21 @@ public enum SourcePaperText {
         let label: String?
         let fileName: String?
         let fileURL: URL?
+        let supportsCodeActions: Bool
         // Only one cursor per visited page survives a copy, including pages with no ink.
         var boundaries: [Boundary] = [.exact(0)]
 
-        init(_ text: String, pages: Int, cut: Bool, label: String?, fileName: String?, fileURL: URL?) {
+        init(
+            _ text: String, pages: Int, cut: Bool, label: String?, fileName: String?, fileURL: URL?,
+            supportsCodeActions: Bool
+        ) {
             self.text = text
             pageCount = pages
             self.cut = cut
             self.label = label
             self.fileName = fileName
             self.fileURL = fileURL
+            self.supportsCodeActions = supportsCodeActions
         }
 
         // Calculated only for the explicit copy-with-location menu. CRLF is one source line break.
@@ -290,9 +295,13 @@ public enum SourcePaperText {
         return pages
     }
 
+    nonisolated static func isStructuredLog(_ name: String?) -> Bool {
+        name.map { ($0 as NSString).pathExtension.lowercased() == "log" } ?? false
+    }
+
     static func attach(
         _ text: String, to document: PDFDocument, options: CodeBlockOptions, language: SourceLanguage?,
-        fileName: String? = nil, fileURL: URL? = nil
+        fileName: String? = nil, fileURL: URL? = nil, supportsCodeActions: Bool = true
     ) {
         // File path separators are bytes, not graphemes: a combining mark can immediately follow a slash.
         let base = fileName?.utf8.split(separator: 0x2F).last.map { String(decoding: $0, as: UTF8.self) }
@@ -303,9 +312,10 @@ public enum SourcePaperText {
             return name
         }
         writableSections(document).starts[0] = Section(
-            text, pages: document.pageCount, cut: options.longLines == .cut,
+            text, pages: document.pageCount, cut: supportsCodeActions && options.longLines == .cut,
             label: options.languageLabel == .none ? nil : language?.displayName, fileName: safeName,
-            fileURL: fileURL.flatMap { $0.isFileURL && $0.lastPathComponent == safeName ? $0 : nil })
+            fileURL: fileURL.flatMap { $0.isFileURL && $0.lastPathComponent == safeName ? $0 : nil },
+            supportsCodeActions: supportsCodeActions)
     }
 
     static func include(_ child: PDFDocument, in binder: PDFDocument, startingAt offset: Int) {
@@ -323,6 +333,13 @@ public enum SourcePaperText {
 
     /// Identifies the code source of a logical page without reading PDF text or requiring a file name.
     public static func sectionStart(in document: PDFDocument, on index: Int) -> Int? {
+        guard let start = containingSectionStart(in: document, on: index),
+            sections(document)?.starts[start]?.supportsCodeActions == true
+        else { return nil }
+        return start
+    }
+
+    private static func containingSectionStart(in document: PDFDocument, on index: Int) -> Int? {
         guard let sections = sections(document),
             let start = sections.starts.keys.filter({ $0 <= index }).max(),
             let section = sections.starts[start], index < start + section.pageCount
@@ -335,7 +352,7 @@ public enum SourcePaperText {
         guard let first = indexes.min(), let last = indexes.max(), let sections = sections(document),
             let start = sections.starts.keys.filter({ $0 <= first }).max(), let section = sections.starts[start]
         else { return false }
-        return section.fileName != nil && last < start + section.pageCount
+        return section.supportsCodeActions && section.fileName != nil && last < start + section.pageCount
             && !sections.starts.keys.contains { $0 > first && $0 <= last }
     }
 
@@ -362,6 +379,32 @@ public enum SourcePaperText {
         mapped(selection, in: document, logicalIndex: logicalIndex, addsLocation: true)?.citation
     }
 
+    /// A narrow selection on one rendered token. Independently of the displayed spacing or line wraps,
+    /// resolve the position only if PDF text maps back to a supported original source and one contiguous piece.
+    public static func selectedJSONPath(
+        _ selection: PDFSelection, in document: PDFDocument, logicalIndex: (PDFPage) -> Int?
+    ) -> String? {
+        guard selection.pages.count == 1, let page = selection.pages.first,
+            selection.numberOfTextRanges(on: page) == 1, let index = logicalIndex(page),
+            let start = containingSectionStart(in: document, on: index),
+            let section = sections(document)?.starts[start], let name = section.fileName
+        else { return nil }
+        let mode: JSONSourcePaths.Mode
+        switch (name as NSString).pathExtension.lowercased() {
+        case "json", "geojson": mode = .document
+        case "jsonl", "ndjson": mode = .records
+        case "log": mode = .structuredRecords
+        default: return nil
+        }
+        let range = selection.range(at: 0, on: page)
+        guard let pieces = section.selected(on: page, index: index, in: document, start: start, ranges: [range]),
+            pieces.count == 1, let piece = pieces.first
+        else { return nil }
+        return JSONSourcePaths.path(
+            in: section.text, selection: NSRange(location: piece.range.lowerBound, length: piece.range.count),
+            mode: mode)
+    }
+
     private static func mapped(
         _ selection: PDFSelection, in document: PDFDocument, logicalIndex: (PDFPage) -> Int?, addsLocation: Bool
     ) -> (text: String, citation: Citation?)? {
@@ -377,7 +420,7 @@ public enum SourcePaperText {
         for (index, page) in pages {
             while nextStart < starts.count, starts[nextStart] <= index { nextStart += 1 }
             let start = nextStart > 0 ? starts[nextStart - 1] : -1
-            guard let section = sections.starts[start],
+            guard let section = sections.starts[start], section.supportsCodeActions,
                 index < start + section.pageCount
             else {
                 if addsLocation { return nil }

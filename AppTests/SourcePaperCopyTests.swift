@@ -9,15 +9,13 @@ import Testing
 @Suite(.timeLimit(.minutes(1)))
 @MainActor
 struct SourcePaperCopyTests {
-    private func paper(_ text: String, renderer: DocumentRenderer = DocumentRenderer(), url: URL? = nil) async throws
-        -> (
-            PaperPDFView, PDFDocument, PDFDocument
-        )
-    {
+    private func paper(
+        _ text: String, name: String = "example.swift", renderer: DocumentRenderer = DocumentRenderer(), url: URL? = nil
+    ) async throws -> (PaperPDFView, PDFDocument, PDFDocument) {
         let settings = RenderSettings(
             layout: .a4Single, theme: try #require(PrintThemeLibrary.load().first { $0.id == "standard" }),
             preset: HTMLCleanupPreset(id: "none", name: "None"))
-        let file = DocumentSource(data: Data(text.utf8), fileURL: url, format: .plainText).named("example.swift")
+        let file = DocumentSource(data: Data(text.utf8), fileURL: url, format: .plainText).named(name)
         let prepared = try await renderer.prepare(file, settings: settings)
         // Give PDFKit a viewport before it installs a selection, as in a document window.
         let view = PaperPDFView(frame: NSRect(x: 0, y: 0, width: 420, height: 594))
@@ -94,6 +92,48 @@ struct SourcePaperCopyTests {
             + "logical=\(extraction(originalPage)) shown=\(extraction(page ?? view.document?.page(at: 0))) "
             + "selectionPages=\(selection.pages.count)/\(view.currentSelection?.pages.count ?? 0) displayedPages=\(view.document?.pageCount ?? 0) "
             + "fonts=\(fonts.sorted()) scale=\(NSScreen.main?.backingScaleFactor ?? 0) locale=\(Locale.current.identifier)"
+    }
+
+    @Test("レンダリング済みJSONの選択位置とパスを対応させ、通常のコピーはそのまま")
+    func copiesJSONPath() async throws {
+        let text = #"{"items":[{"name":"alpha"},{"name":"second"}]}"#
+        let (view, display, logical) = try await paper(text, name: "items.json")
+        let selection = try #require(display.findString("second").first)
+        view.selectsText = true
+        view.setCurrentSelection(selection, animate: false)
+        let menu = try #require(view.sourceLocationCopyMenu(NSMenu()))
+        let action = try #require(menu.items.first { $0.identifier?.rawValue == "surimono.source.copyJSONPath" })
+        let board = NSPasteboard(name: .init("SurimonoTests.source.json-path.\(UUID())"))
+        defer { board.releaseGlobally() }
+        #expect(view.copySourceWithLocation(from: action, to: board))
+        #expect(board.string(forType: .string) == "$.items[1].name")
+        #expect(try copied(selection, on: view, logical: logical, source: text) == "second")
+        view.setCurrentSelection(try #require(display.findString("alpha").first), animate: false)
+        #expect(!view.copySourceWithLocation(from: action, to: board))
+    }
+
+    @Test("JSONLとログは有効なJSONの行だけからパスをコピーする", arguments: ["queue.jsonl", "queue.log"])
+    func copiesJSONRecordPath(name: String) async throws {
+        let source = "startup\r\n\t{\"note\":\"メモ\",\"records\":[{\"job\":\"first\"},{\"job\":\"second\"}]}\r\n"
+        let (view, display, _) = try await paper(source, name: name)
+        view.selectsText = true
+        for (word, expectedPath) in [("startup", nil), ("second", "$.records[1].job")] as [(String, String?)] {
+            view.setCurrentSelection(try #require(display.findString(word).first), animate: false)
+            let menu = view.sourceLocationCopyMenu(NSMenu())
+            let item = menu?.items.first { $0.identifier?.rawValue == "surimono.source.copyJSONPath" }
+            if name.hasSuffix(".log") {
+                #expect(menu?.items.contains { $0.identifier?.rawValue == "surimono.source.copyLocation" } != true)
+            }
+            if let expectedPath {
+                let action = try #require(item)
+                let board = NSPasteboard(name: .init("SurimonoTests.source.json-record.\(UUID())"))
+                defer { board.releaseGlobally() }
+                #expect(view.copySourceWithLocation(from: action, to: board))
+                #expect(board.string(forType: .string) == expectedPath)
+            } else {
+                #expect(item == nil)
+            }
+        }
     }
 
     @Test("コードの同じ識別子だけを一時強調し、検索・選択解除・印刷とは混ぜない")
