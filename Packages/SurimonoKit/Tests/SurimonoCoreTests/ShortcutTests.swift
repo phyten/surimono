@@ -26,7 +26,7 @@ struct ShortcutTests {
                 "document.openBinder", "document.resetSettings", "print.settings", "style.choose",
                 "print.layout.twoUpSmall",
                 "print.layout.fourUp", "settingSet.save", "settingSet.manage", "view.floatOnTop",
-                "view.showOnAllSpaces", "view.outline",
+                "view.showOnAllSpaces", "view.pageOverview", "view.outline",
                 "view.documentInfo", "view.ignoreSlides", "list.sortByName", "binder.oddPageStarts", "style.compare",
                 "style.favorite", "compare.shuffle", "print.foldPreview", "print.reviewIssues", "html.smartRemoval",
                 "html.reviewRemoval", "print.manualDuplex", "print.duplexTest",
@@ -35,8 +35,8 @@ struct ShortcutTests {
                 "document.copyHTML", "document.share", "document.copyRichText", "app.openURL", "clipboard.reopen",
                 "document.goToLine",
             ])
-        #expect(ShortcutOperation.catalog.count == 92)
-        #expect(Set(ShortcutOperation.catalog.map(\.id)).count == 92)
+        #expect(ShortcutOperation.catalog.count == 93)
+        #expect(Set(ShortcutOperation.catalog.map(\.id)).count == 93)
     }
 
     @Test("既定の印刷と別名と未割当を明示する")
@@ -449,6 +449,7 @@ struct ShortcutContractTests {
                 #"list.toggle=s["control","command"]"#, #"list.moveUp=upArrow["option","command"]"#,
                 #"list.moveDown=downArrow["option","command"]"#, #"list.remove=deleteBackward[]"#,
                 #"fold.left=leftArrow[]"#, #"fold.right=rightArrow[]"#,
+                #"view.pageOverview=o["option","command"]"#,
                 #"reading.back=[["command"]"#, #"reading.forward=]["command"]"#,
                 #"bookmark.toggle=b[]"#, #"bookmark.next=][]"#, #"bookmark.previous=[[]"#,
                 #"clipboard.reopen=t["shift","command"]"#, #"document.goToLine=g["control"]"#,
