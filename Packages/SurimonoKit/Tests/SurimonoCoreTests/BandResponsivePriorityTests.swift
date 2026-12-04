@@ -41,6 +41,75 @@ struct BandResponsivePriorityTests {
         #expect(narrow.overflow.isEmpty)
         #expect(narrow.top.requiredWidth <= boundary - 1)
     }
+    @Test("上段は任意の部品と長いファイル名よりページ数と印刷を優先する", arguments: [false, true])
+    func retainsTopPageAndPrint(english: Bool) {
+        let printWidth: CGFloat = english ? 72 : 62
+        let widths: [BandLayout.Item: BandLayout.Widths] = [
+            .formatBadge: .init(full: 30), .pageIndicator: .init(full: 48),
+            .style: .init(full: 100, compact: 24), .print: .init(full: printWidth, compact: 34),
+        ]
+        func plan(_ width: CGFloat, names: BandLayout.Names = .shown) -> BandResolvedPlan {
+            BandLayout.resolve(
+                arrangement: .init(topLeft: [.formatBadge, .pageIndicator], topRight: [.style, .print]),
+                mode: .top, availableItems: Set(widths.keys),
+                measurements: .init(items: widths, name: 300),
+                metrics: .init(topFixed: 80, bottomFixed: 0, separator: 0, titleGap: 0, toolGap: 0, outerGap: 0),
+                availableWidth: width, names: names)
+        }
+        let width = 80 + 48 + printWidth
+        let full = plan(width + 35)
+        #expect(full.top.forms == [.pageIndicator: .full, .print: .full])
+        #expect(full.top.nameWidth == 35)
+        #expect(full.overflow == [.formatBadge, .style])
+
+        let compactBoundary: CGFloat = 80 + 48 + 34
+        let compact = plan(compactBoundary)
+        #expect(compact.top.forms == [.pageIndicator: .full, .print: .compact])
+        #expect(compact.top.requiredWidth == compactBoundary)
+        let narrower = plan(compactBoundary - 1)
+        #expect(narrower.top.forms == [.print: .full])
+        #expect(plan(compactBoundary - 1, names: .hidden).top.forms == [.print: .compact])
+        #expect(plan(80 + printWidth - 1).top.forms == [.print: .compact])
+        #expect(narrower.overflow == [.formatBadge, .pageIndicator, .style])
+        #expect(narrower.top.requiredWidth <= compactBoundary - 1)
+    }
+
+    @Test("狭い上段では通知が名前幅より先に譲り、準備中のページ数は残す")
+    func statusAndProgressInTopBand() {
+        let widths: [BandLayout.Item: BandLayout.Widths] = [
+            .pageIndicator: .init(full: 90, withoutSuffix: 48),
+            .print: .init(full: 70, compact: 34),
+        ]
+        let row = BandLayout.resolve(
+            arrangement: .init(topLeft: [.pageIndicator], topRight: [.print]), mode: .top,
+            availableItems: Set(widths.keys),
+            measurements: .init(items: widths, name: 300, status: .init(full: 70, compact: 30)),
+            metrics: .init(topFixed: 80, bottomFixed: 0, separator: 0, titleGap: 0, toolGap: 0, outerGap: 0),
+            availableWidth: 190
+        ).top
+        #expect(row.statusForm == nil)
+        #expect(row.forms[.pageIndicator] == .withoutSuffix)
+        #expect(row.minimumWidth == 162)
+        #expect(row.requiredWidth <= 190)
+    }
+
+    @Test("上段は通知を縮めれば収まるとき通知のアイコンと印刷の名前を両方残す")
+    func retainsCompactNoticeBeforePrintLabelFolds() {
+        let widths: [BandLayout.Item: BandLayout.Widths] = [
+            .pageIndicator: .init(full: 48), .print: .init(full: 70, compact: 34),
+        ]
+        let row = BandLayout.resolve(
+            arrangement: .init(topLeft: [.pageIndicator], topRight: [.print]), mode: .top,
+            availableItems: Set(widths.keys),
+            measurements: .init(items: widths, name: 300, status: .init(full: 70, compact: 30)),
+            metrics: .init(topFixed: 80, bottomFixed: 0, separator: 0, titleGap: 0, toolGap: 0, outerGap: 0),
+            availableWidth: 267 + BandLayout.nameMinimum
+        ).top
+        #expect(row.statusForm == .compact)
+        #expect(row.forms == [.pageIndicator: .full, .print: .full])
+        #expect(row.nameWidth >= BandLayout.nameMinimum)
+    }
+
     @Test("下の帯は幅が狭くなるとラベルをアイコンにしてページスライダーを残す")
     func retainsSliderAfterCompactingLabels() throws {
         let widths: [BandLayout.Item: BandLayout.Widths] = [

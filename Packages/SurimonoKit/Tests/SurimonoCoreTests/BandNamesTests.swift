@@ -61,7 +61,7 @@ struct BandNamesTests {
         let layout = position == .top ? BandArrangement(topRight: parts) : BandArrangement(bottomRight: parts)
         let removed: [Item] =
             position == .top
-            ? [.chapter, .margins, .pageIndicator, .style, .transition]
+            ? [.chapter, .margins, .style, .transition, .pageIndicator]
             : [.chapter, .margins, .transition, .style, .pageIndicator]
         let widths = Dictionary(uniqueKeysWithValues: parts.map { ($0, BandLayout.Widths(full: 10, compact: 10)) })
         for count in 0...removed.count {
