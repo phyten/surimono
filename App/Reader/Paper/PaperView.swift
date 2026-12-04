@@ -17,6 +17,7 @@ final class PaperController {
         view?.retire()
         view = nil
     }
+    var onManualScroll: (() -> Void)?
     var onReadingJump: ((Int) -> Void)?
     var onToast: ((Toast) -> Void)?
 
@@ -27,6 +28,7 @@ final class PaperController {
     /// Whether a paper view is on screen to receive turns (observed by tests).
     var isConnected: Bool { view != nil }
     func goToPage(index: Int, in document: PDFDocument? = nil) { view?.goToPage(index: index, in: document) }
+    func goToDiffPosition(on index: Int, top: Double) { view?.goToDiffPosition(on: index, top: top) }
     private var pendingChange: (source: PDFDocument, pageIndex: Int, pinnedBandHeight: CGFloat)?
 
     func followChange(on pageIndex: Int, in source: PDFDocument, pinnedBandHeight: CGFloat) {
@@ -631,6 +633,11 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
 
     override func retire() {
         guard !isRetired else { return }
+        if let observedScroll {
+            NotificationCenter.default.removeObserver(
+                self, name: NSScrollView.willStartLiveScrollNotification, object: observedScroll)
+        }
+        observedScroll = nil
         super.retire()
         if changeController?.view === self { changeController?.view = nil }
         changeController = nil
@@ -734,6 +741,7 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     }
 
     private weak var observedClip: NSClipView?
+    private weak var observedScroll: NSScrollView?
     /// The page last reported and the document it was of: a check reports only when they change.
     private var reportedIndex: Int?
     private weak var reportedDocument: PDFDocument?
@@ -747,8 +755,19 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
     }
 
     private func observeScrolling() {
-        guard let clip = documentView?.enclosingScrollView?.contentView, clip !== observedClip else { return }
+        guard let scroll = documentView?.enclosingScrollView else { return }
+        let clip = scroll.contentView
         let center = NotificationCenter.default
+        if scroll !== observedScroll {
+            if let observedScroll {
+                center.removeObserver(self, name: NSScrollView.willStartLiveScrollNotification, object: observedScroll)
+            }
+            observedScroll = scroll
+            center.addObserver(
+                self, selector: #selector(manualScrollStarted), name: NSScrollView.willStartLiveScrollNotification,
+                object: scroll)
+        }
+        guard clip !== observedClip else { return }
         if let observedClip {
             center.removeObserver(self, name: NSView.boundsDidChangeNotification, object: observedClip)
         }
@@ -756,6 +775,11 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         clip.postsBoundsChangedNotifications = true
         center.addObserver(
             self, selector: #selector(clipDidScroll), name: NSView.boundsDidChangeNotification, object: clip)
+    }
+
+    @objc private func manualScrollStarted() {
+        guard !isRetired else { return }
+        changeController?.onManualScroll?()
     }
 
     @objc private func clipDidScroll() {
@@ -1332,6 +1356,14 @@ final class PaperPDFView: PageTextPDFView, ShortcutSurface {
         applySpreadMode(narrow: isNarrowCover(at: viewIndex))
         go(to: page)
         if options?.isContinuous != true { refit() }
+    }
+
+    fileprivate func goToDiffPosition(on index: Int, top: Double) {
+        guard top.isFinite, let slot = pagePlan?.viewIndex(for: index), let page = document?.page(at: slot) else {
+            return
+        }
+        let crop = page.bounds(for: displayBox)
+        go(to: PDFDestination(page: page, at: CGPoint(x: crop.minX, y: crop.maxY - min(1, max(0, top)) * crop.height)))
     }
 
     fileprivate func revealChange(on index: Int, pinnedBandHeight: CGFloat) {

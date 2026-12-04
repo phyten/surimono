@@ -87565,6 +87565,16 @@
           }
         }
       }
+    },
+    "Previous Change": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前の変更へ"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

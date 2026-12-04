@@ -1802,7 +1802,9 @@ public final class DocumentRenderer {
                 || source.format == .latex && fragment.body.contains("class=\"tikz-block\""))
         try Task.checkCancellation()
         let headingIDs: [String]
-        if settings.theme.flow == .vertical && settings.theme.supports(source.format) {
+        if facts.sourceLanguage?.id == "diff" {
+            headingIDs = facts.headings.compactMap(\.id)
+        } else if settings.theme.flow == .vertical && settings.theme.supports(source.format) {
             // Vertical pages read back out of order, so the outline takes every heading's page from the layout.
             headingIDs = Array(facts.headings.lazy.compactMap(\.id).prefix(4096))
         } else if settings.finish.frontDepth(format: source.format, lead: lead) == nil || facts.beamerPageSize != nil {
@@ -1851,7 +1853,18 @@ public final class DocumentRenderer {
     ) async throws -> WebPaginator.Result {
         var result = text
         var facts = facts
-        if settings.theme.flow == .vertical && settings.theme.supports(source.format) {
+        if facts.sourceLanguage?.id == "diff" {
+            let ids = Set(facts.headings.compactMap(\.id))
+            let anchors = text.fragmentAnchors.filter { ids.contains($0.key) }
+            facts.headingPages = anchors.mapValues(\.page)
+            facts.headingRegions = anchors.compactMapValues { anchor in
+                guard let page = text.document.page(at: anchor.page) else { return nil }
+                let crop = page.bounds(for: .cropBox)
+                guard crop.height > 0 else { return nil }
+                let top = min(1, max(0, (crop.maxY - anchor.bounds.maxY) / crop.height))
+                return ReadingRegion.Place(region: 0, top: top)
+            }
+        } else if settings.theme.flow == .vertical && settings.theme.supports(source.format) {
             facts.headingPages = text.fragmentAnchors.mapValues(\.page)
         } else if !text.flowAnchors.isEmpty {
             // Two columns read out of order, so a heading is placed where the compositor put it; one it did not

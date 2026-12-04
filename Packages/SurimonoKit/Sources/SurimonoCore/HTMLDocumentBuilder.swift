@@ -81,7 +81,7 @@ public enum HTMLDocumentBuilder {
         let sourcePage = format == .plainText && fragment.sourceLanguage != nil
         let marked = try CodeBlockMarkup.apply(
             code, to: fragment.body, language: sourcePage ? fragment.sourceLanguage : nil,
-            checkSourceBytes: checkSourceBytes)
+            sourceText: sourcePage ? fragment.sourceText : nil, checkSourceBytes: checkSourceBytes)
         var body = MarkdownCallouts.localizingDefaultTitles(in: marked, language: language.code)
         if !preparesThemeSampler, !sourcePage, theme.flow == .vertical, theme.supports(format) {
             body = try verticalMarkup(body, format == .latex)

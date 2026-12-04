@@ -33,3 +33,12 @@ pre.surimono-source > code {
     fill: none; stroke: var(--code-no, #5f5f5b); stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round;
     pointer-events: none; user-select: none; -webkit-print-color-adjust: exact; print-color-adjust: exact;
 }
+
+/* Two aligned columns without duplicating either number in copied text. */
+pre.surimono-source[data-source-diff] {
+    --source-diff-column: calc(var(--source-digits) * 0.45em + 1ch);
+    --source-gutter: calc(var(--source-digits) * 0.45em + var(--source-gap) + var(--source-diff-column));
+}
+.surimono-source [data-diff-old] {
+    right: calc(100% + var(--source-gap) + var(--source-diff-column));
+}

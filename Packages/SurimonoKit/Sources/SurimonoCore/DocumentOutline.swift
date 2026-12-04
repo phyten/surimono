@@ -1096,6 +1096,10 @@ public struct DocumentFacts: Equatable, Sendable {
         if let info = fragment.latexClass, info.beamerPageSize != nil {
             headings = info.beamerSections.map { DocumentHeading(level: $0.level, text: $0.title, id: $0.id) }
             beamerSectionFrames = info.beamerSections.map(\.firstFrame)
+        } else if fragment.sourceLanguage?.id == "diff", let source = fragment.sourceText {
+            headings = UnifiedDiff(source, collectsRows: false).sections.map {
+                DocumentHeading(level: $0.level, text: $0.title, id: "surimono-diff-\($0.line)")
+            }
         } else {
             headings = DocumentOutline.headings(inHTML: fragment.body)
         }
