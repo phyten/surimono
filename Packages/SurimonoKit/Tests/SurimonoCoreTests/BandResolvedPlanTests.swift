@@ -123,7 +123,7 @@ struct BandResolvedPlanTests {
         #expect(wide.top.geometry.moreDock == .trailing && narrow.top.geometry.moreDock == .trailing)
     }
 
-    @Test("下の帯では今の章、スクラバーの順に場所を譲り、そのあとでページ入口をアイコンにする")
+    @Test("下の帯は今の章を外した後もページ入口をアイコンにしてスクラバーを残す")
     func bundleDrawerFolds() {
         let layout = BandArrangement(bottomLeft: [.thumbnails], bottomRight: [.chapter, .pageIndicator])
         func plan(_ width: CGFloat) -> BandRowPlan? {
@@ -142,8 +142,9 @@ struct BandResolvedPlanTests {
         #expect(plan(299)?.showsScrubber == true && plan(299)?.chapterTitleWidth == 40)
         #expect(plan(298)?.showsScrubber == true && plan(298)?.chapterTitleWidth == nil)
         #expect(plan(227)?.showsScrubber == true && plan(227)?.forms[.chapter] == nil)
-        #expect(plan(226)?.showsScrubber == false)
-        #expect(plan(107)?.forms == [.thumbnails: .full, .pageIndicator: .full])
+        #expect(plan(226)?.showsScrubber == true)
+        #expect(plan(180)?.showsScrubber == true && plan(179)?.showsScrubber == false)
+        #expect(plan(107)?.forms == [.thumbnails: .compact, .pageIndicator: .full])
         #expect(plan(106)?.forms == [.thumbnails: .compact, .pageIndicator: .full])
     }
 

@@ -314,8 +314,7 @@ public enum BandLayout {
         var preferredForms = Dictionary(
             uniqueKeysWithValues: widths.map { ($0.key, names.preferredForm(for: $0.key, widths: $0.value)) })
         let scrubber = position == .bottom ? measurements.scrubber.flatMap { $0 > 0 ? $0 : nil } : nil
-        // On the bottom band the chapter title and the slider share what the other parts leave, the slider first:
-        // the title shrinks, then leaves, then the slider leaves, and only then do the other parts fold.
+        // On the bottom band the chapter title and the slider share what the other parts leave, the slider first.
         let sharesChapter = position == .bottom && widths[.chapter] != nil
         var folding = widths
         if sharesChapter { folding[.chapter] = nil }
@@ -326,17 +325,34 @@ public enum BandLayout {
         {
             preferredForms[.pageIndicator] = .withoutSuffix
         }
-        let room = availableWidth - itemWidth(preferredForms, widths: folding) - geometry(preferredForms).spacingWidth
+        func remainingRoom(_ forms: [Item: Form]) -> CGFloat {
+            availableWidth - itemWidth(forms, widths: folding) - geometry(forms).spacingWidth
+        }
+        // Use the existing icon priority before dropping the slider. Don't compact Print for this, and don't
+        // send any controls away just to fit a rail. Once compacted, a label doesn't come back at a narrower width.
+        let steps = physicalSteps(at: position)
+        let fullRoom = remainingRoom(preferredForms)
+        if let scrubber, fullRoom < scrubber {
+            for step in steps where remainingRoom(preferredForms) < scrubber {
+                guard case .compact(let item) = step, item != .print, preferredForms[item] == .full,
+                    let sizes = folding[item], let compact = sizes.compact, compact < sizes.full
+                else { continue }
+                preferredForms[item] = .compact
+            }
+        }
+        let room = remainingRoom(preferredForms)
         var share = ChapterShare()
         var shown = widths
         var sharedTitleWidth: CGFloat = 0
         if sharesChapter, let part = widths[.chapter] {
             let chrome = measurements.chapterChrome
+            // A title folded at a wider width must not reappear just because a later label became an icon.
+            let title = scrubber.map { fullRoom < $0 } == true ? 0 : measurements.chapterTitle ?? (part.full - chrome)
             var withChapter = preferredForms
             withChapter[.chapter] = .full
             let gap = geometry(withChapter).spacingWidth - geometry(preferredForms).spacingWidth
             share = shareChapterRoom(
-                room: room, scrubber: scrubber, title: measurements.chapterTitle ?? (part.full - chrome),
+                room: room, scrubber: scrubber, title: title,
                 chrome: chrome, gap: gap)
             if let title = share.titleWidth {
                 preferredForms[.chapter] = .full
@@ -351,7 +367,7 @@ public enum BandLayout {
             ? Plan(forms: preferredForms, overflow: [], nameWidth: 0)
             : collapse(
                 forms: preferredForms, widths: folding, name: name, available: availableWidth,
-                steps: physicalSteps(at: position), compactBeforeName: additionalCompactOrder, status: status,
+                steps: steps, compactBeforeName: additionalCompactOrder, status: status,
                 statusStartsCompact: names == .hidden
             ) { geometry($0).spacingWidth }
         var minimumForms: [Item: Form] = widths[.print].map { [.print: $0.compact == nil ? .full : .compact] } ?? [:]
@@ -365,7 +381,7 @@ public enum BandLayout {
         let required =
             itemWidth(plan.forms, widths: shown) + resolvedGeometry.spacingWidth + plan.nameWidth
             + statusWidth(plan.statusForm)
-        // Only the surplus of the *unfolded* row belongs to the slider. A label folding must never make it reappear.
+        // The slider uses only the room reserved above; subsequent overflow must never bring it back.
         let scrubberWidth: CGFloat
         if sharesChapter {
             scrubberWidth = share.showsScrubber ? scrubber ?? 0 : 0
