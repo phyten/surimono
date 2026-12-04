@@ -190,15 +190,15 @@ struct BandChapterTests {
         #expect(try bottomRow(available: 900, title: 90, part: 16).chapterTitleWidth == 90)
     }
 
-    @Test("下の帯が狭まると今の章を縮め、外し、スライダーを外してから、ほかの部品を畳む")
+    @Test("下の帯が狭まると章を外し、部品をアイコンにし、それでも収まらなければスライダーを外す")
     func bottomBandFoldingOrder() throws {
         // 168 for the other parts, 142 for the slider, 26 around the title.
         let narrowTitle = try bottomRow(available: 168 + 142 + 26 + 100, title: 400)
         #expect(narrowTitle.showsScrubber && narrowTitle.chapterTitleWidth == 100)
         let noTitle = try bottomRow(available: 168 + 142 + 26 + 71, title: 400)
         #expect(noTitle.showsScrubber && noTitle.chapterTitleWidth == nil && noTitle.forms[.chapter] == nil)
-        let noSlider = try bottomRow(available: 168 + 141, title: 400)
-        #expect(!noSlider.showsScrubber && noSlider.forms == [.margins: .full, .pageIndicator: .full])
+        let iconAndSlider = try bottomRow(available: 168 + 141, title: 400)
+        #expect(iconAndSlider.showsScrubber && iconAndSlider.forms == [.margins: .compact, .pageIndicator: .full])
         let folded = try bottomRow(available: 167, title: 400)
         #expect(!folded.showsScrubber && folded.forms == [.margins: .compact, .pageIndicator: .full])
     }
@@ -210,9 +210,9 @@ struct BandChapterTests {
         #expect(unconstrained.sharedRoomWidth == CGFloat(328))  // 16 + 160 + 10 + 142
         let others = unconstrained.requiredWidth - unconstrained.sharedRoomWidth
         #expect(others == 168)
-        let folded = try bottomRow(available: others + 110, title: 400)
+        let folded = try bottomRow(available: (others - 50) + 141, title: 400)
         #expect(!folded.showsScrubber && folded.chapterTitleWidth == nil && folded.sharedRoomWidth == 0)
-        let narrow = try bottomRow(available: others + 142, title: 400)
+        let narrow = try bottomRow(available: (others - 50) + 142, title: 400)
         #expect(narrow.showsScrubber && narrow.chapterTitleWidth == nil && narrow.sharedRoomWidth == 142)
         let wide = try bottomRow(available: others + 256, title: 400)
         #expect(wide.showsScrubber && wide.chapterTitleWidth == 88 && wide.sharedRoomWidth == CGFloat(256))
@@ -308,7 +308,8 @@ struct BandChapterTests {
             let short = try standardBottom(available: width, title: 40)
             let long = try standardBottom(available: width, title: 400)
             #expect(short.showsScrubber == long.showsScrubber, "slider at \(width)")
-            #expect(long.showsScrubber == (width - others >= 142), "slider room at \(width)")
+            // Style and Reading Settings each save 50 pt; Contents saves 30 pt.
+            #expect(long.showsScrubber == (width >= others - 50 - 50 - 30 + 142), "slider room at \(width)")
             let frame = width - others - 142 - 6 - 16
             let shows = long.showsScrubber && frame >= 72
             #expect(long.chapterTitleWidth == (shows ? min(frame, 160) : nil), "long title at \(width)")

@@ -1228,7 +1228,11 @@
                                     abs(content.bounds.width - width) <= 1, model.bandAnchors.plan?.bottom != nil
                                 else { return "Waiting for the measured bottom band" }
                             }
-                            if number == 0, model.scrubber.frame.width > 0 { return "Waiting for the scrubber to fold" }
+                            if number == 0,
+                                model.bandAnchors.plan?.bottom?.showsScrubber == true || model.scrubber.frame.width > 0
+                            {
+                                return "Waiting for the scrubber to fold"
+                            }
                             if number > 0,
                                 model.snapshotScrubImage?.page != number - 1
                                     || model.snapshotScrubImage?.generation != model.thumbnailGeneration

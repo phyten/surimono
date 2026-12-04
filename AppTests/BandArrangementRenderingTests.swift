@@ -274,7 +274,8 @@ struct BandArrangementRenderingTests {
         // Without the chapter the bottom band takes 393: 28 fixed, style 90, 6, reading settings 80, 6 and a 7 line,
         // contents 60, pages 50, 6, page turn 60. The chapter adds its 16 of chrome and the 6 before the pages.
         let cases: [(width: CGFloat, slider: Bool, long: CGFloat?, short: CGFloat?)] = [
-            (534, false, nil, nil), (535, true, nil, nil), (628, true, nil, nil), (629, true, 72, 40),
+            (404, false, nil, nil), (405, true, nil, nil), (484, true, nil, nil), (485, true, nil, nil),
+            (534, true, nil, nil), (535, true, nil, nil), (628, true, nil, nil), (629, true, 72, 40),
             (717, true, 160, 40), (900, true, 160, 40),
         ]
         for (width, slider, long, short) in cases {
@@ -284,6 +285,12 @@ struct BandArrangementRenderingTests {
             #expect(longRow.showsScrubber == slider && shortRow.showsScrubber == slider, "slider at \(width)")
             #expect(longRow.chapterTitleWidth == long, "long title at \(width)")
             #expect(shortRow.chapterTitleWidth == short, "short title at \(width)")
+            #expect(longRow.requiredWidth <= width && shortRow.requiredWidth <= width)
+            if width == 484 || width == 485 {
+                #expect(longRow.forms[.readingSettings] == .compact)
+                #expect(longRow.forms[.style] == (width == 484 ? .compact : .full))
+                #expect(longRow.forms[.outline] == .full)
+            }
         }
     }
 
