@@ -29,5 +29,6 @@ img { display: block; margin: 1em auto; }
 .callout { --callout-tag-fill: var(--callout-paper); --callout-tag-ink: var(--callout-color); }
 
 /* PDFKit groups the narrow, numbered chapter headings into columns if their keywords rise above
-   the priority marks. Limit the rise to the rank's baseline while retaining the smaller optical shifts. */
-.format-org h2 > .org-todo:not(.org-review) { --org-badge-rise: min(var(--org-cap-rise), 0.08em); }
+   the priority marks. Limit the rise to the rank's baseline while retaining the smaller optical shifts,
+   in whole pixels, since printing rounds the keyword's baseline apart from the title's. */
+.format-org h2 > .org-todo:not(.org-review) { --org-badge-rise: round(min(var(--org-cap-rise), 0.08em), 1px); }

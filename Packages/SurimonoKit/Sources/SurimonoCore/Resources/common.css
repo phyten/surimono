@@ -102,6 +102,8 @@ li.task-list-item > p:first-child > input[type="checkbox"].org-partial:not(:chec
     color: var(--org-todo-ink, var(--org-accent, currentColor));
     background-color: var(--org-mark-paper, transparent);
     font-weight: 600;
+    /* Designs change the tracking here, so the padding below can balance the space after the last letter. */
+    letter-spacing: var(--org-badge-tracking, 0.02em);
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     padding: 0 0.25em;
@@ -110,6 +112,7 @@ li.task-list-item > p:first-child > input[type="checkbox"].org-partial:not(:chec
 }
 /* A registered length inherits the heading's measured cap height, even when the badge has a minimum font size. */
 @property --org-heading-cap { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --org-heading-cjk-cap { syntax: "<length>"; inherits: true; initial-value: 0px; }
 /* An inline frame is as tall as its font's ascent and descent, so the capitals sat high in some typefaces and the
    frame grew tall in others. Trim the box to the cap height and the baseline, then give it the same room above and
    below. An engine without the trim keeps the rule above. */
@@ -120,22 +123,48 @@ li.task-list-item > p:first-child > input[type="checkbox"].org-partial:not(:chec
         line-height: 1;
         text-box-trim: trim-both;
         text-box-edge: cap alphabetic;
-        padding-block: 0.22em;
-        padding-inline: 0.42em;
+        /* Printing paints the frame's edges and the baseline on whole pixels, each rounded on its own. Keep the
+           frame a whole number of pixels tall and the baseline a whole number from its edges, so they round
+           together wherever the heading falls. 1px/64 makes up for the two lengths cut to layout units. */
+        --org-badge-pad: round(0.22em, 1px);
+        --org-badge-cap: 1cap;
+        padding-block:
+            calc(var(--org-badge-pad) + var(--org-badge-shift, 0px) + round(var(--org-badge-cap), 1px) - 1cap
+                + 0.015625px)
+            calc(var(--org-badge-pad) - var(--org-badge-shift, 0px));
+        /* Tracking also follows the last letter. Move half of it to the start to center the word. */
+        padding-inline:
+            calc(0.42em + var(--org-badge-tracking, 0.02em) / 2) calc(0.42em - var(--org-badge-tracking, 0.02em) / 2);
         vertical-align: 0.06em;
         margin-inline-end: 0.14em;
     }
-    :where(.format-org :is(h1, h2, h3, h4, h5, h6)) { --org-heading-cap: 1cap; }
+    /* Japanese faces center their 1em box 0.38em above the baseline. A Latin face with smaller capitals would trim
+       the fallback glyphs of such a word too low, so the frame measures it as if its capitals were 0.76em tall,
+       and centers on the heading's Japanese letters the same way. */
+    .org-todo[data-org-cjk] {
+        --org-badge-cap: max(1cap, 0.76em);
+        --org-badge-line: max(var(--org-heading-cap), var(--org-heading-cjk-cap));
+    }
+    :where(.format-org :is(h1, h2, h3, h4, h5, h6)) {
+        --org-heading-cap: 1cap;
+        --org-heading-cjk-cap: max(1cap, 0.76em);
+    }
     :where(.format-org :is(h1, h2, h3, h4, h5, h6)) > .org-todo {
         /* Align the two cap centers on the same text line, so WebKit also writes the mark before the title
            in the PDF. Opposite margins retain the ascent and descent reserved by the original 0.06em rise. */
-        --org-cap-rise: calc((var(--org-heading-cap) - 1cap) / 2);
-        --org-badge-rise: var(--org-cap-rise);
+        --org-cap-rise: calc((var(--org-badge-line, var(--org-heading-cap)) - var(--org-badge-cap)) / 2);
+        /* A whole pixel, so the frame keeps its place against the title as well. */
+        --org-badge-rise:
+            round(calc((var(--org-badge-line, var(--org-heading-cap)) - round(var(--org-badge-cap), 1px)) / 2), 1px);
         vertical-align: var(--org-badge-rise);
         margin-block: calc(0.06em - var(--org-badge-rise)) calc(var(--org-badge-rise) - 0.06em);
     }
     /* Vertical lines already share a central baseline across the column. */
-    .format-org .surimono-vertical :is(.org-todo, .org-done) { vertical-align: baseline; margin-block: 0; }
+    .format-org .surimono-vertical :is(.org-todo, .org-done) {
+        --org-badge-cap: 1cap;
+        vertical-align: baseline;
+        margin-block: 0;
+    }
     .org-priority { margin-inline-end: 0.08em; }
 }
 .org-progress {

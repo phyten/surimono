@@ -28,6 +28,8 @@
 - WKWebView の印刷は、ビューがウィンドウに載っていないと白紙になる。WebPaginator は非表示ウィンドウに載せ、`runModal(for:)` と別スレッドの印刷で PDF を作っている。
 - WebKit の印刷は、ページの余白に背景を描かない（`NSPrintInfo` の余白も、`@page` の余白も。`@page` の背景は効かない）。テーマの紙は別のページに組んで下に敷いている（「紙の地」）。
 - WebKit は印刷するとき、ページを用紙の 1.25 倍の幅で組んで縮める（1 CSS px が 0.8pt。`WebPaginator.printPixelsPerPoint`）。それより広い文書はさらに縮む。紙のページの位置はこの比で計算している。
+- WebKit は印刷するとき、行内ブロックの枠の上辺・下辺と文字のベースラインを、それぞれ別に整数 CSS px へ丸めて描く。高さが端数の枠（状態札 `.org-todo` の 19.25px など）は、見出しの縦位置の端数しだいで上か下が 1px 伸び、字が枠の中で上下にずれる（紙面の PDF を見せる表示モードも同じ）。状態札は上下の余白を `round()` で整数 px にし、詰めた字の高さの端数を上の余白で補って、枠の高さとベースラインまでの距離を整数 px にしている（`common.css`、`OrgBadgeAlignmentTests`）。
+- `text-box-edge` は先頭の書体の寸法だけで詰める。WebKit では `ideographic`・`ideographic-ink`・`text` はどれも同じ 1em の箱になり、代替書体の和字の高さは使わない。Courier New などの欧文書体が先頭のテーマでは和字の状態語が枠の上に寄るので、変換で `data-org-cjk` を付け、大文字高を 0.76em（和文書体の 1em の箱の中心の 2 倍）として測っている。
 - 根要素の背景色が透明なページには、WebKit が根要素の範囲に白を敷く。CSS では消せないので、本文のページは WKWebView の非公開の `drawsBackground`（`_setDrawsBackground:`）を切って組む（`WebPaginator.drawsClearPages` で有無を確かめ、ないときは紙を本文に残す）。
 - 根要素に margin を付けても、繰り返さない背景画像は紙面の原点から描かれる（繰り返す画像は margin の内側から）。紙のページは padding と `background-origin: content-box` で根要素の中身を本文の範囲に置く。
 - `body` に透明な部分のあるグラデーションを付けると、`html` にも背景があるとき印刷で黒く塗られた（v0.3.0 の「宿題ノート」）。

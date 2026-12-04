@@ -16,6 +16,6 @@ code { font-size: 0.9em; }
        its letters. The combined inset stays 0.44em. */
     :where(.format-org h1) > .org-progress {
         --org-cap-inset: max(0px, calc((var(--org-standard-cap) - 1cap) / 1.5));
-        padding-block: calc(0.22em + var(--org-cap-inset)) calc(0.22em - var(--org-cap-inset));
+        --org-badge-shift: round(var(--org-cap-inset), 1px);
     }
 }

@@ -24,6 +24,16 @@ struct OrgTaskNotationTests {
         }
     }
 
+    @Test("漢字や仮名を含む状態語には東アジアの字の印を付け、英字だけの状態語には付けない")
+    func eastAsianKeywords() {
+        let html = OrgConverter.convert("#+TODO: 未決 TODO 再確認A | 決定\n* 未決 議題\n* TODO 議題\n* 再確認A 議題\n* 決定 議題")
+            .body
+        #expect(html.contains("<span data-org-cjk class=\"org-todo\">未決</span> 議題"))
+        #expect(html.contains("<span class=\"org-todo\">TODO</span> 議題"))
+        #expect(html.contains("<span data-org-cjk class=\"org-todo\">再確認A</span> 議題"))
+        #expect(html.contains("<span data-org-cjk class=\"org-done\">決定</span> 議題"))
+    }
+
     @Test("複数の後置宣言とログ修飾を読み、既知の語でも原稿が定めた完了側を優先する")
     func declaredStates() {
         let html = OrgConverter.convert(

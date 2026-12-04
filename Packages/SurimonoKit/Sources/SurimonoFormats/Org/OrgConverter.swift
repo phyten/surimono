@@ -749,7 +749,17 @@ struct OrgParser {
         if let mark {
             if context.reading.todo {
                 let role = context.reading.styleTodo ? mark.rawValue : "org-plain-heading-mark"
-                prefix += "<span class=\"\(role)\">\(HTML.escape(keyword))</span> "
+                // East Asian glyphs come from a fallback face in a Latin theme and stand taller than its capitals.
+                let eastAsian =
+                    context.reading.styleTodo
+                    && keyword.unicodeScalars.contains {
+                        switch $0.value {
+                        case 0x2E80...0x9FFF, 0xAC00...0xD7AF, 0xF900...0xFAFF, 0xFF00...0xFFEF, 0x20000...0x3FFFF:
+                            true
+                        default: false
+                        }
+                    }
+                prefix += "<span\(eastAsian ? " data-org-cjk" : "") class=\"\(role)\">\(HTML.escape(keyword))</span> "
             }
             text = text.dropFirst(keyword.count).drop(while: \.isWhitespace)
         }
