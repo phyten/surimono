@@ -174,6 +174,26 @@ struct FlowPageCutsTests {
         }
     }
 
+    @Test("段抜きコードは行の順と周囲の本文を保ち、余計な白紙を作らない")
+    func fullSheetCodeCut() throws {
+        let before = Band(start: 0, end: 24)
+        let code = Band(
+            start: 30, end: 106, ink: .init(start: 30, end: 106, top: 0, bottom: 105),
+            continuation: .init(breaks: [35, 70], fullSheet: true))
+        let after = Band(start: 110, end: 130)
+        let plan = try VerticalCapturePlan(
+            chapters: [[before, code, after]], width: 80, height: 40, rows: 2, fullHeight: 88)
+        #expect(plan.pages.map { $0.map(\.index) } == [[0], [1], [1, 2]])
+        #expect(plan.pages.map { $0.map(\.row) } == [[0], [0], [0, 1]])
+        let codeSlices = plan.pages.flatMap { $0 }.filter { $0.index == 1 }
+        #expect(codeSlices.map(\.rect.minY) == [0, 70])
+        #expect(codeSlices.map(\.rect.maxY) == [70, 105])
+        #expect(codeSlices.map(\.offset.y) == [70, 35])
+        let endsInCode = try VerticalCapturePlan(
+            chapters: [[before, code]], width: 80, height: 40, rows: 2, fullHeight: 88)
+        #expect(endsInCode.pages.map { $0.map(\.index) } == [[0], [1], [1]])
+    }
+
     @Test("用紙より広い箱は分けずに単独のページに取り、空の帯は空のまま返す")
     func oversizeBox() {
         let bands = [Band(start: 0, end: 4), Band(start: 7, end: 77), Band(start: 85, end: 95)]
