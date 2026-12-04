@@ -31,8 +31,12 @@ struct OrgBadgeAlignmentTests {
         let answer = try #require(result.preparationResult)
         try #require(answer == "true" || answer == "false", "Probe: \(answer)")
         // The rules were measured on macOS 27; a later WebKit that drops them must fail here, not skip the checks.
-        if ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 {
+        let major = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+        if major >= 27 {
             #expect(answer == "true", "The whole-pixel badge rules are not selected on this macOS")
+        } else if major == 15 || major == 26 {
+            // These engines keep the badges as they were.
+            #expect(answer == "false", "The whole-pixel badge rules are selected on macOS \(major)")
         }
         return answer == "true"
     }
@@ -171,20 +175,33 @@ struct OrgBadgeAlignmentTests {
             #expect(heights.max()! - heights.min()! <= 0.2, "\(group) frame heights: \(heights) pt")
             // Measured on macOS 27.2 with the same manuscript, master CSS against these rules (points):
             // - Marker Felt (crayon): the layout keeps the baseline whole pixels from the frame, but at some h3
-            //   and h4 heights the printed glyphs still land a pixel apart. Letters spread 0.125 → 0.875 at h3,
-            //   while h2 and h4 went 0.875 → 0.063; title spread 0.812 → 0.812 at h3 and 1.0 → 0.312 at h4; the
-            //   farthest title 0.812 → 0.812.
+            //   heights the printed glyphs still land a pixel apart. At h3 the letters spread 0.125 → 0.875 and
+            //   sit up to 0.25 → 0.688 from the frame's center; the title spread 0.812 → 0.812 and the farthest
+            //   title 0.812 → 0.812. At h4 the title spread 1.0 → 0.312. Every other crayon measurement is within
+            //   the usual limits now (h2 and h4 letters spread 0.875 → 0.063).
             // - 125%: the badge reads the heading's registered cap length already zoomed and zooms it again, so it
             //   sits above the title: farthest 2.438 → 2.062, the same at every height now.
-            let snaps = themeID == "crayon" && ["h3", "h4"].contains(group)
-            let glyphSnap = snaps ? "Marker Felt glyphs snap apart from the frame" : nil
+            let snapping: Set = [
+                "h3 letters spread", "h3 letters − frame", "h3 title spread", "h3 frame − title", "h4 title spread",
+            ]
             let zoomed = textScale != 1 ? "A zoomed page applies the registered cap height twice" : nil
-            check(offsets.max()! - offsets.min()!, within: 0.2, known: glyphSnap, below: 1.0, "\(group) letters spread")
-            check(offsets.map(abs).max()!, within: 0.5, known: glyphSnap, below: 0.75, "\(group) letters − frame")
-            guard !titles.isEmpty else { continue }
-            check(titles.max()! - titles.min()!, within: 0.25, known: glyphSnap, below: 0.875, "\(group) title spread")
+            func known(_ measure: String) -> String? {
+                themeID == "crayon" && snapping.contains("\(group) \(measure)")
+                    ? "Marker Felt glyphs snap apart from the frame" : nil
+            }
             check(
-                titles.map(abs).max()!, within: 0.8, known: glyphSnap ?? zoomed, below: zoomed == nil ? 0.875 : 2.25,
+                offsets.max()! - offsets.min()!, within: 0.2, known: known("letters spread"), below: 1.0,
+                "\(group) letters spread")
+            check(
+                offsets.map(abs).max()!, within: 0.5, known: known("letters − frame"), below: 0.75,
+                "\(group) letters − frame")
+            guard !titles.isEmpty else { continue }
+            check(
+                titles.max()! - titles.min()!, within: 0.25, known: known("title spread"), below: 0.875,
+                "\(group) title spread")
+            check(
+                titles.map(abs).max()!, within: 0.8, known: known("frame − title") ?? zoomed,
+                below: zoomed == nil ? 0.875 : 2.25,
                 "\(group) frame − title")
         }
     }
