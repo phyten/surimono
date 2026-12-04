@@ -4,7 +4,7 @@ import SwiftUI
 /// The complete index of operations for a document. These identities are never persisted as band parts.
 struct BandMenuContent {
     enum ID: String, Hashable {
-        case outline, checkWriting, thumbnails, previousPage, nextPage, documentInfo
+        case outline, pageOverview, checkWriting, thumbnails, previousPage, nextPage, documentInfo
         case presentation, layout, transition, zoom
         case readingSettings, readingDirection, scrollDirection, cover, selectText
         case textFormat, composition, style, paperOrientation, paperSeries, margins, ignoreSlides
@@ -18,7 +18,8 @@ struct BandMenuContent {
 
         var items: [ID] {
             switch self {
-            case .navigation: [.outline, .checkWriting, .thumbnails, .previousPage, .nextPage, .documentInfo]
+            case .navigation:
+                [.outline, .pageOverview, .checkWriting, .thumbnails, .previousPage, .nextPage, .documentInfo]
             case .display: [.presentation, .layout, .transition, .zoom]
             case .reading: [.readingSettings, .readingDirection, .scrollDirection, .cover, .selectText]
             case .paper: [.textFormat, .style, .composition, .paperOrientation, .paperSeries, .margins, .ignoreSlides]
@@ -91,6 +92,7 @@ struct BandMenuContent {
         case .layout: [.viewSingle, .viewSpread]
         case .style: model.usesPrintTheme && model.binder == nil ? [.styleChoose] : []
         case .outline: [.viewOutline]
+        case .pageOverview: [.viewPageOverview]
         case .thumbnails: [.listToggle]
         case .previousPage: [.readingPrevious]
         case .nextPage: [.readingNext]
@@ -115,6 +117,7 @@ struct BandMenuContent {
         case .checkWriting: return model.offersProse
         case .readingSettings: return parts.contains(.readingSettings)
         case .outline: return parts.contains(.outline)
+        case .pageOverview: return model.canOpenPageOverview
         case .thumbnails: return parts.contains(.thumbnails)
         case .previousPage, .nextPage: return parts.contains(.pageTurn)
         case .documentInfo: return !model.showsWeb && model.pageCount > 0
@@ -152,6 +155,7 @@ struct BandMenuContent {
         case .readingSettings:
             title = String(localized: "Reading Settings")
             checked = model.isReadingPanelOpen
+        case .pageOverview: title = String(localized: "Page Overview")
         case .outline:
             title = String(localized: "Contents…")
             enabled = model.hasContents
@@ -250,7 +254,8 @@ struct BandMenuContent {
     func setChecked(_ checked: Bool, for id: ID) {
         guard isApplicable(id), entry(id).isEnabled, entry(id).isChecked != checked else { return }
         switch id {
-        case .outline, .checkWriting, .previousPage, .nextPage, .documentInfo, .presentation, .layout, .transition,
+        case .outline, .pageOverview, .checkWriting, .previousPage, .nextPage, .documentInfo, .presentation, .layout,
+            .transition,
             .zoom,
             .readingDirection, .scrollDirection, .textFormat, .composition, .style, .paperOrientation, .paperSeries,
             .margins,
@@ -274,6 +279,7 @@ struct BandMenuContent {
         case .checkWriting: model.openProse()
         case .readingSettings: model.isReadingPanelOpen.toggle()
         case .outline: model.toggleOutline()
+        case .pageOverview: model.togglePageOverview()
         case .thumbnails: model.setSideListOpen(!model.isDrawerOpen)
         case .previousPage: model.paper.turnPage(forward: false)
         case .nextPage: model.paper.turnPage(forward: true)

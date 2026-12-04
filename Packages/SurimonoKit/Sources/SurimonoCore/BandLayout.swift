@@ -11,6 +11,7 @@ public enum BandLayout {
         case presentation = "presentation"
         case style = "style"
         case outline = "outline"
+        case pageOverview = "pageOverview"
         case layout = "layout"
         case transition = "transition"
         case zoom = "zoom"
@@ -42,7 +43,7 @@ public enum BandLayout {
             switch self {
             case .formatBadge, .pageIndicator, .pageTurn, .print, .chapter: nil
             case .presentation, .ignoreSlides: 0
-            case .style, .outline, .readingSettings: 1
+            case .style, .outline, .pageOverview, .readingSettings: 1
             case .layout, .transition, .readingDirection, .scrollDirection, .cover: 2
             case .zoom, .thumbnails, .selectText: 3
             case .floatOnTop, .showOnAllSpaces, .alwaysShowToolbar, .viewOptions: 4

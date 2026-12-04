@@ -328,7 +328,7 @@ struct PageTileThumbnail {
     }
 }
 
-private struct PageTile: View {
+struct PageTile: View {
     let model: DocumentViewModel
     let page: Int
     let generation: Int?
@@ -339,6 +339,7 @@ private struct PageTile: View {
     let current: Bool
     let selected: Bool
     let rowMate: Int?
+    var prefetchesNext = true
     let jump: () -> Void
     #if DEBUG
         @State private var captureID = UUID()
@@ -370,6 +371,7 @@ private struct PageTile: View {
                                     .id(request.generation)
                                     .onAppear {
                                         model.thumbnailDidAppear?(request.generation)
+                                        model.pageTileDidAppear?(request.page)
                                         if model.snapshotContentsTab == .pages {
                                             model.snapshotThumbnailRequests[captureID] = true
                                         }
@@ -438,7 +440,7 @@ private struct PageTile: View {
                 let image = await thumbnails.image(page: page, pixels: pixels), !Task.isCancelled
             else { return }
             thumbnail.receive(image, for: request)
-            if page + 1 < model.pageCount {
+            if prefetchesNext, page + 1 < model.pageCount {
                 _ = await thumbnails.image(page: page + 1, pixels: pixels)
             }
         }

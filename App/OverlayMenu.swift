@@ -460,7 +460,7 @@ struct BandPart: View {
         }
         guard form == .full else { return false }
         switch item {
-        case .outline, .readingSettings: return true
+        case .outline, .pageOverview, .readingSettings: return true
         case .readingDirection, .scrollDirection, .paperOrientation, .paperSeries, .cover, .selectText,
             .alwaysShowToolbar,
             .margins, .printSettings, .ignoreSlides, .beforePrinting, .viewOptions, .saveAsFile, .keysAndGestures:

@@ -209,14 +209,15 @@ struct BandArrangementRenderingTests {
             #expect(wide.bottom?.trailing == [.chapter, .pageIndicator, .pageTurn, .readingSettings])
             #expect(wide.bottom?.geometry.usesStandardSpacing == true)
             #expect(
-                wide.resolved.unusedAvailable == [.transition, .floatOnTop, .showOnAllSpaces] + Self.availableAdded)
+                wide.resolved.unusedAvailable == [.pageOverview, .transition, .floatOnTop, .showOnAllSpaces]
+                    + Self.availableAdded)
         case .top:
             #expect(wide.top.leading == [.formatBadge, .pageIndicator, .chapter])
             #expect(wide.top.trailing == [.style, .outline, .layout, .readingSettings, .print])
             #expect(wide.bottom == nil)
             // Standard Top Only leaves Page Turn off the band; "…" now offers its two actions.
             #expect(
-                wide.resolved.unusedAvailable == [.transition, .floatOnTop, .showOnAllSpaces, .pageTurn]
+                wide.resolved.unusedAvailable == [.pageOverview, .transition, .floatOnTop, .showOnAllSpaces, .pageTurn]
                     + Self.availableAdded)
         }
         #expect(wide.top.geometry.moreDock == .beforePrint)
@@ -421,7 +422,8 @@ struct BandArrangementRenderingTests {
         // Presentation, Zoom, List, Cover, Ignore Slides and Before Printing do not apply to this document.
         #expect(
             wide.resolved.unusedAvailable == [
-                .transition, .floatOnTop, .showOnAllSpaces, .readingDirection, .scrollDirection, .paperOrientation,
+                .pageOverview, .transition, .floatOnTop, .showOnAllSpaces, .readingDirection, .scrollDirection,
+                .paperOrientation,
                 .paperSeries, .alwaysShowToolbar, .margins, .printSettings, .saveAsFile, .keysAndGestures,
             ])
 
@@ -852,7 +854,7 @@ struct BandArrangementRenderingTests {
         let wide = BandPlans(model: model, menu: menu(width: 2000))
         // Presentation, Zoom and List do not apply to this document.
         let unused: [BandLayout.Item] =
-            [.formatBadge, .style, .transition, .floatOnTop, .showOnAllSpaces] + Self.availableAdded
+            [.formatBadge, .style, .pageOverview, .transition, .floatOnTop, .showOnAllSpaces] + Self.availableAdded
             + [.chapter, .readingSettings]
         #expect(wide.resolved.unusedAvailable == unused)
         // Narrow, the bottom band gives way; unused and overflow remain separate.
@@ -876,9 +878,10 @@ struct BandArrangementRenderingTests {
         #expect(preferences.activeBandArrangement == .standard(for: .split))
         preferences.showsOutlineOnBand = false
         #expect(
-            preferences.activeBandArrangement.unused == [.showOnAllSpaces] + BandTestCatalog.addedItems + [
-                .readingSettings, .outline, .chapter,
-            ])
+            preferences.activeBandArrangement.unused == [.pageOverview, .showOnAllSpaces] + BandTestCatalog.addedItems
+                + [
+                    .readingSettings, .outline, .chapter,
+                ])
         #expect(!preferences.activeBandArrangement.bottomLeft.contains(.outline))
         #expect(suite.defaults.data(forKey: "bandArrangementStore") == nil)
         preferences.showsOutlineOnBand = true

@@ -14,6 +14,7 @@ extension BandLayout.Item {
         case .chapter: "Current Chapter"
         case .readingSettings: "Reading Settings"
         case .outline: "Contents"
+        case .pageOverview: "Page Overview"
         case .layout: "View Type"
         case .transition: "Page Turn"
         case .zoom: "Zoom Level"
@@ -49,6 +50,7 @@ extension BandLayout.Item {
         case .chapter: String(localized: "Shows the chapter you are reading; opens Contents.")
         case .readingSettings: String(localized: "Changes how this document is read.")
         case .outline: String(localized: "Opens the document’s contents and pages.")
+        case .pageOverview: String(localized: "Shows all pages as thumbnails to jump to another page.")
         case .layout: String(localized: "Switches between a single page and a spread.")
         case .transition: String(localized: "Chooses scrolling or a page-turn effect.")
         case .zoom: String(localized: "Shows the zoom while zoomed in; click to fit the window.")
@@ -89,7 +91,7 @@ extension BandLayout.Item {
         case .layout, .transition: String(localized: "Appears on paper, not on a live web page.")
         case .zoom: String(localized: "Appears only while zoomed in.")
         case .thumbnails: String(localized: "Appears for image bundles and binders.")
-        case .pageTurn: String(localized: "Appears for documents of more than one page, on paper.")
+        case .pageTurn, .pageOverview: String(localized: "Appears for documents of more than one page, on paper.")
         case .readingDirection: String(localized: "Appears on paper, not on a live web page.")
         case .scrollDirection: String(localized: "Appears on paper; disabled when the page turn does not scroll.")
         case .paperOrientation: String(localized: "Appears on paper; disabled for a fixed paper orientation.")
@@ -144,6 +146,7 @@ struct BandPartGlyph: View {
         case .chapter: symbol("text.book.closed")
         case .readingSettings: symbol("sidebar.right")
         case .outline: symbol("list.bullet")
+        case .pageOverview: symbol("square.grid.3x2")
         case .layout:
             Segments(
                 symbols: ViewOptions.Layout.displayOrder.map(\.symbol),

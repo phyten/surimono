@@ -327,7 +327,10 @@ final class DocumentViewModel {
                 cancelReservedPrint()
                 cancelPrintConfirmation()
             }
-            if mode != .view { dismissProseMark() }
+            if mode != .view {
+                isPageOverviewOpen = false
+                dismissProseMark()
+            }
             // Leaving the tray cancels its outstanding sheets even when both modes use identical settings.
             if oldValue == .print, mode == .view, isRendering, composingSheets { render() }
         }
@@ -541,6 +544,7 @@ final class DocumentViewModel {
         var snapshotScrubWidth: CGFloat?
         var snapshotScrubImage: (generation: Int, page: Int)?
         @ObservationIgnored var thumbnailDidAppear: ((Int) -> Void)?
+        @ObservationIgnored var pageTileDidAppear: ((Int) -> Void)?
     #endif
     @ObservationIgnored private var thumbnailCache: PageThumbnails?
     func thumbnails(for generation: Int) -> PageThumbnails? {
@@ -2683,7 +2687,9 @@ final class DocumentViewModel {
     }
 
     /// A popover can leave its parent window's paper as first responder while it is opening.
-    var blocksSurfaceShortcuts: Bool { hasDocumentPopover || isReviewingSmartRemoval || showsNoteAdjustments }
+    var blocksSurfaceShortcuts: Bool {
+        hasDocumentPopover || isReviewingSmartRemoval || showsNoteAdjustments || isPageOverviewOpen
+    }
 
     var hasDocumentPopover: Bool {
         isViewOptionsPresented || isThemePalettePresented || isPrintFinishPresented
@@ -2978,6 +2984,31 @@ final class DocumentViewModel {
 
     func toggleBandVisibility() { isBandAlwaysVisible.toggle() }
 
+    private(set) var isPageOverviewOpen = false
+    var canOpenPageOverview: Bool { canNavigateReading && pageCount > 1 }
+
+    func togglePageOverview() {
+        if isPageOverviewOpen {
+            closePageOverview()
+        } else if canOpenPageOverview {
+            cancelReservedPrint()
+            closeBandPopovers()
+            isPageOverviewOpen = true
+        }
+    }
+
+    func closePageOverview() {
+        guard isPageOverviewOpen else { return }
+        isPageOverviewOpen = false
+        if canNavigateReading { paper.focus() }
+    }
+
+    func choosePageFromOverview(_ page: Int) {
+        guard isPageOverviewOpen, canOpenPageOverview, (0..<pageCount).contains(page) else { return }
+        closePageOverview()
+        jumpToReadingPage(page)
+    }
+
     // MARK: - Table of contents and figures
 
     /// The live page has no pages to go to.
@@ -3028,6 +3059,7 @@ final class DocumentViewModel {
 
     func toggleOutline() {
         guard mode == .view, hasContents else { return }
+        closePageOverview()
         if showsOutlineDrawer || (imageBundle != nil && showsSideList) {
             setContentsOpen(false)
         } else if !usesOutlineDrawer {

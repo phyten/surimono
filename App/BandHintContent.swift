@@ -80,6 +80,7 @@ struct BandHintContent: Equatable {
                 result.accessibilityDetail = String(
                     localized: BandAccessibility.readingChanges(model.readingChangedCount))
             }
+        case .pageOverview: open(model.isPageOverviewOpen)
         case .outline:
             open(model.isOutlineShown)
             if !model.hasContents {

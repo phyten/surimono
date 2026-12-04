@@ -959,6 +959,14 @@
                     }
                     try? await Task.sleep(for: .milliseconds(800))
                 }
+                if flag("SurimonoPageOverview") {
+                    for _ in 0..<60 where !model.canOpenPageOverview {
+                        try? await Task.sleep(for: .milliseconds(50))
+                    }
+                    model.snapshotContentsTab = .pages
+                    model.togglePageOverview()
+                    try? await Task.sleep(for: .milliseconds(500))
+                }
                 if flag("SurimonoWaitForChange") {
                     // The caller saves the file while this waits, as a reader does in an editor.
                     for _ in 0..<150 where model.paperChangeMarks.isEmpty {

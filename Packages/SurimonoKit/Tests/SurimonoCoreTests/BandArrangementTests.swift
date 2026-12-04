@@ -109,7 +109,7 @@ struct BandArrangementTests {
         #expect(result.arrangement.bottomLeft.compactMap(\.item) == [.zoom])
         #expect(
             result.arrangement.unused == [
-                .outline, .formatBadge, .pageIndicator, .presentation, .layout,
+                .outline, .formatBadge, .pageIndicator, .presentation, .pageOverview, .layout,
                 .transition, .thumbnails, .floatOnTop, .showOnAllSpaces, .pageTurn,
             ] + BandLayoutTests.addedItems + [.chapter, .readingSettings])
         #expect(result.notices.contains(.restoredPrint))
@@ -127,13 +127,13 @@ struct BandArrangementTests {
         switch mode {
         case .top:
             #expect(
-                repaired.arrangement.unused == [.pageTurn, .transition, .floatOnTop] + added
+                repaired.arrangement.unused == [.pageTurn, .pageOverview, .transition, .floatOnTop] + added
                     + [.showOnAllSpaces, .readingDirection])
             #expect(repaired.notices == [.addedToUnused(.showOnAllSpaces), .addedToUnused(.readingDirection)])
         case .split:
             #expect(
                 repaired.arrangement.unused == [
-                    .transition, .floatOnTop, .scrollDirection, .paperOrientation, .paperSeries, .cover,
+                    .pageOverview, .transition, .floatOnTop, .scrollDirection, .paperOrientation, .paperSeries, .cover,
                     .alwaysShowToolbar, .margins, .printSettings, .ignoreSlides, .beforePrinting, .saveAsFile,
                     .keysAndGestures, .showOnAllSpaces, .readingDirection,
                 ])

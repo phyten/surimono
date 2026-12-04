@@ -1,6 +1,36 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Shows all pages as thumbnails to jump to another page.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "縮図で全ページを見ながら、選んだページへ移動します。"
+          }
+        }
+      }
+    },
+    "Close Page Overview": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ページ一覧を閉じる"
+          }
+        }
+      }
+    },
+    "Page Overview": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ページ一覧"
+          }
+        }
+      }
+    },
     "Confirm before printing": {
       "extractionState": "manual",
       "localizations": {

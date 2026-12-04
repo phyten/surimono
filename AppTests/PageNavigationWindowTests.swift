@@ -15,11 +15,11 @@ struct PageNavigationWindowTests {
         let controller: MemoryDocumentWindowController
         let window: NSWindow
 
-        init() throws {
+        init(pageCount: Int = 8) throws {
             let preferences = AppPreferences(defaults: defaults.defaults)
             preferences.menuArrangement = .split
             model = DocumentViewModel(
-                data: TestFixtures.pdf("Pages", pages: 8), fileURL: nil, format: .pdf, preferences: preferences,
+                data: TestFixtures.pdf("Pages", pages: pageCount), fileURL: nil, format: .pdf, preferences: preferences,
                 library: UserLibrary(root: directory.appendingPathComponent("Library")),
                 settingsStore: DocumentSettingsStore(directory: directory.appendingPathComponent("Settings")))
             controller = MemoryDocumentWindowController(model: model) {}
@@ -76,7 +76,8 @@ struct PageNavigationWindowTests {
         func key(_ code: UInt16, _ text: String) throws -> NSEvent {
             try #require(
                 NSEvent.keyEvent(
-                    with: .keyDown, location: .zero, modifierFlags: code == 53 ? [] : [.function, .numericPad],
+                    with: .keyDown, location: .zero,
+                    modifierFlags: code == 53 ? [] : [.function, .numericPad],
                     timestamp: ProcessInfo.processInfo.systemUptime,
                     windowNumber: window.windowNumber, context: nil, characters: text,
                     charactersIgnoringModifiers: text,
@@ -95,6 +96,41 @@ struct PageNavigationWindowTests {
         while !ready(), ContinuousClock.now < end { try await Task.sleep(for: .milliseconds(20)) }
         try #require(ready(), sourceLocation: sourceLocation)
     }
+
+    #if DEBUG
+        @Test("300ページの窓いっぱいの一覧は見えている縮図だけを作り、Escと移動を区別する")
+        func pageOverviewUsesVisibleThumbnailsAndJumps() async throws {
+            let fixture = try Fixture(pageCount: 300)
+            defer { fixture.close() }
+            let model = fixture.model
+            try await Self.wait { model.isUpToDate && model.pageCount == 300 }
+            model.updateViewOptions {
+                $0.layout = .spread
+                $0.showsCoverAlone = true
+                $0.transition = .instant
+            }
+            fixture.window.setContentSize(CGSize(width: 960, height: 680))
+            model.jumpToReadingPage(146)
+            model.snapshotContentsTab = .pages
+            var pagesDrawn = Set<Int>()
+            model.pageTileDidAppear = { pagesDrawn.insert($0) }
+            model.togglePageOverview()
+            try await Self.wait { pagesDrawn.contains(146) }
+            #expect(model.isPageOverviewOpen)
+            #expect(model.snapshotThumbnailRequests.count < 80)
+            #expect(model.logicalReadingPage == 146)
+            #expect(fixture.dispatcher().handle(try fixture.key(53, "\u{1B}")))
+            #expect(!model.isPageOverviewOpen)
+            #expect(model.logicalReadingPage == 146)
+            model.togglePageOverview()
+            model.choosePageFromOverview(271)
+            #expect(!model.isPageOverviewOpen)
+            #expect(model.logicalReadingPage == 271)
+            #expect(model.visibleReadingPages.contains(271))
+            model.goBack()
+            #expect(model.logicalReadingPage == 146)
+        }
+    #endif
 
     @Test("印刷画面から戻ると、手前の窓を変えずに新しい紙がキー入力を受け取る", arguments: [false, true])
     func focusAfterTray(background: Bool) async throws {

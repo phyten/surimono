@@ -84,7 +84,8 @@ struct BandSeparatorTests {
         #expect(deleted.topRight == [.part(.print)])
         #expect(
             deleted.unused == [
-                .formatBadge, .pageIndicator, .presentation, .layout, .transition, .zoom, .thumbnails, .floatOnTop,
+                .formatBadge, .pageIndicator, .presentation, .pageOverview, .layout, .transition, .zoom, .thumbnails,
+                .floatOnTop,
                 .showOnAllSpaces, .pageTurn,
             ] + BandLayoutTests.addedItems + [.chapter, .readingSettings])
         #expect(

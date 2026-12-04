@@ -32,6 +32,7 @@ public enum ShortcutDefaults: Sendable {
         case .viewZoomIn: [character("+", .command), character("=", .command)]
         case .viewZoomOut: [character("-", .command)]
         case .viewZoomFit: [character("0", .command)]
+        case .viewPageOverview: [character("o", [.option, .command])]
         case .viewToolbarAlways: [character("t", [.option, .command])]
         case .viewToolbarToggle: [character("m", []), character("m", .shift)]
         case .viewOptions: [character("v", []), character("v", .shift)]

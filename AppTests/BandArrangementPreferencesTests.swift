@@ -80,7 +80,7 @@ struct BandArrangementPreferencesTests {
                 .presentation, .style, .layout, .transition, .zoom, .thumbnails,
             ])
         #expect(
-            migrated.layouts.split.unused == [.showOnAllSpaces] + BandTestCatalog.addedItems + [
+            migrated.layouts.split.unused == [.pageOverview, .showOnAllSpaces] + BandTestCatalog.addedItems + [
                 .readingSettings, .outline, .chapter,
             ])
         #expect(
@@ -88,9 +88,10 @@ struct BandArrangementPreferencesTests {
                 .presentation, .style, .layout, .transition, .zoom, .thumbnails, .floatOnTop, .print,
             ])
         #expect(
-            migrated.layouts.top.unused == [.pageTurn] + [.showOnAllSpaces] + BandTestCatalog.addedItems + [
-                .readingSettings, .outline, .chapter,
-            ])
+            migrated.layouts.top.unused == [.pageTurn] + [.pageOverview, .showOnAllSpaces] + BandTestCatalog.addedItems
+                + [
+                    .readingSettings, .outline, .chapter,
+                ])
         #expect(!preferences.showsOutlineOnBand)
         #expect(defaults.data(forKey: "bandArrangementStore") == nil)
         #expect(AppPreferences(defaults: suite.defaults).bandArrangementStore.sets.first?.id == migrated.id)

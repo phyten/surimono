@@ -67,6 +67,10 @@ final class ShortcutDispatcher {
         guard acceptsCommands(in: window), event.window === window || event.window == nil,
             let combination = Self.combination(event, allowsBareKeys: true)
         else { return false }
+        if combination == .init(key: .named(.escape)), let model = modelForKeyWindow(window), model.isPageOverviewOpen {
+            model.closePageOverview()
+            return true
+        }
         if controller.nativeUserKeys.contains(combination) { return false }
         let responder = window.flatMap { firstResponder($0) }
         let model = modelForKeyWindow(window)
@@ -235,6 +239,7 @@ final class ShortcutDispatcher {
         case .bookmarkNext: return model.nextBookmark != nil
         case .bookmarkPrevious: return model.previousBookmark != nil
         case .viewOutline: return model.hasContents
+        case .viewPageOverview: return model.canOpenPageOverview || model.isPageOverviewOpen
         case .viewDocumentInfo: return !model.showsWeb
         case .documentAdd:
             if case .closed = model.dropReceiver { return false }
@@ -388,6 +393,7 @@ final class ShortcutDispatcher {
         case .documentResetSettings: model?.resetDocumentSettings()
         case .viewReadingSettings: model?.isReadingPanelOpen.toggle()
         case .viewOptions: model?.isViewOptionsPresented = true
+        case .viewPageOverview: model?.togglePageOverview()
         case .viewSelectText: model?.toggleSelectingText()
         case .listRemove:
             if let url = model?.binder?.selection { model?.removeFromBinder(url) }
