@@ -141,7 +141,8 @@ struct ViewModeView: View {
             if let model { GoToPageSheet(model: model) }
         }
         .background {
-            PointerTracker { [menu, hints] point, contentHeight in
+            PointerTracker { [weak model, menu, hints] point, contentHeight in
+                guard let model, !model.isWindowClosed else { return }
                 hints.move(to: point)
                 guard followsEdges, !model.isPageOverviewOpen else { return }
                 menu.contentHeight = contentHeight
