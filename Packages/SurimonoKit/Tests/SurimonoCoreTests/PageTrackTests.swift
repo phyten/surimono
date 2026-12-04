@@ -55,15 +55,19 @@ struct PageTrackTests {
                 == CGSize(width: 50, height: 100))
     }
 
-    @Test("余り幅120ptで下の帯に現れ、それ未満では既存の配置も省略メニューも変わらない")
-    func fitsBeforeAnyCollapse() throws {
+    @Test("下の帯のスライダーは120ptを使い、ラベルを縮められる場合は先にアイコン化する")
+    func fitsBeforeOverflow() throws {
         let layout = BandArrangement.standard(for: .split)
         // The current chapter shares the slider's room by a rule of its own (BandChapterTests).
         let items = Set(BandLayout.Item.allCases).subtracting([.chapter])
         let measurements = BandMeasurementsValue(
             items: Dictionary(uniqueKeysWithValues: items.map { ($0, .init(full: 32, compact: 16)) }), name: 80)
-        func plan(_ width: CGFloat, _ scrubber: CGFloat?) -> BandResolvedPlan {
-            var measured = measurements
+        func plan(_ width: CGFloat, _ scrubber: CGFloat?, canCompact: Bool = true) -> BandResolvedPlan {
+            var measured =
+                canCompact
+                ? measurements
+                : BandMeasurementsValue(
+                    items: Dictionary(uniqueKeysWithValues: items.map { ($0, .init(full: 32)) }), name: 80)
             measured.scrubber = scrubber
             return BandLayout.resolve(
                 arrangement: layout, mode: .split, availableItems: items, measurements: measured,
@@ -75,8 +79,20 @@ struct PageTrackTests {
         #expect(wide.bottom?.showsScrubber == true)
         #expect(wide.top.showsScrubber == false)
         #expect(wide.bottom?.forms == full.forms)
-        for smaller in [width - 1, full.requiredWidth, full.requiredWidth - 1, 120] {
-            #expect(plan(smaller, 120) == plan(smaller, nil))
+        let justNarrower = plan(width - 1, 120)
+        #expect(justNarrower.bottom?.showsScrubber == true)
+        #expect(justNarrower.bottom?.forms.values.contains(.compact) == true)
+        #expect(justNarrower.top == plan(width - 1, nil).top)
+        #expect(justNarrower.overflow == plan(width - 1, nil).overflow)
+        #expect(justNarrower.unusedAvailable == plan(width - 1, nil).unusedAvailable)
+        #expect(plan(120, 120).bottom?.showsScrubber == false)
+
+        // No shrinkable labels: keep the 120pt boundary and the existing arrangement when the slider can't fit.
+        let fixed = try #require(plan(2000, nil, canCompact: false).bottom)
+        let fixedBoundary = fixed.requiredWidth + 120
+        #expect(plan(fixedBoundary, 120, canCompact: false).bottom?.showsScrubber == true)
+        for smaller in [fixedBoundary - 1, fixed.requiredWidth, fixed.requiredWidth - 1, 120] {
+            #expect(plan(smaller, 120, canCompact: false) == plan(smaller, nil, canCompact: false))
         }
     }
 }
