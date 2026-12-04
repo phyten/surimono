@@ -135,7 +135,8 @@ struct DocumentEditMenuTests {
         for title in standardEdit { #expect(menus[2].item(withTitle: title)?.target == nil) }
         var view = [
             content.showsPaper ? "Show as Web" : "Show as Paper", "Show as Slides", "Single Page", "Spread",
-            "Reading Settings", "View Options…", "Go to Page…", "Go to Line…", "Check Writing", "Back", "Forward",
+            "Reading Settings", "View Options…", "Page Overview", "Go to Page…", "Go to Line…", "Check Writing", "Back",
+            "Forward",
             "Bookmark This Page", "Next Bookmark", "Previous Bookmark", "Increase Text Size", "Decrease Text Size",
             "Original Text Size",
         ]
