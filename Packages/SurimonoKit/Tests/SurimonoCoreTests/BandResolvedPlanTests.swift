@@ -138,9 +138,10 @@ struct BandResolvedPlanTests {
                 availableWidth: width
             ).bottom
         }
-        // The other parts take 107; the chapter needs 72 beside the 120 of the slider.
+        // The other parts take 107; the whole 40-point title fits beside the 120-point slider at 267.
         #expect(plan(299)?.showsScrubber == true && plan(299)?.chapterTitleWidth == 40)
-        #expect(plan(298)?.showsScrubber == true && plan(298)?.chapterTitleWidth == nil)
+        #expect(plan(267)?.showsScrubber == true && plan(267)?.chapterTitleWidth == 40)
+        #expect(plan(266)?.chapterTitleWidth == nil)
         #expect(plan(227)?.showsScrubber == true && plan(227)?.forms[.chapter] == nil)
         #expect(plan(226)?.showsScrubber == true)
         #expect(plan(180)?.showsScrubber == true && plan(179)?.showsScrubber == false)
