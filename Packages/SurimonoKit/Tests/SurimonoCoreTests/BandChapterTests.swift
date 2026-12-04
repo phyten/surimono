@@ -88,10 +88,11 @@ struct BandChapterTests {
                 == .init(titleWidth: 73, scrubberWidth: 142))
     }
 
-    @Test("使える幅が 72 以上なら、名前が短くても長くても出すかどうかは変わらない")
-    func decisionIgnoresTitleLength() {
-        for title: CGFloat in [20, 72, 300] {
-            #expect(BandLayout.shareChapterRoom(room: 224, scrubber: 142, title: title, gap: 10).titleWidth != nil)
+    @Test("短い章の全文は残すが、長い章を 72 pt 未満には切らない")
+    func preservesShortTitlesWithoutTruncatingLongTitlesTooFar() {
+        #expect(BandLayout.shareChapterRoom(room: 223, scrubber: 142, title: 20, gap: 10).titleWidth == 20)
+        for title: CGFloat in [72, 300] {
+            #expect(BandLayout.shareChapterRoom(room: 224, scrubber: 142, title: title, gap: 10).titleWidth == 72)
             #expect(BandLayout.shareChapterRoom(room: 223, scrubber: 142, title: title, gap: 10).titleWidth == nil)
         }
     }
@@ -313,7 +314,7 @@ struct BandChapterTests {
             let frame = width - others - 142 - 6 - 16
             let shows = long.showsScrubber && frame >= 72
             #expect(long.chapterTitleWidth == (shows ? min(frame, 160) : nil), "long title at \(width)")
-            #expect(short.chapterTitleWidth == (shows ? 40 : nil), "short title at \(width)")
+            #expect(short.chapterTitleWidth == (frame >= 40 ? 40 : nil), "short title at \(width)")
         }
     }
 }
