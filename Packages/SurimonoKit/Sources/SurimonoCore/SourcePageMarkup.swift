@@ -20,9 +20,12 @@ enum SourcePageMarkup {
         return "<svg class=\"source-digits\" aria-hidden=\"true\" width=\"0\" height=\"0\"><defs>\(paths)</defs></svg>"
     }()
 
-    private static func lineNumber(_ number: Int) -> String {
+    private enum DiffSide: String { case old, new }
+
+    private static func lineNumber(_ number: Int, side: DiffSide? = nil) -> String {
         let digits = String(number)
-        var svg = "<svg class=\"source-no\" aria-hidden=\"true\" viewBox=\"0 0 \(digits.count * 9) 15\">"
+        let metadata = side.map { " data-diff-\($0.rawValue)=\"\(number)\"" } ?? ""
+        var svg = "<svg class=\"source-no\"\(metadata) aria-hidden=\"true\" viewBox=\"0 0 \(digits.count * 9) 15\">"
         for (position, digit) in digits.enumerated() {
             let offset = position == 0 ? "" : " x=\"\(position * 9)\""
             svg += "<use href=\"#sd\(digit)\"\(offset)/>"
@@ -31,15 +34,22 @@ enum SourcePageMarkup {
     }
 
     static func apply(
-        _ options: CodeBlockOptions, html: String, language: SourceLanguage, checkBytes: (Int) throws -> Void
+        _ options: CodeBlockOptions, html: String, language: SourceLanguage, sourceText: String?,
+        checkBytes: (Int) throws -> Void
     ) rethrows -> String {
         var bytes = html.utf8.dropFirst(PlainTextConverter.sourceOpen.utf8.count).dropLast("</pre>".utf8.count)
         // A token or change span may close after the last newline. Its close is emitted on the preceding row.
         while bytes.suffix(7).elementsEqual("</span>".utf8) { bytes = bytes.dropLast(7) }
         let count = bytes.reduce(0) { $0 + ($1 == 10 ? 1 : 0) } + (bytes.last == 10 ? 0 : 1)
         let numbered = options.lineNumbers != .none
-        let digits = numbered ? String(count).count : 0
+        let diff = language.id == "diff" ? sourceText.map { UnifiedDiff($0, collectsRows: numbered) } : nil
+        let dual = numbered && (diff?.rows.isEmpty == false)
+        let anchors = Set(diff?.sections.map(\.line) ?? [])
+        let digits =
+            numbered
+            ? String(dual ? (diff?.rows.values.reduce(0) { max($0, $1.old ?? 0, $1.new ?? 0) } ?? 0) : count).count : 0
         var result = "<pre class=\"surimono-source code-block source-\(options.longLines.rawValue)\""
+        if dual { result += " data-source-diff" }
         result += " style=\"--source-digits:\(digits);--source-gap:\(numbered ? "2ch" : "0px")\""
         if options.languageLabel != .none {
             result += " data-code-label=\"\(HTML.escape(language.displayName))\""
@@ -84,8 +94,14 @@ enum SourcePageMarkup {
             }
             content += String(repeating: "</span>", count: spans.count)
             let hang = indent == 0 ? "" : " style=\"--source-indent:\(indent + 2)ch\""
-            result += "<span class=\"source-line\"\(hang)>"
-            if options.lineNumbers.shows(line: number) {
+            let id = anchors.contains(number) ? " id=\"surimono-diff-\(number)\"" : ""
+            result += "<span class=\"source-line\"\(id)\(hang)>"
+            if dual {
+                if let row = diff?.rows[number] {
+                    if let old = row.old, options.lineNumbers.shows(line: old) { result += lineNumber(old, side: .old) }
+                    if let new = row.new, options.lineNumbers.shows(line: new) { result += lineNumber(new, side: .new) }
+                }
+            } else if options.lineNumbers.shows(line: number) {
                 result += lineNumber(number)
             }
             result += "<span class=\"source-ink\">\(content)</span></span>"

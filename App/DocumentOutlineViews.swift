@@ -17,6 +17,25 @@ private struct OutlineList: View {
                 BookmarkList(model: model)
                 if !entries.isEmpty { Rectangle().fill(PrintPalette.line).frame(height: DisplayAccessibility.hairline) }
             }
+            if model.offersDiffChanges {
+                HStack {
+                    Button {
+                        model.stepDiffChange(forward: false)
+                    } label: {
+                        Label("Previous Change", systemImage: "chevron.up")
+                    }
+                    .disabled(!model.canStepDiffChange(forward: false))
+                    Spacer(minLength: 4)
+                    Button {
+                        model.stepDiffChange(forward: true)
+                    } label: {
+                        Label("Next Change", systemImage: "chevron.down")
+                    }
+                    .disabled(!model.canStepDiffChange(forward: true))
+                }
+                .controlSize(.small)
+                .padding(.horizontal, 8)
+            }
             headings(entries: entries, current: current, top: top)
         }
     }

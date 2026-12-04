@@ -263,11 +263,11 @@ public enum CodeBlockMarkup {
 
     package static func apply(
         _ style: CodeStyle, to html: String, language: SourceLanguage? = nil,
-        checkSourceBytes: (Int) throws -> Void
+        sourceText: String? = nil, checkSourceBytes: (Int) throws -> Void
     ) rethrows -> String {
         if let language, html.hasPrefix(PlainTextConverter.sourceOpen), html.hasSuffix("</pre>") {
             return try SourcePageMarkup.apply(
-                style.sourceBlock, html: html, language: language, checkBytes: checkSourceBytes)
+                style.sourceBlock, html: html, language: language, sourceText: sourceText, checkBytes: checkSourceBytes)
         }
         guard !style.isDefault else { return html }
         let options = style.block

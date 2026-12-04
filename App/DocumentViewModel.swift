@@ -907,9 +907,12 @@ final class DocumentViewModel {
     private(set) var markdownChanges: [MarkdownMarkRequest] = []
     /// The changes of the last reload have not been brought to the reader's attention yet.
     @ObservationIgnored private var hasUnannouncedChanges = false
+    /// The target of the last explicit hunk jump, including when several hunks share one sheet.
+    private var selectedDiffChange: Int?
     /// The table of contents, with the page of each entry as laid out for reading.
     private(set) var outlineEntries: [OutlineEntry] = [] {
         didSet {
+            if outlineEntries != oldValue { selectedDiffChange = nil }
             contentsPresentation.clearHeadingPositions()
             outlineFilter.reload(entries: outlineEntries)
         }
@@ -1018,6 +1021,7 @@ final class DocumentViewModel {
             )
         }
         find.onOpen = { [weak self] in self?.cancelReservedPrint() }
+        paper.onManualScroll = { [weak self] in self?.diffReadingPositionChanged() }
         paper.onReadingJump = windowAction { $0.recordReadingJump(to: $1) }
         paper.onToast = windowAction { $0.showToast($1) }
         web.onFolderAccessRequired = windowAction { model, _ in
@@ -3175,6 +3179,11 @@ final class DocumentViewModel {
     }
 
     var currentOutlineEntry: Int? {
+        if sourceLanguage?.id == "diff", let index = selectedDiffChange,
+            outlineEntries.indices.contains(index), outlineEntries[index].pageIndex == logicalReadingPage
+        {
+            return index
+        }
         let spot = outlineSpot
         return DocumentOutline.currentEntry(
             in: outlineEntries, at: spot, tops: tops(onPage: spot.page),
@@ -3184,7 +3193,40 @@ final class DocumentViewModel {
     func goToOutlineEntry(_ entry: OutlineEntry) {
         guard canNavigateReading, let page = entry.pageIndex else { return }
         isOutlinePresented = false
-        jumpToReadingPage(page)
+        if sourceLanguage?.id == "diff", let index = outlineEntries.firstIndex(of: entry) {
+            navigateDiffOutline(index)
+        } else {
+            jumpToReadingPage(page)
+        }
+    }
+
+    func diffReadingPositionChanged() {
+        if selectedDiffChange != nil { selectedDiffChange = nil }
+    }
+
+    var offersDiffChanges: Bool {
+        sourceLanguage?.id == "diff"
+            && DiffChangeNavigation.next(in: outlineEntries, from: nil, forward: true) != nil
+    }
+
+    func canStepDiffChange(forward: Bool) -> Bool {
+        canNavigateReading && offersDiffChanges
+            && DiffChangeNavigation.next(in: outlineEntries, from: currentOutlineEntry, forward: forward) != nil
+    }
+
+    func stepDiffChange(forward: Bool) {
+        guard canNavigateReading, offersDiffChanges,
+            let index = DiffChangeNavigation.next(in: outlineEntries, from: currentOutlineEntry, forward: forward)
+        else { return }
+        navigateDiffOutline(index)
+    }
+
+    private func navigateDiffOutline(_ index: Int) {
+        let entry = outlineEntries[index]
+        guard let page = entry.pageIndex else { return }
+        if page != logicalReadingPage { jumpToReadingPage(page) }
+        selectedDiffChange = index
+        if let top = entry.topFraction { paper.goToDiffPosition(on: page, top: top) }
     }
 
     /// 「刷り台で確かめる」 in the figures.

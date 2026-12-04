@@ -71,6 +71,7 @@ extension DocumentViewModel {
     }
 
     func navigateReadingPage(_ page: Int) {
+        diffReadingPositionChanged()
         // The model also owns the position while SwiftUI is replacing the paper after a reflow.
         currentPageIndex = visibleStart(of: page)
         selectedReadingPage = page
