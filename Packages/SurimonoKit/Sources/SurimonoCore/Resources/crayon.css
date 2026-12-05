@@ -22,9 +22,10 @@ h3 { font-size: 1.15em; color: #2f8a3d; }
         align-content: normal;
         padding-block: calc(0.22em + var(--org-badge-shift, 0px)) calc(0.22em - var(--org-badge-shift, 0px));
         --org-cap-rise: calc((var(--org-heading-cap) - 1cap) / 2);
-        --org-badge-rise: var(--org-cap-rise);
         --org-badge-rise-used: var(--org-badge-rise);
     }
+    /* An underlined word keeps the rise common.css gives it. */
+    .format-org h3 > .org-todo:not(.org-review) { --org-badge-rise: var(--org-cap-rise); }
 }
 /* An Org heading's small marks take a deeper green, which stays readable in small type. */
 h3 > :is(.org-todo, .org-done, .org-priority, .org-cookie, .org-tags) { color: #23692f; }

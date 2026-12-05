@@ -41,13 +41,34 @@ struct OrgBadgeAlignmentTests {
         return answer == "true"
     }
 
-    @Test("札の整数ピクセル化は、共通の札と帳票の意匠で同じ条件にかかる")
-    func sameQueryEverywhere() throws {
-        let report = try #require(try PrintThemeLibrary.load().first { $0.id == "report" })
-        let css = report.css.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    @Test("札の整数ピクセル化は、共通の札と、帳票とクレヨンの意匠で同じ条件にかかる", arguments: ["report", "crayon"])
+    func sameQueryEverywhere(themeID: String) throws {
+        let theme = try #require(try PrintThemeLibrary.load().first { $0.id == themeID })
+        let css = theme.css.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         #expect(css.components(separatedBy: "@supports \(Self.pixelRules) {").count - 1 == 2)
         // Older spellings of the query must not linger anywhere.
         #expect(css.components(separatedBy: "(appearance: base-select)").count - 1 == 2)
+    }
+
+    @Test("クレヨンの小見出しの札は従来の規則のままで、下線の札は共通の上げ幅を保つ")
+    func crayonKeepsEarlierRulesAtH3() async throws {
+        let applies = try await appliesPixelRules()
+        let crayon = try #require(try PrintThemeLibrary.load().first { $0.id == "crayon" })
+        let html = HTMLDocumentBuilder.build(
+            fragment: OrgConverter.convert("** TODO API\n*** TODO API\n*** REVIEW API\n**** TODO API"), format: .org,
+            theme: crayon)
+        let probe = """
+            const read = (selector, name) =>
+                getComputedStyle(document.querySelector(selector)).getPropertyValue(name).trim();
+            return [
+                read('h2 > .org-todo', '--org-pixel-rules'), read('h3 > .org-todo', '--org-pixel-rules'),
+                read('h4 > .org-todo', '--org-pixel-rules'), read('h3 > .org-review', '--org-badge-rise'),
+            ].join('|');
+            """
+        let result = try await WebPaginator().paginateWithResult(
+            .html(html, baseURL: nil), pageSize: CGSize(width: 595, height: 842), margins: .uniform(millimeters: 15),
+            allowsJavaScript: false, preparationScript: probe)
+        #expect(result.preparationResult == (applies ? "on||on|0.06em" : "|||0.06em"))
     }
 
     @Test(
