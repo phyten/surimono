@@ -322,7 +322,7 @@ struct BandMeasurementAgreementTests {
     }
 
     @Test(
-        "帯に描いた部品と「…」の幅は、見えない所で測った同じ形の幅より1ptを超えて広くならず、2ptを超えて狭くならない",
+        "帯に描いた部品と「…」は測った幅に収まり、表示切替の丸め差でも重ならない",
         arguments: [CGFloat(1800), 640], CornerPreset.allCases)
     func drawnWidthsMatchMeasured(width: CGFloat, corners: CornerPreset) async throws {
         let fixture = try Fixture(parts: BandTestCatalog.addedItems, width: width, corners: corners)
@@ -337,9 +337,9 @@ struct BandMeasurementAgreementTests {
                 let form = try #require(row.forms[item])
                 let measured = try #require(fixture.menu.bandWidths[.item(item, form)], "\(item) \(form) を測っていない")
                 let drawn = try #require(fixture.model.bandAnchors.frames[.item(item)], "\(item) を描いていない")
-                // Wider than measured is what breaks the band (the name gets squeezed), so that way has one point of
-                // slack. Narrower only leaves room: a native segmented control draws two points narrower than its
-                // hidden copy measures on a Retina screen (56 against 54), and as wide as it on a 1x screen.
+                // AppKit's segmented picker can round its track differently in the hidden sizing copy
+                // and the live window. Only that picker gets two points of slack; its live track must
+                // still stay within the window and not overlap a neighboring control.
                 let excess = drawn.width - measured
                 let label = fixture.labels.drawn[item]
                 if [.selectText, .viewOptions].contains(item) {
@@ -350,8 +350,17 @@ struct BandMeasurementAgreementTests {
                         label?.form == form && (label?.width ?? 0) >= minimum,
                         "\(item): 計画 \(form)、実際の文字またはアイコン \(String(describing: label))、必要幅 \(minimum)")
                 }
+                let isLayoutTrack = item == .layout && form == .full
+                if isLayoutTrack {
+                    #expect(drawn.minX >= -0.5 && drawn.maxX <= width + 0.5)
+                    for neighbor in (row.leading + row.trailing) where neighbor != item {
+                        let neighborFrame = try #require(fixture.model.bandAnchors.frames[.item(neighbor)])
+                        let overlap = min(drawn.maxX, neighborFrame.maxX) - max(drawn.minX, neighborFrame.minX)
+                        #expect(overlap <= 0.5, "表示切替と \(neighbor) は重ならない")
+                    }
+                }
                 #expect(
-                    excess <= 1 && excess >= -2,
+                    excess <= (isLayoutTrack ? 2 : 1) && excess >= -2,
                     "\(item) \(form): 測った \(measured)、アンカー \(drawn)、文字またはアイコン \(String(describing: label))、帯 \(row.requiredWidth)/\(width)"
                 )
                 compared += 1

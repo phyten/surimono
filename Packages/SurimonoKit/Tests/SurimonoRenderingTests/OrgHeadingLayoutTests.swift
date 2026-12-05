@@ -60,7 +60,7 @@ struct OrgHeadingLayoutTests {
         for (before, after) in zip(ordinary, task) { #expect(abs(before - after) < 0.5) }
     }
 
-    @Test("優先度を伴う括弧印と校正印は、PDFからも見出しの順で読める", arguments: ["haiku", "thesis"])
+    @Test("優先度を伴う括弧印と校正印は、PDFの同じ行で見出しより先に置く", arguments: ["haiku", "thesis"])
     func rankedStatusStaysWithItsHeading(themeID: String) async throws {
         let pdf = try await render(
             """
@@ -73,11 +73,39 @@ struct OrgHeadingLayoutTests {
             * SOMEDAY 冬の夜市を企画する
             * REVIEW [#2] 校正刷りを見る :校正:print:
             """, themeID: themeID)
-        let text = try #require(pdf.page(at: 0)?.string)
+        // The Haiku theme's decorative horizontal stroke can be extracted as U+0336.
+        let extracted = try #require(pdf.page(at: 0)?.string)
+        let text = String(extracted.unicodeScalars.filter { $0.value != 0x0336 })
             .precomposedStringWithCompatibilityMapping
             .filter { !$0.isWhitespace && $0 != "\0" }
         #expect(text.contains("NEXT】[#A]用紙を数える"))
-        #expect(text.contains("REVIEW[#2]校正刷りを見る"))
+        #expect(text.contains("REVIEW"))
+        #expect(text.contains("[#2]校正刷りを見る"))
+        if themeID == "thesis" { #expect(text.contains("REVIEW[#2]校正刷りを見る")) }
+
+        // Haiku's overlaid line can make PDFKit visit the badge last in its page-wide text
+        // stream, although its selectable text is drawn in order on the heading line.
+        let page = try #require(pdf.page(at: 0))
+        func bounds(_ token: String) throws -> CGRect {
+            // Use the page's own text and indices. Older PDFKit versions can omit decorated
+            // runs from the search index even when the page text and position are available.
+            let separator = #"[\s\x{0000}\x{0336}]*"#
+            let pattern = token.map { NSRegularExpression.escapedPattern(for: String($0)) }
+                .joined(separator: separator)
+            let range = (extracted as NSString).range(of: pattern, options: .regularExpression)
+            try #require(range.location != NSNotFound, "PDFの文字範囲: \(token)")
+            let selection = try #require(page.selection(for: range), "PDFの選択: \(token)")
+            let rect = selection.bounds(for: page)
+            try #require(!rect.isEmpty, "PDFの選択範囲: \(token)")
+            return rect
+        }
+        let badge = try bounds("REVIEW")
+        let priority = try bounds("[#2]")
+        let heading = try bounds("校正刷り")
+        #expect(badge.maxX <= priority.minX)
+        #expect(priority.maxX <= heading.minX)
+        #expect(abs(badge.midY - priority.midY) < 3)
+        #expect(abs(priority.midY - heading.midY) < 3)
     }
 
     @Test("括弧意匠のタグは横組みも縦組みも中黒の前後が均等に空く", arguments: ["academic", "tategaki"])
