@@ -229,6 +229,18 @@ enum DiagramGeometry {
           const box = element.getBoundingClientRect();
           if (!box.width || !box.height || !visible(element, getComputedStyle(element))) continue;
           const tag = element.localName;
+          if (!vertical && tag === 'table') {
+            // A union of disjoint columns includes unrelated paper. PDF annotations can already
+            // share that union's X bounds, so rejecting it only after the print pass is too late.
+            let minLeft = Infinity, maxLeft = -Infinity, minRight = Infinity;
+            for (const fragment of element.getClientRects()) {
+              if (fragment.width <= 0 || fragment.height <= 0) continue;
+              minLeft = Math.min(minLeft, fragment.left);
+              maxLeft = Math.max(maxLeft, fragment.left);
+              minRight = Math.min(minRight, fragment.right);
+            }
+            if (maxLeft - minLeft > 1 && maxLeft >= minRight - 1) continue;
+          }
           const block = globalThis.surimonoPageBlocks?.get(element.dataset.surimonoPageBlock);
           const kind = tag === 'pre' ? 'code' : tag === 'table' ? 'table' : tag === 'svg' ? 'illustration' : 'image';
           let index = block && indices.get(block.id);
