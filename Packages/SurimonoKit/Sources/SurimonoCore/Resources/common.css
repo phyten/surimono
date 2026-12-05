@@ -152,7 +152,8 @@ li.task-list-item > p:first-child > input[type="checkbox"].org-partial:not(:chec
    the title's baseline, so they round together wherever the heading falls.
    This holds only where WebKit trims to 1cap and paints the letters on the trimmed box. The WebKit of macOS 15
    and 26 does neither and keeps the rules above; no feature query names that, so the check is for
-   customizable selects, which arrived in the same WebKit as macOS 27. org-ledger.css repeats this query. */
+   customizable selects, which arrived in the same WebKit as macOS 27. org-ledger.css and crayon.css repeat
+   this query. */
 @supports (text-box-trim: trim-both) and (text-box-edge: cap alphabetic) and (padding-top: round(1.2px, 1px))
     and (appearance: base-select) {
     /* Vertical lines keep the rules above. */

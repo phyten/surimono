@@ -175,19 +175,18 @@ struct OrgBadgeAlignmentTests {
             #expect(heights.max()! - heights.min()! <= 0.2, "\(group) frame heights: \(heights) pt")
             // Measured on macOS 27.2 with the same manuscript, master CSS against these rules (points):
             // - Marker Felt (crayon): the layout keeps the baseline whole pixels from the frame, but at some h3
-            //   heights the printed glyphs still land a pixel apart. At h3 the letters spread 0.125 → 0.875 and
-            //   sit up to 0.25 → 0.688 from the frame's center; the title spread 0.812 → 0.812 and the farthest
-            //   title 0.812 → 0.812. At h4 the title spread 1.0 → 0.312. Every other crayon measurement is within
-            //   the usual limits now (h2 and h4 letters spread 0.875 → 0.063).
+            //   heights the printed glyphs still landed a pixel apart (letters spread 0.875, up to 0.688 from the
+            //   frame's center), so crayon.css keeps the h3 badge on the earlier rules. At h3 the letters spread
+            //   0.125 and sit up to 0.25 from the frame's center, and the title spread 0.812 and the farthest
+            //   title 0.812, all as on master. At h4 the title spread 1.0 → 0.312. Every other crayon measurement
+            //   is within the usual limits now (h2 and h4 letters spread 0.875 → 0.063).
             // - 125%: the badge reads the heading's registered cap length already zoomed and zooms it again, so it
             //   sits above the title: farthest 2.438 → 2.062, the same at every height now.
-            let snapping: Set = [
-                "h3 letters spread", "h3 letters − frame", "h3 title spread", "h3 frame − title", "h4 title spread",
-            ]
+            let snapping: Set = ["h3 title spread", "h3 frame − title", "h4 title spread"]
             let zoomed = textScale != 1 ? "A zoomed page applies the registered cap height twice" : nil
             func known(_ measure: String) -> String? {
                 themeID == "crayon" && snapping.contains("\(group) \(measure)")
-                    ? "Marker Felt glyphs snap apart from the frame" : nil
+                    ? "Marker Felt titles snap apart from the frame" : nil
             }
             check(
                 offsets.max()! - offsets.min()!, within: 0.2, known: known("letters spread"), below: 1.0,
