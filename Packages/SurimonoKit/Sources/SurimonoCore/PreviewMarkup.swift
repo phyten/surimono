@@ -125,6 +125,11 @@ enum PreviewMarkup {
                             tag.attribute("class")?.split(whereSeparator: \.isWhitespace).contains("page-break") == true
                         else { return true }
                         value = syntax.rawValue
+                    case _
+                    where ["data-org-cjk", "data-org-cjk-title"].contains(key) && !svgOnly && tag.name == "span"
+                        && tag.attribute("class")?.split(whereSeparator: \.isWhitespace).contains("org-todo") == true:
+                        // Presence marks that size an Org state badge for East Asian letters.
+                        value = ""
                     case "style":
                         value = safeStyle(raw, vector: vector)
                         guard !value.isEmpty else { return true }

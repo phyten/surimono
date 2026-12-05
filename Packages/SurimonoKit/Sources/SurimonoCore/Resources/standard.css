@@ -13,9 +13,8 @@ code { font-size: 0.9em; }
 }
 @supports (text-box-trim: trim-both) and (text-box-edge: cap alphabetic) {
     /* For this face, transferring two thirds of the measured cap shortfall centers the fill without moving
-       its letters. The combined inset stays 0.44em. */
+       its letters. The shift does not change the sum of the two paddings. */
     :where(.format-org h1) > .org-progress {
-        --org-cap-inset: max(0px, calc((var(--org-standard-cap) - 1cap) / 1.5));
-        padding-block: calc(0.22em + var(--org-cap-inset)) calc(0.22em - var(--org-cap-inset));
+        --org-badge-shift: max(0px, calc((var(--org-standard-cap) - 1cap) / 1.5));
     }
 }
