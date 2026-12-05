@@ -30,18 +30,36 @@ struct PrintFinishRenderingTests {
 
     @Test("既定では表を行の間で分けてページを詰め、表を分けない設定なら次のページへ送る", .timeLimit(.minutes(1)))
     func tablesBreakBetweenRows() async throws {
-        let filler = (1...22).map { "段落 \($0) の文です。" }.joined(separator: "\n\n")
-        let rows = (1...16).map { String(format: "| 行%02d | 値 |", $0) }.joined(separator: "\n")
+        // Leave space for several rows, but not for the complete table. Crowding the fixture
+        // can move its first fragment to the next sheet without testing the intended contrast.
+        let paragraphCount = 12
+        let filler = (1...paragraphCount).map { "段落 \($0) の文です。" }.joined(separator: "\n\n")
+        let labels = (1...16).map { String(format: "行%02d", $0) }
+        let rows = labels.map { "| \($0) | 値 |" }.joined(separator: "\n")
         let source = markdown(filler + "\n\n| 項目 | 値 |\n| --- | --- |\n" + rows + "\n")
-        func page(of text: String, in pages: [String]) -> Int? { pages.firstIndex { $0.contains(text) } }
+        let finalParagraph = "段落\(paragraphCount)の文です。"
+        func checkedPlacement(_ document: PDFDocument) throws -> (paragraph: Int, rows: [Int]) {
+            // PDFKit can put a line break between a CJK character and adjacent digits.
+            let pages = texts(document).map { $0.filter { !$0.isWhitespace } }
+            let paragraph = try #require(pages.firstIndex { $0.contains(finalParagraph) })
+            let placement = try labels.map { label in
+                let matches = pages.enumerated().flatMap { index, text in text.ranges(of: label).map { _ in index } }
+                try #require(matches.count == 1, "\(label) は出力全体に一度だけ載る")
+                return try #require(matches.first)
+            }
+            #expect(placement == placement.sorted())
+            return (paragraph, placement)
+        }
         var settings = try settings()
-        let split = texts(try await logicalPages(source, settings))
-        #expect(page(of: "行01", in: split) == page(of: "段落 22", in: split))
-        #expect(page(of: "行16", in: split) != page(of: "段落 22", in: split))
+        let split = try checkedPlacement(await logicalPages(source, settings))
+        #expect(split.rows.first == split.paragraph)
+        #expect(try #require(split.rows.last) > split.paragraph)
+
         settings.finish.breaks.keepsTablesWhole = true
-        let whole = texts(try await logicalPages(source, settings))
-        #expect(page(of: "行01", in: whole) != page(of: "段落 22", in: whole))
-        #expect(page(of: "行01", in: whole) == page(of: "行16", in: whole))
+        let whole = try checkedPlacement(await logicalPages(source, settings))
+        let wholePage = try #require(whole.rows.first)
+        #expect(wholePage == whole.paragraph + 1)
+        #expect(whole.rows.allSatisfy { $0 == wholePage })
     }
 
     @Test("既定では見出しで改ページしない", .timeLimit(.minutes(1)))

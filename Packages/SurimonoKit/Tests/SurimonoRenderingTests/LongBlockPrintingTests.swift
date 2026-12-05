@@ -153,7 +153,7 @@ struct LongBlockPrintingTests {
                 let finalRow = try #require(rows.last)
                 // A wrapped source line ends at its last token, which can be several baselines below its first.
                 let lastText = table ? token(finalRow) : String(format: "E%02dX", finalRow)
-                try assertRules(on: page, first: first, last: lastText)
+                try assertRules(on: page, first: first, last: lastText, measuresCodePadding: !table)
             }
             #expect(all == Array(1...last))
         }
@@ -397,7 +397,9 @@ struct LongBlockPrintingTests {
         #expect(abs(gutter.midY - source.midY) < 4)
     }
 
-    private func assertRules(on page: PDFPage, first: String, last: String) throws {
+    private func assertRules(
+        on page: PDFPage, first: String, last: String, measuresCodePadding: Bool = false
+    ) throws {
         let box = page.bounds(for: .mediaBox)
         let width = Int(box.width * 2)
         let height = Int(box.height * 2)
@@ -413,11 +415,10 @@ struct LongBlockPrintingTests {
         defer { withExtendedLifetime(context) {} }
         let bytes = try #require(context.data).assumingMemoryBound(to: UInt8.self)
         let text = try #require(page.string) as NSString
-        func baseline(_ token: String) throws -> Int {
+        func textBounds(_ token: String) throws -> CGRect {
             let range = text.range(of: token)
             try #require(range.location != NSNotFound)
-            let rect = try #require(page.selection(for: range)).bounds(for: page)
-            return Int((box.maxY - rect.midY) * 2)
+            return try #require(page.selection(for: range)).bounds(for: page)
         }
         func hasRule(_ rows: Range<Int>) -> Bool {
             for y in rows.clamped(to: 0..<height) {
@@ -435,9 +436,21 @@ struct LongBlockPrintingTests {
             }
             return false
         }
-        let top = try baseline(first)
-        let bottom = try baseline(last)
-        #expect(hasRule((top - 36)..<top), "上罫 \(first)")
-        #expect(hasRule((bottom + 1)..<(bottom + 37)), "下罫 \(last)")
+        let firstBounds = try textBounds(first)
+        let lastBounds = try textBounds(last)
+        if measuresCodePadding {
+            // Check the Markdown code padding from the selectable line's edge. Its selection
+            // height can change across PDFKit versions and is not part of the padding.
+            let top = Int(((box.maxY - firstBounds.maxY) * 2).rounded(.up))
+            let bottom = Int(((box.maxY - lastBounds.minY) * 2).rounded(.down))
+            let clearance = 24  // 12 pt at the bitmap's 2 px/pt.
+            #expect(hasRule((top - clearance)..<top), "上罫 \(first)")
+            #expect(hasRule(bottom..<(bottom + clearance)), "下罫 \(last)")
+        } else {
+            let top = Int((box.maxY - firstBounds.midY) * 2)
+            let bottom = Int((box.maxY - lastBounds.midY) * 2)
+            #expect(hasRule((top - 36)..<top), "上罫 \(first)")
+            #expect(hasRule((bottom + 1)..<(bottom + 37)), "下罫 \(last)")
+        }
     }
 }
