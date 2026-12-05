@@ -2,6 +2,7 @@ import AppKit
 import PDFKit
 import SurimonoCore
 import Testing
+import WebKit
 
 @testable import SurimonoRendering
 
@@ -135,6 +136,39 @@ struct DiagramGeometryTests {
             }
         }
         #expect(pieces.isEmpty)
+    }
+
+    @Test("紙面の段をまたぐ表だけを画像書き出し用の測定から外す", .timeLimit(.minutes(1)))
+    func tableProbeRejectsJoinedColumns() async throws {
+        let rows = (0..<8).map { "<tr><td>Cell\($0)</td></tr>" }.joined()
+        let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 900, height: 550))
+        let nav = NavigationTracker()
+        view.navigationDelegate = nav
+        view.loadHTMLString(
+            """
+            <!doctype html><style>
+            .columns { width:420px; column-count:2; column-gap:48px; height:220px; column-fill:auto }
+            .before { height:100px }
+            .columns table { break-inside:auto !important; border-collapse:collapse }
+            td { height:24px; padding:0 }
+            </style>
+            <div class="columns"><div class="before">Before</div><table id="split">\(rows)</table></div>
+            <div class="columns"><table id="whole"><tr><td>Whole</td></tr></table></div>
+            """, baseURL: nil)
+        try await WebPaginator.waitUntil(timeout: .seconds(10)) { nav.state != .loading }
+        try #require(nav.state == .finished)
+        let fragmentCounts = try #require(
+            try await view.evaluateJavaScript(
+                "['split', 'whole'].map(id => document.getElementById(id).getClientRects().length)") as? [Int])
+        try #require(fragmentCounts == [2, 1])
+        _ = try await view.callAsyncJavaScript(
+            DiagramGeometry.anchors(printWidth: 900, token: "test"), arguments: [:], in: nil, contentWorld: .page)
+        let measured = try #require(
+            try await view.evaluateJavaScript(
+                "['split', 'whole'].map(id => document.getElementById(id).querySelectorAll('.surimono-diagram-anchor').length)"
+            )
+                as? [Int])
+        #expect(measured == [0, 1])
     }
 
     @Test("表の保存PNGは外枠と外側のセル間隔を四辺まで含む", arguments: ["separate", "collapse"])
